@@ -2032,8 +2032,10 @@ export function PublicPreviewShell() {
                       >
                         <div className="flex items-center gap-1.5">
                           {idx === 0 && (
-                            <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">次にやる取材</span>
-                          <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">本日</span>
+                            <>
+                              <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">次にやる取材</span>
+                              <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">本日</span>
+                            </>
                           )}
                           <span className="text-xs font-extrabold">{ap.date} {ap.time}</span>
                         </div>
