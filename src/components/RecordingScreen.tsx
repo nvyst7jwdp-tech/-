@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Mic,
   Loader2,
@@ -25,17 +25,27 @@ import {
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
 import {
-  completeInterviewOutcome,
   deleteRecordingRecord,
   fetchScheduledInterviews,
   getLocalTodayYmd,
   subscribeRecordings,
   updateRecordingTasks,
-  uploadRecordingOnly,
   type InterviewOutcome,
   type RecordingRecord,
   type ScheduledInterviewStore,
 } from "../services/recordingService";
+import {
+  beginInterviewSessionState,
+  cancelInterviewSessionState,
+  finishInterviewNonBlocking,
+  getInterviewSessionState,
+  goToInterviewStep,
+  startSessionRecording,
+  stopSessionRecording,
+  subscribeInterviewSession,
+  updateSessionFields,
+  type InterviewStep,
+} from "../services/interviewSessionStore";
 
 const INTERVIEW_STEPS = [
   { id: 1, label: "ぐるポについて" },
@@ -113,63 +123,21 @@ function formatDateSectionJa(ymd: string): string {
   return `${parts[0]}年${parts[1]}月${parts[2]}日（${wdays[d.getDay()]}）`;
 }
 
-function pickSupportedMimeType(): string {
-  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
-    return "";
-  }
-  const candidates = [
-    "audio/mp4",
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/ogg;codecs=opus",
-    "audio/ogg",
-  ];
-  for (const type of candidates) {
-    if (MediaRecorder.isTypeSupported(type)) return type;
-  }
-  return "";
-}
-
 export function RecordingScreen({ profile }: { profile: UserProfile }) {
+  const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
 
-  // 取材候補（アポ獲得・日程時間早い順）
   const [scheduledStores, setScheduledStores] = useState<ScheduledInterviewStore[]>([]);
   const [loadingAppts, setLoadingAppts] = useState(true);
   const [chosenStoreId, setChosenStoreId] = useState<string>("");
 
-  // 取材進行フロー状態
-  const [isSessionActive, setIsSessionActive] = useState(false);
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [checkedPhotos, setCheckedPhotos] = useState<Record<number, boolean>>({});
-  const [checkedQuestions, setCheckedQuestions] = useState<Record<number, boolean>>({});
-  const [outcome, setOutcome] = useState<InterviewOutcome>("掲載のみ");
-  const [followUpDate, setFollowUpDate] = useState("");
-  const [followUpTime, setFollowUpTime] = useState("");
-  const [submittingOutcome, setSubmittingOutcome] = useState(false);
-
-  // 一覧絞り込み
   const [outcomeFilter, setOutcomeFilter] = useState<"すべて" | InterviewOutcome>("すべて");
-
-  // 録音状態
-  const [isRecording, setIsRecording] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [uploadingAudio, setUploadingAudio] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [statusMsg, setStatusMsg] = useState("");
+  const [localError, setLocalError] = useState("");
+  const [localStatus, setLocalStatus] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<number | null>(null);
-  const elapsedRef = useRef(0);
-  const sessionStoreRef = useRef<ScheduledInterviewStore | null>(null);
-  const activeRecordingIdRef = useRef<string | null>(null);
-  const uploadPromiseRef = useRef<Promise<RecordingRecord | null> | null>(null);
 
   const chosenStore = scheduledStores.find((s) => s.id === chosenStoreId) ?? null;
 
@@ -193,16 +161,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   };
 
   useEffect(() => {
+    const unsubSession = subscribeInterviewSession(() => {
+      setSession(getInterviewSessionState());
+    });
+
     setLoadingList(true);
-    setErrorMsg("");
-    const unsub = subscribeRecordings(
+    setLocalError("");
+    const unsubRecs = subscribeRecordings(
       profile,
       (items) => {
         setRecordings(items);
         setLoadingList(false);
       },
       (err) => {
-        setErrorMsg(err.message);
+        setLocalError(err.message);
         setLoadingList(false);
       }
     );
@@ -210,180 +182,11 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     void reloadAppts();
 
     return () => {
-      unsub();
-      if (timerRef.current !== null) window.clearInterval(timerRef.current);
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
+      unsubSession();
+      unsubRecs();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile]);
-
-  const startRecording = async () => {
-    if (isRecording) return;
-    setErrorMsg("");
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-      setErrorMsg("このブラウザはマイク録音に対応していません。SafariまたはChromeで開いてください。");
-      return;
-    }
-    if (typeof MediaRecorder === "undefined") {
-      setErrorMsg("MediaRecorder APIが利用できません。");
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const preferredMime = pickSupportedMimeType();
-      const recorder = preferredMime
-        ? new MediaRecorder(stream, { mimeType: preferredMime })
-        : new MediaRecorder(stream);
-
-      const actualMime = recorder.mimeType || preferredMime || "audio/webm";
-      chunksRef.current = [];
-      elapsedRef.current = 0;
-      setElapsedSec(0);
-
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
-          chunksRef.current.push(e.data);
-        }
-      };
-
-      recorder.onstop = () => {
-        if (timerRef.current !== null) {
-          window.clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-        stream.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-        setIsRecording(false);
-
-        const blob = new Blob(chunksRef.current, { type: actualMime });
-        if (blob.size === 0) {
-          setErrorMsg("録音データが空でした。");
-          return;
-        }
-
-        const st = sessionStoreRef.current;
-        setUploadingAudio(true);
-        const promise = uploadRecordingOnly({
-          profile,
-          audioBlob: blob,
-          mimeType: actualMime,
-          durationSec: Math.max(1, elapsedRef.current),
-          title: st ? `${st.name} 取材` : "",
-          storeId: st?.id,
-          storeName: st?.name,
-        })
-          .then((saved) => {
-            activeRecordingIdRef.current = saved.id;
-            setStatusMsg(
-              "音声を保存しました！AI要約・タスク・フィードバックを裏側で自動作成しています。"
-            );
-            return saved;
-          })
-          .catch((err) => {
-            setErrorMsg(
-              err instanceof Error ? err.message : "音声の保存に失敗しました。"
-            );
-            return null;
-          })
-          .finally(() => {
-            setUploadingAudio(false);
-          });
-
-        uploadPromiseRef.current = promise;
-      };
-
-      mediaRecorderRef.current = recorder;
-      recorder.start(1000);
-      setIsRecording(true);
-      timerRef.current = window.setInterval(() => {
-        elapsedRef.current += 1;
-        setElapsedSec(elapsedRef.current);
-      }, 1000);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error && err.name === "NotAllowedError"
-          ? "マイクへのアクセスが許可されていません。端末・ブラウザの設定でマイクを許可してください。"
-          : "録音を開始できませんでした。"
-      );
-    }
-  };
-
-  const stopRecordingAndSave = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-    }
-  };
-
-  const beginInterviewSession = (store: ScheduledInterviewStore | null) => {
-    sessionStoreRef.current = store;
-    activeRecordingIdRef.current = null;
-    uploadPromiseRef.current = null;
-    setActiveStep(1);
-    setCheckedPhotos({});
-    setCheckedQuestions({});
-    setOutcome("掲載のみ");
-    setFollowUpDate(getLocalTodayYmd());
-    setFollowUpTime("");
-    setErrorMsg("");
-    setStatusMsg("");
-    setIsSessionActive(true);
-  };
-
-  const goToStep = (nextStep: 1 | 2 | 3 | 4 | 5) => {
-    // ステップ3（インタビュー）に入った時に自動で音声録音を開始
-    if (nextStep === 3 && activeStep < 3 && !isRecording && !activeRecordingIdRef.current) {
-      void startRecording();
-    }
-    // ステップ4が終わってステップ5へ進む時に自動で録音を停止＆即保存
-    if (activeStep === 4 && nextStep === 5 && isRecording) {
-      stopRecordingAndSave();
-    }
-    setActiveStep(nextStep);
-  };
-
-  const finishInterview = async () => {
-    setErrorMsg("");
-    setSubmittingOutcome(true);
-    try {
-      // ステップ4終了直後の音声アップロードが完了していなければ待機してIDを取得
-      if (uploadPromiseRef.current) {
-        await uploadPromiseRef.current;
-      }
-      const st = sessionStoreRef.current;
-      await completeInterviewOutcome({
-        profile,
-        recordingId: activeRecordingIdRef.current,
-        storeId: st?.id,
-        storeName: st?.name,
-        outcome,
-        followUpDate: outcome === "再対応" ? followUpDate : undefined,
-        followUpTime: outcome === "再対応" ? followUpTime : undefined,
-      });
-
-      setIsSessionActive(false);
-      setStatusMsg(
-        st
-          ? `「${st.name}」の取材結果（${outcome}）を保存し、店舗タブへ反映しました。`
-          : `取材結果（${outcome}）を保存しました。`
-      );
-      void reloadAppts();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "取材結果の保存に失敗しました。");
-    } finally {
-      setSubmittingOutcome(false);
-    }
-  };
-
-  const cancelSession = () => {
-    if (isRecording) {
-      stopRecordingAndSave();
-    }
-    setIsSessionActive(false);
-  };
 
   const toggleTaskDone = async (rec: RecordingRecord, taskId: string) => {
     const nextTasks = rec.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
@@ -391,7 +194,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     try {
       await updateRecordingTasks(rec.id, nextTasks);
     } catch {
-      setErrorMsg("タスク状態の更新に失敗しました。");
+      setLocalError("タスク状態の更新に失敗しました。");
     }
   };
 
@@ -401,18 +204,44 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
       await deleteRecordingRecord(recId);
       if (selectedDetailId === recId) setSelectedDetailId(null);
       setConfirmDeleteId(null);
-      setStatusMsg("取材記録を削除しました。");
+      setLocalStatus("取材記録を削除しました。");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "削除に失敗しました。");
+      setLocalError(err instanceof Error ? err.message : "削除に失敗しました。");
     } finally {
       setDeleting(false);
     }
   };
 
+  // バックグラウンド保存中の仮アイテム＋Firestoreの確定レコードを統合
+  const mergedRecordings = useMemo(() => {
+    const pendingAsRecords: RecordingRecord[] = session.pendingUploads.map((p) => ({
+      id: p.tempId,
+      title: p.title,
+      ownerUid: profile.uid,
+      ownerName: p.ownerName,
+      recordedAt: p.recordedAt,
+      interviewDate: p.interviewDate,
+      durationSec: p.durationSec,
+      audioUrl: "",
+      storagePath: "",
+      mimeType: "",
+      status: "uploading",
+      storeId: p.storeId,
+      storeName: p.storeName,
+      outcome: p.outcome,
+      followUpDate: p.followUpDate,
+      followUpTime: p.followUpTime,
+      summaryPoints: [],
+      tasks: [],
+      feedback: null,
+    }));
+    return [...pendingAsRecords, ...recordings];
+  }, [session.pendingUploads, recordings, profile.uid]);
+
   const filteredRecordings = useMemo(() => {
-    if (outcomeFilter === "すべて") return recordings;
-    return recordings.filter((r) => r.outcome === outcomeFilter);
-  }, [recordings, outcomeFilter]);
+    if (outcomeFilter === "すべて") return mergedRecordings;
+    return mergedRecordings.filter((r) => r.outcome === outcomeFilter);
+  }, [mergedRecordings, outcomeFilter]);
 
   const groupedByDate = useMemo(() => {
     const map = new Map<string, RecordingRecord[]>();
@@ -426,26 +255,28 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   }, [filteredRecordings]);
 
   const selectedDetail = recordings.find((r) => r.id === selectedDetailId) ?? null;
+  const displayError = localError || session.errorMsg;
+  const displayStatus = localStatus || session.statusMsg;
 
-  // 1. 取材進行画面（固定5ステップ）
-  if (isSessionActive) {
-    const st = sessionStoreRef.current;
+  // 1. 取材進行画面（固定5ステップ：他タブへ移動しても状態・録音はそのまま保持される）
+  if (session.isSessionActive) {
+    const st = session.sessionStore;
+    const step = session.activeStep;
     return (
       <div className="space-y-4">
-        {/* 画面上部の緑の録音中ボタン（ステップ3・4など録音中に強調表示） */}
-        {isRecording && (
+        {session.isRecording && (
           <div className="flex items-center justify-between rounded-2xl border-2 border-emerald-700 bg-emerald-600 px-4 py-2.5 text-white shadow-md">
             <div className="flex items-center gap-2">
               <span className="h-3 w-3 animate-pulse rounded-full bg-emerald-200" />
               <Mic className="h-4 w-4" />
               <span className="text-xs font-extrabold">録音中</span>
               <span className="rounded-lg bg-emerald-800/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
-                {formatDuration(elapsedSec)}
+                {formatDuration(session.elapsedSec)}
               </span>
             </div>
             <button
               type="button"
-              onClick={stopRecordingAndSave}
+              onClick={stopSessionRecording}
               className="rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-800 active:scale-[0.97]"
             >
               録音停止
@@ -453,7 +284,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         )}
 
-        {uploadingAudio && !isRecording && (
+        {session.uploadingAudio && !session.isRecording && (
           <div className="flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-extrabold text-amber-950">
             <Loader2 className="h-4 w-4 animate-spin text-amber-700" />
             <span>音声を保存中...（そのまま次の操作へ進めます）</span>
@@ -462,30 +293,29 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
 
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-extrabold text-[#B93818]">取材進行中</p>
+            <p className="text-[11px] font-extrabold text-[#B93818]">取材進行中（状態保持ON）</p>
             <h1 className="text-lg font-extrabold text-[#1C1A16]">
               {st ? st.name : "取材セッション"}
             </h1>
           </div>
           <button
             type="button"
-            onClick={cancelSession}
+            onClick={cancelInterviewSessionState}
             className="min-h-[36px] rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold text-[#575249]"
           >
             中断して戻る
           </button>
         </div>
 
-        {/* 固定ステップ 1〜5 ステッパー */}
         <div className="grid grid-cols-5 gap-1 rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1.5">
           {INTERVIEW_STEPS.map((s) => {
-            const active = activeStep === s.id;
-            const done = activeStep > s.id;
+            const active = step === s.id;
+            const done = step > s.id;
             return (
               <button
                 key={s.id}
                 type="button"
-                onClick={() => goToStep(s.id as 1 | 2 | 3 | 4 | 5)}
+                onClick={() => goToInterviewStep(profile, s.id as InterviewStep)}
                 className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-1 text-center transition-colors ${
                   active
                     ? "bg-[#1C1A16] text-white"
@@ -503,15 +333,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           })}
         </div>
 
-        {errorMsg && (
+        {displayError && (
           <div className="flex items-start gap-2 rounded-2xl border-2 border-red-300 bg-red-50 p-3 text-xs font-bold text-red-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMsg}</span>
+            <span>{displayError}</span>
           </div>
         )}
 
-        {/* Step 1: ぐるポについて */}
-        {activeStep === 1 && (
+        {step === 1 && (
           <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D94E2B] text-xs text-white">
@@ -528,7 +357,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </div>
             <button
               type="button"
-              onClick={() => goToStep(2)}
+              onClick={() => goToInterviewStep(profile, 2)}
               className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#1C1A16] text-sm font-extrabold text-white active:scale-[0.98]"
             >
               <span>次へ（2. 撮影）</span>
@@ -537,8 +366,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </section>
         )}
 
-        {/* Step 2: 撮影 */}
-        {activeStep === 2 && (
+        {step === 2 && (
           <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <Camera className="h-5 w-5 text-[#D94E2B]" />
@@ -549,13 +377,18 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </p>
             <div className="space-y-2">
               {PHOTO_CHECKLIST.map((item, idx) => {
-                const checked = Boolean(checkedPhotos[idx]);
+                const checked = Boolean(session.checkedPhotos[idx]);
                 return (
                   <button
                     key={idx}
                     type="button"
                     onClick={() =>
-                      setCheckedPhotos((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                      updateSessionFields({
+                        checkedPhotos: {
+                          ...session.checkedPhotos,
+                          [idx]: !session.checkedPhotos[idx],
+                        },
+                      })
                     }
                     className={`flex min-h-[42px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold ${
                       checked
@@ -576,14 +409,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToStep(1)}
+                onClick={() => goToInterviewStep(profile, 1)}
                 className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                onClick={() => goToStep(3)}
+                onClick={() => goToInterviewStep(profile, 3)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white active:scale-[0.98]"
               >
                 <span>次へ（録音開始）</span>
@@ -593,18 +426,17 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </section>
         )}
 
-        {/* Step 3: インタビュー（自動録音開始 + 下に質問リスト） */}
-        {activeStep === 3 && (
+        {step === 3 && (
           <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-extrabold">
                 <MessageSquareText className="h-5 w-5 text-[#D94E2B]" />
                 <span>3. インタビュー</span>
               </h2>
-              {!isRecording && !activeRecordingIdRef.current && (
+              {!session.isRecording && !session.activeRecordingId && (
                 <button
                   type="button"
-                  onClick={() => void startRecording()}
+                  onClick={() => void startSessionRecording(profile)}
                   className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white"
                 >
                   <Mic className="h-3.5 w-3.5" />
@@ -619,13 +451,18 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="space-y-2">
               <p className="text-xs font-extrabold text-[#1C1A16]">質問リスト</p>
               {INTERVIEW_QUESTIONS.map((q, idx) => {
-                const checked = Boolean(checkedQuestions[idx]);
+                const checked = Boolean(session.checkedQuestions[idx]);
                 return (
                   <button
                     key={idx}
                     type="button"
                     onClick={() =>
-                      setCheckedQuestions((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                      updateSessionFields({
+                        checkedQuestions: {
+                          ...session.checkedQuestions,
+                          [idx]: !session.checkedQuestions[idx],
+                        },
+                      })
                     }
                     className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold ${
                       checked
@@ -645,14 +482,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToStep(2)}
+                onClick={() => goToInterviewStep(profile, 2)}
                 className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                onClick={() => goToStep(4)}
+                onClick={() => goToInterviewStep(profile, 4)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white active:scale-[0.98]"
               >
                 <span>次へ（4. ぐるポの説明）</span>
@@ -662,15 +499,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </section>
         )}
 
-        {/* Step 4: ぐるポの説明（トークスクリプト + 次へで自動録音停止＆保存） */}
-        {activeStep === 4 && (
+        {step === 4 && (
           <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <FileText className="h-5 w-5 text-[#D94E2B]" />
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              説明資料に沿ってご案内してください。「説明を完了して次へ」を押すと録音が自動停止し、音声を保存して裏側で要約を作成します。
+              説明資料に沿ってご案内してください。「説明を完了して次へ」を押すと録音が自動停止し、裏側で保存とAI要約を開始します。
             </p>
 
             <div className="space-y-2.5">
@@ -690,14 +526,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToStep(3)}
+                onClick={() => goToInterviewStep(profile, 3)}
                 className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                onClick={() => goToStep(5)}
+                onClick={() => goToInterviewStep(profile, 5)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white active:scale-[0.98]"
               >
                 <span>説明を完了して次へ</span>
@@ -707,15 +543,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </section>
         )}
 
-        {/* Step 5: 今後について */}
-        {activeStep === 5 && (
+        {step === 5 && (
           <section className="space-y-4 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" />
               <span>5. 今後について（取材結果の登録）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              本日の取材結果を選択してください。店舗タブのステータスにも自動で反映されます。
+              本日の取材結果を選択してください。保存はバックグラウンドで実行されるため、押したあとすぐ他の操作が可能です。
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -723,9 +558,9 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <button
                   key={opt}
                   type="button"
-                  onClick={() => setOutcome(opt)}
+                  onClick={() => updateSessionFields({ outcome: opt })}
                   className={`min-h-[48px] rounded-xl border-2 text-xs font-extrabold transition-colors ${
-                    outcome === opt
+                    session.outcome === opt
                       ? "border-[#1C1A16] bg-[#1C1A16] text-white"
                       : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
                   }`}
@@ -735,7 +570,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               ))}
             </div>
 
-            {outcome === "再対応" && (
+            {session.outcome === "再対応" && (
               <div className="space-y-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5">
                 <p className="text-xs font-extrabold text-amber-950">
                   再対応の日程（仮の日程でも可）
@@ -747,8 +582,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     </label>
                     <input
                       type="date"
-                      value={followUpDate}
-                      onChange={(e) => setFollowUpDate(e.target.value)}
+                      value={session.followUpDate}
+                      onChange={(e) =>
+                        updateSessionFields({ followUpDate: e.target.value })
+                      }
                       className="mt-1 min-h-[42px] w-full rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold"
                     />
                   </div>
@@ -758,8 +595,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     </label>
                     <input
                       type="time"
-                      value={followUpTime}
-                      onChange={(e) => setFollowUpTime(e.target.value)}
+                      value={session.followUpTime}
+                      onChange={(e) =>
+                        updateSessionFields({ followUpTime: e.target.value })
+                      }
                       className="mt-1 min-h-[42px] w-full rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold"
                     />
                   </div>
@@ -770,26 +609,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={submittingOutcome}
-                onClick={() => goToStep(4)}
+                onClick={() => goToInterviewStep(profile, 4)}
                 className="min-h-[46px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                disabled={submittingOutcome}
-                onClick={() => void finishInterview()}
-                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 text-xs font-extrabold text-white active:scale-[0.98] disabled:opacity-60"
+                onClick={() => {
+                  finishInterviewNonBlocking(profile);
+                  void reloadAppts();
+                }}
+                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 text-xs font-extrabold text-white active:scale-[0.98]"
               >
-                {submittingOutcome ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>保存中...</span>
-                  </>
-                ) : (
-                  <span>取材を完了して保存</span>
-                )}
+                <span>取材を完了して保存</span>
               </button>
             </div>
           </section>
@@ -839,7 +672,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               {selectedDetail.status === "processing" ? (
                 <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>処理中</span>
+                  <span>解析中</span>
                 </span>
               ) : selectedDetail.status === "error" ? (
                 <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-extrabold text-red-800">
@@ -1062,7 +895,9 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     );
   }
 
-  // 3. 取材トップ画面（取材選択 → 取材開始 ＋ 日程別・結果絞り込み付き取材一覧）
+  // 3. 取材トップ画面（本日優先ソートされた取材選択 ＋ 日程別・結果絞り込み付き取材一覧）
+  const todayYmd = getLocalTodayYmd();
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -1072,23 +907,22 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         </span>
       </div>
 
-      {statusMsg && (
+      {displayStatus && (
         <p className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-950">
-          {statusMsg}
+          {displayStatus}
         </p>
       )}
-      {errorMsg && (
+      {displayError && (
         <p className="rounded-2xl border-2 border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-800">
-          {errorMsg}
+          {displayError}
         </p>
       )}
 
-      {/* 取材選択セクション（日程・時間が早いものから表示） */}
       <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
             <CalendarClock className="h-4 w-4 text-[#D94E2B]" />
-            <span>取材を選択（日時が早い順）</span>
+            <span>取材を選択（当日・直近を優先）</span>
           </h2>
           <button
             type="button"
@@ -1111,7 +945,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </p>
             <button
               type="button"
-              onClick={() => beginInterviewSession(null)}
+              onClick={() => beginInterviewSessionState(profile, null)}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#D94E2B] px-4 text-xs font-extrabold text-white"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -1123,6 +957,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="max-h-60 space-y-2 overflow-y-auto pr-0.5">
               {scheduledStores.map((st, idx) => {
                 const selected = st.id === chosenStoreId;
+                const isToday = st.appointmentDate === todayYmd;
                 return (
                   <button
                     key={st.id}
@@ -1138,7 +973,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       <div className="flex items-center gap-1.5">
                         {idx === 0 && (
                           <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                            最優先
+                            次にやる取材
+                          </span>
+                        )}
+                        {isToday && (
+                          <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                            本日
                           </span>
                         )}
                         <span className="text-xs font-extrabold text-[#1C1A16]">
@@ -1165,7 +1005,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <button
               type="button"
               disabled={!chosenStore}
-              onClick={() => beginInterviewSession(chosenStore)}
+              onClick={() => beginInterviewSessionState(profile, chosenStore)}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white shadow-sm active:scale-[0.98] disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
@@ -1177,7 +1017,6 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
       </section>
 
-      {/* 取材終了後：日程別・ステータス絞り込み付き取材一覧 */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-[#1C1A16]">取材一覧（日程別）</h2>
@@ -1221,12 +1060,16 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 </p>
                 {items.map((rec) => {
                   const doneCount = rec.tasks.filter((t) => t.done).length;
+                  const isUploadingTemp = rec.status === "uploading";
                   return (
                     <button
                       key={rec.id}
                       type="button"
-                      onClick={() => setSelectedDetailId(rec.id)}
-                      className="w-full rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left transition-transform duration-100 active:scale-[0.98]"
+                      disabled={isUploadingTemp}
+                      onClick={() => {
+                        if (!isUploadingTemp) setSelectedDetailId(rec.id);
+                      }}
+                      className="w-full rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left transition-transform duration-100 active:scale-[0.98] disabled:opacity-90"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-extrabold text-[#1C1A16]">{rec.title}</p>
@@ -1240,10 +1083,16 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               {rec.outcome}
                             </span>
                           )}
+                          {rec.status === "uploading" && (
+                            <span className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-900">
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <span>保存中</span>
+                            </span>
+                          )}
                           {rec.status === "processing" && (
                             <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
                               <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>処理中</span>
+                              <span>解析中</span>
                             </span>
                           )}
                         </div>
@@ -1262,7 +1111,11 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           </span>
                         )}
                       </div>
-                      {rec.status === "processing" ? (
+                      {rec.status === "uploading" ? (
+                        <p className="mt-2 text-xs font-bold text-blue-800">
+                          バックグラウンドで音声を保存しています（このまま他の操作ができます）...
+                        </p>
+                      ) : rec.status === "processing" ? (
                         <p className="mt-2 text-xs font-bold text-amber-800">
                           サーバーで要約・タスク・フィードバックを生成中です...
                         </p>

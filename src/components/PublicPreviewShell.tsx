@@ -417,6 +417,18 @@ export function PublicPreviewShell() {
               <p className="text-xs font-bold text-[#575249]">ログイン不要プレビュー（架空データ）</p>
             </div>
           </div>
+          {previewInterviewActive && activeTab !== "recording" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("recording")}
+              className={`mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold text-white shadow-sm ${
+                isPreviewRecording ? "bg-emerald-600" : "bg-[#1C1A16]"
+              }`}
+            >
+              <span>取材進行中（ステップ{previewStep}）</span>
+              <span className="underline">取材画面に戻る</span>
+            </button>
+          )}
           <div className="mt-2">
             <p className="mb-1 text-[10px] font-bold text-[#575249]">表示確認用（役割別の見え方切替）</p>
             <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-1">
@@ -2020,7 +2032,8 @@ export function PublicPreviewShell() {
                       >
                         <div className="flex items-center gap-1.5">
                           {idx === 0 && (
-                            <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">最優先</span>
+                            <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">次にやる取材</span>
+                          <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">本日</span>
                           )}
                           <span className="text-xs font-extrabold">{ap.date} {ap.time}</span>
                         </div>

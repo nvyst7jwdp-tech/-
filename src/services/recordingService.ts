@@ -14,7 +14,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
 
-export type RecordingStatus = "processing" | "completed" | "error";
+export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
 
 export interface RecordingFeedback {
@@ -71,10 +71,18 @@ export function getLocalTodayYmd(now = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export function getLocalNowHm(now = new Date()): string {
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
 function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRecord {
   const rawStatus = String(data.status ?? "completed");
   const status: RecordingStatus =
-    rawStatus === "processing" || rawStatus === "error" ? rawStatus : "completed";
+    rawStatus === "uploading" || rawStatus === "processing" || rawStatus === "error"
+      ? rawStatus
+      : "completed";
 
   const rawOutcome = String(data.outcome ?? "");
   const outcome: InterviewOutcome | undefined =
@@ -276,7 +284,6 @@ export async function uploadRecordingOnly(params: {
 
   const docRef = await addDoc(collection(db, "recordings"), payload);
 
-  // 音声保存後、サーバー(/api/analyze-recording)へ重いAI解析を非同期でオフロード
   void runBackgroundServerAnalysis({
     recordingId: docRef.id,
     audioUrl,
@@ -293,6 +300,48 @@ export async function uploadRecordingOnly(params: {
     storeName: storeName || undefined,
     analysisError: undefined,
   };
+}
+
+export async function syncStoreOutcome(params: {
+  profile: UserProfile;
+  storeId: string;
+  outcome: InterviewOutcome;
+  followUpDate?: string;
+  followUpTime?: string;
+}): Promise<void> {
+  if (!db) throw new Error("データベースに接続できません。");
+  const { profile, storeId, outcome, followUpDate, followUpTime } = params;
+  const todayYmd = getLocalTodayYmd();
+
+  if (outcome === "掲載のみ") {
+    await updateDoc(doc(db, "stores", storeId), {
+      status: "掲載のみ",
+      appointmentDate: "",
+      appointmentTime: "",
+      contractDate: "",
+      situation: `取材完了（${todayYmd}）：掲載のみ`,
+    });
+  } else if (outcome === "契約済み") {
+    await updateDoc(doc(db, "stores", storeId), {
+      status: "契約済み",
+      appointmentDate: "",
+      appointmentTime: "",
+      contractDate: todayYmd,
+      situation: `取材完了（${todayYmd}）：契約済み`,
+    });
+  } else {
+    const nextDate = followUpDate || todayYmd;
+    const nextTime = followUpTime || "";
+    await updateDoc(doc(db, "stores", storeId), {
+      status: "アポ獲得",
+      appointmentDate: nextDate,
+      appointmentTime: nextTime,
+      interviewerUid: profile.uid,
+      interviewerName: profile.name,
+      contractDate: "",
+      situation: `取材後・再対応予定（${nextDate}${nextTime ? ` ${nextTime}` : ""}）`,
+    });
+  }
 }
 
 export async function completeInterviewOutcome(params: {
@@ -316,7 +365,6 @@ export async function completeInterviewOutcome(params: {
       interviewDate: todayYmd,
     });
   } else {
-    // 録音がスキップまたは未作成の場合も取材一覧に結果を残す
     await addDoc(collection(db, "recordings"), {
       title: storeName ? `${storeName} 取材` : `取材記録 ${todayYmd}`,
       ownerUid: profile.uid,
@@ -341,35 +389,13 @@ export async function completeInterviewOutcome(params: {
   }
 
   if (storeId) {
-    if (outcome === "掲載のみ") {
-      await updateDoc(doc(db, "stores", storeId), {
-        status: "掲載のみ",
-        appointmentDate: "",
-        appointmentTime: "",
-        contractDate: "",
-        situation: `取材完了（${todayYmd}）：掲載のみ`,
-      });
-    } else if (outcome === "契約済み") {
-      await updateDoc(doc(db, "stores", storeId), {
-        status: "契約済み",
-        appointmentDate: "",
-        appointmentTime: "",
-        contractDate: todayYmd,
-        situation: `取材完了（${todayYmd}）：契約済み`,
-      });
-    } else {
-      const nextDate = followUpDate || todayYmd;
-      const nextTime = followUpTime || "";
-      await updateDoc(doc(db, "stores", storeId), {
-        status: "アポ獲得",
-        appointmentDate: nextDate,
-        appointmentTime: nextTime,
-        interviewerUid: profile.uid,
-        interviewerName: profile.name,
-        contractDate: "",
-        situation: `取材後・再対応予定（${nextDate}${nextTime ? ` ${nextTime}` : ""}）`,
-      });
-    }
+    await syncStoreOutcome({
+      profile,
+      storeId,
+      outcome,
+      followUpDate,
+      followUpTime,
+    });
   }
 }
 
@@ -417,14 +443,53 @@ export async function fetchScheduledInterviews(
           (!s.interviewerUid && s.ownerUid === profile.uid)
       );
 
-  // 日程・時間が早いものから優先表示
+  const today = getLocalTodayYmd();
+  const nowHm = getLocalNowHm();
+
+  // 優先順位:
+  // 0: 当日のこれから始まるアポ（現在時刻に近い順）
+  // 1: 当日の開始時刻を過ぎたアポ（現在時刻に近い順）
+  // 2: 明日以降のアポ（日付・時間が早い順）
+  // 3: 過去日のアポ（直近順）
+  // 4: 日付未定のアポ
+  function rankBucket(s: ScheduledInterviewStore): number {
+    if (!s.appointmentDate) return 4;
+    if (s.appointmentDate === today) {
+      if (!s.appointmentTime || s.appointmentTime >= nowHm) return 0;
+      return 1;
+    }
+    if (s.appointmentDate > today) return 2;
+    return 3;
+  }
+
   return filtered.sort((a, b) => {
-    const da = a.appointmentDate || "9999-99-99";
-    const dbDate = b.appointmentDate || "9999-99-99";
-    if (da !== dbDate) return da.localeCompare(dbDate);
-    const ta = a.appointmentTime || "99:99";
-    const tb = b.appointmentTime || "99:99";
-    if (ta !== tb) return ta.localeCompare(tb);
+    const ba = rankBucket(a);
+    const bb = rankBucket(b);
+    if (ba !== bb) return ba - bb;
+
+    if (ba === 0) {
+      const ta = a.appointmentTime || "99:99";
+      const tb = b.appointmentTime || "99:99";
+      if (ta !== tb) return ta.localeCompare(tb);
+    } else if (ba === 1) {
+      const ta = a.appointmentTime || "00:00";
+      const tb = b.appointmentTime || "00:00";
+      if (ta !== tb) return tb.localeCompare(ta);
+    } else if (ba === 2) {
+      if (a.appointmentDate !== b.appointmentDate) {
+        return a.appointmentDate.localeCompare(b.appointmentDate);
+      }
+      const ta = a.appointmentTime || "99:99";
+      const tb = b.appointmentTime || "99:99";
+      if (ta !== tb) return ta.localeCompare(tb);
+    } else if (ba === 3) {
+      if (a.appointmentDate !== b.appointmentDate) {
+        return b.appointmentDate.localeCompare(a.appointmentDate);
+      }
+      const ta = a.appointmentTime || "00:00";
+      const tb = b.appointmentTime || "00:00";
+      if (ta !== tb) return tb.localeCompare(ta);
+    }
     return a.name.localeCompare(b.name, "ja");
   });
 }
