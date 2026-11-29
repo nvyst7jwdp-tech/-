@@ -1316,7 +1316,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </p>
             <button
               type="button"
-              onClick={() => setSessionViewMode("flow"); beginInterviewSessionState(profile, null)}
+              onClick={() => { setSessionViewMode("flow"); beginInterviewSessionState(profile, null); }}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#D94E2B] px-4 text-xs font-extrabold text-white"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -1405,7 +1405,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <button
               type="button"
               disabled={!chosenStore}
-              onClick={() => setSessionViewMode("flow"); beginInterviewSessionState(profile, chosenStore)}
+              onClick={() => { setSessionViewMode("flow"); beginInterviewSessionState(profile, chosenStore); }}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white shadow-sm active:scale-[0.98] disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
