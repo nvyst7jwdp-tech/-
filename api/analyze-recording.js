@@ -7,8 +7,7 @@ function isTransient(status, msg) {
 }
 
 async function analyzeBufferWithGemini({
-  base64Audio,
-  mimeType,
+  audioParts,
   title,
   storeName,
   speakerName,
@@ -20,7 +19,12 @@ async function analyzeBufferWithGemini({
     throw new Error("Vercel環境変数（VITE_GEMINI_API_KEY または GEMINI_API_KEY）が未設定です。");
   }
 
-  const cleanMime = String(mimeType || "audio/webm").split(";")[0].trim();
+  const cleanParts = audioParts.map((pt) => ({
+    inlineData: {
+      mimeType: String(pt.mimeType || "audio/webm").split(";")[0].trim(),
+      data: pt.base64Audio,
+    },
+  }));
   const typeLabel = recordingType === "interview" ? "インタビュー（前半）" : "取材全体（インタビュー＋商材説明）";
   const prompt = `あなたは飲食店向けグルメSNSサービス「ぐるポ」の営業コーチです。
 添付の音声（${typeLabel}）を聞き取り、文字起こしと営業分析を以下のJSON形式で出力してください。
@@ -82,7 +86,7 @@ async function analyzeBufferWithGemini({
           contents: [
             {
               parts: [
-                { inlineData: { mimeType: cleanMime, data: base64Audio } },
+                ...cleanParts,
                 { text: prompt },
               ],
             },
@@ -205,30 +209,38 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-    const { audioUrl, base64Audio: rawBase64, mimeType, title, storeName, speakerName, recordingType } = body;
+    const { audioUrl, base64Audio: rawBase64, audioParts: rawParts, mimeType, title, storeName, speakerName, recordingType } = body;
 
-    let base64Audio = "";
-    if (typeof rawBase64 === "string" && rawBase64.length > 0) {
-      base64Audio = rawBase64;
+    const audioParts = [];
+    if (Array.isArray(rawParts) && rawParts.length > 0) {
+      for (const pt of rawParts) {
+        if (pt && typeof pt.base64Audio === "string" && pt.base64Audio.length > 0) {
+          audioParts.push({ base64Audio: pt.base64Audio, mimeType: pt.mimeType || mimeType || "audio/webm" });
+        }
+      }
+    } else if (typeof rawBase64 === "string" && rawBase64.length > 0) {
+      audioParts.push({ base64Audio: rawBase64, mimeType: mimeType || "audio/webm" });
     } else if (typeof audioUrl === "string" && audioUrl.startsWith("data:")) {
       const idx = audioUrl.indexOf(",");
-      base64Audio = idx >= 0 ? audioUrl.slice(idx + 1) : "";
+      const b64 = idx >= 0 ? audioUrl.slice(idx + 1) : "";
+      if (b64) audioParts.push({ base64Audio: b64, mimeType: mimeType || "audio/webm" });
     } else if (typeof audioUrl === "string" && audioUrl.length > 0) {
       const audioRes = await fetch(audioUrl);
       if (!audioRes.ok) {
         return res.status(502).json({ error: "音声ファイルの取得に失敗しました。" });
       }
       const arrayBuf = await audioRes.arrayBuffer();
-      base64Audio = Buffer.from(arrayBuf).toString("base64");
-    } else {
-      return res.status(400).json({ error: "音声データ（base64Audio または audioUrl）が必要です。" });
+      audioParts.push({ base64Audio: Buffer.from(arrayBuf).toString("base64"), mimeType: mimeType || "audio/webm" });
+    }
+
+    if (audioParts.length === 0) {
+      return res.status(400).json({ error: "音声データ（audioParts / base64Audio / audioUrl）が必要です。" });
     }
 
     const geminiApiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || "";
 
     const result = await analyzeBufferWithGemini({
-      base64Audio,
-      mimeType: mimeType || "audio/webm",
+      audioParts,
       title: title || "取材録音",
       storeName: storeName || "",
       speakerName: speakerName || "",

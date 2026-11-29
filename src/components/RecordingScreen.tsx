@@ -41,6 +41,7 @@ import {
   type ScheduledInterviewStore,
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
+import { getLocalAudio } from "../lib/localAudioCache";
 import { PRODUCT_GENRES, PRODUCT_MASTER, type ProductGenre } from "../data/productMaster";
 import {
   beginInterviewSessionState,
@@ -155,7 +156,22 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
+  const [localAudioUrl, setLocalAudioUrl] = useState<string>("");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
+
+  useEffect(() => {
+    let revokedUrl = "";
+    setLocalAudioUrl("");
+    if (!selectedDetailId) return;
+    void getLocalAudio(selectedDetailId).then((blob) => {
+      if (!blob) return;
+      revokedUrl = URL.createObjectURL(blob);
+      setLocalAudioUrl(revokedUrl);
+    });
+    return () => {
+      if (revokedUrl) URL.revokeObjectURL(revokedUrl);
+    };
+  }, [selectedDetailId]);
 
   const reloadAppts = async () => {
     setLoadingAppts(true);
@@ -922,13 +938,13 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </p>
           )}
 
-          {selectedDetail.audioUrl && (
+          {(selectedDetail.audioUrl || localAudioUrl) && (
             <div className="mt-3 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3">
               <p className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-[#1C1A16]">
                 <Volume2 className="h-4 w-4 text-[#D94E2B]" />
                 <span>音声再生</span>
               </p>
-              <audio controls src={selectedDetail.audioUrl} className="w-full" preload="metadata" />
+              <audio controls src={selectedDetail.audioUrl || localAudioUrl} className="w-full" preload="metadata" />
             </div>
           )}
         </section>
@@ -939,7 +955,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700" />
               <span>サーバーで文字起こし・分析を実行中です...</span>
             </div>
-            {selectedDetail.audioUrl && (
+            {(selectedDetail.audioUrl || localAudioUrl) && (
               <button
                 type="button"
                 disabled={reanalyzingId === selectedDetail.id}
@@ -949,6 +965,8 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <RefreshCw className={`h-3 w-3 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
                 <span>再解析</span>
               </button>
+            ) : (
+              <span className="shrink-0 text-[10px] font-bold text-red-700">※音声未保存</span>
             )}
           </div>
         )}
@@ -959,7 +977,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
               <span>AI解析エラー：{selectedDetail.analysisError}</span>
             </div>
-            {selectedDetail.audioUrl && (
+            {(selectedDetail.audioUrl || localAudioUrl) ? (
               <button
                 type="button"
                 disabled={reanalyzingId === selectedDetail.id}

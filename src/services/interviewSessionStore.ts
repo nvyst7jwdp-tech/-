@@ -351,6 +351,7 @@ export function stopSessionRecording(): void {
 function saveSegmentInBackground(params: {
   profile: UserProfile;
   blob: Blob;
+  analysisBlobs?: Blob[];
   mimeType: string;
   durationSec: number;
   recordingType: "interview" | "full";
@@ -361,7 +362,7 @@ function saveSegmentInBackground(params: {
   selectedProducts?: string[];
   contractProducts?: string[];
 }) {
-  const { profile, blob, mimeType, durationSec, recordingType, store, outcome, followUpDate, followUpTime, selectedProducts, contractProducts } =
+  const { profile, blob, analysisBlobs, mimeType, durationSec, recordingType, store, outcome, followUpDate, followUpTime, selectedProducts, contractProducts } =
     params;
   const tempId = `temp-${recordingType}-${Date.now()}`;
   const suffix = recordingType === "interview" ? "インタビュー" : "取材（全体）";
@@ -389,6 +390,7 @@ function saveSegmentInBackground(params: {
   void uploadRecordingOnly({
     profile,
     audioBlob: blob,
+    analysisBlobs,
     mimeType,
     durationSec,
     title,
@@ -592,6 +594,7 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     saveSegmentInBackground({
       profile,
       blob: merged.blob,
+      analysisBlobs: blobs,
       mimeType: merged.mimeType,
       durationSec: Math.max(1, totalSec),
       recordingType: "full",
