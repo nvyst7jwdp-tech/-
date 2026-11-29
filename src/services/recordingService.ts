@@ -695,11 +695,11 @@ export async function runBackgroundServerAnalysis(params: {
                   missingInfo: String(p.missingInfo ?? "").trim(),
                 }
           )
-          .filter((p) => p.productName !== "ぐるポ掲載" && (p.productName || p.storeBenefit))
+          .filter((p) => p.productName !== "ぐるポ掲載" && p.productName !== "ぐるポ" && (p.productName || p.storeBenefit))
       : [];
 
     const cleanRecommended = Array.isArray(data.recommendedProducts)
-      ? data.recommendedProducts.map(String).filter((x) => x && x !== "ぐるポ掲載")
+      ? data.recommendedProducts.map(String).filter((x) => x && x !== "ぐるポ掲載" && x !== "ぐるポ")
       : [];
 
     const turns: TranscriptTurn[] = Array.isArray(data.transcriptTurns)

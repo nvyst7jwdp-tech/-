@@ -40,9 +40,18 @@ export interface ProductTrainingMaterial {
   productId: string;
   productName: string;
   genre: string;
+  isGenreOverview?: boolean;
   tagline: string;
   overview: string;
   keyPoints: string[];
+  solvedIssues: string[];
+  scaleAndStats: string;
+  strengths: string[];
+  convenience: string[];
+  pricingAndCampaigns: string[];
+  requirements: string[];
+  caseStudies: string[];
+  cautions: string[];
   metrics: TrainingMetric[];
   recommendedFor: string[];
   notRecommendedFor: string[];

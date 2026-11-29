@@ -3,18 +3,25 @@ import {
   AlertTriangle,
   Award,
   BookOpen,
+  Briefcase,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   ExternalLink,
   HelpCircle,
   Layers,
+  Lightbulb,
   MessageSquareQuote,
   Presentation,
   RotateCcw,
   Search,
+  Sparkles,
+  Tag,
   ThumbsDown,
   ThumbsUp,
+  TrendingUp,
+  Users,
   XCircle,
 } from "lucide-react";
 import {
@@ -23,6 +30,8 @@ import {
   type ProductGenre,
 } from "../data/productMaster";
 import {
+  TRAINING_GENRE_OVERVIEWS,
+  TRAINING_MATERIALS,
   TRAINING_MATERIALS_BY_ID,
   type ProductTrainingMaterial,
   type ReferencePlatform,
@@ -33,13 +42,22 @@ import {
   MetricsBarChart,
 } from "./TrainingCharts";
 
-const SLIDE_TABS = [
-  { index: 0, label: "1. 概要・図解", shortLabel: "概要", icon: Presentation },
-  { index: 1, label: "2. 向く人/向かない人", shortLabel: "対象条件", icon: ThumbsUp },
-  { index: 2, label: "3. FAQ・アウト返し", shortLabel: "FAQ", icon: MessageSquareQuote },
-  { index: 3, label: "4. 理解度クイズ", shortLabel: "クイズ", icon: HelpCircle },
-  { index: 4, label: "5. 参照情報・出典", shortLabel: "出典", icon: ExternalLink },
+const OVERVIEW_SLIDES = [
+  { index: 0, label: "1. 全体像・課題", icon: Presentation },
+  { index: 1, label: "2. 強み・料金・グラフ", icon: TrendingUp },
+  { index: 2, label: "3. 必要物・導入フロー", icon: ClipboardList },
+  { index: 3, label: "4. 事例・注意点", icon: Lightbulb },
+  { index: 4, label: "5. まとめ・参照", icon: ExternalLink },
 ] as const;
+
+type PracticeSection = "fit" | "faq" | "quiz" | "refs";
+
+const PRACTICE_TABS: { id: PracticeSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "fit", label: "おすすめする人 / しない人", icon: ThumbsUp },
+  { id: "faq", label: "よく出る質問とアウト返し", icon: MessageSquareQuote },
+  { id: "quiz", label: "理解度クイズ", icon: HelpCircle },
+  { id: "refs", label: "参照情報・出典リンク", icon: ExternalLink },
+];
 
 const PLATFORM_STYLE: Record<ReferencePlatform, string> = {
   公式サイト: "bg-indigo-100 text-indigo-800 border-indigo-200",
@@ -56,10 +74,11 @@ const PASSED_STORAGE_KEY = "gurupo_training_passed_ids_v1";
 export function TrainingScreen() {
   const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedProductId, setSelectedProductId] = useState<string>(
-    PRODUCT_MASTER[0]?.id ?? "prod-1-1"
+  const [selectedMaterialId, setSelectedMaterialId] = useState<string>(
+    TRAINING_GENRE_OVERVIEWS[0]?.productId ?? "overview-delivery"
   );
   const [slideIndex, setSlideIndex] = useState<number>(0);
+  const [practiceTab, setPracticeTab] = useState<PracticeSection>("fit");
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [passedIds, setPassedIds] = useState<string[]>(() => {
@@ -75,38 +94,42 @@ export function TrainingScreen() {
     try {
       localStorage.setItem(PASSED_STORAGE_KEY, JSON.stringify(passedIds));
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
   }, [passedIds]);
 
-  const filteredProducts = useMemo(() => {
+  // ジャンル全般研修（8件）＋ 個別商材（53件）を統合リスト化
+  const filteredMaterials = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return PRODUCT_MASTER.filter((item) => {
-      if (selectedGenre !== "すべて" && item.genre !== selectedGenre) return false;
+    return TRAINING_MATERIALS.filter((mat) => {
+      if (selectedGenre !== "すべて" && mat.genre !== selectedGenre) return false;
       if (!q) return true;
-      const mat = TRAINING_MATERIALS_BY_ID[item.id];
       return (
-        item.name.toLowerCase().includes(q) ||
-        item.genre.toLowerCase().includes(q) ||
-        (mat?.tagline.toLowerCase().includes(q) ?? false)
+        mat.productName.toLowerCase().includes(q) ||
+        mat.genre.toLowerCase().includes(q) ||
+        mat.tagline.toLowerCase().includes(q) ||
+        mat.overview.toLowerCase().includes(q)
       );
+    }).sort((a, b) => {
+      // 選択ジャンル内では「〇〇全般」を先頭に表示
+      if (a.genre === b.genre) {
+        if (a.isGenreOverview && !b.isGenreOverview) return -1;
+        if (!a.isGenreOverview && b.isGenreOverview) return 1;
+      }
+      return 0;
     });
   }, [selectedGenre, searchQuery]);
 
-  const selectedProduct = useMemo(
+  const material: ProductTrainingMaterial | undefined = useMemo(
     () =>
-      PRODUCT_MASTER.find((p) => p.id === selectedProductId) ??
-      filteredProducts[0] ??
-      PRODUCT_MASTER[0],
-    [selectedProductId, filteredProducts]
+      TRAINING_MATERIALS_BY_ID[selectedMaterialId] ??
+      filteredMaterials[0] ??
+      TRAINING_MATERIALS[0],
+    [selectedMaterialId, filteredMaterials]
   );
 
-  const material: ProductTrainingMaterial | undefined = selectedProduct
-    ? TRAINING_MATERIALS_BY_ID[selectedProduct.id]
-    : undefined;
-
-  const handleSelectProduct = (productId: string) => {
-    setSelectedProductId(productId);
+  const handleSelectMaterial = (id: string) => {
+    setSelectedMaterialId(id);
     setSlideIndex(0);
     setQuizAnswers({});
     setQuizSubmitted(false);
@@ -142,7 +165,7 @@ export function TrainingScreen() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-20">
-      {/* ヘッダー＆進捗サマリー */}
+      {/* ヘッダー＆進捗 */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -151,17 +174,17 @@ export function TrainingScreen() {
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                商材別 営業研修スライド（全{PRODUCT_MASTER.length}商材）
+                商材別 営業研修（ジャンル全般{TRAINING_GENRE_OVERVIEWS.length}種 ＋ 全{PRODUCT_MASTER.length}商材）
               </h2>
               <p className="text-xs text-slate-500">
-                概要・向く人/向かない人・FAQ・クイズ・公式/SNS出典をスライド形式で学習
+                上段「概要・図解スライド（5枚）」で仕組みを理解し、下段「別項目」で対象条件・FAQ・クイズを確認
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 border border-emerald-200">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
             <Award className="h-4 w-4 text-emerald-600" />
             <span>
-              クイズ満点クリア：{passedIds.length} / {PRODUCT_MASTER.length} 商材
+              クイズ満点クリア：{passedIds.length} / {TRAINING_MATERIALS.length} 項目
             </span>
           </div>
         </div>
@@ -174,7 +197,7 @@ export function TrainingScreen() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="商材名・ジャンル・キーワードで検索（例：出前館、USEN、ドコモ光、エアコン）"
+              placeholder="商材名・全般・キーワードで検索（例：ぐるポ、ドコモSMTB、デリバリー全般）"
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </div>
@@ -188,10 +211,10 @@ export function TrainingScreen() {
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
-              すべて ({PRODUCT_MASTER.length})
+              すべて ({TRAINING_MATERIALS.length})
             </button>
             {PRODUCT_GENRES.map((genre) => {
-              const count = PRODUCT_MASTER.filter((p) => p.genre === genre).length;
+              const count = TRAINING_MATERIALS.filter((p) => p.genre === genre).length;
               return (
                 <button
                   key={genre}
@@ -211,35 +234,43 @@ export function TrainingScreen() {
         </div>
       </div>
 
-      {/* メイン2カラム（PC/iPad横は左リスト＋右スライド、スマホは上セレクト＋下スライド） */}
+      {/* メイン2カラム */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 商材リスト */}
+        {/* 左側：商材＆全般リスト */}
         <div className="lg:col-span-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
             <div className="mb-2 flex items-center justify-between px-1">
               <span className="text-xs font-bold text-slate-500">
-                商材を選択（{filteredProducts.length}件）
+                研修項目を選択（{filteredMaterials.length}件）
               </span>
               <Layers className="h-4 w-4 text-slate-400" />
             </div>
-            <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1 lg:max-h-[680px]">
-              {filteredProducts.map((item) => {
-                const isActive = selectedProduct?.id === item.id;
-                const isPassed = passedIds.includes(item.id);
+            <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1 lg:max-h-[880px]">
+              {filteredMaterials.map((item) => {
+                const isActive = material?.productId === item.productId;
+                const isPassed = passedIds.includes(item.productId);
                 return (
                   <button
-                    key={item.id}
+                    key={item.productId}
                     type="button"
-                    onClick={() => handleSelectProduct(item.id)}
+                    onClick={() => handleSelectMaterial(item.productId)}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-left transition ${
                       isActive
                         ? "border-indigo-500 bg-indigo-50/70 shadow-xs"
+                        : item.isGenreOverview
+                        ? "border-amber-200 bg-amber-50/60 hover:border-amber-400"
                         : "border-slate-100 bg-slate-50/60 hover:border-slate-300 hover:bg-white"
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-500 border border-slate-200">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {item.isGenreOverview && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                            <Sparkles className="h-2.5 w-2.5" />
+                            ジャンルまとめ
+                          </span>
+                        )}
+                        <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
                           {item.genre}
                         </span>
                         {isPassed && (
@@ -254,7 +285,7 @@ export function TrainingScreen() {
                           isActive ? "text-indigo-950" : "text-slate-800"
                         }`}
                       >
-                        {item.name}
+                        {item.productName}
                       </p>
                     </div>
                     <ChevronRight
@@ -265,52 +296,351 @@ export function TrainingScreen() {
                   </button>
                 );
               })}
-              {filteredProducts.length === 0 && (
-                <p className="py-6 text-center text-xs text-slate-400">
-                  該当する商材が見つかりませんでした
-                </p>
-              )}
             </div>
           </div>
         </div>
 
-        {/* 右側：スライドビューア */}
-        <div className="lg:col-span-8">
-          {material ? (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              {/* スライドタイトルバー */}
-              <div className="border-b border-slate-200 bg-gradient-to-r from-slate-900 to-indigo-950 p-4 text-white">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-100">
-                        {material.genre}
-                      </span>
-                      <span className="text-[11px] text-indigo-200">
-                        スライド {slideIndex + 1} / {SLIDE_TABS.length}
-                      </span>
+        {/* 右側：上段【研修スライド（概要・図解5枚）】＋ 下段【別項目（対象/FAQ/クイズ/出典）】 */}
+        <div className="space-y-4 lg:col-span-8">
+          {material && (
+            <>
+              {/* ===== パートA：概要・図解スライド（5枚） ===== */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-200 bg-gradient-to-r from-slate-900 to-indigo-950 p-4 text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {material.isGenreOverview && (
+                          <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                            ジャンル全般まとめ
+                          </span>
+                        )}
+                        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-100">
+                          {material.genre}
+                        </span>
+                        <span className="text-[11px] text-indigo-200">
+                          概要スライド {slideIndex + 1} / {OVERVIEW_SLIDES.length}
+                        </span>
+                      </div>
+                      <h3 className="mt-1 text-lg font-extrabold tracking-tight">
+                        {material.productName}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-indigo-100/90">{material.tagline}</p>
                     </div>
-                    <h3 className="mt-1 text-lg font-extrabold tracking-tight">
-                      {material.productName}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-indigo-100/90">{material.tagline}</p>
+                  </div>
+
+                  {/* スライドタブ（概要理解用5枚） */}
+                  <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
+                    {OVERVIEW_SLIDES.map((tab) => {
+                      const Icon = tab.icon;
+                      const active = slideIndex === tab.index;
+                      return (
+                        <button
+                          key={tab.index}
+                          type="button"
+                          onClick={() => setSlideIndex(tab.index)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                            active
+                              ? "bg-white text-indigo-950 shadow-xs"
+                              : "bg-white/10 text-indigo-100 hover:bg-white/20"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* スライドタブ切り替え */}
-                <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
-                  {SLIDE_TABS.map((tab) => {
+                {/* スライド本文 */}
+                <div className="min-h-[380px] p-4 sm:p-5">
+                  {slideIndex === 0 && (
+                    <div className="space-y-4">
+                      <GenreVisualIllustration genre={material.genre} />
+
+                      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                          サービス概要・全体像
+                        </h4>
+                        <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
+                          {material.overview}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            <span>導入で解決できる課題</span>
+                          </div>
+                          <ul className="space-y-1.5 text-xs font-medium text-slate-700">
+                            {material.solvedIssues.map((issue, idx) => (
+                              <li key={idx} className="flex items-start gap-1.5">
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                                <span>{issue}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
+                            <Users className="h-4 w-4 text-sky-600" />
+                            <span>利用者数・市場規模・実績感</span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-slate-700">
+                            {material.scaleAndStats}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {slideIndex === 1 && (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-indigo-900">
+                            <Sparkles className="h-4 w-4 text-indigo-600" />
+                            <span>商材の強み</span>
+                          </div>
+                          <ul className="space-y-1.5 text-xs text-slate-700">
+                            {material.strengths.map((s, idx) => (
+                              <li key={idx} className="flex items-start gap-1.5">
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                                <span>{s}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-4">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-teal-900">
+                            <Briefcase className="h-4 w-4 text-teal-600" />
+                            <span>利便性・運用メリット</span>
+                          </div>
+                          <ul className="space-y-1.5 text-xs text-slate-700">
+                            {material.convenience.map((c, idx) => (
+                              <li key={idx} className="flex items-start gap-1.5">
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" />
+                                <span>{c}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                          <Tag className="h-4 w-4 text-amber-600" />
+                          <span>料金体系・キャンペーン・特典詳細</span>
+                        </div>
+                        <ul className="space-y-1.5 text-xs font-semibold text-slate-800">
+                          {material.pricingAndCampaigns.map((p, idx) => (
+                            <li key={idx} className="flex items-start gap-1.5">
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                              <span>{p}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <MetricsBarChart metrics={material.metrics} />
+                    </div>
+                  )}
+
+                  {slideIndex === 2 && (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                          <ClipboardList className="h-4 w-4 text-indigo-600" />
+                          <span>導入に必要なもの・事前確認事項</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {material.requirements.map((req, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs font-semibold text-slate-800"
+                            >
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-[10px] font-extrabold text-indigo-700">
+                                {idx + 1}
+                              </span>
+                              <span>{req}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <FlowDiagram steps={material.flowSteps} />
+                    </div>
+                  )}
+
+                  {slideIndex === 3 && (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                          <Lightbulb className="h-4 w-4 text-emerald-600" />
+                          <span>導入事例・活用イメージ</span>
+                        </div>
+                        <ul className="space-y-2 text-xs text-slate-800">
+                          {material.caseStudies.map((cs, idx) => (
+                            <li
+                              key={idx}
+                              className="rounded-xl border border-emerald-100 bg-white p-3 font-medium"
+                            >
+                              {cs}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-rose-900">
+                          <AlertTriangle className="h-4 w-4 text-rose-600" />
+                          <span>提案・運用時の注意点（リスク回避）</span>
+                        </div>
+                        <ul className="space-y-1.5 text-xs font-semibold text-rose-950">
+                          {material.cautions.map((ca, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                              <span>{ca}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+
+                  {slideIndex === 4 && (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+                        <h4 className="text-xs font-extrabold text-indigo-900">
+                          商談前の要点まとめ（これだけは押さえる3点）
+                        </h4>
+                        <ul className="mt-2 space-y-2">
+                          {material.keyPoints.map((kp, idx) => (
+                            <li
+                              key={idx}
+                              className="flex items-start gap-2 rounded-xl bg-white p-3 text-xs font-bold text-slate-800 border border-indigo-100"
+                            >
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                              <span>{kp}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-slate-800">
+                            一次情報・公式/SNSリンク（タップで確認）
+                          </span>
+                          <span className="text-[11px] font-bold text-slate-500">
+                            確認日：{material.checkedDate}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {material.references.map((ref, idx) => (
+                            <a
+                              key={idx}
+                              href={ref.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50"
+                            >
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] ${
+                                  PLATFORM_STYLE[ref.platform]
+                                }`}
+                              >
+                                {ref.platform}
+                              </span>
+                              <span>{ref.title}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+
+                      {material.needsConfirmation.length > 0 && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                          <span className="font-extrabold">要確認事項：</span>
+                          {material.needsConfirmation.join(" ／ ")}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* スライド送りフッター */}
+                <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
+                    disabled={slideIndex === 0}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    前のスライド
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    {OVERVIEW_SLIDES.map((t) => (
+                      <button
+                        key={t.index}
+                        type="button"
+                        aria-label={t.label}
+                        onClick={() => setSlideIndex(t.index)}
+                        className={`h-2.5 rounded-full transition-all ${
+                          slideIndex === t.index
+                            ? "w-6 bg-indigo-600"
+                            : "w-2.5 bg-slate-300 hover:bg-slate-400"
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSlideIndex((i) => Math.min(OVERVIEW_SLIDES.length - 1, i + 1))
+                    }
+                    disabled={slideIndex === OVERVIEW_SLIDES.length - 1}
+                    className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
+                  >
+                    次のスライド
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* ===== パートB：スライドとは別項目（対象条件・FAQ・クイズ・出典） ===== */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-slate-900">
+                      実践チェック項目（スライド外・別項目）
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      対象条件の見極め・よく出る質問とアウト返し・理解度クイズ・参照出典を個別に確認
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+                  {PRACTICE_TABS.map((tab) => {
                     const Icon = tab.icon;
-                    const active = slideIndex === tab.index;
+                    const active = practiceTab === tab.id;
                     return (
                       <button
-                        key={tab.index}
+                        key={tab.id}
                         type="button"
-                        onClick={() => setSlideIndex(tab.index)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                        onClick={() => setPracticeTab(tab.id)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
                           active
-                            ? "bg-white text-indigo-950 shadow-xs"
-                            : "bg-white/10 text-indigo-100 hover:bg-white/20"
+                            ? "bg-slate-900 text-white shadow-xs"
+                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" />
@@ -319,112 +649,71 @@ export function TrainingScreen() {
                     );
                   })}
                 </div>
-              </div>
 
-              {/* スライド本文 */}
-              <div className="min-h-[420px] p-4 sm:p-5">
-                {slideIndex === 0 && (
-                  <div className="space-y-4">
-                    <GenreVisualIllustration genre={material.genre} />
-
-                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4">
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
-                        商材概要
-                      </h4>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
-                        {material.overview}
-                      </p>
-                      <ul className="mt-3 space-y-1.5">
-                        {material.keyPoints.map((pt, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-xs font-semibold text-slate-700">
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-                            <span>{pt}</span>
+                {practiceTab === "fit" && (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-4">
+                      <div className="mb-3 flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                          <ThumbsUp className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h5 className="text-sm font-extrabold text-emerald-950">
+                            おすすめする人（◎ 提案対象）
+                          </h5>
+                          <p className="text-[11px] text-emerald-700">
+                            以下の条件に当てはまる場合は積極提案
+                          </p>
+                        </div>
+                      </div>
+                      <ul className="space-y-2">
+                        {material.recommendedFor.map((item, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-white p-3 text-xs font-semibold text-slate-800"
+                          >
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                            <span>{item}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <MetricsBarChart metrics={material.metrics} />
-                    <FlowDiagram steps={material.flowSteps} />
-                  </div>
-                )}
-
-                {slideIndex === 1 && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      {/* おすすめする人 */}
-                      <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-4">
-                        <div className="mb-3 flex items-center gap-2">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                            <ThumbsUp className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-extrabold text-emerald-950">
-                              おすすめする人（◎ 提案対象）
-                            </h4>
-                            <p className="text-[11px] text-emerald-700">
-                              以下の条件に当てはまる場合は積極提案
-                            </p>
-                          </div>
+                    <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/60 p-4">
+                      <div className="mb-3 flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-600 text-white">
+                          <ThumbsDown className="h-4 w-4" />
                         </div>
-                        <ul className="space-y-2.5">
-                          {material.recommendedFor.map((item, idx) => (
-                            <li
-                              key={idx}
-                              className="flex items-start gap-2 rounded-xl bg-white p-3 text-xs font-semibold leading-relaxed text-slate-800 shadow-2xs border border-emerald-100"
-                            >
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* おすすめしない人 */}
-                      <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/60 p-4">
-                        <div className="mb-3 flex items-center gap-2">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-600 text-white">
-                            <ThumbsDown className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-extrabold text-rose-950">
-                              おすすめしない人（△ 要注意・対象外）
-                            </h4>
-                            <p className="text-[11px] text-rose-700">
-                              クレーム・失注を防ぐため提案を控える条件
-                            </p>
-                          </div>
+                        <div>
+                          <h5 className="text-sm font-extrabold text-rose-950">
+                            おすすめしない人（△ 提案を控える条件）
+                          </h5>
+                          <p className="text-[11px] text-rose-700">
+                            クレーム・ミスマッチ防止のため要注意
+                          </p>
                         </div>
-                        <ul className="space-y-2.5">
-                          {material.notRecommendedFor.map((item, idx) => (
-                            <li
-                              key={idx}
-                              className="flex items-start gap-2 rounded-xl bg-white p-3 text-xs font-semibold leading-relaxed text-slate-800 shadow-2xs border border-rose-100"
-                            >
-                              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
                       </div>
+                      <ul className="space-y-2">
+                        {material.notRecommendedFor.map((item, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2 rounded-xl border border-rose-100 bg-white p-3 text-xs font-semibold text-slate-800"
+                          >
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
                 )}
 
-                {slideIndex === 2 && (
+                {practiceTab === "faq" && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-extrabold text-slate-900">
-                        よく出る質問とアウト返し（切り返しトーク例）
-                      </h4>
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                        全{material.faqCounters.length}パターン
-                      </span>
-                    </div>
                     {material.faqCounters.map((faq, idx) => (
                       <div
                         key={idx}
-                        className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5"
+                        className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                       >
                         <div className="flex items-start gap-2">
                           <span className="rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-extrabold text-white">
@@ -449,17 +738,12 @@ export function TrainingScreen() {
                   </div>
                 )}
 
-                {slideIndex === 3 && (
+                {practiceTab === "quiz" && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-sm font-extrabold text-slate-900">
-                          理解度チェッククイズ（全{material.quizzes.length}問）
-                        </h4>
-                        <p className="text-xs text-slate-500">
-                          提案対象・注意点・公式条件を正しく説明できるか確認しましょう
-                        </p>
-                      </div>
+                      <p className="text-xs text-slate-600">
+                        全{material.quizzes.length}問満点で完了バッジが付きます。
+                      </p>
                       {quizSubmitted && (
                         <div className="flex items-center gap-2">
                           <span
@@ -511,8 +795,7 @@ export function TrainingScreen() {
                                     style =
                                       "border-emerald-500 bg-emerald-50 text-emerald-950 font-bold";
                                   } else if (chosen && cIdx !== q.answerIndex) {
-                                    style =
-                                      "border-rose-400 bg-rose-50 text-rose-900";
+                                    style = "border-rose-400 bg-rose-50 text-rose-900";
                                   }
                                 } else if (chosen) {
                                   style =
@@ -537,8 +820,8 @@ export function TrainingScreen() {
                               <div
                                 className={`mt-3 rounded-xl p-3 text-xs ${
                                   isCorrect
-                                    ? "bg-emerald-50 text-emerald-900 border border-emerald-200"
-                                    : "bg-amber-50 text-amber-900 border border-amber-200"
+                                    ? "border border-emerald-200 bg-emerald-50 text-emerald-900"
+                                    : "border border-amber-200 bg-amber-50 text-amber-900"
                                 }`}
                               >
                                 <span className="font-extrabold">
@@ -559,28 +842,15 @@ export function TrainingScreen() {
                         disabled={Object.keys(quizAnswers).length < material.quizzes.length}
                         className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
-                        回答を採点する（{Object.keys(quizAnswers).length}/{material.quizzes.length}問回答済み）
+                        回答を採点する（{Object.keys(quizAnswers).length}/
+                        {material.quizzes.length}問回答済み）
                       </button>
                     )}
                   </div>
                 )}
 
-                {slideIndex === 4 && (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-sm font-extrabold text-slate-900">
-                          参照情報・公式 / Web / SNS 出典リンク
-                        </h4>
-                        <p className="text-xs text-slate-500">
-                          タップすると公式サイトやGoogle・Yahoo!・YouTube・Instagram・TikTokを別タブで確認できます
-                        </p>
-                      </div>
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
-                        確認日：{material.checkedDate}
-                      </span>
-                    </div>
-
+                {practiceTab === "refs" && (
+                  <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {material.references.map((ref, idx) => (
                         <a
@@ -614,69 +884,10 @@ export function TrainingScreen() {
                         </a>
                       ))}
                     </div>
-
-                    {material.needsConfirmation.length > 0 && (
-                      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
-                        <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-                          <AlertTriangle className="h-4 w-4 text-amber-600" />
-                          <span>提案前・自社条件の要確認事項</span>
-                        </div>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-900">
-                          {material.needsConfirmation.map((item, idx) => (
-                            <li key={idx}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
-
-              {/* フッターナビゲーション */}
-              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
-                  disabled={slideIndex === 0}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  前のスライド
-                </button>
-
-                <div className="flex items-center gap-1.5">
-                  {SLIDE_TABS.map((t) => (
-                    <button
-                      key={t.index}
-                      type="button"
-                      aria-label={t.label}
-                      onClick={() => setSlideIndex(t.index)}
-                      className={`h-2.5 rounded-full transition-all ${
-                        slideIndex === t.index
-                          ? "w-6 bg-indigo-600"
-                          : "w-2.5 bg-slate-300 hover:bg-slate-400"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex((i) => Math.min(SLIDE_TABS.length - 1, i + 1))
-                  }
-                  disabled={slideIndex === SLIDE_TABS.length - 1}
-                  className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
-                >
-                  次のスライド
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              左のリストから商材を選択してください。
-            </div>
+            </>
           )}
         </div>
       </div>
