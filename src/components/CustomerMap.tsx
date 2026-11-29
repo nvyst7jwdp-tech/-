@@ -541,18 +541,19 @@ export function CustomerMap({
             </div>
           </div>
 
+          {(selectedCustomer.lastInterviewDate || selectedCustomer.lastInterviewOutcome) && (
+            <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#EFEAE0] px-2 py-0.5 text-[11px] font-extrabold text-[#1C1A16]">
+              <span>最終取材：{selectedCustomer.lastInterviewDate || "—"}</span>
+              {selectedCustomer.lastInterviewOutcome && (
+                <span className="text-[#B93818]">（{selectedCustomer.lastInterviewOutcome}）</span>
+              )}
+            </p>
+          )}
+
           {selectedCustomer.status === "アポ獲得" &&
             (selectedCustomer.appointmentDate ||
               selectedCustomer.appointmentTime ||
               selectedCustomer.interviewerName) && (
-              {(selectedCustomer.lastInterviewDate || selectedCustomer.lastInterviewOutcome) && (
-                <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#EFEAE0] px-2 py-0.5 text-[11px] font-extrabold text-[#1C1A16]">
-                  <span>最終取材：{selectedCustomer.lastInterviewDate || "—"}</span>
-                  {selectedCustomer.lastInterviewOutcome && (
-                    <span className="text-[#B93818]">（{selectedCustomer.lastInterviewOutcome}）</span>
-                  )}
-                </p>
-              )}
               <div className="mt-2 space-y-0.5 text-xs font-extrabold text-blue-900">
                 {(selectedCustomer.appointmentDate || selectedCustomer.appointmentTime) && (
                   <p className="flex items-center gap-1.5">
