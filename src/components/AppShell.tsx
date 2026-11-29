@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Home, Store, CalendarDays, Mic, BookOpen, Menu, LogOut, CheckCircle2 } from "lucide-react";
+import { Home, Store, CalendarDays, Mic, BookOpen, Menu, CheckCircle2 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
   confirmResumeInterview,
@@ -7,12 +7,6 @@ import {
   getInterviewSessionState,
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
-
-const ROLE_LABELS = {
-  member: "メンバー",
-  manager: "マネージャー",
-  admin: "管理者",
-} as const;
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "today", label: "ホーム", icon: Home },
@@ -27,7 +21,7 @@ export function AppShell({
   profile,
   activeTab,
   onTabChange,
-  onLogout,
+  onLogout: _onLogout,
   children,
 }: {
   profile: UserProfile;
@@ -57,27 +51,8 @@ export function AppShell({
       )}
 
       <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F4ED] shadow-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
-        <header className="sticky top-0 z-30 border-b-2 border-[#D5CEC0] bg-[#FBF9F4]/95 px-4 py-3 backdrop-blur">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <img src="/gurupo-icon.svg" alt="ぐるポ" className="h-9 w-9 shrink-0" />
-              <div>
-                <p className="text-sm font-extrabold leading-tight">ぐるポ 営業ポータル</p>
-                <p className="text-xs font-bold text-[#575249]">
-                  {profile.name}（{ROLE_LABELS[profile.role]}）
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onLogout}
-              aria-label="ログアウト"
-              className="flex min-h-[42px] items-center gap-1 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold text-[#1C1A16] active:scale-[0.97]"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>ログアウト</span>
-            </button>
-          </div>
+        {(session.pendingResume || session.isSessionActive) && (
+        <header className="sticky top-0 z-30 border-b-2 border-[#D5CEC0] bg-[#FBF9F4]/95 px-4 py-2 backdrop-blur">
 
           {session.pendingResume && !session.isSessionActive && (
             <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border-2 border-[#D94E2B] bg-[#FFF5F2] px-3 py-2 text-xs">
@@ -133,8 +108,9 @@ export function AppShell({
             </button>
           )}
         </header>
+        )}
 
-        <main className="flex-1 px-4 pb-28 pt-4">
+        <main className="flex-1 px-3 pb-24 pt-2">
           <div key={activeTab} className="gurupo-screen-enter">
             {children}
           </div>

@@ -114,7 +114,8 @@ export async function searchRestaurantsNearby(
   lat: number,
   lng: number,
   apiKey: string,
-  genre: RestaurantGenre = "すべて"
+  genre: RestaurantGenre = "すべて",
+  options?: { targetCount?: number; radiusMeters?: number }
 ): Promise<PlaceCandidatePin[]> {
   if (!apiKey.trim()) throw new Error("Google Maps APIキーが未設定です。");
   const google = await loadGoogleMapsScript(apiKey.trim());
@@ -123,32 +124,66 @@ export async function searchRestaurantsNearby(
   }
   const container = document.createElement("div");
   const service = new google.maps.places.PlacesService(container);
+  const targetCount = options?.targetCount ?? 60;
+  const baseRadius = options?.radiusMeters ?? 1200;
 
-  const req: {
-    location: { lat: number; lng: number };
-    radius: number;
-    type?: string;
-    keyword?: string;
-  } = {
-    location: { lat, lng },
-    radius: 1200,
-    type: genre === "カフェ" ? "cafe" : "restaurant",
-  };
-  if (genre !== "すべて") {
-    req.keyword = genre;
-  }
+  const offsets =
+    targetCount > 60
+      ? [
+          { dLat: 0, dLng: 0 },
+          { dLat: 0.0055, dLng: 0 },
+          { dLat: -0.0055, dLng: 0 },
+          { dLat: 0, dLng: 0.0065 },
+          { dLat: 0, dLng: -0.0065 },
+          { dLat: 0.0045, dLng: 0.0045 },
+          { dLat: -0.0045, dLng: -0.0045 },
+        ]
+      : [
+          { dLat: 0, dLng: 0 },
+          { dLat: 0.004, dLng: 0 },
+          { dLat: -0.004, dLng: 0 },
+          { dLat: 0, dLng: 0.005 },
+          { dLat: 0, dLng: -0.005 },
+        ];
 
-  return new Promise((resolve, reject) => {
-    service.nearbySearch(req, (results, status) => {
-      if (status === "OK") {
-        resolve(mapPlacesResults(results, genre, { lat, lng }));
-      } else if (status === "ZERO_RESULTS") {
-        resolve([]);
-      } else {
-        reject(new Error(`周辺検索に失敗しました（${status}）`));
+  const runOne = (centerLat: number, centerLng: number): Promise<PlaceCandidatePin[]> =>
+    new Promise((resolve) => {
+      const req: {
+        location: { lat: number; lng: number };
+        radius: number;
+        type?: string;
+        keyword?: string;
+      } = {
+        location: { lat: centerLat, lng: centerLng },
+        radius: baseRadius,
+        type: genre === "カフェ" ? "cafe" : "restaurant",
+      };
+      if (genre !== "すべて") {
+        req.keyword = genre;
       }
+      service.nearbySearch(req, (results, status) => {
+        if (status === "OK" && results) {
+          resolve(mapPlacesResults(results, genre, { lat, lng }));
+        } else {
+          resolve([]);
+        }
+      });
     });
-  });
+
+  const batches = await Promise.all(
+    offsets.map((o) => runOne(lat + o.dLat, lng + o.dLng))
+  );
+  const map = new Map<string, PlaceCandidatePin>();
+  for (const list of batches) {
+    for (const item of list) {
+      if (!map.has(item.placeId)) {
+        map.set(item.placeId, item);
+      }
+    }
+  }
+  return Array.from(map.values())
+    .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0))
+    .slice(0, Math.max(targetCount, 100));
 }
 
 export async function searchRestaurantsByPlaceText(

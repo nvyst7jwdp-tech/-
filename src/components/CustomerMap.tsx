@@ -5,14 +5,41 @@ import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/
 import type { StoreRecord } from "../services/storesService";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 
+export const REGISTRATION_STATUS_LIST = [
+  "キック",
+  "対応中",
+  "アポ獲得",
+] as const;
+
 export const STORE_STATUS_LIST = [
   "キック",
+  "対応中",
   "アポ獲得",
   "掲載のみ",
+  "再訪問",
   "契約済み",
 ] as const;
 
 export type CustomerStatus = (typeof STORE_STATUS_LIST)[number];
+
+export const TIME_OPTIONS_5MIN: string[] = Array.from({ length: 24 * 12 }, (_, idx) => {
+  const totalMin = idx * 5;
+  const hh = String(Math.floor(totalMin / 60)).padStart(2, "0");
+  const mm = String(totalMin % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+});
+
+export function getDefaultApptDateTime(now = new Date()): { date: string; time: string } {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const rounded = Math.ceil(mins / 5) * 5;
+  const clamped = rounded >= 24 * 60 ? 23 * 60 + 55 : rounded;
+  const hh = String(Math.floor(clamped / 60)).padStart(2, "0");
+  const mm = String(clamped % 60).padStart(2, "0");
+  return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}` };
+}
 
 export interface CustomerPin {
   id: string;
@@ -60,6 +87,16 @@ const STATUS_STYLE: Record<
     pinColor: "#2563EB",
     badgeClass: "border-blue-700 bg-blue-100 text-blue-950",
     dotClass: "bg-blue-600",
+  },
+  対応中: {
+    pinColor: "#D97706",
+    badgeClass: "border-amber-700 bg-amber-100 text-amber-950",
+    dotClass: "bg-amber-600",
+  },
+  再訪問: {
+    pinColor: "#EA580C",
+    badgeClass: "border-orange-700 bg-orange-100 text-orange-950",
+    dotClass: "bg-orange-600",
   },
   掲載のみ: {
     pinColor: "#7C3AED",
@@ -221,6 +258,7 @@ export function CustomerMap({
   geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "",
   salesRepName = "",
   defaultCenter = { lat: 34.6937, lng: 135.5023 },
+  userLocation = null,
 }: {
   customers: CustomerPin[];
   candidates?: PlaceCandidatePin[];
@@ -250,9 +288,11 @@ export function CustomerMap({
   geminiApiKey?: string;
   salesRepName?: string;
   defaultCenter?: { lat: number; lng: number };
+  userLocation?: { lat: number; lng: number } | null;
 }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
+  const userMarkerRef = useRef<InstanceType<GoogleMapsApi["maps"]["Marker"]> | null>(null);
   const markersRef = useRef<
     Map<
       string,
@@ -359,7 +399,38 @@ export function CustomerMap({
     return () => {
       cancelled = true;
     };
-  }, [apiKey, defaultCenter]);
+  }, [apiKey]);
+
+  useEffect(() => {
+    const google = window.google;
+    const map = mapInstanceRef.current;
+    if (!mapReady || !google?.maps || !map) return;
+
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setMap(null);
+      userMarkerRef.current = null;
+    }
+
+    const pos = userLocation ?? null;
+    if (pos) {
+      userMarkerRef.current = new google.maps.Marker({
+        position: pos,
+        map,
+        title: "現在地",
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: "#1D4ED8",
+          fillOpacity: 1,
+          strokeColor: "#FFFFFF",
+          strokeWeight: 3,
+          scale: 9,
+        },
+      });
+      if (customers.length === 0 && candidates.length === 0) {
+        map.setCenter(pos);
+      }
+    }
+  }, [userLocation, mapReady, customers.length, candidates.length]);
 
   useEffect(() => {
     const google = window.google;
@@ -672,14 +743,19 @@ export function CustomerMap({
                     <p className="mb-1 text-[11px] font-extrabold text-[#575249]">
                       登録ステータスを選択
                     </p>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {STORE_STATUS_LIST.map((st) => (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {REGISTRATION_STATUS_LIST.map((st) => (
                         <button
                           key={st}
                           type="button"
                           onClick={() => {
                             setCandidateStatus(st);
                             setCandError("");
+                            if (st === "アポ獲得" && (!candApptDate || !candApptTime)) {
+                              const def = getDefaultApptDateTime();
+                              if (!candApptDate) setCandApptDate(def.date);
+                              if (!candApptTime) setCandApptTime(def.time);
+                            }
                           }}
                           className={`min-h-[34px] rounded-lg border-2 px-1 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
                             candidateStatus === st
@@ -708,16 +784,21 @@ export function CustomerMap({
                           }}
                           className="min-h-[38px] rounded-lg border-2 border-[#1C1A16] bg-white px-2 text-xs font-bold"
                         />
-                        <input
-                          type="time"
-                          aria-label="アポ時間"
+                        <select
+                          aria-label="アポ時間（5分刻み）"
                           value={candApptTime}
                           onChange={(e) => {
                             setCandApptTime(e.target.value);
                             setCandError("");
                           }}
                           className="min-h-[38px] rounded-lg border-2 border-[#1C1A16] bg-white px-2 text-xs font-bold"
-                        />
+                        >
+                          {TIME_OPTIONS_5MIN.map((tm) => (
+                            <option key={tm} value={tm}>
+                              {tm}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <select
                         aria-label="取材担当"

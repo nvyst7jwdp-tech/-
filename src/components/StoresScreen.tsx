@@ -19,7 +19,10 @@ import {
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
   CustomerMap,
+  REGISTRATION_STATUS_LIST,
   STORE_STATUS_LIST,
+  TIME_OPTIONS_5MIN,
+  getDefaultApptDateTime,
   type CustomerPin,
   type CustomerStatus,
   type PlaceCandidatePin,
@@ -100,6 +103,11 @@ export function StoresScreen({
   const [placeError, setPlaceError] = useState("");
   const [candidates, setCandidates] = useState<PlaceCandidatePin[]>([]);
   const [prospectFilterText, setProspectFilterText] = useState("");
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [prospectSheetOpen, setProspectSheetOpen] = useState(false);
+  const [visibleCandidateCount, setVisibleCandidateCount] = useState(50);
+  const [loadingMoreCandidates, setLoadingMoreCandidates] = useState(false);
+  const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
     placeId: string;
@@ -154,10 +162,34 @@ export function StoresScreen({
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!active) return;
+          const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserLocation(loc);
+          if (mapsApiKey.trim()) {
+            void searchRestaurantsNearby(loc.lat, loc.lng, mapsApiKey, "すべて", {
+              targetCount: 60,
+            })
+              .then((list) => {
+                if (!active) return;
+                setCandidates(list);
+                setVisibleCandidateCount(50);
+              })
+              .catch(() => {});
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
     return () => {
       active = false;
     };
-  }, [profile]);
+  }, [profile, mapsApiKey]);
 
   useEffect(() => {
     if (
@@ -341,13 +373,17 @@ export function StoresScreen({
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
+          const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserLocation(loc);
           const list = await searchRestaurantsNearby(
-            pos.coords.latitude,
-            pos.coords.longitude,
+            loc.lat,
+            loc.lng,
             mapsApiKey,
-            selectedGenre
+            selectedGenre,
+            { targetCount: 60 }
           );
           setCandidates(list);
+          setVisibleCandidateCount(50);
           setActiveCandidateId(list[0]?.placeId ?? null);
           setSectionTab("prospects");
           const genreLabel = selectedGenre === "すべて" ? "飲食店" : selectedGenre;
@@ -386,6 +422,28 @@ export function StoresScreen({
       setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
     } finally {
       setSearchingPlaces(false);
+    }
+  };
+
+  const loadMoreCandidates = async () => {
+    if (loadingMoreCandidates || visibleCandidateCount >= 100) return;
+    setVisibleCandidateCount(100);
+    if (candidates.length < 80 && userLocation && mapsApiKey.trim()) {
+      setLoadingMoreCandidates(true);
+      try {
+        const wider = await searchRestaurantsNearby(
+          userLocation.lat,
+          userLocation.lng,
+          mapsApiKey,
+          selectedGenre,
+          { targetCount: 100, radiusMeters: 2400 }
+        );
+        setCandidates(wider);
+      } catch {
+        // ignore
+      } finally {
+        setLoadingMoreCandidates(false);
+      }
     }
   };
 
@@ -698,6 +756,8 @@ export function StoresScreen({
           ) : customerViewMode === "map" ? (
             <CustomerMap
               customers={customerMapPins}
+              userLocation={userLocation}
+              defaultCenter={userLocation ?? { lat: 34.6937, lng: 135.5023 }}
               focusTarget={focusTarget}
               canDeleteCustomer={(pin) =>
                 isLeader ||
@@ -858,37 +918,18 @@ export function StoresScreen({
       {/* ==================== 店舗（周辺検索の未登録候補：地図＋ボトムシート統合UI） ==================== */}
       {sectionTab === "prospects" && (
         <div className="space-y-3.5">
-          {/* Places API 周辺飲食店検索パネル（ジャンル絞り込み対応） */}
-          <section className="space-y-2.5 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold text-[#1C1A16]">
-                周辺の店舗を探す（Places API）
-              </p>
-              {candidates.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCandidates([]);
-                    setActiveCandidateId(null);
-                  }}
-                  className="text-[11px] font-bold text-[#575249] underline"
-                >
-                  候補をクリア
-                </button>
-              )}
-            </div>
-
-            {/* ジャンル絞り込み */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="space-y-1.5">
+            {/* ジャンル絞り込み＋コンパクト検索バー */}
+            <div className="flex gap-1 overflow-x-auto pb-0.5">
               {RESTAURANT_GENRES.map((genre) => (
                 <button
                   key={genre}
                   type="button"
                   onClick={() => setSelectedGenre(genre)}
-                  className={`min-h-[34px] shrink-0 rounded-full border-2 px-3 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
+                  className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
                     selectedGenre === genre
                       ? "border-[#D94E2B] bg-[#D94E2B] text-white"
-                      : "border-[#D5CEC0] bg-[#FBF9F4] text-[#3D3932]"
+                      : "border-[#D5CEC0] bg-white text-[#3D3932]"
                   }`}
                 >
                   {genre}
@@ -896,49 +937,45 @@ export function StoresScreen({
               ))}
             </div>
 
-            <form onSubmit={handleSearchPlaceText} className="flex gap-2">
+            <form onSubmit={handleSearchPlaceText} className="flex gap-1.5">
               <input
                 type="text"
                 value={placeQuery}
                 onChange={(e) => setPlaceQuery(e.target.value)}
-                placeholder="駅名やエリア（例：難波駅、天王寺）"
-                className="min-h-[42px] flex-1 rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4] px-3 text-xs font-bold focus:border-[#D94E2B] focus:outline-none"
+                placeholder="駅名・エリアで検索（例：難波駅）"
+                className="min-h-[38px] flex-1 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-bold focus:border-[#D94E2B] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={searchingPlaces}
-                className="min-h-[42px] rounded-xl bg-[#1C1A16] px-3.5 text-xs font-extrabold text-white active:scale-[0.97] disabled:opacity-60"
+                className="min-h-[38px] rounded-xl bg-[#1C1A16] px-3 text-xs font-extrabold text-white active:scale-[0.97] disabled:opacity-60"
               >
                 検索
               </button>
+              <button
+                type="button"
+                disabled={searchingPlaces}
+                onClick={handleSearchCurrentLocation}
+                aria-label="現在地周辺を検索"
+                className="flex min-h-[38px] items-center gap-1 rounded-xl border-2 border-[#1C1A16] bg-white px-2.5 text-xs font-extrabold text-[#1C1A16] active:scale-[0.97] disabled:opacity-60"
+              >
+                <LocateFixed className="h-4 w-4 text-[#D94E2B]" />
+                <span className="hidden sm:inline">現在地</span>
+              </button>
             </form>
-
-            <button
-              type="button"
-              disabled={searchingPlaces}
-              onClick={handleSearchCurrentLocation}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#1C1A16] bg-[#F7F4ED] text-xs font-extrabold text-[#1C1A16] active:scale-[0.97] disabled:opacity-60"
-            >
-              <LocateFixed className="h-4 w-4 text-[#D94E2B]" />
-              <span>
-                {searchingPlaces
-                  ? "検索中..."
-                  : `現在地周辺の${selectedGenre === "すべて" ? "飲食店" : selectedGenre}を検索`}
-              </span>
-            </button>
 
             {placeError && (
               <p role="alert" className="text-xs font-extrabold text-red-900">
                 {placeError}
               </p>
             )}
-          </section>
+          </div>
 
-          {/* マップ（上部）＋ Google Maps風ボトムシート（下部候補リスト・距離順・全件） */}
+          {/* 広いマップ ＋ スライドアップ式ボトムシート（初期は最小化） */}
           <div className="space-y-0">
             <CustomerMap
               customers={[]}
-              candidates={unregisteredCandidates}
+              candidates={unregisteredCandidates.slice(0, visibleCandidateCount)}
               registeredPlaceIds={registeredPlaceIds}
               focusCandidateTarget={focusCandidateTarget}
               teamMembers={teamMembers}
@@ -950,42 +987,72 @@ export function StoresScreen({
               registeringPlaceId={registeringPlaceId}
               showLegend={false}
               showEmptyHint={false}
-              mapHeightClass="h-64"
+              mapHeightClass={prospectSheetOpen ? "h-[40dvh] min-h-[260px]" : "h-[64dvh] min-h-[420px]"}
+              userLocation={userLocation}
+              defaultCenter={userLocation ?? { lat: 34.6937, lng: 135.5023 }}
               apiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
               salesRepName={profile.name}
             />
 
-            {/* 地図にぴったり連動するボトムシート風候補リスト */}
             <section
               aria-label="周辺検索候補リスト"
-              className="relative -mt-2 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3.5 shadow-lg"
+              className="relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg"
             >
-              <div className="mx-auto mb-2.5 h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
-
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-[#1C1A16]">
-                  周辺候補 {unregisteredCandidates.length}件（近い順）
-                </p>
-                <div className="relative w-44">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#575249]" />
-                  <input
-                    type="text"
-                    value={prospectFilterText}
-                    onChange={(e) => setProspectFilterText(e.target.value)}
-                    placeholder="候補を絞り込み"
-                    className="min-h-[34px] w-full rounded-lg border border-[#D5CEC0] bg-white pl-8 pr-2 text-xs font-medium focus:border-[#D94E2B] focus:outline-none"
-                  />
+              <button
+                type="button"
+                onClick={() => setProspectSheetOpen((prev) => !prev)}
+                onTouchStart={(e) => setSheetTouchStartY(e.touches[0]?.clientY ?? null)}
+                onTouchEnd={(e) => {
+                  if (sheetTouchStartY === null) return;
+                  const endY = e.changedTouches[0]?.clientY ?? sheetTouchStartY;
+                  if (sheetTouchStartY - endY > 25) setProspectSheetOpen(true);
+                  else if (endY - sheetTouchStartY > 25) setProspectSheetOpen(false);
+                  setSheetTouchStartY(null);
+                }}
+                className="flex w-full flex-col items-center gap-1 pb-1"
+              >
+                <div className="h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
+                <div className="flex w-full items-center justify-between text-xs font-extrabold text-[#1C1A16]">
+                  <span>
+                    周辺候補 {Math.min(unregisteredCandidates.length, visibleCandidateCount)} / {unregisteredCandidates.length}件
+                  </span>
+                  <span className="text-[11px] font-bold text-[#B93818]">
+                    {prospectSheetOpen ? "▼ 閉じる" : "▲ 上にスライドして一覧表示"}
+                  </span>
                 </div>
-              </div>
+              </button>
 
-              {unregisteredCandidates.length === 0 ? (
-                <p className="rounded-2xl border border-[#D5CEC0] bg-white p-4 text-center text-xs font-bold text-[#575249]">
-                  上の検索を実行すると、近い順に店舗リストが表示されます。
-                </p>
-              ) : (
-                <div className="max-h-[48vh] space-y-2.5 overflow-y-auto pr-0.5">
-                  {unregisteredCandidates.map((cand, idx) => {
+              {prospectSheetOpen && (
+                <>
+                  <div className="mb-2 mt-1">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#575249]" />
+                      <input
+                        type="text"
+                        value={prospectFilterText}
+                        onChange={(e) => setProspectFilterText(e.target.value)}
+                        placeholder="候補を絞り込み"
+                        className="min-h-[34px] w-full rounded-lg border border-[#D5CEC0] bg-white pl-8 pr-2 text-xs font-medium focus:border-[#D94E2B] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {unregisteredCandidates.length === 0 ? (
+                    <p className="rounded-2xl border border-[#D5CEC0] bg-white p-4 text-center text-xs font-bold text-[#575249]">
+                      検索を実行すると、近い順に店舗リストが表示されます。
+                    </p>
+                  ) : (
+                    <div
+                      onScroll={(e) => {
+                        const el = e.currentTarget;
+                        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
+                          void loadMoreCandidates();
+                        }
+                      }}
+                      className="max-h-[48dvh] space-y-2.5 overflow-y-auto pr-0.5"
+                    >
+                      {unregisteredCandidates.slice(0, visibleCandidateCount).map((cand, idx) => {
                     const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
                     const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
                     const candErr = candidateErrorMap[cand.placeId] ?? "";
@@ -1037,8 +1104,8 @@ export function StoresScreen({
 
                         {/* 4ステータス選択＋アポ獲得時日時必須 */}
                         <div className="space-y-1.5">
-                          <div className="grid grid-cols-4 gap-1">
-                            {STORE_STATUS_LIST.map((st) => (
+                          <div className="grid grid-cols-3 gap-1">
+                            {REGISTRATION_STATUS_LIST.map((st) => (
                               <button
                                 key={st}
                                 type="button"
@@ -1052,10 +1119,23 @@ export function StoresScreen({
                                     [cand.placeId]: "",
                                   }));
                                   if (st === "アポ獲得") {
+                                    const def = getDefaultApptDateTime();
+                                    const nextDate = appt.date || def.date;
+                                    const nextTime = appt.time || def.time;
+                                    if (!appt.date || !appt.time) {
+                                      setCandidateApptMap((prev) => ({
+                                        ...prev,
+                                        [cand.placeId]: {
+                                          ...appt,
+                                          date: nextDate,
+                                          time: nextTime,
+                                        },
+                                      }));
+                                    }
                                     runCandidateBufferCheck(
                                       cand,
-                                      appt.date,
-                                      appt.time,
+                                      nextDate,
+                                      nextTime,
                                       appt.interviewerUid || profile.uid
                                     );
                                   }
@@ -1097,10 +1177,9 @@ export function StoresScreen({
                                   }}
                                   className="min-h-[36px] rounded-lg border-2 border-[#1C1A16] bg-white px-2 text-xs font-bold"
                                 />
-                                <input
-                                  type="time"
-                                  aria-label={`${cand.name}のアポ時間`}
-                                  value={appt.time}
+                                <select
+                                  aria-label={`${cand.name}のアポ時間（5分刻み）`}
+                                  value={appt.time || getDefaultApptDateTime().time}
                                   onChange={(e) => {
                                     const nextTime = e.target.value;
                                     setCandidateApptMap((prev) => ({
@@ -1119,7 +1198,13 @@ export function StoresScreen({
                                     );
                                   }}
                                   className="min-h-[36px] rounded-lg border-2 border-[#1C1A16] bg-white px-2 text-xs font-bold"
-                                />
+                                >
+                                  {TIME_OPTIONS_5MIN.map((tm) => (
+                                    <option key={tm} value={tm}>
+                                      {tm}
+                                    </option>
+                                  ))}
+                                </select>
                               </div>
                               <select
                                 aria-label={`${cand.name}の取材担当`}
@@ -1243,7 +1328,18 @@ export function StoresScreen({
                       </article>
                     );
                   })}
-                </div>
+                      {visibleCandidateCount < 100 && unregisteredCandidates.length >= 50 && (
+                        <button
+                          type="button"
+                          onClick={() => void loadMoreCandidates()}
+                          className="min-h-[40px] w-full rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#1C1A16]"
+                        >
+                          {loadingMoreCandidates ? "読み込み中..." : "51〜100件目を追加読み込み"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </section>
           </div>

@@ -39,9 +39,17 @@ export interface StoreRecord {
 
 export function normalizeStoreStatus(raw: unknown): CustomerStatus {
   const s = String(raw ?? "").trim();
-  if (s === "キック" || s === "アポ獲得" || s === "掲載のみ" || s === "契約済み") {
+  if (
+    s === "キック" ||
+    s === "対応中" ||
+    s === "アポ獲得" ||
+    s === "掲載のみ" ||
+    s === "再訪問" ||
+    s === "契約済み"
+  ) {
     return s;
   }
+  if (s === "再対応") return "再訪問";
   if (s === "商談中" || s === "申込手続き") return "アポ獲得";
   return "キック";
 }
