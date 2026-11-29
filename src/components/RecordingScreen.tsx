@@ -1090,10 +1090,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {selectedDetail.analysisError && (
-          <div className="flex items-start justify-between gap-2 rounded-2xl border-2 border-red-300 bg-red-50 p-3.5 text-xs font-bold text-red-900">
+          <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-red-300 bg-red-50 p-3.5 text-xs font-bold text-red-900 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
-              <span>AI解析エラー：{selectedDetail.analysisError}</span>
+              <span className="break-all">AI解析エラー：{selectedDetail.analysisError}</span>
             </div>
             {(selectedDetail.audioUrl || localAudioUrl) ? (
               <button

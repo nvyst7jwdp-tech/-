@@ -148,7 +148,16 @@ async function analyzeBufferWithGemini({
           )
           .map((m) => m.name);
 
-        for (const m of fallbacks.slice(0, 4)) {
+        const preferredOrder = [
+          "models/gemini-2.5-flash-lite",
+          "models/gemini-2.0-flash",
+          "models/gemini-2.0-flash-lite",
+        ];
+        const orderedFallbacks = [
+          ...preferredOrder.filter((p) => fallbacks.includes(p)),
+          ...fallbacks.filter((m) => !preferredOrder.includes(m)),
+        ];
+        for (const m of orderedFallbacks.slice(0, 6)) {
           const retry = await callModel(m);
           if (retry.ok) {
             json = retry.data;
