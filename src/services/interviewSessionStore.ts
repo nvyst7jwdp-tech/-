@@ -484,6 +484,7 @@ function saveSegmentInBackground(params: {
   profile: UserProfile;
   blob: Blob;
   analysisBlobs?: Blob[];
+  mergePromise?: Promise<{ blob: Blob; mimeType: string }>;
   mimeType: string;
   durationSec: number;
   recordingType: "interview" | "full";
@@ -498,6 +499,7 @@ function saveSegmentInBackground(params: {
     profile,
     blob,
     analysisBlobs,
+    mergePromise,
     mimeType,
     durationSec,
     recordingType,
@@ -535,6 +537,7 @@ function saveSegmentInBackground(params: {
     profile,
     audioBlob: blob,
     analysisBlobs,
+    mergePromise,
     mimeType,
     durationSec,
     title,
@@ -814,12 +817,13 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     }
 
     const totalSec = prevInterviewDur + prevClosingDur + (activeRes?.durationSec ?? 0);
-    const merged = await mergeAudioBlobsToWav(blobs);
+    const mergePromise = blobs.length > 1 ? mergeAudioBlobsToWav(blobs) : undefined;
     saveSegmentInBackground({
       profile,
-      blob: merged.blob,
+      blob: blobs[0],
       analysisBlobs: blobs,
-      mimeType: merged.mimeType,
+      mergePromise,
+      mimeType: blobs[0].type || "audio/webm",
       durationSec: Math.max(1, totalSec),
       recordingType: "full",
       store: st,

@@ -120,7 +120,7 @@ async function analyzeBufferWithGemini({
 
   for (const delay of [0, 1000, 2000]) {
     if (delay > 0) await sleep(delay);
-    const attempt = await callModel("gemini-3.8-flash");
+    const attempt = await callModel("gemini-2.5-flash");
     if (attempt.ok) {
       json = attempt.data;
       succeeded = true;
@@ -144,7 +144,7 @@ async function analyzeBufferWithGemini({
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes("generateContent") &&
               /flash/i.test(m.name) &&
-              !/gemini-3\.8-flash$/i.test(m.name)
+              !/gemini-2\.5-flash$/i.test(m.name)
           )
           .map((m) => m.name);
 

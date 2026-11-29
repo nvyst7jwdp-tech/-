@@ -228,8 +228,39 @@ interface AnalysisApiResponse {
   feedback?: RecordingFeedback;
 }
 
+async function uploadBlobToGeminiFilesApi(
+  blob: Blob,
+  mimeType: string,
+  key: string
+): Promise<{ fileUri: string; mimeType: string } | null> {
+  try {
+    const cleanMime = (mimeType || blob.type || "audio/webm").split(";")[0].trim();
+    const boundary = `gurupo_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const meta = JSON.stringify({ file: { display_name: `gurupo_${Date.now()}` } });
+    const preamble = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${cleanMime}\r\n\r\n`;
+    const epilogue = `\r\n--${boundary}--`;
+    const body = new Blob([preamble, blob, epilogue]);
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=multipart&key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+        body,
+      }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { file?: { uri?: string; mimeType?: string } };
+    const uri = json.file?.uri;
+    if (!uri) return null;
+    return { fileUri: uri, mimeType: json.file?.mimeType || cleanMime };
+  } catch {
+    return null;
+  }
+}
+
 async function analyzeDirectlyWithGeminiClient(params: {
   audioParts: { base64Audio: string; mimeType: string }[];
+  rawBlobs?: Blob[];
   title: string;
   storeName?: string;
   speakerName: string;
@@ -239,12 +270,31 @@ async function analyzeDirectlyWithGeminiClient(params: {
   if (!key) {
     throw new Error("音声サイズが大きいため直接解析を試みましたが、VITE_GEMINI_API_KEY が未設定です。");
   }
-  const inlineParts = params.audioParts.map((pt) => ({
-    inlineData: {
-      mimeType: (pt.mimeType || "audio/webm").split(";")[0].trim(),
-      data: pt.base64Audio,
-    },
-  }));
+
+  let mediaParts: (
+    | { fileData: { mimeType: string; fileUri: string } }
+    | { inlineData: { mimeType: string; data: string } }
+  )[] = [];
+
+  if (params.rawBlobs && params.rawBlobs.length > 0) {
+    const uploaded = await Promise.all(
+      params.rawBlobs.map((b) => uploadBlobToGeminiFilesApi(b, b.type || "audio/webm", key))
+    );
+    if (uploaded.every((u) => u !== null)) {
+      mediaParts = uploaded.map((u) => ({
+        fileData: { mimeType: u!.mimeType, fileUri: u!.fileUri },
+      }));
+    }
+  }
+
+  if (mediaParts.length === 0) {
+    mediaParts = params.audioParts.map((pt) => ({
+      inlineData: {
+        mimeType: (pt.mimeType || "audio/webm").split(";")[0].trim(),
+        data: pt.base64Audio,
+      },
+    }));
+  }
   const typeLabel =
     params.recordingType === "interview"
       ? "インタビュー（前半）"
@@ -311,7 +361,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
           contents: [
             {
               parts: [
-                ...inlineParts,
+                ...mediaParts,
                 { text: prompt },
               ],
             },
@@ -334,7 +384,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
     return { ok: res.ok, status: res.status, msg: parsedResp.error?.message || "", data: parsedResp };
   };
 
-  let attempt = await callModel("gemini-3.8-flash");
+  let attempt = await callModel("gemini-2.5-flash");
   if (!attempt.ok) {
     try {
       const listRes = await fetch(
@@ -350,7 +400,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
               m.name &&
               m.supportedGenerationMethods?.includes("generateContent") &&
               /flash/i.test(m.name) &&
-              !/gemini-3\.8-flash$/i.test(m.name)
+              !/gemini-2\.5-flash$/i.test(m.name)
           )
           .map((m) => m.name as string);
         for (const m of fallbacks.slice(0, 3)) {
@@ -384,6 +434,7 @@ export async function runBackgroundServerAnalysis(params: {
   audioUrl: string;
   base64Audio?: string;
   audioParts?: { base64Audio: string; mimeType: string }[];
+  rawBlobs?: Blob[];
   mimeType: string;
   title: string;
   storeName?: string;
@@ -396,7 +447,7 @@ export async function runBackgroundServerAnalysis(params: {
     const parts: { base64Audio: string; mimeType: string }[] =
       params.audioParts && params.audioParts.length > 0 ? [...params.audioParts] : [];
 
-    if (parts.length === 0) {
+    if (parts.length === 0 && (!params.rawBlobs || params.rawBlobs.length === 0)) {
       let rawBase64 = params.base64Audio ?? "";
       if (!rawBase64 && params.audioUrl.startsWith("data:")) {
         const idx = params.audioUrl.indexOf(",");
@@ -407,14 +458,40 @@ export async function runBackgroundServerAnalysis(params: {
       }
     }
 
-    if (parts.length === 0) {
+    if (parts.length === 0 && (!params.rawBlobs || params.rawBlobs.length === 0)) {
       throw new Error("音声データが見つかりませんでした。");
     }
 
-    const totalBase64Len = parts.reduce((sum, p) => sum + p.base64Audio.length, 0);
+    const clientKey = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
     let data: AnalysisApiResponse | null = null;
 
-    if (totalBase64Len <= 3_500_000) {
+    if (clientKey) {
+      // 直接Gemini API（バイナリFiles API優先）でVercel 10秒タイムアウトと4.5MB制限を回避
+      if (parts.length === 0 && params.rawBlobs && params.rawBlobs.length > 0) {
+        for (const b of params.rawBlobs) {
+          const du = await blobToDataUrl(b);
+          const idx = du.indexOf(",");
+          const b64 = idx >= 0 ? du.slice(idx + 1) : "";
+          if (b64) parts.push({ base64Audio: b64, mimeType: b.type || params.mimeType });
+        }
+      }
+      data = await analyzeDirectlyWithGeminiClient({
+        audioParts: parts,
+        rawBlobs: params.rawBlobs,
+        title: params.title,
+        storeName: params.storeName,
+        speakerName: params.speakerName,
+        recordingType: params.recordingType,
+      });
+    } else {
+      if (parts.length === 0 && params.rawBlobs && params.rawBlobs.length > 0) {
+        for (const b of params.rawBlobs) {
+          const du = await blobToDataUrl(b);
+          const idx = du.indexOf(",");
+          const b64 = idx >= 0 ? du.slice(idx + 1) : "";
+          if (b64) parts.push({ base64Audio: b64, mimeType: b.type || params.mimeType });
+        }
+      }
       const res = await fetch("/api/analyze-recording", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -436,25 +513,9 @@ export async function runBackgroundServerAnalysis(params: {
       }
       if (res.ok) {
         data = parsed;
-      } else if (res.status === 413) {
-        data = await analyzeDirectlyWithGeminiClient({
-          audioParts: parts,
-          title: params.title,
-          storeName: params.storeName,
-          speakerName: params.speakerName,
-          recordingType: params.recordingType,
-        });
       } else {
         throw new Error(parsed.error || "サーバーでのAI解析に失敗しました。");
       }
-    } else {
-      data = await analyzeDirectlyWithGeminiClient({
-        audioParts: parts,
-        title: params.title,
-        storeName: params.storeName,
-        speakerName: params.speakerName,
-        recordingType: params.recordingType,
-      });
     }
 
     const tasks: RecordingTaskItem[] = Array.isArray(data.tasks)
@@ -505,15 +566,13 @@ export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
   let base64Audio = "";
   let mimeType = rec.mimeType || "audio/webm";
 
-  if (!rec.audioUrl) {
-    const localBlob = await getLocalAudio(rec.id);
-    if (!localBlob) {
-      throw new Error("音声ファイルが保存されていないため再解析できません（新しく録音をお試しください）。");
-    }
-    const dataUrl = await blobToDataUrl(localBlob);
-    const idx = dataUrl.indexOf(",");
-    base64Audio = idx >= 0 ? dataUrl.slice(idx + 1) : "";
+  let rawBlobs: Blob[] | undefined;
+  const localBlob = await getLocalAudio(rec.id);
+  if (localBlob) {
+    rawBlobs = [localBlob];
     mimeType = localBlob.type || mimeType;
+  } else if (!rec.audioUrl) {
+    throw new Error("音声ファイルが保存されていないため再解析できません（新しく録音をお試しください）。");
   }
 
   const docRef = doc(db, "recordings", rec.id);
@@ -525,6 +584,7 @@ export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
     recordingId: rec.id,
     audioUrl: rec.audioUrl,
     base64Audio,
+    rawBlobs,
     mimeType,
     title: rec.title,
     storeName: rec.storeName,
@@ -537,6 +597,7 @@ export async function uploadRecordingOnly(params: {
   profile: UserProfile;
   audioBlob: Blob;
   analysisBlobs?: Blob[];
+  mergePromise?: Promise<{ blob: Blob; mimeType: string }>;
   mimeType: string;
   durationSec: number;
   title: string;
@@ -547,15 +608,20 @@ export async function uploadRecordingOnly(params: {
   if (!db) {
     throw new Error("Firestore が未初期化です。");
   }
-  const { profile, audioBlob, mimeType, durationSec, storeId, storeName } = params;
+  const { profile, audioBlob, mergePromise, mimeType, durationSec, storeId, storeName } = params;
   const recordingType: RecordingType = params.recordingType ?? "full";
   const recordedAt = new Date().toISOString();
   const interviewDate = getLocalTodayYmd();
 
-  const dataUrl = await blobToDataUrl(audioBlob);
-  const commaIdx = dataUrl.indexOf(",");
-  const base64Audio = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : "";
-  const audioUrl = dataUrl.length <= 700_000 ? dataUrl : "";
+  // 小さい単体録音のみ即時dataUrl化（結合WAV待ちでブロックしない）
+  let base64Audio = "";
+  let audioUrl = "";
+  if (!mergePromise && audioBlob.size <= 500_000) {
+    const dataUrl = await blobToDataUrl(audioBlob);
+    const commaIdx = dataUrl.indexOf(",");
+    base64Audio = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : "";
+    audioUrl = dataUrl.length <= 700_000 ? dataUrl : "";
+  }
   const storagePath = "";
 
   const trimmedTitle = params.title.trim();
@@ -599,24 +665,28 @@ export async function uploadRecordingOnly(params: {
   const docRef = await addDoc(collection(db, "recordings"), payload);
   void saveLocalAudio(docRef.id, audioBlob);
 
-  let audioParts: { base64Audio: string; mimeType: string }[] | undefined;
-  if (params.analysisBlobs && params.analysisBlobs.length > 0) {
-    audioParts = [];
-    for (const b of params.analysisBlobs) {
-      const du = await blobToDataUrl(b);
-      const idx = du.indexOf(",");
-      const b64 = idx >= 0 ? du.slice(idx + 1) : "";
-      if (b64) {
-        audioParts.push({ base64Audio: b64, mimeType: b.type || mimeType });
+  if (mergePromise) {
+    void mergePromise.then(async (merged) => {
+      await saveLocalAudio(docRef.id, merged.blob);
+      if (merged.blob.size <= 500_000) {
+        const du = await blobToDataUrl(merged.blob);
+        if (du.length <= 700_000) {
+          await updateDoc(docRef, { audioUrl: du, mimeType: merged.mimeType });
+        }
       }
-    }
+    }).catch(() => {});
   }
+
+  const rawBlobs =
+    params.analysisBlobs && params.analysisBlobs.length > 0
+      ? params.analysisBlobs
+      : [audioBlob];
 
   void runBackgroundServerAnalysis({
     recordingId: docRef.id,
     audioUrl,
     base64Audio,
-    audioParts,
+    rawBlobs,
     mimeType,
     title: displayTitle,
     storeName,
