@@ -482,6 +482,19 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         )}
 
+        {session.wasInterrupted && !session.isRecording && (step === 3 || step === 4) && (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-xs font-bold text-amber-950">
+            <span>画面ロック等で録音が中断されましたが、それまでの音声は保護されています。</span>
+            <button
+              type="button"
+              onClick={() => void startSessionRecording(profile, step === 3 ? "interview" : "closing")}
+              className="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white"
+            >
+              続きを録音
+            </button>
+          </div>
+        )}
+
         {step === 1 && (
           <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
@@ -648,7 +661,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              後半の新しい録音が継続中です（ステップ5終了まで録音を続けます）。説明資料に沿ってご案内ください。
+              後半の新しい録音が継続中です（「5. 今後について」へ進んだタイミングで録音が停止します）。説明資料に沿ってご案内ください。
             </p>
 
             <div className="space-y-2.5">
@@ -692,7 +705,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <span>5. 今後について（取材完了）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              結果を選択して保存すると録音が終了し、インタビューと後半を結合した全体音声＋文字起こしを裏側で保存します。
+              「今後について」に入ったタイミングで説明音声の録音は停止しています。結果を選択して保存すると、インタビューと後半を結合した全体音声＋文字起こしを裏側で保存します。
             </p>
 
             <div className="grid grid-cols-3 gap-2">

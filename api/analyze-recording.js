@@ -38,7 +38,7 @@ async function analyzeBufferWithGemini({
 【出力ルール】
 1. transcript: 音声の内容を自然な日本語で文字起こししてください（話者や流れが分かるよう適宜改行）。
 2. summaryPoints（3〜5個）: 会話の要点を簡潔な箇条書きで3〜5個。
-3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材を複数選び、それぞれ以下の4項目を含むオブジェクトで出力してください。
+3. productProposals（上限なし・可能な限り多く抽出）: お店の会話内容（課題・要望・設備・光熱費・通信・決済・集客・デリバリー・備品・コスト意識など）から提案可能な商材を、2〜4個に抑えず以下の【商材マスタ】52商材の中から該当する可能性がある商材をすべて（例：10個取れるお客様なら10個以上でも）漏れなく抽出してください。少しでも提案の余地がある商材は積極的に含め、それぞれ以下の4項目を含むオブジェクトで出力してください。
    - productName: 商材マスタの正確な商材名
    - evidence: 選択根拠（会話・発言のどの部分からその商材を選んだか）
    - storeBenefit: お店にとっての具体的なメリット
@@ -54,7 +54,7 @@ async function analyzeBufferWithGemini({
    - 不動産・売却関連: 保険マンモス, いえかつLIFE, リビンマッチ, ズバット不動産売却, Re-Guide（リガイド）
    - 法人携帯: Sb法人携帯
    - その他: Lenovo Pro 法人会員登録, スマモニ, プレミアムウォーター, ポケットリサーチ
-   ※ recommendedProducts には上記商材マスタから該当する商材名を1〜4個そのまま配列で入れてください。
+   ※ recommendedProducts には productProposals で提案したすべての商材名（商材マスタの正確な名称）をそのまま配列で入れてください（上限なし）。
 4. tasks（1〜5個）: 担当者が次に行うべき具体的なアクション（やるべきこと）。
 5. outPoints（1〜3個）: アウト事項・懸念点・断り文句・失注や保留になりそうな注意点。
 6. feedback: 建設的で前向きなトーンの営業フィードバック。
@@ -104,6 +104,7 @@ async function analyzeBufferWithGemini({
           ],
           generationConfig: {
             temperature: 0.3,
+            maxOutputTokens: 8192,
             responseMimeType: "application/json",
           },
         }),
@@ -178,7 +179,7 @@ async function analyzeBufferWithGemini({
     ? parsed.summaryPoints.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
     : [];
   const recommendedProducts = Array.isArray(parsed.recommendedProducts)
-    ? parsed.recommendedProducts.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
+    ? parsed.recommendedProducts.map((x) => String(x).trim()).filter(Boolean).slice(0, 52)
     : [];
   const productProposals = Array.isArray(parsed.productProposals)
     ? parsed.productProposals
@@ -202,7 +203,7 @@ async function analyzeBufferWithGemini({
           return null;
         })
         .filter((x) => x && (x.productName || x.storeBenefit))
-        .slice(0, 5)
+        .slice(0, 52)
     : [];
   const tasks = Array.isArray(parsed.tasks)
     ? parsed.tasks.map((x) => String(x).trim()).filter(Boolean).slice(0, 6)
