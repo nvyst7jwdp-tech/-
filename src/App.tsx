@@ -15,6 +15,7 @@ import { TodayScreen } from "./components/TodayScreen";
 import { StoresScreen } from "./components/StoresScreen";
 import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
+import { TrainingScreen } from "./components/TrainingScreen";
 import { PublicPreviewShell } from "./components/PublicPreviewShell";
 
 export default function App() {
@@ -110,6 +111,8 @@ export default function App() {
         <VisitScreen profile={profile} />
       ) : activeTab === "recording" ? (
         <RecordingScreen profile={profile} />
+      ) : activeTab === "training" ? (
+        <TrainingScreen />
       ) : activeTab === "menu" && profile.role === "admin" ? (
         <AdminPanel currentAdmin={profile} />
       ) : (

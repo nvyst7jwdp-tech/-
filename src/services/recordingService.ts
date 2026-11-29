@@ -49,6 +49,8 @@ export interface RecordingRecord {
   followUpTime?: string;
   transcript: string;
   summaryPoints: string[];
+  selectedProducts: string[];
+  contractProducts: string[];
   productProposals: string[];
   tasks: RecordingTaskItem[];
   outPoints: string[];
@@ -128,6 +130,8 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
       typeof data.followUpTime === "string" && data.followUpTime ? data.followUpTime : undefined,
     transcript: String(data.transcript ?? ""),
     summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.map(String) : [],
+    selectedProducts: Array.isArray(data.selectedProducts) ? data.selectedProducts.map(String) : [],
+    contractProducts: Array.isArray(data.contractProducts) ? data.contractProducts.map(String) : [],
     productProposals: Array.isArray(data.productProposals) ? data.productProposals.map(String) : [],
     tasks: Array.isArray(data.tasks)
       ? data.tasks.map((t: Record<string, unknown>, idx: number) => ({
@@ -217,6 +221,7 @@ export async function runBackgroundServerAnalysis(params: {
       error?: string;
       transcript?: string;
       summaryPoints?: string[];
+      recommendedProducts?: string[];
       productProposals?: string[];
       tasks?: string[];
       outPoints?: string[];
@@ -238,6 +243,7 @@ export async function runBackgroundServerAnalysis(params: {
       status: "completed",
       transcript: String(data.transcript ?? ""),
       summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints : [],
+      ...(Array.isArray(data.recommendedProducts) && data.recommendedProducts.length > 0 ? { selectedProducts: data.recommendedProducts } : {}),
       productProposals: Array.isArray(data.productProposals) ? data.productProposals : [],
       tasks,
       outPoints: Array.isArray(data.outPoints) ? data.outPoints : [],
@@ -329,6 +335,8 @@ export async function uploadRecordingOnly(params: {
     storeName: storeName ?? "",
     transcript: "",
     summaryPoints: [] as string[],
+    selectedProducts: [] as string[],
+    contractProducts: [] as string[],
     productProposals: [] as string[],
     tasks: [] as RecordingTaskItem[],
     outPoints: [] as string[],
@@ -364,9 +372,10 @@ export async function syncStoreOutcome(params: {
   outcome: InterviewOutcome;
   followUpDate?: string;
   followUpTime?: string;
+  contractProducts?: string[];
 }): Promise<void> {
   if (!db) throw new Error("データベースに接続できません。");
-  const { profile, storeId, outcome, followUpDate, followUpTime } = params;
+  const { profile, storeId, outcome, followUpDate, followUpTime, contractProducts } = params;
   const todayYmd = getLocalTodayYmd();
 
   if (outcome === "掲載のみ") {
@@ -378,6 +387,7 @@ export async function syncStoreOutcome(params: {
       lastInterviewDate: todayYmd,
       lastInterviewOutcome: "掲載のみ",
       isFollowUp: false,
+      ...(contractProducts && contractProducts.length > 0 ? { contractProducts } : {}),
       situation: `取材完了（${todayYmd}）：掲載のみ`,
     });
   } else if (outcome === "契約済み") {
@@ -389,6 +399,7 @@ export async function syncStoreOutcome(params: {
       lastInterviewDate: todayYmd,
       lastInterviewOutcome: "契約済み",
       isFollowUp: false,
+      ...(contractProducts ? { contractProducts } : {}),
       situation: `取材完了（${todayYmd}）：契約済み`,
     });
   } else {
@@ -404,6 +415,7 @@ export async function syncStoreOutcome(params: {
       lastInterviewDate: todayYmd,
       lastInterviewOutcome: "再対応",
       isFollowUp: true,
+      ...(contractProducts && contractProducts.length > 0 ? { contractProducts } : {}),
       situation: `取材後・再対応予定（${nextDate}${nextTime ? ` ${nextTime}` : ""}）`,
     });
   }
@@ -417,9 +429,11 @@ export async function completeInterviewOutcome(params: {
   outcome: InterviewOutcome;
   followUpDate?: string;
   followUpTime?: string;
+  selectedProducts?: string[];
+  contractProducts?: string[];
 }): Promise<void> {
   if (!db) throw new Error("データベースに接続できません。");
-  const { profile, recordingId, storeId, storeName, outcome, followUpDate, followUpTime } = params;
+  const { profile, recordingId, storeId, storeName, outcome, followUpDate, followUpTime, selectedProducts, contractProducts } = params;
   const todayYmd = getLocalTodayYmd();
 
   if (recordingId) {
@@ -428,6 +442,8 @@ export async function completeInterviewOutcome(params: {
       followUpDate: outcome === "再対応" ? followUpDate ?? "" : "",
       followUpTime: outcome === "再対応" ? followUpTime ?? "" : "",
       interviewDate: todayYmd,
+      ...(selectedProducts && selectedProducts.length > 0 ? { selectedProducts } : {}),
+      ...(contractProducts ? { contractProducts } : {}),
     });
   } else {
     await addDoc(collection(db, "recordings"), {
@@ -449,6 +465,8 @@ export async function completeInterviewOutcome(params: {
       followUpTime: outcome === "再対応" ? followUpTime ?? "" : "",
       transcript: "",
       summaryPoints: [],
+      selectedProducts: selectedProducts ?? [],
+      contractProducts: contractProducts ?? [],
       productProposals: [],
       tasks: [],
       outPoints: [],
@@ -464,8 +482,18 @@ export async function completeInterviewOutcome(params: {
       outcome,
       followUpDate,
       followUpTime,
+      contractProducts,
     });
   }
+}
+
+
+export async function updateRecordingProducts(
+  recordingId: string,
+  selectedProducts: string[]
+): Promise<void> {
+  if (!db) return;
+  await updateDoc(doc(db, "recordings", recordingId), { selectedProducts });
 }
 
 export async function updateRecordingTasks(

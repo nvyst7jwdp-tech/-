@@ -41,6 +41,7 @@ import {
   type RestaurantGenre,
 } from "../services/placesService";
 import { SalesInsightPanel } from "./SalesInsightPanel";
+import { PRODUCT_MASTER } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 
 function formatDistanceLabel(meters?: number): string {
@@ -131,6 +132,7 @@ export function StoresScreen({
   const [editApptTime, setEditApptTime] = useState("");
   const [editInterviewerUid, setEditInterviewerUid] = useState(profile.uid);
   const [editContractDate, setEditContractDate] = useState("");
+  const [editContractProducts, setEditContractProducts] = useState<string[]>([]);
   const [editError, setEditError] = useState("");
   const [editBufferWarning, setEditBufferWarning] = useState<AppointmentConflictWarning | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -286,6 +288,7 @@ export function StoresScreen({
         lastInterviewDate: s.lastInterviewDate,
         lastInterviewOutcome: s.lastInterviewOutcome,
         isFollowUp: s.isFollowUp,
+        contractProducts: s.contractProducts,
         appointmentTime: s.appointmentTime,
         interviewerName: s.interviewerUid ? userNameMap.get(s.interviewerUid) || s.interviewerName : s.interviewerName,
       }));
@@ -463,6 +466,7 @@ export function StoresScreen({
     setEditApptTime(store.appointmentTime || "");
     setEditInterviewerUid(store.interviewerUid || profile.uid);
     setEditContractDate(store.contractDate || new Date().toISOString().slice(0, 10));
+    setEditContractProducts(store.contractProducts ?? []);
     setEditError("");
   };
 
@@ -488,6 +492,7 @@ export function StoresScreen({
         interviewerUid,
         interviewerName,
         contractDate: editContractDate,
+        contractProducts: editStatus === "契約済み" ? editContractProducts : [],
       });
       setStores((prev) =>
         prev.map((s) =>
@@ -500,6 +505,7 @@ export function StoresScreen({
                 interviewerUid: editStatus === "アポ獲得" ? interviewerUid : "",
                 interviewerName: editStatus === "アポ獲得" ? interviewerName : "",
                 contractDate: editStatus === "契約済み" ? editContractDate : "",
+                contractProducts: editStatus === "契約済み" ? editContractProducts : [],
               }
             : s
         )
@@ -770,6 +776,18 @@ export function StoresScreen({
                         <span className="text-[#B93818]">（{store.lastInterviewOutcome}）</span>
                       )}
                     </p>
+                  )}
+                  {store.contractProducts && store.contractProducts.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {store.contractProducts.map((cp) => (
+                        <span
+                          key={cp}
+                          className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-950"
+                        >
+                          契約：{cp}
+                        </span>
+                      ))}
+                    </div>
                   )}
                   {store.situation && (
                     <p className="mt-1.5 rounded-lg bg-[#F7F4ED] px-2.5 py-1.5 text-xs font-medium text-[#3D3932]">
@@ -1314,18 +1332,49 @@ export function StoresScreen({
               </div>
             )}
             {editStatus === "契約済み" && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-extrabold text-emerald-900">契約日（必須）</p>
-                <input
-                  type="date"
-                  aria-label="契約日"
-                  value={editContractDate}
-                  onChange={(e) => {
-                    setEditContractDate(e.target.value);
-                    setEditError("");
-                  }}
-                  className="min-h-[46px] w-full rounded-xl border-2 border-[#1C1A16] bg-white px-3 text-sm font-bold"
-                />
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-extrabold text-emerald-900">契約日（必須）</p>
+                  <input
+                    type="date"
+                    aria-label="契約日"
+                    value={editContractDate}
+                    onChange={(e) => {
+                      setEditContractDate(e.target.value);
+                      setEditError("");
+                    }}
+                    className="min-h-[46px] w-full rounded-xl border-2 border-[#1C1A16] bg-white px-3 text-sm font-bold"
+                  />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-[#474239]">
+                    契約商材（複数選択可・{editContractProducts.length}件）
+                  </p>
+                  <div className="mt-1.5 grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto">
+                    {PRODUCT_MASTER.map((pm) => {
+                      const picked = editContractProducts.includes(pm.name);
+                      return (
+                        <button
+                          key={pm.id}
+                          type="button"
+                          onClick={() =>
+                            setEditContractProducts((prev) =>
+                              picked ? prev.filter((x) => x !== pm.name) : [...prev, pm.name]
+                            )
+                          }
+                          className={`min-h-[36px] rounded-lg border px-2 py-1 text-left text-[11px] font-extrabold ${
+                            picked
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-950"
+                              : "border-[#D5CEC0] bg-white text-[#1C1A16]"
+                          }`}
+                        >
+                          {picked ? "✓ " : ""}
+                          {pm.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
             {editStatus === "アポ獲得" && editBufferWarning && (

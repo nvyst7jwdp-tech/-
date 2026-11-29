@@ -35,6 +35,8 @@ export interface ResumableInterviewDraft {
   outcome: InterviewOutcome;
   followUpDate: string;
   followUpTime: string;
+  proposedProducts: string[];
+  contractProducts: string[];
   activeRecordingId: string | null;
   savedAt: string;
 }
@@ -49,6 +51,8 @@ export interface InterviewSessionState {
   outcome: InterviewOutcome;
   followUpDate: string;
   followUpTime: string;
+  proposedProducts: string[];
+  contractProducts: string[];
   isRecording: boolean;
   recordingSegment: RecordingSegment;
   elapsedSec: number;
@@ -77,6 +81,8 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
       checkedPhotos: parsed.checkedPhotos ?? {},
       checkedQuestions: parsed.checkedQuestions ?? {},
       outcome: parsed.outcome ?? "掲載のみ",
+      proposedProducts: Array.isArray(parsed.proposedProducts) ? parsed.proposedProducts : [],
+      contractProducts: Array.isArray(parsed.contractProducts) ? parsed.contractProducts : [],
       followUpDate: parsed.followUpDate ?? getLocalTodayYmd(),
       followUpTime: parsed.followUpTime ?? "",
       activeRecordingId: parsed.activeRecordingId ?? null,
@@ -99,6 +105,8 @@ let state: InterviewSessionState = {
   outcome: initialDraft?.outcome ?? "掲載のみ",
   followUpDate: initialDraft?.followUpDate ?? getLocalTodayYmd(),
   followUpTime: initialDraft?.followUpTime ?? "",
+  proposedProducts: initialDraft?.proposedProducts ?? [],
+  contractProducts: initialDraft?.contractProducts ?? [],
   isRecording: false,
   recordingSegment: "interview",
   elapsedSec: 0,
@@ -143,6 +151,8 @@ function persistSessionToStorage() {
           outcome: state.outcome,
           followUpDate: state.followUpDate,
           followUpTime: state.followUpTime,
+          proposedProducts: state.proposedProducts,
+          contractProducts: state.contractProducts,
           activeRecordingId: state.activeRecordingId,
           savedAt: new Date().toISOString(),
         })
@@ -196,6 +206,8 @@ export function confirmResumeInterview(profile: UserProfile): void {
     outcome: draft.outcome,
     followUpDate: draft.followUpDate,
     followUpTime: draft.followUpTime,
+    proposedProducts: draft.proposedProducts,
+    contractProducts: draft.contractProducts,
     activeRecordingId: draft.activeRecordingId,
     errorMsg: "",
   });
@@ -346,8 +358,10 @@ function saveSegmentInBackground(params: {
   outcome?: InterviewOutcome;
   followUpDate?: string;
   followUpTime?: string;
+  selectedProducts?: string[];
+  contractProducts?: string[];
 }) {
-  const { profile, blob, mimeType, durationSec, recordingType, store, outcome, followUpDate, followUpTime } =
+  const { profile, blob, mimeType, durationSec, recordingType, store, outcome, followUpDate, followUpTime, selectedProducts, contractProducts } =
     params;
   const tempId = `temp-${recordingType}-${Date.now()}`;
   const suffix = recordingType === "interview" ? "インタビュー" : "取材（全体）";
@@ -394,6 +408,8 @@ function saveSegmentInBackground(params: {
             outcome,
             followUpDate,
             followUpTime,
+            selectedProducts,
+            contractProducts,
           });
         }
       }
@@ -431,6 +447,8 @@ export function beginInterviewSessionState(
     outcome: "掲載のみ",
     followUpDate: getLocalTodayYmd(),
     followUpTime: "",
+    proposedProducts: [],
+    contractProducts: [],
     recordingSegment: "interview",
     elapsedSec: 0,
     errorMsg: "",
@@ -507,6 +525,8 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
   currentProfile = profile;
   const st = state.sessionStore;
   const chosenOutcome = state.outcome;
+  const chosenProposed = state.proposedProducts;
+  const chosenContract = state.contractProducts;
   const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;
   const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
   const prevInterviewBlob = interviewAudioBlob;
@@ -538,6 +558,7 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
       outcome: chosenOutcome,
       followUpDate: chosenFollowUpDate,
       followUpTime: chosenFollowUpTime,
+      contractProducts: chosenContract,
     }).catch((err) => {
       setState({
         errorMsg: err instanceof Error ? err.message : "店舗ステータス更新に失敗しました。",
@@ -560,6 +581,8 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
         outcome: chosenOutcome,
         followUpDate: chosenFollowUpDate,
         followUpTime: chosenFollowUpTime,
+        selectedProducts: chosenProposed,
+        contractProducts: chosenContract,
       });
       return;
     }
@@ -576,6 +599,8 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
       outcome: chosenOutcome,
       followUpDate: chosenFollowUpDate,
       followUpTime: chosenFollowUpTime,
+      selectedProducts: chosenProposed,
+      contractProducts: chosenContract,
     });
   });
 }

@@ -252,6 +252,40 @@ const INITIAL_PREVIEW_RECORDINGS = [
   },
 ];
 
+
+const PREVIEW_PRODUCT_GENRES = [
+  "デリバリー",
+  "ぐるポ",
+  "USEN関連",
+  "光回線・インターネット",
+  "エアコン",
+  "クレジットカード",
+  "電気",
+  "不動産・売却関連",
+  "法人携帯",
+  "その他",
+];
+const PREVIEW_PRODUCTS = [
+  { id: "p1", name: "出前館", genre: "デリバリー", summary: "国内大手デリバリープラットフォーム" },
+  { id: "p2", name: "Uber Eats", genre: "デリバリー", summary: "都市部・駅近エリアの宅配＆テイクアウト対応" },
+  { id: "p3", name: "Rocket Now（ロケットナウ）", genre: "デリバリー", summary: "新たな宅配チャネルを構築" },
+  { id: "p4", name: "ぐるポ掲載", genre: "ぐるポ", summary: "グルメSNS「ぐるポ」への無料取材・店舗掲載" },
+  { id: "p5", name: "USENでんき", genre: "USEN関連", summary: "店舗向け新電力で固定費削減" },
+  { id: "p6", name: "USEN光 plus", genre: "USEN関連", summary: "店舗向け高品質光回線（最大1Gbps）" },
+  { id: "p7", name: "U-SPOT biz", genre: "USEN関連", summary: "業務・来店客分離型の業務用Wi-Fi" },
+  { id: "p8", name: "USEN PAY", genre: "USEN関連", summary: "主要56種対応のマルチ決済端末" },
+  { id: "p9", name: "USEN MUSIC（Wi-Fiプラン）", genre: "USEN関連", summary: "Wi-Fi環境で使える約600CH店舗BGM" },
+  { id: "p10", name: "USEN MUSIC（LTEプラン）", genre: "USEN関連", summary: "LTE通信で使える約600CH店舗BGM" },
+  { id: "p11", name: "au光", genre: "光回線・インターネット", summary: "高速光回線プラン" },
+  { id: "p12", name: "ドコモ光（T）新規・ペアあり（ISP：GMO）", genre: "光回線・インターネット", summary: "GMOとくとくBB対応光回線" },
+  { id: "p13", name: "エアコン（ダイキン）", genre: "エアコン", summary: "店舗・業務用空調の導入・入替" },
+  { id: "p14", name: "クレジットカード（セゾン／プラチナ）", genre: "クレジットカード", summary: "法人・個人事業主向けプラチナカード" },
+  { id: "p15", name: "エネパル／従量電灯：〜1500KWH以上", genre: "電気", summary: "高使用量店舗向け電力プラン" },
+  { id: "p16", name: "保険マンモス", genre: "不動産・売却関連", summary: "保険・資産相談取次" },
+  { id: "p17", name: "Sb法人携帯", genre: "法人携帯", summary: "ソフトバンク法人携帯プラン" },
+  { id: "p18", name: "プレミアムウォーター", genre: "その他", summary: "店舗・オフィス向けウォーターサーバー" },
+];
+
 const NAV_ITEMS = [
   { id: "today", label: "ホーム", icon: Home },
   { id: "stores", label: "店舗", icon: Store },
@@ -312,6 +346,8 @@ export function PublicPreviewShell() {
   const [previewOutcomeFilter, setPreviewOutcomeFilter] = useState<"すべて" | "掲載のみ" | "再対応" | "契約済み">("すべて");
   const [previewDetailTab, setPreviewDetailTab] = useState<"summary" | "proposal" | "tasks" | "out" | "feedback">("summary");
   const [previewStoreSearch, setPreviewStoreSearch] = useState("");
+  const [previewTrainingGenre, setPreviewTrainingGenre] = useState<string>("すべて");
+
   const [previewLastRecId, setPreviewLastRecId] = useState<string | null>(null);
 
   const [isPreviewRecording, setIsPreviewRecording] = useState(false);
@@ -2189,14 +2225,48 @@ export function PublicPreviewShell() {
             );
           })()}
 
-          {(activeTab === "training" || activeTab === "menu") && (
+          {activeTab === "training" && (
+            <div className="gurupo-screen-enter space-y-4">
+              <div className="flex items-center justify-between">
+                <h1 className="text-xl font-extrabold">研修・商材一覧</h1>
+                <span className="rounded-full bg-[#EFEAE0] px-2.5 py-1 text-[11px] font-extrabold text-[#474239]">
+                  全{PREVIEW_PRODUCTS.length}商材
+                </span>
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {["すべて", ...PREVIEW_PRODUCT_GENRES].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setPreviewTrainingGenre(g)}
+                    className={`min-h-[34px] shrink-0 rounded-full border-2 px-3 text-xs font-extrabold ${
+                      previewTrainingGenre === g ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#D5CEC0] bg-white"
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <div className="space-y-2.5">
+                {PREVIEW_PRODUCTS.filter((pm) => previewTrainingGenre === "すべて" || pm.genre === previewTrainingGenre).map((pm) => (
+                  <div key={pm.id} className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-extrabold">{pm.name}</p>
+                      <span className="shrink-0 rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold">{pm.genre}</span>
+                    </div>
+                    <p className="mt-1 text-xs font-bold text-[#474239]">{pm.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "menu" && (
             <section className="gurupo-screen-enter rounded-2xl border-2 border-[#D5CEC0] bg-white p-5">
-              <p className="text-xs font-extrabold text-[#B93818]">準備中（プレビュー範囲外）</p>
-              <h2 className="mt-1 text-lg font-extrabold">
-                {activeTab === "training" ? "研修ライブラリ" : "メニュー"}
-              </h2>
+              <p className="text-xs font-extrabold text-[#B93818]">管理者メニュー</p>
+              <h2 className="mt-1 text-lg font-extrabold">メニュー</h2>
               <p className="mt-2 text-xs font-medium text-[#575249]">
-                現在このプレビューでは「ホーム」「店舗」「予定」「取材」を確認できます。
+                現在このプレビューでは「ホーム」「店舗」「予定」「取材」「研修」を確認できます。
               </p>
             </section>
           )}

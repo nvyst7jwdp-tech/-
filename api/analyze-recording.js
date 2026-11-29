@@ -34,7 +34,19 @@ async function analyzeBufferWithGemini({
 【出力ルール】
 1. transcript: 音声の内容を自然な日本語で文字起こししてください（話者や流れが分かるよう適宜改行）。
 2. summaryPoints（3〜5個）: 会話の要点を簡潔な箇条書きで3〜5個。
-3. productProposals（2〜4個）: お店の課題・強みに合わせた「ぐるポ」の商材提案・訴求ポイント。
+3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材と提案理由を出力。
+   【商材マスタ】
+   - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
+   - ぐるポ: ぐるポ掲載
+   - USEN関連: USENでんき, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
+   - 光回線・インターネット: au光, TCOM光・TNC光 転用（1G）, TCOM光・TNC光 新規（1G）, BBIQ, ドコモ光（T）新規・ペアなし（ISP：OCN）, BBIQ（T）取次, ドコモ光（T）新規・ペアあり（ISP：GMO）, TCOM光・TNC光 事業者変更, 光ネクスト（マンション）, ドコモ光（T）事業者変更（ISP：GMO）, eo光（トスアップ）, TCOM光・TNC光 新規（10G）, ポケットWi-Fi（Go-Fi）, ドコモ光（T）転用（ISP：GMO）, SBair（ソフトバンク）, 光ネクスト（ファミリー）, SB光（ソフトバンク）, eo光, コミファホームwifi
+   - エアコン: エアコン（日立）, エアコン（三菱）, エアコン（ダイキン）, エアコン（東芝）
+   - クレジットカード: クレジットカード（セゾン／プラチナ）, セゾンプラチナ・ビジネスカード（T）, クレジットカード（セゾン／コバルト）
+   - 電気: エネパル／従量電灯：〜1500KWH以上, エネパル／従量電灯：〜1000KWH以上, エネパル／従量電灯：〜500KWH以上, エネパル／動力：一律, ドコモ電気, アルカナエナジーおうち電気（スイッチング）
+   - 不動産・売却関連: 保険マンモス, いえかつLIFE, リビンマッチ, ズバット不動産売却, Re-Guide（リガイド）
+   - 法人携帯: Sb法人携帯
+   - その他: Lenovo Pro 法人会員登録, スマモニ, プレミアムウォーター, ポケットリサーチ
+   ※ recommendedProducts には上記商材マスタから該当する商材名を1〜4個そのまま配列で入れてください。
 4. tasks（1〜5個）: 担当者が次に行うべき具体的なアクション（やるべきこと）。
 5. outPoints（1〜3個）: アウト事項・懸念点・断り文句・失注や保留になりそうな注意点。
 6. feedback: 建設的で前向きなトーンの営業フィードバック。
@@ -46,6 +58,7 @@ async function analyzeBufferWithGemini({
 {
   "transcript": "文字起こし全文",
   "summaryPoints": ["要点1", "要点2", "要点3"],
+  "recommendedProducts": ["ぐるポ掲載"],
   "productProposals": ["商材提案1", "商材提案2"],
   "tasks": ["タスク1", "タスク2"],
   "outPoints": ["懸念・注意点1"],
@@ -149,6 +162,9 @@ async function analyzeBufferWithGemini({
   const summaryPoints = Array.isArray(parsed.summaryPoints)
     ? parsed.summaryPoints.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
     : [];
+  const recommendedProducts = Array.isArray(parsed.recommendedProducts)
+    ? parsed.recommendedProducts.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
+    : [];
   const productProposals = Array.isArray(parsed.productProposals)
     ? parsed.productProposals.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
     : [];
@@ -163,6 +179,7 @@ async function analyzeBufferWithGemini({
     transcript: String(parsed.transcript || "").trim(),
     summaryPoints:
       summaryPoints.length > 0 ? summaryPoints : ["音声から要点を抽出しました。"],
+    recommendedProducts,
     productProposals,
     tasks,
     outPoints,

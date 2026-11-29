@@ -34,12 +34,14 @@ import {
   getLocalTodayYmd,
   reanalyzeRecording,
   subscribeRecordings,
+  updateRecordingProducts,
   updateRecordingTasks,
   type InterviewOutcome,
   type RecordingRecord,
   type ScheduledInterviewStore,
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
+import { PRODUCT_GENRES, PRODUCT_MASTER, type ProductGenre } from "../data/productMaster";
 import {
   beginInterviewSessionState,
   cancelInterviewSessionState,
@@ -153,6 +155,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
+  const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
 
   const reloadAppts = async () => {
     setLoadingAppts(true);
@@ -257,6 +260,21 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     scheduledStores.find((s) => s.id === chosenStoreId) ??
     otherCustomerStores.find((s) => s.id === chosenStoreId) ??
     null;
+
+  const toggleRecordingProduct = async (rec: RecordingRecord, productName: string) => {
+    const cur = rec.selectedProducts ?? [];
+    const next = cur.includes(productName)
+      ? cur.filter((x) => x !== productName)
+      : [...cur, productName];
+    setRecordings((prev) =>
+      prev.map((r) => (r.id === rec.id ? { ...r, selectedProducts: next } : r))
+    );
+    try {
+      await updateRecordingProducts(rec.id, next);
+    } catch {
+      setLocalError("提案商材の更新に失敗しました。");
+    }
+  };
 
   const toggleTaskDone = async (rec: RecordingRecord, taskId: string) => {
     const nextTasks = rec.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
@@ -615,6 +633,55 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               ))}
             </div>
 
+            <div className="space-y-2 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3">
+              <p className="text-xs font-extrabold text-[#1C1A16]">
+                商材マスタから提案に追加（選択中 {session.proposedProducts.length}件）
+              </p>
+              <div className="flex gap-1 overflow-x-auto pb-1">
+                {(["すべて", ...PRODUCT_GENRES] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setProductGenreFilter(g)}
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      productGenreFilter === g
+                        ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                        : "border-[#D5CEC0] bg-white text-[#474239]"
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+                {PRODUCT_MASTER.filter(
+                  (pm) => productGenreFilter === "すべて" || pm.genre === productGenreFilter
+                ).map((pm) => {
+                  const picked = session.proposedProducts.includes(pm.name);
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => {
+                        const next = picked
+                          ? session.proposedProducts.filter((x) => x !== pm.name)
+                          : [...session.proposedProducts, pm.name];
+                        updateSessionFields({ proposedProducts: next });
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
+                        picked
+                          ? "border-[#D94E2B] bg-[#D94E2B] text-white"
+                          : "border-[#D5CEC0] bg-white text-[#1C1A16]"
+                      }`}
+                    >
+                      {picked ? "✓ " : "+ "}
+                      {pm.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -689,6 +756,60 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 </div>
               </div>
             )}
+
+            <div className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-[#FBF9F4] p-3.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-extrabold text-[#1C1A16]">
+                  契約する商材を選択（複数選択可）
+                </p>
+                <span className="text-[11px] font-extrabold text-[#B93818]">
+                  {session.contractProducts.length}件選択
+                </span>
+              </div>
+              <div className="flex gap-1 overflow-x-auto pb-1">
+                {(["すべて", ...PRODUCT_GENRES] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setProductGenreFilter(g)}
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      productGenreFilter === g
+                        ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                        : "border-[#D5CEC0] bg-white text-[#474239]"
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto">
+                {PRODUCT_MASTER.filter(
+                  (pm) => productGenreFilter === "すべて" || pm.genre === productGenreFilter
+                ).map((pm) => {
+                  const picked = session.contractProducts.includes(pm.name);
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => {
+                        const next = picked
+                          ? session.contractProducts.filter((x) => x !== pm.name)
+                          : [...session.contractProducts, pm.name];
+                        updateSessionFields({ contractProducts: next });
+                      }}
+                      className={`min-h-[38px] rounded-xl border-2 px-2 py-1.5 text-left text-[11px] font-extrabold ${
+                        picked
+                          ? "border-emerald-600 bg-emerald-50 text-emerald-950"
+                          : "border-[#D5CEC0] bg-white text-[#1C1A16]"
+                      }`}
+                    >
+                      {picked ? "✓ " : ""}
+                      {pm.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -895,25 +1016,87 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             )}
 
             {detailTab === "proposal" && (
-              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+              <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
                 <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
                   <Package className="h-4 w-4 text-[#D94E2B]" />
-                  <span>商材提案（{selectedDetail.productProposals.length}件）</span>
+                  <span>商材提案</span>
                 </h3>
-                {selectedDetail.productProposals.length > 0 ? (
-                  <ul className="mt-2.5 space-y-2">
-                    {selectedDetail.productProposals.map((pr, idx) => (
-                      <li
-                        key={idx}
-                        className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] px-3 py-2.5 text-xs font-bold leading-relaxed text-[#1C1A16]"
-                      >
-                        ・{pr}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs font-bold text-[#575249]">商材提案データがありません。</p>
+
+                {selectedDetail.selectedProducts.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-extrabold text-[#575249]">提案・選択中の商材</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedDetail.selectedProducts.map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-full bg-[#D94E2B] px-2.5 py-1 text-[11px] font-extrabold text-white"
+                        >
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 )}
+
+                {selectedDetail.productProposals.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-extrabold text-[#575249]">AI提案内容</p>
+                    <ul className="space-y-2">
+                      {selectedDetail.productProposals.map((pr, idx) => (
+                        <li
+                          key={idx}
+                          className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] px-3 py-2.5 text-xs font-bold leading-relaxed text-[#1C1A16]"
+                        >
+                          ・{pr}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="space-y-2 border-t border-[#EAE3D5] pt-3">
+                  <p className="text-xs font-extrabold text-[#1C1A16]">
+                    商材マスタから手動で提案に追加・解除
+                  </p>
+                  <div className="flex gap-1 overflow-x-auto pb-1">
+                    {(["すべて", ...PRODUCT_GENRES] as const).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setProductGenreFilter(g)}
+                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                          productGenreFilter === g
+                            ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                            : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRODUCT_MASTER.filter(
+                      (pm) => productGenreFilter === "すべて" || pm.genre === productGenreFilter
+                    ).map((pm) => {
+                      const active = selectedDetail.selectedProducts.includes(pm.name);
+                      return (
+                        <button
+                          key={pm.id}
+                          type="button"
+                          onClick={() => void toggleRecordingProduct(selectedDetail, pm.name)}
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
+                            active
+                              ? "border-[#D94E2B] bg-[#D94E2B] text-white"
+                              : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                          }`}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {pm.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </section>
             )}
 

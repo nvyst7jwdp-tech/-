@@ -33,6 +33,7 @@ export interface StoreRecord {
   lastInterviewDate?: string;
   lastInterviewOutcome?: string;
   isFollowUp?: boolean;
+  contractProducts?: string[];
   createdAt: string;
 }
 
@@ -153,6 +154,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         lastInterviewOutcome:
           typeof data.lastInterviewOutcome === "string" ? data.lastInterviewOutcome : "",
         isFollowUp: data.isFollowUp === true || data.lastInterviewOutcome === "再対応",
+        contractProducts: Array.isArray(data.contractProducts) ? data.contractProducts.map(String) : [],
         createdAt: String(data.createdAt ?? ""),
       };
     })
@@ -225,6 +227,7 @@ export async function updateStoreStatus(
     interviewerUid?: string;
     interviewerName?: string;
     contractDate?: string;
+    contractProducts?: string[];
   }
 ): Promise<void> {
   if (!db) throw new Error("データベースに接続できません。");
@@ -240,6 +243,7 @@ export async function updateStoreStatus(
       patch.status === "アポ獲得" ? patch.interviewerName ?? "" : "",
     contractDate:
       patch.status === "契約済み" ? patch.contractDate ?? "" : "",
+    ...(patch.contractProducts !== undefined ? { contractProducts: patch.contractProducts } : {}),
   });
 }
 

@@ -30,6 +30,7 @@ export interface CustomerPin {
   lastInterviewDate?: string;
   lastInterviewOutcome?: string;
   isFollowUp?: boolean;
+  contractProducts?: string[];
   appointmentTime?: string;
   interviewerName?: string;
 }
@@ -548,6 +549,19 @@ export function CustomerMap({
                 <span className="text-[#B93818]">（{selectedCustomer.lastInterviewOutcome}）</span>
               )}
             </p>
+          )}
+
+          {selectedCustomer.contractProducts && selectedCustomer.contractProducts.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {selectedCustomer.contractProducts.map((cp) => (
+                <span
+                  key={cp}
+                  className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-950"
+                >
+                  契約：{cp}
+                </span>
+              ))}
+            </div>
           )}
 
           {selectedCustomer.status === "アポ獲得" &&
