@@ -219,6 +219,9 @@ export async function fetchHomeData(
       selfRank: null,
       totalRankedMembers: 0,
       rankedTeam: [],
+      todayFollowUps: [],
+      upcomingFollowUps: [],
+      kickFollowUps: [],
     };
   }
 

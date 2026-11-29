@@ -41,6 +41,9 @@ const EMPTY_HOME_DATA: HomeData = {
   selfRank: null,
   totalRankedMembers: 0,
   rankedTeam: [],
+  todayFollowUps: [],
+  upcomingFollowUps: [],
+  kickFollowUps: [],
 };
 
 export function TodayScreen({
