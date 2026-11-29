@@ -335,6 +335,8 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
       followUpTime: p.followUpTime,
       transcript: "",
       summaryPoints: [],
+      selectedProducts: [],
+      contractProducts: [],
       productProposals: [],
       tasks: [],
       outPoints: [],

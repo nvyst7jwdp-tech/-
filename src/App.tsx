@@ -119,7 +119,6 @@ export default function App() {
         <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-5">
           <p className="text-xs font-extrabold text-[#B93818]">準備中（次のフェーズで追加）</p>
           <h2 className="mt-1 text-lg font-extrabold">
-            {activeTab === "training" && "研修ライブラリ"}
             {activeTab === "menu" && "メニュー"}
           </h2>
           <p className="mt-2 text-xs font-medium leading-relaxed text-[#575249]">
