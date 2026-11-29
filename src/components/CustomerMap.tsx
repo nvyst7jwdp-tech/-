@@ -264,6 +264,8 @@ export function CustomerMap({
   defaultCenter = { lat: 34.6937, lng: 135.5023 },
   userLocation = null,
   onCenterChanged,
+  onSearchThisArea,
+  searchingArea = false,
 }: {
   customers: CustomerPin[];
   candidates?: PlaceCandidatePin[];
@@ -295,6 +297,8 @@ export function CustomerMap({
   defaultCenter?: { lat: number; lng: number };
   userLocation?: { lat: number; lng: number } | null;
   onCenterChanged?: (center: { lat: number; lng: number }) => void;
+  onSearchThisArea?: (center: { lat: number; lng: number }) => void;
+  searchingArea?: boolean;
 }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
@@ -317,6 +321,7 @@ export function CustomerMap({
   } | null>(null);
   const [mapError, setMapError] = useState("");
   const [mapReady, setMapReady] = useState(false);
+  const [draggedCenter, setDraggedCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [candidateStatus, setCandidateStatus] = useState<CustomerStatus>("キック");
   const [candApptDate, setCandApptDate] = useState("");
   const [candApptTime, setCandApptTime] = useState("");
@@ -430,6 +435,14 @@ export function CustomerMap({
             streetViewControl: false,
             fullscreenControl: false,
             gestureHandling: "greedy",
+          });
+          map.addListener("dragend", () => {
+            const c = map.getCenter();
+            if (c) {
+              const pos = { lat: c.lat(), lng: c.lng() };
+              setDraggedCenter(pos);
+              if (onCenterChanged) onCenterChanged(pos);
+            }
           });
           map.addListener("idle", () => {
             const c = map.getCenter();
@@ -616,7 +629,23 @@ export function CustomerMap({
             <p className="text-xs font-extrabold text-[#1C1A16]">{mapError}</p>
           </div>
         ) : (
-          <div ref={mapContainerRef} className="h-full w-full" aria-label="マップ" />
+          <>
+            <div ref={mapContainerRef} className="h-full w-full" aria-label="マップ" />
+            {onSearchThisArea && draggedCenter && (
+              <button
+                type="button"
+                disabled={searchingArea}
+                onClick={() => {
+                  const target = draggedCenter;
+                  setDraggedCenter(null);
+                  onSearchThisArea(target);
+                }}
+                className="absolute left-1/2 top-3 z-20 flex min-h-[36px] -translate-x-1/2 items-center gap-1.5 rounded-full border-2 border-[#1C1A16] bg-white/95 px-4 text-xs font-extrabold text-[#1C1A16] shadow-md backdrop-blur active:scale-[0.97] disabled:opacity-60"
+              >
+                <span>{searchingArea ? "検索中..." : "このエリアで検索"}</span>
+              </button>
+            )}
+          </>
         )}
       </div>
 

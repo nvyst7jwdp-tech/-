@@ -403,6 +403,30 @@ export function StoresScreen({
     );
   };
 
+  const handleSearchMapCenter = async (center: { lat: number; lng: number }) => {
+    setPlaceError("");
+    setSearchingPlaces(true);
+    setMapCenter(center);
+    try {
+      const list = await searchRestaurantsNearby(
+        center.lat,
+        center.lng,
+        mapsApiKey,
+        selectedGenre,
+        { targetCount: 60 }
+      );
+      setCandidates(list);
+      setVisibleCandidateCount(50);
+      setActiveCandidateId(list[0]?.placeId ?? null);
+      const genreLabel = selectedGenre === "すべて" ? "飲食店" : selectedGenre;
+      showToast(`このエリアの${genreLabel}を${list.length}件見つけました`);
+    } catch (err) {
+      setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
+    } finally {
+      setSearchingPlaces(false);
+    }
+  };
+
   const handleSearchPlaceText = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!placeQuery.trim()) return;
@@ -1013,6 +1037,8 @@ export function StoresScreen({
               userLocation={userLocation}
               defaultCenter={userLocation ?? { lat: 34.6937, lng: 135.5023 }}
               onCenterChanged={(c) => setMapCenter(c)}
+              onSearchThisArea={(c) => void handleSearchMapCenter(c)}
+              searchingArea={searchingPlaces}
               apiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
               salesRepName={profile.name}
