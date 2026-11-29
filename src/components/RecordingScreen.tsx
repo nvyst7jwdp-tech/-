@@ -34,7 +34,6 @@ import {
   getLocalTodayYmd,
   reanalyzeRecording,
   subscribeRecordings,
-  updateRecordingProducts,
   updateRecordingTasks,
   type InterviewOutcome,
   type RecordingRecord,
@@ -157,6 +156,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [deleting, setDeleting] = useState(false);
   const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
   const [localAudioUrl, setLocalAudioUrl] = useState<string>("");
+  const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
 
   useEffect(() => {
@@ -277,21 +277,6 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     otherCustomerStores.find((s) => s.id === chosenStoreId) ??
     null;
 
-  const toggleRecordingProduct = async (rec: RecordingRecord, productName: string) => {
-    const cur = rec.selectedProducts ?? [];
-    const next = cur.includes(productName)
-      ? cur.filter((x) => x !== productName)
-      : [...cur, productName];
-    setRecordings((prev) =>
-      prev.map((r) => (r.id === rec.id ? { ...r, selectedProducts: next } : r))
-    );
-    try {
-      await updateRecordingProducts(rec.id, next);
-    } catch {
-      setLocalError("提案商材の更新に失敗しました。");
-    }
-  };
-
   const toggleTaskDone = async (rec: RecordingRecord, taskId: string) => {
     const nextTasks = rec.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
     setRecordings((prev) => prev.map((r) => (r.id === rec.id ? { ...r, tasks: nextTasks } : r)));
@@ -381,36 +366,65 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const displayError = localError || session.errorMsg;
   const displayStatus = localStatus || session.statusMsg;
 
-  // 1. 取材進行画面（固定5ステップ）
-  if (session.isSessionActive) {
+  const sessionTopBanner = session.isSessionActive ? (
+    <div className="space-y-2.5">
+      {session.isRecording && (
+        <div className="flex items-center justify-between rounded-2xl border-2 border-emerald-700 bg-emerald-600 px-4 py-2.5 text-white shadow-md">
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 animate-pulse rounded-full bg-emerald-200" />
+            <Mic className="h-4 w-4" />
+            <span className="text-xs font-extrabold">
+              {session.recordingSegment === "interview"
+                ? "録音中（インタビュー）"
+                : "録音中（ぐるポの説明〜終了）"}
+            </span>
+            <span className="rounded-lg bg-emerald-800/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
+              {formatDuration(session.elapsedSec)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={stopSessionRecording}
+            className="rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-800 active:scale-[0.97]"
+          >
+            録音停止
+          </button>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-[#1C1A16] bg-[#EFEAE0] p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedDetailId(null);
+            setSessionViewMode("flow");
+          }}
+          className={`min-h-[38px] rounded-xl text-xs font-extrabold ${
+            sessionViewMode === "flow" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+          }`}
+        >
+          進行中の取材（ステップ{session.activeStep}）
+        </button>
+        <button
+          type="button"
+          onClick={() => setSessionViewMode("list")}
+          className={`min-h-[38px] rounded-xl text-xs font-extrabold ${
+            sessionViewMode === "list" ? "bg-[#D94E2B] text-white" : "text-[#474239]"
+          }`}
+        >
+          取材一覧を見る（{mergedRecordings.length}）
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  // 1. 取材進行画面（固定5ステップ：取材一覧へ切り替えても状態保持）
+  if (session.isSessionActive && sessionViewMode === "flow") {
     const st = session.sessionStore;
     const step = session.activeStep;
-    const recLabel =
-      session.recordingSegment === "interview"
-        ? "録音中（インタビュー）"
-        : "録音中（ぐるポの説明〜終了）";
 
     return (
       <div className="space-y-4">
-        {session.isRecording && (
-          <div className="flex items-center justify-between rounded-2xl border-2 border-emerald-700 bg-emerald-600 px-4 py-2.5 text-white shadow-md">
-            <div className="flex items-center gap-2">
-              <span className="h-3 w-3 animate-pulse rounded-full bg-emerald-200" />
-              <Mic className="h-4 w-4" />
-              <span className="text-xs font-extrabold">{recLabel}</span>
-              <span className="rounded-lg bg-emerald-800/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
-                {formatDuration(session.elapsedSec)}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={stopSessionRecording}
-              className="rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-800 active:scale-[0.97]"
-            >
-              録音停止
-            </button>
-          </div>
-        )}
+        {sessionTopBanner}
 
         {session.uploadingAudio && !session.isRecording && (
           <div className="flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-extrabold text-amber-950">
@@ -651,55 +665,6 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               ))}
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3">
-              <p className="text-xs font-extrabold text-[#1C1A16]">
-                商材マスタから提案に追加（選択中 {session.proposedProducts.length}件）
-              </p>
-              <div className="flex gap-1 overflow-x-auto pb-1">
-                {(["すべて", ...PRODUCT_GENRES] as const).map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setProductGenreFilter(g)}
-                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
-                      productGenreFilter === g
-                        ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                        : "border-[#D5CEC0] bg-white text-[#474239]"
-                    }`}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
-                {PRODUCT_MASTER.filter(
-                  (pm) => productGenreFilter === "すべて" || pm.genre === productGenreFilter
-                ).map((pm) => {
-                  const picked = session.proposedProducts.includes(pm.name);
-                  return (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => {
-                        const next = picked
-                          ? session.proposedProducts.filter((x) => x !== pm.name)
-                          : [...session.proposedProducts, pm.name];
-                        updateSessionFields({ proposedProducts: next });
-                      }}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
-                        picked
-                          ? "border-[#D94E2B] bg-[#D94E2B] text-white"
-                          : "border-[#D5CEC0] bg-white text-[#1C1A16]"
-                      }`}
-                    >
-                      {picked ? "✓ " : "+ "}
-                      {pm.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -775,6 +740,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               </div>
             )}
 
+            {session.outcome === "契約済み" && (
             <div className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-[#FBF9F4] p-3.5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-extrabold text-[#1C1A16]">
@@ -828,6 +794,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 })}
               </div>
             </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -867,6 +834,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
 
     return (
       <div className="space-y-4">
+        {sessionTopBanner}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -1039,17 +1007,17 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
                 <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
                   <Package className="h-4 w-4 text-[#D94E2B]" />
-                  <span>商材提案</span>
+                  <span>商材提案（{selectedDetail.productProposals.length}件）</span>
                 </h3>
 
-                {selectedDetail.selectedProducts.length > 0 && (
+                {selectedDetail.contractProducts.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-extrabold text-[#575249]">提案・選択中の商材</p>
+                    <p className="text-[11px] font-extrabold text-emerald-900">契約商材</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {selectedDetail.selectedProducts.map((name) => (
+                      {selectedDetail.contractProducts.map((name) => (
                         <span
                           key={name}
-                          className="rounded-full bg-[#D94E2B] px-2.5 py-1 text-[11px] font-extrabold text-white"
+                          className="rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white"
                         >
                           {name}
                         </span>
@@ -1058,65 +1026,48 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   </div>
                 )}
 
-                {selectedDetail.productProposals.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-extrabold text-[#575249]">AI提案内容</p>
-                    <ul className="space-y-2">
-                      {selectedDetail.productProposals.map((pr, idx) => (
-                        <li
-                          key={idx}
-                          className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] px-3 py-2.5 text-xs font-bold leading-relaxed text-[#1C1A16]"
-                        >
-                          ・{pr}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="space-y-2 border-t border-[#EAE3D5] pt-3">
-                  <p className="text-xs font-extrabold text-[#1C1A16]">
-                    商材マスタから手動で提案に追加・解除
-                  </p>
-                  <div className="flex gap-1 overflow-x-auto pb-1">
-                    {(["すべて", ...PRODUCT_GENRES] as const).map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => setProductGenreFilter(g)}
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
-                          productGenreFilter === g
-                            ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                            : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
-                        }`}
+                {selectedDetail.productProposals.length > 0 ? (
+                  <div className="space-y-3">
+                    {selectedDetail.productProposals.map((pr, idx) => (
+                      <article
+                        key={idx}
+                        className="space-y-2 rounded-xl border-2 border-[#D94E2B]/30 bg-[#FFF5F2] p-3.5 text-xs"
                       >
-                        {g}
-                      </button>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-lg bg-[#D94E2B] px-2.5 py-1 text-xs font-extrabold text-white">
+                            {pr.productName || "提案商材"}
+                          </span>
+                        </div>
+                        {pr.evidence && (
+                          <div>
+                            <p className="text-[11px] font-extrabold text-[#9A3412]">選択根拠</p>
+                            <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
+                              {pr.evidence}
+                            </p>
+                          </div>
+                        )}
+                        {pr.storeBenefit && (
+                          <div>
+                            <p className="text-[11px] font-extrabold text-emerald-900">お店のメリット</p>
+                            <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
+                              {pr.storeBenefit}
+                            </p>
+                          </div>
+                        )}
+                        {pr.missingInfo && (
+                          <div className="rounded-lg bg-white/80 p-2">
+                            <p className="text-[11px] font-extrabold text-amber-900">追加で確認したい情報</p>
+                            <p className="mt-0.5 font-bold leading-relaxed text-[#474239]">
+                              {pr.missingInfo}
+                            </p>
+                          </div>
+                        )}
+                      </article>
                     ))}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRODUCT_MASTER.filter(
-                      (pm) => productGenreFilter === "すべて" || pm.genre === productGenreFilter
-                    ).map((pm) => {
-                      const active = selectedDetail.selectedProducts.includes(pm.name);
-                      return (
-                        <button
-                          key={pm.id}
-                          type="button"
-                          onClick={() => void toggleRecordingProduct(selectedDetail, pm.name)}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
-                            active
-                              ? "border-[#D94E2B] bg-[#D94E2B] text-white"
-                              : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
-                          }`}
-                        >
-                          {active ? "✓ " : "+ "}
-                          {pm.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                ) : (
+                  <p className="text-xs font-bold text-[#575249]">商材提案データがありません。</p>
+                )}
               </section>
             )}
 
@@ -1280,6 +1231,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
 
   return (
     <div className="space-y-5">
+      {sessionTopBanner}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-[#1C1A16]">取材</h1>
         <span className="rounded-full bg-[#EFEAE0] px-2.5 py-1 text-[11px] font-extrabold text-[#474239]">
@@ -1364,7 +1316,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </p>
             <button
               type="button"
-              onClick={() => beginInterviewSessionState(profile, null)}
+              onClick={() => setSessionViewMode("flow"); beginInterviewSessionState(profile, null)}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#D94E2B] px-4 text-xs font-extrabold text-white"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -1453,7 +1405,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <button
               type="button"
               disabled={!chosenStore}
-              onClick={() => beginInterviewSessionState(profile, chosenStore)}
+              onClick={() => setSessionViewMode("flow"); beginInterviewSessionState(profile, chosenStore)}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white shadow-sm active:scale-[0.98] disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />

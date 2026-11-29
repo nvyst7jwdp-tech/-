@@ -38,7 +38,11 @@ async function analyzeBufferWithGemini({
 【出力ルール】
 1. transcript: 音声の内容を自然な日本語で文字起こししてください（話者や流れが分かるよう適宜改行）。
 2. summaryPoints（3〜5個）: 会話の要点を簡潔な箇条書きで3〜5個。
-3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材と提案理由を出力。
+3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材を複数選び、それぞれ以下の4項目を含むオブジェクトで出力してください。
+   - productName: 商材マスタの正確な商材名
+   - evidence: 選択根拠（会話・発言のどの部分からその商材を選んだか）
+   - storeBenefit: お店にとっての具体的なメリット
+   - missingInfo: 会話の情報が弱い場合に、次回または契約前に追加で確認したい情報（十分なら「追加確認不要」）
    【商材マスタ】
    - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
    - ぐるポ: ぐるポ掲載
@@ -63,7 +67,14 @@ async function analyzeBufferWithGemini({
   "transcript": "文字起こし全文",
   "summaryPoints": ["要点1", "要点2", "要点3"],
   "recommendedProducts": ["ぐるポ掲載"],
-  "productProposals": ["商材提案1", "商材提案2"],
+  "productProposals": [
+    {
+      "productName": "ぐるポ掲載",
+      "evidence": "会話で『SNS更新に手が回らず新規集客を増やしたい』と発言があったため",
+      "storeBenefit": "無料取材と記事掲載で手間なく近隣のグルメ好きへ認知を広げられます",
+      "missingInfo": "掲載したい看板メニューの写真・価格帯の確認"
+    }
+  ],
   "tasks": ["タスク1", "タスク2"],
   "outPoints": ["懸念・注意点1"],
   "feedback": {
@@ -170,7 +181,28 @@ async function analyzeBufferWithGemini({
     ? parsed.recommendedProducts.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
     : [];
   const productProposals = Array.isArray(parsed.productProposals)
-    ? parsed.productProposals.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
+    ? parsed.productProposals
+        .map((x) => {
+          if (typeof x === "string") {
+            return {
+              productName: "商材提案",
+              evidence: "",
+              storeBenefit: x.trim(),
+              missingInfo: "",
+            };
+          }
+          if (x && typeof x === "object") {
+            return {
+              productName: String(x.productName || "").trim(),
+              evidence: String(x.evidence || "").trim(),
+              storeBenefit: String(x.storeBenefit || "").trim(),
+              missingInfo: String(x.missingInfo || "").trim(),
+            };
+          }
+          return null;
+        })
+        .filter((x) => x && (x.productName || x.storeBenefit))
+        .slice(0, 5)
     : [];
   const tasks = Array.isArray(parsed.tasks)
     ? parsed.tasks.map((x) => String(x).trim()).filter(Boolean).slice(0, 6)

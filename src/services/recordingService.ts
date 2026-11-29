@@ -24,6 +24,13 @@ export interface RecordingFeedback {
   nextAdvice: string;
 }
 
+export interface ProductProposalItem {
+  productName: string;
+  evidence: string;
+  storeBenefit: string;
+  missingInfo: string;
+}
+
 export interface RecordingTaskItem {
   id: string;
   text: string;
@@ -52,7 +59,7 @@ export interface RecordingRecord {
   summaryPoints: string[];
   selectedProducts: string[];
   contractProducts: string[];
-  productProposals: string[];
+  productProposals: ProductProposalItem[];
   tasks: RecordingTaskItem[];
   outPoints: string[];
   feedback: RecordingFeedback | null;
@@ -133,7 +140,25 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
     summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.map(String) : [],
     selectedProducts: Array.isArray(data.selectedProducts) ? data.selectedProducts.map(String) : [],
     contractProducts: Array.isArray(data.contractProducts) ? data.contractProducts.map(String) : [],
-    productProposals: Array.isArray(data.productProposals) ? data.productProposals.map(String) : [],
+    productProposals: Array.isArray(data.productProposals)
+      ? data.productProposals
+          .map((p): ProductProposalItem | null => {
+            if (typeof p === "string") {
+              return { productName: "商材提案", evidence: "", storeBenefit: p, missingInfo: "" };
+            }
+            if (p && typeof p === "object") {
+              const obj = p as Record<string, unknown>;
+              return {
+                productName: String(obj.productName ?? ""),
+                evidence: String(obj.evidence ?? ""),
+                storeBenefit: String(obj.storeBenefit ?? ""),
+                missingInfo: String(obj.missingInfo ?? ""),
+              };
+            }
+            return null;
+          })
+          .filter((x): x is ProductProposalItem => Boolean(x))
+      : [],
     tasks: Array.isArray(data.tasks)
       ? data.tasks.map((t: Record<string, unknown>, idx: number) => ({
           id: String(t.id ?? `task-${idx}`),
@@ -197,7 +222,7 @@ interface AnalysisApiResponse {
   transcript?: string;
   summaryPoints?: string[];
   recommendedProducts?: string[];
-  productProposals?: string[];
+  productProposals?: (ProductProposalItem | string)[];
   tasks?: string[];
   outPoints?: string[];
   feedback?: RecordingFeedback;
@@ -236,7 +261,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
 【出力ルール】
 1. transcript: 音声の内容を自然な日本語で文字起こししてください。
 2. summaryPoints（3〜5個）: 会話の要点を簡潔な箇条書きで3〜5個。
-3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材と提案理由を出力。
+3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材を複数選び、それぞれ productName / evidence（選択根拠）/ storeBenefit（お店のメリット）/ missingInfo（情報が弱い場合の追加確認事項）の4項目で出力。
    【商材マスタ】
    - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
    - ぐるポ: ぐるポ掲載
@@ -258,7 +283,14 @@ async function analyzeDirectlyWithGeminiClient(params: {
   "transcript": "文字起こし全文",
   "summaryPoints": ["要点1"],
   "recommendedProducts": ["ぐるポ掲載"],
-  "productProposals": ["商材提案1"],
+  "productProposals": [
+    {
+      "productName": "ぐるポ掲載",
+      "evidence": "会話の該当箇所からの根拠",
+      "storeBenefit": "お店にとってのメリット",
+      "missingInfo": "追加で確認したい情報"
+    }
+  ],
   "tasks": ["タスク1"],
   "outPoints": ["注意点1"],
   "feedback": {
@@ -439,7 +471,18 @@ export async function runBackgroundServerAnalysis(params: {
       ...(Array.isArray(data.recommendedProducts) && data.recommendedProducts.length > 0
         ? { selectedProducts: data.recommendedProducts }
         : {}),
-      productProposals: Array.isArray(data.productProposals) ? data.productProposals : [],
+      productProposals: Array.isArray(data.productProposals)
+        ? data.productProposals.map((p) =>
+            typeof p === "string"
+              ? { productName: "商材提案", evidence: "", storeBenefit: p, missingInfo: "" }
+              : {
+                  productName: String(p.productName ?? ""),
+                  evidence: String(p.evidence ?? ""),
+                  storeBenefit: String(p.storeBenefit ?? ""),
+                  missingInfo: String(p.missingInfo ?? ""),
+                }
+          )
+        : [],
       tasks,
       outPoints: Array.isArray(data.outPoints) ? data.outPoints : [],
       feedback: data.feedback ?? null,
@@ -545,7 +588,7 @@ export async function uploadRecordingOnly(params: {
     summaryPoints: [] as string[],
     selectedProducts: [] as string[],
     contractProducts: [] as string[],
-    productProposals: [] as string[],
+    productProposals: [] as ProductProposalItem[],
     tasks: [] as RecordingTaskItem[],
     outPoints: [] as string[],
     feedback: null as RecordingFeedback | null,

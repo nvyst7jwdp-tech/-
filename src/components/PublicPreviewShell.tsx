@@ -340,6 +340,8 @@ export function PublicPreviewShell() {
   const [selectedRecStore, setSelectedRecStore] = useState("サンプル食堂B");
   const [previewChosenStoreId, setPreviewChosenStoreId] = useState("ap-1");
   const [previewInterviewActive, setPreviewInterviewActive] = useState(false);
+  const [previewSessionListMode, setPreviewSessionListMode] = useState(false);
+  const [previewContractProducts, setPreviewContractProducts] = useState<string[]>([]);
   const [previewStep, setPreviewStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [previewOutcome, setPreviewOutcome] = useState<"掲載のみ" | "再対応" | "契約済み">("掲載のみ");
   const [previewFollowUpDate, setPreviewFollowUpDate] = useState("2026-12-03");
@@ -1940,6 +1942,32 @@ export function PublicPreviewShell() {
                             onChange={(e) => setPreviewFollowUpDate(e.target.value)}
                             className="mt-1 min-h-[38px] w-full rounded-lg border border-amber-300 bg-white px-2 text-xs font-bold"
                           />
+                        </div>
+                      )}
+                      {previewOutcome === "契約済み" && (
+                        <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50/70 p-3 space-y-2">
+                          <p className="text-xs font-extrabold text-emerald-950">契約商材を選択（複数選択可）</p>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {PREVIEW_PRODUCTS.slice(0, 8).map((pm) => {
+                              const picked = previewContractProducts.includes(pm.name);
+                              return (
+                                <button
+                                  key={pm.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewContractProducts((prev) =>
+                                      picked ? prev.filter((x) => x !== pm.name) : [...prev, pm.name]
+                                    )
+                                  }
+                                  className={`rounded-lg border px-2 py-1 text-left text-[10px] font-extrabold ${
+                                    picked ? "border-emerald-700 bg-emerald-700 text-white" : "border-[#D5CEC0] bg-white"
+                                  }`}
+                                >
+                                  {picked ? "✓ " : ""}{pm.name}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                       <button
