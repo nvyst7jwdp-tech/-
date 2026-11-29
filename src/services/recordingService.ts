@@ -10,8 +10,7 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { db, storage } from "../lib/firebase";
+import { db } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
@@ -169,9 +168,19 @@ export function subscribeRecordings(
   );
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error("音声データの読み込みに失敗しました。"));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export async function runBackgroundServerAnalysis(params: {
   recordingId: string;
   audioUrl: string;
+  base64Audio?: string;
   mimeType: string;
   title: string;
   storeName?: string;
@@ -185,6 +194,7 @@ export async function runBackgroundServerAnalysis(params: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         audioUrl: params.audioUrl,
+        base64Audio: params.base64Audio ?? "",
         mimeType: params.mimeType,
         title: params.title,
         storeName: params.storeName ?? "",
@@ -257,20 +267,19 @@ export async function uploadRecordingOnly(params: {
   storeId?: string;
   storeName?: string;
 }): Promise<RecordingRecord> {
-  if (!db || !storage) {
-    throw new Error("Firebase Storage / Firestore が未初期化です。");
+  if (!db) {
+    throw new Error("Firestore が未初期化です。");
   }
   const { profile, audioBlob, mimeType, durationSec, storeId, storeName } = params;
   const recordedAt = new Date().toISOString();
   const interviewDate = getLocalTodayYmd();
-  const ext = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
-  const storagePath = `recordings/${profile.uid}/${Date.now()}.${ext}`;
-  const storageRef = ref(storage, storagePath);
 
-  await uploadBytes(storageRef, audioBlob, {
-    contentType: mimeType || "audio/webm",
-  });
-  const audioUrl = await getDownloadURL(storageRef);
+  const dataUrl = await blobToDataUrl(audioBlob);
+  const commaIdx = dataUrl.indexOf(",");
+  const base64Audio = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : "";
+  // Firestoreの1ドキュメント上限(1MB)を超えないよう、約700KB以下のみ音声再生用dataUrlを保存
+  const audioUrl = dataUrl.length <= 700_000 ? dataUrl : "";
+  const storagePath = "";
 
   const trimmedTitle = params.title.trim();
   const displayTitle =
@@ -308,6 +317,7 @@ export async function uploadRecordingOnly(params: {
   void runBackgroundServerAnalysis({
     recordingId: docRef.id,
     audioUrl,
+    base64Audio,
     mimeType,
     title: displayTitle,
     storeName,

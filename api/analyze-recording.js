@@ -170,19 +170,24 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-    const { audioUrl, mimeType, title, storeName, speakerName } = body;
+    const { audioUrl, base64Audio: rawBase64, mimeType, title, storeName, speakerName } = body;
 
-    if (!audioUrl || typeof audioUrl !== "string") {
-      return res.status(400).json({ error: "audioUrl が必要です。" });
+    let base64Audio = "";
+    if (typeof rawBase64 === "string" && rawBase64.length > 0) {
+      base64Audio = rawBase64;
+    } else if (typeof audioUrl === "string" && audioUrl.startsWith("data:")) {
+      const idx = audioUrl.indexOf(",");
+      base64Audio = idx >= 0 ? audioUrl.slice(idx + 1) : "";
+    } else if (typeof audioUrl === "string" && audioUrl.length > 0) {
+      const audioRes = await fetch(audioUrl);
+      if (!audioRes.ok) {
+        return res.status(502).json({ error: "音声ファイルの取得に失敗しました。" });
+      }
+      const arrayBuf = await audioRes.arrayBuffer();
+      base64Audio = Buffer.from(arrayBuf).toString("base64");
+    } else {
+      return res.status(400).json({ error: "音声データ（base64Audio または audioUrl）が必要です。" });
     }
-
-    const audioRes = await fetch(audioUrl);
-    if (!audioRes.ok) {
-      return res.status(502).json({ error: "音声ファイルの取得に失敗しました。" });
-    }
-
-    const arrayBuf = await audioRes.arrayBuffer();
-    const base64Audio = Buffer.from(arrayBuf).toString("base64");
     const geminiApiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || "";
 
     const result = await analyzeBufferWithGemini({

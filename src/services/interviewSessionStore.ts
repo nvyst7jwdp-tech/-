@@ -261,8 +261,8 @@ export async function startSessionRecording(profile: UserProfile): Promise<void>
     let recorder: MediaRecorder;
     try {
       recorder = preferredMime
-        ? new MediaRecorder(stream, { mimeType: preferredMime, audioBitsPerSecond: 48000 })
-        : new MediaRecorder(stream, { audioBitsPerSecond: 48000 });
+        ? new MediaRecorder(stream, { mimeType: preferredMime, audioBitsPerSecond: 32000 })
+        : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
     } catch {
       recorder = preferredMime
         ? new MediaRecorder(stream, { mimeType: preferredMime })
