@@ -47,6 +47,7 @@ import {
   Camera,
   MessageSquareText,
   FileText,
+  Search,
 } from "lucide-react";
 
 const INITIAL_ANNOUNCEMENTS = [
@@ -309,6 +310,8 @@ export function PublicPreviewShell() {
   const [previewOutcome, setPreviewOutcome] = useState<"掲載のみ" | "再対応" | "契約済み">("掲載のみ");
   const [previewFollowUpDate, setPreviewFollowUpDate] = useState("2026-12-03");
   const [previewOutcomeFilter, setPreviewOutcomeFilter] = useState<"すべて" | "掲載のみ" | "再対応" | "契約済み">("すべて");
+  const [previewDetailTab, setPreviewDetailTab] = useState<"summary" | "proposal" | "tasks" | "out" | "feedback">("summary");
+  const [previewStoreSearch, setPreviewStoreSearch] = useState("");
   const [previewLastRecId, setPreviewLastRecId] = useState<string | null>(null);
 
   const [isPreviewRecording, setIsPreviewRecording] = useState(false);
@@ -882,7 +885,7 @@ export function PublicPreviewShell() {
                       previewSectionTab === "customers" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
                     }`}
                   >
-                    顧客（登録済み {filteredPins.length}）
+                    顧客（{filteredPins.length}）
                   </button>
                   <button
                     type="button"
@@ -891,7 +894,7 @@ export function PublicPreviewShell() {
                       previewSectionTab === "prospects" ? "bg-[#D94E2B] text-white" : "text-[#474239]"
                     }`}
                   >
-                    店舗（候補 {activeCandidates.length}）
+                    店舗検索（{activeCandidates.length}）
                   </button>
                 </div>
 
@@ -1995,10 +1998,36 @@ export function PublicPreviewShell() {
                     </div>
                   ) : (
                     <>
+                      <div className="flex gap-1 overflow-x-auto rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
+                        {[
+                          { id: "summary", label: "要点" },
+                          { id: "proposal", label: "商材提案" },
+                          { id: "tasks", label: "タスク" },
+                          { id: "out", label: "アウト" },
+                          { id: "feedback", label: "フィードバック" },
+                        ].map((tb) => (
+                          <button
+                            key={tb.id}
+                            type="button"
+                            onClick={() => setPreviewDetailTab(tb.id as "summary" | "proposal" | "tasks" | "out" | "feedback")}
+                            className={`min-h-[34px] shrink-0 flex-1 rounded-xl px-2 text-[11px] font-extrabold ${
+                              previewDetailTab === tb.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                            }`}
+                          >
+                            {tb.label}
+                          </button>
+                        ))}
+                      </div>
                       <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
                         <h3 className="flex items-center gap-1.5 text-sm font-extrabold">
                           <Sparkles className="h-4 w-4 text-[#D94E2B]" />
-                          <span>要点サマリー（{selectedRec.summaryPoints.length}件）</span>
+                          <span>
+                            {previewDetailTab === "summary" && `要点（${selectedRec.summaryPoints.length}件）`}
+                            {previewDetailTab === "proposal" && "商材提案"}
+                            {previewDetailTab === "tasks" && "タスク"}
+                            {previewDetailTab === "out" && "アウト・注意点"}
+                            {previewDetailTab === "feedback" && "フィードバック"}
+                          </span>
                         </h3>
                         <ul className="mt-2.5 space-y-2">
                           {selectedRec.summaryPoints.map((pt, i) => (

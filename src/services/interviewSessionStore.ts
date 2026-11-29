@@ -1,3 +1,4 @@
+import { mergeAudioBlobsToWav } from "../lib/audioMerge";
 import type { UserProfile } from "../types/gurupo";
 import {
   completeInterviewOutcome,
@@ -10,6 +11,7 @@ import {
 } from "./recordingService";
 
 export type InterviewStep = 1 | 2 | 3 | 4 | 5;
+export type RecordingSegment = "interview" | "closing";
 
 export interface PendingUploadItem {
   tempId: string;
@@ -48,6 +50,7 @@ export interface InterviewSessionState {
   followUpDate: string;
   followUpTime: string;
   isRecording: boolean;
+  recordingSegment: RecordingSegment;
   elapsedSec: number;
   uploadingAudio: boolean;
   errorMsg: string;
@@ -97,6 +100,7 @@ let state: InterviewSessionState = {
   followUpDate: initialDraft?.followUpDate ?? getLocalTodayYmd(),
   followUpTime: initialDraft?.followUpTime ?? "",
   isRecording: false,
+  recordingSegment: "interview",
   elapsedSec: 0,
   uploadingAudio: false,
   errorMsg: "",
@@ -114,14 +118,11 @@ let chunks: Blob[] = [];
 let timerId: number | null = null;
 let toastTimerId: number | null = null;
 let currentProfile: UserProfile | null = null;
-let pendingOutcomeAfterUpload: {
-  profile: UserProfile;
-  outcome: InterviewOutcome;
-  followUpDate?: string;
-  followUpTime?: string;
-} | null = null;
-let activeUploadTempId: string | null = null;
-let isUploadingNow = false;
+let stopResolver: ((res: { blob: Blob; durationSec: number } | null) => void) | null = null;
+
+// 前半（インタビュー）と後半（ぐるポの説明〜終了）の音声を保持
+let interviewAudioBlob: Blob | null = null;
+let interviewDurationSec = 0;
 
 function persistSessionToStorage() {
   if (typeof window === "undefined") return;
@@ -198,8 +199,10 @@ export function confirmResumeInterview(profile: UserProfile): void {
     activeRecordingId: draft.activeRecordingId,
     errorMsg: "",
   });
-  if (draft.activeStep === 3 && !draft.activeRecordingId && !state.isRecording) {
-    void startSessionRecording(profile);
+  if (draft.activeStep === 3 && !state.isRecording) {
+    void startSessionRecording(profile, "interview");
+  } else if (draft.activeStep === 4 && !state.isRecording) {
+    void startSessionRecording(profile, "closing");
   }
 }
 
@@ -211,6 +214,8 @@ export function discardResumeInterview(): void {
       // ignore
     }
   }
+  interviewAudioBlob = null;
+  interviewDurationSec = 0;
   setState({
     pendingResume: null,
     isSessionActive: false,
@@ -237,10 +242,13 @@ function pickSupportedMimeType(): string {
   return "";
 }
 
-export async function startSessionRecording(profile: UserProfile): Promise<void> {
+export async function startSessionRecording(
+  profile: UserProfile,
+  segment: RecordingSegment = "interview"
+): Promise<void> {
   currentProfile = profile;
   if (state.isRecording) return;
-  setState({ errorMsg: "" });
+  setState({ errorMsg: "", recordingSegment: segment });
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
     setState({
@@ -289,79 +297,16 @@ export async function startSessionRecording(profile: UserProfile): Promise<void>
       setState({ isRecording: false });
 
       const blob = new Blob(chunks, { type: actualMime });
-      if (blob.size === 0) {
-        setState({ errorMsg: "録音データが空でした。" });
-        return;
+      const resolve = stopResolver;
+      stopResolver = null;
+      if (resolve) {
+        resolve(blob.size > 0 ? { blob, durationSec: recordedDuration } : null);
       }
-
-      const st = state.sessionStore;
-      const prof = currentProfile ?? profile;
-      const tempId = `temp-${Date.now()}`;
-      activeUploadTempId = tempId;
-      isUploadingNow = true;
-
-      const pendingItem: PendingUploadItem = {
-        tempId,
-        title: st ? `${st.name} 取材` : `取材録音`,
-        storeId: st?.id,
-        storeName: st?.name,
-        ownerName: prof.name,
-        recordedAt: new Date().toISOString(),
-        interviewDate: getLocalTodayYmd(),
-        durationSec: recordedDuration,
-      };
-
-      setState({
-        uploadingAudio: true,
-        pendingUploads: [pendingItem, ...state.pendingUploads],
-      });
-
-      void uploadRecordingOnly({
-        profile: prof,
-        audioBlob: blob,
-        mimeType: actualMime,
-        durationSec: recordedDuration,
-        title: st ? `${st.name} 取材` : "",
-        storeId: st?.id,
-        storeName: st?.name,
-      })
-        .then(async (saved: RecordingRecord) => {
-          setState({ activeRecordingId: saved.id });
-          if (pendingOutcomeAfterUpload) {
-            const po = pendingOutcomeAfterUpload;
-            pendingOutcomeAfterUpload = null;
-            await completeInterviewOutcome({
-              profile: po.profile,
-              recordingId: saved.id,
-              storeId: st?.id,
-              storeName: st?.name,
-              outcome: po.outcome,
-              followUpDate: po.followUpDate,
-              followUpTime: po.followUpTime,
-            });
-          }
-          setState({
-            statusMsg: "音声保存が完了し、AI要約を作成中です。",
-          });
-        })
-        .catch((err) => {
-          setState({
-            errorMsg: err instanceof Error ? err.message : "音声の保存に失敗しました。",
-          });
-        })
-        .finally(() => {
-          isUploadingNow = false;
-          activeUploadTempId = null;
-          setState({
-            uploadingAudio: false,
-            pendingUploads: state.pendingUploads.filter((p) => p.tempId !== tempId),
-          });
-        });
     };
 
     mediaRecorder = recorder;
     recorder.start(1000);
-    setState({ isRecording: true, elapsedSec: 0 });
+    setState({ isRecording: true, elapsedSec: 0, recordingSegment: segment });
     timerId = window.setInterval(() => {
       setState({ elapsedSec: state.elapsedSec + 1 });
     }, 1000);
@@ -375,10 +320,98 @@ export async function startSessionRecording(profile: UserProfile): Promise<void>
   }
 }
 
+function stopRecordingAsync(): Promise<{ blob: Blob; durationSec: number } | null> {
+  if (!mediaRecorder || mediaRecorder.state === "inactive") {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    stopResolver = resolve;
+    mediaRecorder?.stop();
+  });
+}
+
 export function stopSessionRecording(): void {
   if (mediaRecorder && mediaRecorder.state !== "inactive") {
     mediaRecorder.stop();
   }
+}
+
+function saveSegmentInBackground(params: {
+  profile: UserProfile;
+  blob: Blob;
+  mimeType: string;
+  durationSec: number;
+  recordingType: "interview" | "full";
+  store: ScheduledInterviewStore | null;
+  outcome?: InterviewOutcome;
+  followUpDate?: string;
+  followUpTime?: string;
+}) {
+  const { profile, blob, mimeType, durationSec, recordingType, store, outcome, followUpDate, followUpTime } =
+    params;
+  const tempId = `temp-${recordingType}-${Date.now()}`;
+  const suffix = recordingType === "interview" ? "インタビュー" : "取材（全体）";
+  const title = store ? `${store.name} ${suffix}` : suffix;
+
+  const pendingItem: PendingUploadItem = {
+    tempId,
+    title,
+    storeId: store?.id,
+    storeName: store?.name,
+    ownerName: profile.name,
+    recordedAt: new Date().toISOString(),
+    interviewDate: getLocalTodayYmd(),
+    durationSec,
+    outcome,
+    followUpDate,
+    followUpTime,
+  };
+
+  setState({
+    uploadingAudio: true,
+    pendingUploads: [pendingItem, ...state.pendingUploads],
+  });
+
+  void uploadRecordingOnly({
+    profile,
+    audioBlob: blob,
+    mimeType,
+    durationSec,
+    title,
+    recordingType,
+    storeId: store?.id,
+    storeName: store?.name,
+  })
+    .then(async (saved: RecordingRecord) => {
+      if (recordingType === "full") {
+        setState({ activeRecordingId: saved.id });
+        if (outcome) {
+          await completeInterviewOutcome({
+            profile,
+            recordingId: saved.id,
+            storeId: store?.id,
+            storeName: store?.name,
+            outcome,
+            followUpDate,
+            followUpTime,
+          });
+        }
+      }
+      setState({
+        statusMsg: `${suffix}を保存し、文字起こし・分析を作成中です。`,
+      });
+    })
+    .catch((err) => {
+      setState({
+        errorMsg: err instanceof Error ? err.message : `${suffix}の保存に失敗しました。`,
+      });
+    })
+    .finally(() => {
+      setState({
+        uploadingAudio: false,
+        pendingUploads: state.pendingUploads.filter((p) => p.tempId !== tempId),
+      });
+    });
 }
 
 export function beginInterviewSessionState(
@@ -386,7 +419,8 @@ export function beginInterviewSessionState(
   store: ScheduledInterviewStore | null
 ): void {
   currentProfile = profile;
-  pendingOutcomeAfterUpload = null;
+  interviewAudioBlob = null;
+  interviewDurationSec = 0;
   setState({
     isSessionActive: true,
     pendingResume: null,
@@ -397,6 +431,7 @@ export function beginInterviewSessionState(
     outcome: "掲載のみ",
     followUpDate: getLocalTodayYmd(),
     followUpTime: "",
+    recordingSegment: "interview",
     elapsedSec: 0,
     errorMsg: "",
     statusMsg: "",
@@ -407,12 +442,42 @@ export function beginInterviewSessionState(
 export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep): void {
   currentProfile = profile;
   const prevStep = state.activeStep;
-  if (nextStep === 3 && prevStep < 3 && !state.isRecording && !state.activeRecordingId) {
-    void startSessionRecording(profile);
+  const st = state.sessionStore;
+
+  // ステップ3（インタビュー）開始で前半録音を自動開始
+  if (nextStep === 3 && prevStep < 3 && !state.isRecording && !interviewAudioBlob) {
+    setState({ activeStep: nextStep });
+    void startSessionRecording(profile, "interview");
+    return;
   }
-  if (prevStep === 4 && nextStep === 5 && state.isRecording) {
-    stopSessionRecording();
+
+  // ステップ3（インタビュー）終了 → ステップ4（ぐるポの説明）開始：
+  // 1) 前半録音を停止して「インタビュー」として即保存
+  // 2) 後半の新規録音を自動開始
+  if (prevStep === 3 && nextStep === 4) {
+    setState({ activeStep: nextStep });
+    if (state.isRecording && state.recordingSegment === "interview") {
+      void stopRecordingAsync().then((res) => {
+        if (res) {
+          interviewAudioBlob = res.blob;
+          interviewDurationSec = res.durationSec;
+          saveSegmentInBackground({
+            profile,
+            blob: res.blob,
+            mimeType: res.blob.type || "audio/webm",
+            durationSec: res.durationSec,
+            recordingType: "interview",
+            store: st,
+          });
+        }
+        void startSessionRecording(profile, "closing");
+      });
+    } else if (!state.isRecording) {
+      void startSessionRecording(profile, "closing");
+    }
+    return;
   }
+
   setState({ activeStep: nextStep });
 }
 
@@ -428,6 +493,8 @@ export function cancelInterviewSessionState(): void {
     mediaStream.getTracks().forEach((t) => t.stop());
     mediaStream = null;
   }
+  interviewAudioBlob = null;
+  interviewDurationSec = 0;
   setState({
     isSessionActive: false,
     pendingResume: null,
@@ -442,77 +509,73 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
   const chosenOutcome = state.outcome;
   const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;
   const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
-  const existingRecId = state.activeRecordingId;
+  const prevInterviewBlob = interviewAudioBlob;
+  const prevInterviewDur = interviewDurationSec;
 
-  if (state.isRecording) {
-    stopSessionRecording();
-  }
-
-  if (activeUploadTempId) {
-    const tid = activeUploadTempId;
-    setState({
-      pendingUploads: state.pendingUploads.map((p) =>
-        p.tempId === tid
-          ? {
-              ...p,
-              outcome: chosenOutcome,
-              followUpDate: chosenFollowUpDate,
-              followUpTime: chosenFollowUpTime,
-            }
-          : p
-      ),
-    });
-  }
+  const stopPromise = state.isRecording ? stopRecordingAsync() : Promise.resolve(null);
 
   const toastText = st
     ? `「${st.name}」の取材結果（${chosenOutcome}）を店舗タブに反映しました`
     : `取材結果（${chosenOutcome}）を保存しました`;
 
+  // 即座に画面を解放
+  interviewAudioBlob = null;
+  interviewDurationSec = 0;
   setState({
     isSessionActive: false,
     pendingResume: null,
     activeStep: 1,
     sessionStore: null,
-    statusMsg: isUploadingNow
-      ? `「${st ? st.name : "取材"}」を保存中（バックグラウンド）です。そのまま他の操作ができます。`
-      : toastText,
+    statusMsg: `「${st ? st.name : "取材"}」を保存中（バックグラウンド）です。そのまま他の操作ができます。`,
   });
   showAppToast(toastText);
 
-  if (isUploadingNow && !existingRecId) {
-    pendingOutcomeAfterUpload = {
+  // 店舗ステータスを即時同期
+  if (st?.id) {
+    void syncStoreOutcome({
       profile,
+      storeId: st.id,
       outcome: chosenOutcome,
       followUpDate: chosenFollowUpDate,
       followUpTime: chosenFollowUpTime,
-    };
-    if (st?.id) {
-      void syncStoreOutcome({
+    }).catch((err) => {
+      setState({
+        errorMsg: err instanceof Error ? err.message : "店舗ステータス更新に失敗しました。",
+      });
+    });
+  }
+
+  // バックグラウンドで前半＋後半を結合して「全体」音声＆文字起こしを保存
+  void stopPromise.then(async (closingRes) => {
+    const blobs: Blob[] = [];
+    if (prevInterviewBlob) blobs.push(prevInterviewBlob);
+    if (closingRes?.blob) blobs.push(closingRes.blob);
+
+    if (blobs.length === 0) {
+      await completeInterviewOutcome({
         profile,
-        storeId: st.id,
+        recordingId: null,
+        storeId: st?.id,
+        storeName: st?.name,
         outcome: chosenOutcome,
         followUpDate: chosenFollowUpDate,
         followUpTime: chosenFollowUpTime,
-      }).catch((err) => {
-        setState({
-          errorMsg: err instanceof Error ? err.message : "店舗ステータス更新に失敗しました。",
-        });
       });
+      return;
     }
-    return;
-  }
 
-  void completeInterviewOutcome({
-    profile,
-    recordingId: existingRecId,
-    storeId: st?.id,
-    storeName: st?.name,
-    outcome: chosenOutcome,
-    followUpDate: chosenFollowUpDate,
-    followUpTime: chosenFollowUpTime,
-  }).catch((err) => {
-    setState({
-      errorMsg: err instanceof Error ? err.message : "取材結果の保存に失敗しました。",
+    const totalSec = prevInterviewDur + (closingRes?.durationSec ?? 0);
+    const merged = await mergeAudioBlobsToWav(blobs);
+    saveSegmentInBackground({
+      profile,
+      blob: merged.blob,
+      mimeType: merged.mimeType,
+      durationSec: Math.max(1, totalSec),
+      recordingType: "full",
+      store: st,
+      outcome: chosenOutcome,
+      followUpDate: chosenFollowUpDate,
+      followUpTime: chosenFollowUpTime,
     });
   });
 }

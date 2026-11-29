@@ -23,28 +23,32 @@ import {
   FileText,
   Play,
   RefreshCw,
+  Search,
+  AlertOctagon,
+  Package,
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
 import {
   deleteRecordingRecord,
   fetchScheduledInterviews,
-  reanalyzeRecording,
   getLocalTodayYmd,
+  reanalyzeRecording,
   subscribeRecordings,
   updateRecordingTasks,
   type InterviewOutcome,
   type RecordingRecord,
   type ScheduledInterviewStore,
 } from "../services/recordingService";
+import { fetchStores, type StoreRecord } from "../services/storesService";
 import {
   beginInterviewSessionState,
+  cancelInterviewSessionState,
   confirmResumeInterview,
   discardResumeInterview,
-  showAppToast,
-  cancelInterviewSessionState,
   finishInterviewNonBlocking,
   getInterviewSessionState,
   goToInterviewStep,
+  showAppToast,
   startSessionRecording,
   stopSessionRecording,
   subscribeInterviewSession,
@@ -101,6 +105,8 @@ const OUTCOME_BADGE_STYLES: Record<InterviewOutcome, string> = {
   契約済み: "border-emerald-300 bg-emerald-100 text-emerald-950",
 };
 
+type DetailAnalysisTab = "summary" | "proposal" | "tasks" | "out" | "feedback";
+
 function formatDuration(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -133,10 +139,13 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailAnalysisTab>("summary");
 
   const [scheduledStores, setScheduledStores] = useState<ScheduledInterviewStore[]>([]);
+  const [customerStores, setCustomerStores] = useState<StoreRecord[]>([]);
   const [loadingAppts, setLoadingAppts] = useState(true);
   const [chosenStoreId, setChosenStoreId] = useState<string>("");
+  const [storeSearch, setStoreSearch] = useState("");
 
   const [outcomeFilter, setOutcomeFilter] = useState<"すべて" | InterviewOutcome>("すべて");
   const [localError, setLocalError] = useState("");
@@ -145,16 +154,24 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [deleting, setDeleting] = useState(false);
   const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
 
-  const chosenStore = scheduledStores.find((s) => s.id === chosenStoreId) ?? null;
-
   const reloadAppts = async () => {
     setLoadingAppts(true);
     try {
-      const list = await fetchScheduledInterviews(profile);
-      setScheduledStores(list);
-      if (list.length > 0) {
+      const [appts, allStores] = await Promise.all([
+        fetchScheduledInterviews(profile),
+        fetchStores(profile),
+      ]);
+      setScheduledStores(appts);
+      setCustomerStores(allStores);
+      if (appts.length > 0) {
         setChosenStoreId((prev) =>
-          prev && list.some((s) => s.id === prev) ? prev : list[0].id
+          prev && (appts.some((s) => s.id === prev) || allStores.some((s) => s.id === prev))
+            ? prev
+            : appts[0].id
+        );
+      } else if (allStores.length > 0) {
+        setChosenStoreId((prev) =>
+          prev && allStores.some((s) => s.id === prev) ? prev : allStores[0].id
         );
       } else {
         setChosenStoreId("");
@@ -194,6 +211,53 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile]);
 
+  const scheduledIdSet = useMemo(
+    () => new Set(scheduledStores.map((s) => s.id)),
+    [scheduledStores]
+  );
+
+  const otherCustomerStores = useMemo((): ScheduledInterviewStore[] => {
+    return customerStores
+      .filter((s) => !scheduledIdSet.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        address: s.address,
+        appointmentDate: s.appointmentDate ?? "",
+        appointmentTime: s.appointmentTime ?? "",
+        interviewerUid: s.interviewerUid ?? "",
+        interviewerName: s.interviewerName || s.ownerName,
+        ownerUid: s.ownerUid,
+      }));
+  }, [customerStores, scheduledIdSet]);
+
+  const searchLower = storeSearch.trim().toLowerCase();
+  const filteredScheduled = useMemo(
+    () =>
+      scheduledStores.filter(
+        (s) =>
+          !searchLower ||
+          s.name.toLowerCase().includes(searchLower) ||
+          s.address.toLowerCase().includes(searchLower)
+      ),
+    [scheduledStores, searchLower]
+  );
+  const filteredOtherCustomers = useMemo(
+    () =>
+      otherCustomerStores.filter(
+        (s) =>
+          !searchLower ||
+          s.name.toLowerCase().includes(searchLower) ||
+          s.address.toLowerCase().includes(searchLower)
+      ),
+    [otherCustomerStores, searchLower]
+  );
+
+  const chosenStore =
+    scheduledStores.find((s) => s.id === chosenStoreId) ??
+    otherCustomerStores.find((s) => s.id === chosenStoreId) ??
+    null;
+
   const toggleTaskDone = async (rec: RecordingRecord, taskId: string) => {
     const nextTasks = rec.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
     setRecordings((prev) => prev.map((r) => (r.id === rec.id ? { ...r, tasks: nextTasks } : r)));
@@ -232,7 +296,6 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     }
   };
 
-  // バックグラウンド保存中の仮アイテム＋Firestoreの確定レコードを統合
   const mergedRecordings = useMemo(() => {
     const pendingAsRecords: RecordingRecord[] = session.pendingUploads.map((p) => ({
       id: p.tempId,
@@ -245,14 +308,18 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
       audioUrl: "",
       storagePath: "",
       mimeType: "",
+      recordingType: p.tempId.includes("-interview-") ? "interview" : "full",
       status: "uploading",
       storeId: p.storeId,
       storeName: p.storeName,
       outcome: p.outcome,
       followUpDate: p.followUpDate,
       followUpTime: p.followUpTime,
+      transcript: "",
       summaryPoints: [],
+      productProposals: [],
       tasks: [],
+      outPoints: [],
       feedback: null,
     }));
     return [...pendingAsRecords, ...recordings];
@@ -278,10 +345,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const displayError = localError || session.errorMsg;
   const displayStatus = localStatus || session.statusMsg;
 
-  // 1. 取材進行画面（固定5ステップ：他タブへ移動しても状態・録音はそのまま保持される）
+  // 1. 取材進行画面（固定5ステップ）
   if (session.isSessionActive) {
     const st = session.sessionStore;
     const step = session.activeStep;
+    const recLabel =
+      session.recordingSegment === "interview"
+        ? "録音中（インタビュー）"
+        : "録音中（ぐるポの説明〜終了）";
+
     return (
       <div className="space-y-4">
         {session.isRecording && (
@@ -289,7 +361,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <div className="flex items-center gap-2">
               <span className="h-3 w-3 animate-pulse rounded-full bg-emerald-200" />
               <Mic className="h-4 w-4" />
-              <span className="text-xs font-extrabold">録音中</span>
+              <span className="text-xs font-extrabold">{recLabel}</span>
               <span className="rounded-lg bg-emerald-800/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
                 {formatDuration(session.elapsedSec)}
               </span>
@@ -307,7 +379,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         {session.uploadingAudio && !session.isRecording && (
           <div className="flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-extrabold text-amber-950">
             <Loader2 className="h-4 w-4 animate-spin text-amber-700" />
-            <span>音声を保存中...（そのまま次の操作へ進めます）</span>
+            <span>音声を保存・文字起こし中...（そのまま続けられます）</span>
           </div>
         )}
 
@@ -393,7 +465,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <span>2. 撮影チェックリスト</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              記事掲載用の写真を撮影しながらチェックしてください。次のステップで自動録音が開始されます。
+              記事掲載用の写真を撮影しながらチェックしてください。次のステップでインタビュー録音が自動開始されます。
             </p>
             <div className="space-y-2">
               {PHOTO_CHECKLIST.map((item, idx) => {
@@ -453,10 +525,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <MessageSquareText className="h-5 w-5 text-[#D94E2B]" />
                 <span>3. インタビュー</span>
               </h2>
-              {!session.isRecording && !session.activeRecordingId && (
+              {!session.isRecording && (
                 <button
                   type="button"
-                  onClick={() => void startSessionRecording(profile)}
+                  onClick={() => void startSessionRecording(profile, "interview")}
                   className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white"
                 >
                   <Mic className="h-3.5 w-3.5" />
@@ -465,7 +537,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               )}
             </div>
             <p className="text-xs font-bold text-[#575249]">
-              自動で音声録音が開始されています。下の質問リストに沿ってヒアリングしてください。
+              自動でインタビュー録音が開始されています。「次へ」を押すと前半音声を「インタビュー」として保存し、後半の録音を新しく開始します。
             </p>
 
             <div className="space-y-2">
@@ -512,7 +584,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 onClick={() => goToInterviewStep(profile, 4)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white active:scale-[0.98]"
               >
-                <span>次へ（4. ぐるポの説明）</span>
+                <span>保存して4.説明へ</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -526,7 +598,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              説明資料に沿ってご案内してください。「説明を完了して次へ」を押すと録音が自動停止し、裏側で保存とAI要約を開始します。
+              後半の新しい録音が継続中です（ステップ5終了まで録音を続けます）。説明資料に沿ってご案内ください。
             </p>
 
             <div className="space-y-2.5">
@@ -556,7 +628,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 onClick={() => goToInterviewStep(profile, 5)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white active:scale-[0.98]"
               >
-                <span>説明を完了して次へ</span>
+                <span>次へ（5. 今後について）</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -567,10 +639,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           <section className="space-y-4 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              <span>5. 今後について（取材結果の登録）</span>
+              <span>5. 今後について（取材完了）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              本日の取材結果を選択してください。保存はバックグラウンドで実行されるため、押したあとすぐ他の操作が可能です。
+              結果を選択して保存すると録音が終了し、インタビューと後半を結合した全体音声＋文字起こしを裏側で保存します。
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -597,28 +669,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900">
-                      日付
-                    </label>
+                    <label className="block text-[11px] font-bold text-amber-900">日付</label>
                     <input
                       type="date"
                       value={session.followUpDate}
-                      onChange={(e) =>
-                        updateSessionFields({ followUpDate: e.target.value })
-                      }
+                      onChange={(e) => updateSessionFields({ followUpDate: e.target.value })}
                       className="mt-1 min-h-[42px] w-full rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900">
-                      時間（任意）
-                    </label>
+                    <label className="block text-[11px] font-bold text-amber-900">時間（任意）</label>
                     <input
                       type="time"
                       value={session.followUpTime}
-                      onChange={(e) =>
-                        updateSessionFields({ followUpTime: e.target.value })
-                      }
+                      onChange={(e) => updateSessionFields({ followUpTime: e.target.value })}
                       className="mt-1 min-h-[42px] w-full rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold"
                     />
                   </div>
@@ -651,9 +715,17 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     );
   }
 
-  // 2. 取材詳細画面
+  // 2. 取材詳細画面（音声再生 ＋ 文字起こし ＋ 横切替5タブ）
   if (selectedDetail) {
     const doneCount = selectedDetail.tasks.filter((t) => t.done).length;
+    const analysisTabs: { id: DetailAnalysisTab; label: string }[] = [
+      { id: "summary", label: "要点" },
+      { id: "proposal", label: "商材提案" },
+      { id: "tasks", label: "タスク" },
+      { id: "out", label: "アウト" },
+      { id: "feedback", label: "フィードバック" },
+    ];
+
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
@@ -680,28 +752,22 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           <div className="flex items-start justify-between gap-2">
             <h2 className="text-base font-extrabold text-[#1C1A16]">{selectedDetail.title}</h2>
             <div className="flex shrink-0 items-center gap-1.5">
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                  selectedDetail.recordingType === "interview"
+                    ? "bg-blue-100 text-blue-950"
+                    : "bg-[#1C1A16] text-white"
+                }`}
+              >
+                {selectedDetail.recordingType === "interview" ? "インタビュー" : "全体"}
+              </span>
               {selectedDetail.outcome && (
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
                     OUTCOME_BADGE_STYLES[selectedDetail.outcome]
                   }`}
                 >
                   {selectedDetail.outcome}
-                </span>
-              )}
-              {selectedDetail.status === "processing" ? (
-                <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>解析中</span>
-                </span>
-              ) : selectedDetail.status === "error" ? (
-                <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-extrabold text-red-800">
-                  解析エラー
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-900">
-                  <CheckCircle2 className="h-3 w-3" />
-                  <span>解析完了</span>
                 </span>
               )}
             </div>
@@ -729,8 +795,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
 
           {selectedDetail.outcome === "再対応" && selectedDetail.followUpDate && (
             <p className="mt-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-950">
-              再対応予定：{selectedDetail.followUpDate}{" "}
-              {selectedDetail.followUpTime || ""}
+              再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
             </p>
           )}
 
@@ -740,25 +805,28 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <Volume2 className="h-4 w-4 text-[#D94E2B]" />
                 <span>音声再生</span>
               </p>
-              <audio
-                controls
-                src={selectedDetail.audioUrl}
-                className="w-full"
-                preload="metadata"
-              />
+              <audio controls src={selectedDetail.audioUrl} className="w-full" preload="metadata" />
             </div>
           )}
         </section>
 
         {selectedDetail.status === "processing" && (
-          <div className="flex items-start gap-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-xs font-bold text-amber-950">
-            <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700" />
-            <div className="space-y-1">
-              <p className="font-extrabold">サーバーで文字起こし・AI解析を実行中です</p>
-              <p className="text-[11px] leading-relaxed text-amber-900">
-                このまま他のタブや取材一覧へ移動しても処理は継続され、完了すると自動で反映されます。
-              </p>
+          <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950">
+            <div className="flex items-start gap-2">
+              <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700" />
+              <span>サーバーで文字起こし・分析を実行中です...</span>
             </div>
+            {selectedDetail.audioUrl && (
+              <button
+                type="button"
+                disabled={reanalyzingId === selectedDetail.id}
+                onClick={() => void handleReanalyze(selectedDetail)}
+                className="flex shrink-0 items-center gap-1 rounded-xl border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-extrabold text-amber-950"
+              >
+                <RefreshCw className={`h-3 w-3 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
+                <span>再解析</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -773,7 +841,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 type="button"
                 disabled={reanalyzingId === selectedDetail.id}
                 onClick={() => void handleReanalyze(selectedDetail)}
-                className="flex shrink-0 items-center gap-1 rounded-xl bg-red-700 px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-60"
+                className="flex shrink-0 items-center gap-1 rounded-xl bg-red-700 px-3 py-1.5 text-[11px] font-extrabold text-white"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
                 <span>再解析</span>
@@ -782,88 +850,138 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         )}
 
-        {selectedDetail.status === "processing" && selectedDetail.audioUrl && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              disabled={reanalyzingId === selectedDetail.id}
-              onClick={() => void handleReanalyze(selectedDetail)}
-              className="flex items-center gap-1.5 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 py-1.5 text-xs font-extrabold text-[#1C1A16] disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
-              <span>解析を再実行する</span>
-            </button>
-          </div>
-        )}
-
         {selectedDetail.status === "completed" && (
           <>
-            <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-              <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                <Sparkles className="h-4 w-4 text-[#D94E2B]" />
-                <span>要点サマリー（{selectedDetail.summaryPoints.length}件）</span>
-              </h3>
-              {selectedDetail.summaryPoints.length > 0 ? (
-                <ul className="mt-2.5 space-y-2">
-                  {selectedDetail.summaryPoints.map((pt, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2 rounded-xl bg-[#FBF9F4] px-3 py-2 text-xs font-bold leading-relaxed text-[#1C1A16]"
-                    >
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-[10px] font-extrabold text-white">
-                        {idx + 1}
-                      </span>
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-xs font-bold text-[#575249]">要約データがありません。</p>
-              )}
-            </section>
+            {/* 横切り替えタブ：要点 / 商材提案 / タスク / アウト / フィードバック */}
+            <div className="flex gap-1 overflow-x-auto rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
+              {analysisTabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setDetailTab(t.id)}
+                  className={`min-h-[38px] shrink-0 flex-1 rounded-xl px-2.5 text-xs font-extrabold transition-colors ${
+                    detailTab === t.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
-            <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-              <div className="flex items-center justify-between">
+            {detailTab === "summary" && (
+              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
                 <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                  <ListChecks className="h-4 w-4 text-[#2563EB]" />
-                  <span>抽出タスク（やるべきこと）</span>
+                  <Sparkles className="h-4 w-4 text-[#D94E2B]" />
+                  <span>要点（{selectedDetail.summaryPoints.length}件）</span>
                 </h3>
-                {selectedDetail.tasks.length > 0 && (
-                  <span className="rounded-full bg-[#EFEAE0] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#474239]">
-                    {doneCount} / {selectedDetail.tasks.length} 完了
-                  </span>
+                {selectedDetail.summaryPoints.length > 0 ? (
+                  <ul className="mt-2.5 space-y-2">
+                    {selectedDetail.summaryPoints.map((pt, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 rounded-xl bg-[#FBF9F4] px-3 py-2 text-xs font-bold leading-relaxed text-[#1C1A16]"
+                      >
+                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-[10px] font-extrabold text-white">
+                          {idx + 1}
+                        </span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs font-bold text-[#575249]">要点データがありません。</p>
                 )}
-              </div>
-              {selectedDetail.tasks.length > 0 ? (
-                <div className="mt-2.5 space-y-2">
-                  {selectedDetail.tasks.map((task) => (
-                    <button
-                      key={task.id}
-                      type="button"
-                      onClick={() => void toggleTaskDone(selectedDetail, task.id)}
-                      className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors ${
-                        task.done
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-950 line-through opacity-75"
-                          : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
-                      }`}
-                    >
-                      <CheckSquare
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${
-                          task.done ? "text-emerald-600" : "text-[#8A8377]"
-                        }`}
-                      />
-                      <span className="leading-relaxed">{task.text}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 text-xs font-bold text-[#575249]">
-                  抽出されたタスクはありません。
-                </p>
-              )}
-            </section>
+              </section>
+            )}
 
-            {selectedDetail.feedback && (
+            {detailTab === "proposal" && (
+              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                  <Package className="h-4 w-4 text-[#D94E2B]" />
+                  <span>商材提案（{selectedDetail.productProposals.length}件）</span>
+                </h3>
+                {selectedDetail.productProposals.length > 0 ? (
+                  <ul className="mt-2.5 space-y-2">
+                    {selectedDetail.productProposals.map((pr, idx) => (
+                      <li
+                        key={idx}
+                        className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] px-3 py-2.5 text-xs font-bold leading-relaxed text-[#1C1A16]"
+                      >
+                        ・{pr}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs font-bold text-[#575249]">商材提案データがありません。</p>
+                )}
+              </section>
+            )}
+
+            {detailTab === "tasks" && (
+              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                    <ListChecks className="h-4 w-4 text-[#2563EB]" />
+                    <span>タスク</span>
+                  </h3>
+                  {selectedDetail.tasks.length > 0 && (
+                    <span className="rounded-full bg-[#EFEAE0] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#474239]">
+                      {doneCount} / {selectedDetail.tasks.length} 完了
+                    </span>
+                  )}
+                </div>
+                {selectedDetail.tasks.length > 0 ? (
+                  <div className="mt-2.5 space-y-2">
+                    {selectedDetail.tasks.map((task) => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => void toggleTaskDone(selectedDetail, task.id)}
+                        className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                          task.done
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-950 line-through opacity-75"
+                            : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                        }`}
+                      >
+                        <CheckSquare
+                          className={`mt-0.5 h-4 w-4 shrink-0 ${
+                            task.done ? "text-emerald-600" : "text-[#8A8377]"
+                          }`}
+                        />
+                        <span className="leading-relaxed">{task.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs font-bold text-[#575249]">抽出されたタスクはありません。</p>
+                )}
+              </section>
+            )}
+
+            {detailTab === "out" && (
+              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                  <AlertOctagon className="h-4 w-4 text-red-600" />
+                  <span>アウト・注意点（{selectedDetail.outPoints.length}件）</span>
+                </h3>
+                {selectedDetail.outPoints.length > 0 ? (
+                  <ul className="mt-2.5 space-y-2">
+                    {selectedDetail.outPoints.map((op, idx) => (
+                      <li
+                        key={idx}
+                        className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold leading-relaxed text-red-950"
+                      >
+                        ・{op}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs font-bold text-[#575249]">特に懸念事項はありません。</p>
+                )}
+              </section>
+            )}
+
+            {detailTab === "feedback" && selectedDetail.feedback && (
               <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
                 <h3 className="text-sm font-extrabold text-[#1C1A16]">AI営業フィードバック</h3>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
@@ -903,6 +1021,18 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 </div>
               </section>
             )}
+
+            {/* 文字起こし全文 */}
+            <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+              <h3 className="text-sm font-extrabold text-[#1C1A16]">文字起こし</h3>
+              {selectedDetail.transcript ? (
+                <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#FBF9F4] p-3 text-xs font-medium leading-relaxed text-[#3D3932]">
+                  {selectedDetail.transcript}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs font-bold text-[#575249]">文字起こしデータはありません。</p>
+              )}
+            </section>
           </>
         )}
 
@@ -942,7 +1072,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     );
   }
 
-  // 3. 取材トップ画面（本日優先ソートされた取材選択 ＋ 日程別・結果絞り込み付き取材一覧）
+  // 3. 取材トップ画面（予定近い順 ＋ 顧客リスト選択 / 店舗名検索 ＋ 日程別一覧）
   const todayYmd = getLocalTodayYmd();
 
   return (
@@ -997,7 +1127,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
             <CalendarClock className="h-4 w-4 text-[#D94E2B]" />
-            <span>取材を選択（当日・直近を優先）</span>
+            <span>取材する店舗を選択</span>
           </h2>
           <button
             type="button"
@@ -1008,15 +1138,26 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </button>
         </div>
 
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8377]" />
+          <input
+            type="search"
+            value={storeSearch}
+            onChange={(e) => setStoreSearch(e.target.value)}
+            placeholder="店舗名・住所で検索..."
+            className="min-h-[40px] w-full rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4] pl-9 pr-3 text-xs font-bold text-[#1C1A16] focus:border-[#D94E2B] focus:outline-none"
+          />
+        </div>
+
         {loadingAppts ? (
           <div className="flex items-center justify-center gap-2 py-4 text-xs font-bold text-[#575249]">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>アポ予定を読み込み中...</span>
+            <span>店舗リストを読み込み中...</span>
           </div>
-        ) : scheduledStores.length === 0 ? (
+        ) : filteredScheduled.length === 0 && filteredOtherCustomers.length === 0 ? (
           <div className="space-y-2.5 rounded-xl border border-dashed border-[#D5CEC0] bg-[#FBF9F4] p-4 text-center">
             <p className="text-xs font-bold text-[#575249]">
-              「アポ獲得」状態の取材予定がまだありません。
+              該当する店舗がありません。
             </p>
             <button
               type="button"
@@ -1029,8 +1170,11 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         ) : (
           <>
-            <div className="max-h-60 space-y-2 overflow-y-auto pr-0.5">
-              {scheduledStores.map((st, idx) => {
+            <div className="max-h-64 space-y-2 overflow-y-auto pr-0.5">
+              {filteredScheduled.length > 0 && (
+                <p className="text-[11px] font-extrabold text-[#B93818]">取材予定が近い店舗</p>
+              )}
+              {filteredScheduled.map((st, idx) => {
                 const selected = st.id === chosenStoreId;
                 const isToday = st.appointmentDate === todayYmd;
                 return (
@@ -1046,7 +1190,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        {idx === 0 && (
+                        {idx === 0 && !searchLower && (
                           <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                             次にやる取材
                           </span>
@@ -1067,6 +1211,32 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       )}
                     </div>
                     <p className="mt-1 text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                    {st.address && (
+                      <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">
+                        {st.address}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+
+              {filteredOtherCustomers.length > 0 && (
+                <p className="pt-1 text-[11px] font-extrabold text-[#575249]">顧客リストから選択</p>
+              )}
+              {filteredOtherCustomers.map((st) => {
+                const selected = st.id === chosenStoreId;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setChosenStoreId(st.id)}
+                    className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
+                      selected
+                        ? "border-[#D94E2B] bg-[#FFF5F2]"
+                        : "border-[#D5CEC0] bg-[#FBF9F4]"
+                    }`}
+                  >
+                    <p className="text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
                     {st.address && (
                       <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">
                         {st.address}
@@ -1142,13 +1312,25 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       type="button"
                       disabled={isUploadingTemp}
                       onClick={() => {
-                        if (!isUploadingTemp) setSelectedDetailId(rec.id);
+                        if (!isUploadingTemp) {
+                          setDetailTab("summary");
+                          setSelectedDetailId(rec.id);
+                        }
                       }}
                       className="w-full rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left transition-transform duration-100 active:scale-[0.98] disabled:opacity-90"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-extrabold text-[#1C1A16]">{rec.title}</p>
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                              rec.recordingType === "interview"
+                                ? "bg-blue-100 text-blue-950"
+                                : "bg-[#1C1A16] text-white"
+                            }`}
+                          >
+                            {rec.recordingType === "interview" ? "インタビュー" : "全体"}
+                          </span>
                           {rec.outcome && (
                             <span
                               className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
@@ -1188,14 +1370,18 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       </div>
                       {rec.status === "uploading" ? (
                         <p className="mt-2 text-xs font-bold text-blue-800">
-                          バックグラウンドで音声を保存しています（このまま他の操作ができます）...
+                          バックグラウンドで保存しています（このまま他の操作ができます）...
                         </p>
                       ) : rec.status === "processing" || rec.status === "error" ? (
                         <div className="mt-2 flex items-center justify-between gap-2">
-                          <p className={`text-xs font-bold ${rec.status === "error" ? "text-red-700" : "text-amber-800"}`}>
+                          <p
+                            className={`text-xs font-bold ${
+                              rec.status === "error" ? "text-red-700" : "text-amber-800"
+                            }`}
+                          >
                             {rec.status === "error"
                               ? "AI解析に失敗しました（再解析できます）"
-                              : "サーバーで要約・タスク・フィードバックを生成中です..."}
+                              : "サーバーで文字起こし・分析を生成中です..."}
                           </p>
                           {rec.audioUrl && (
                             <span
@@ -1213,7 +1399,11 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               }}
                               className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2.5 py-1 text-[11px] font-extrabold text-[#B93818]"
                             >
-                              <RefreshCw className={`h-3 w-3 ${reanalyzingId === rec.id ? "animate-spin" : ""}`} />
+                              <RefreshCw
+                                className={`h-3 w-3 ${
+                                  reanalyzingId === rec.id ? "animate-spin" : ""
+                                }`}
+                              />
                               <span>再解析</span>
                             </span>
                           )}

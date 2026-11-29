@@ -113,6 +113,7 @@ export function StoresScreen({
   const [candidateApptMap, setCandidateApptMap] = useState<
     Record<string, { date: string; time: string; interviewerUid?: string }>
   >({});
+  const [candidateNoteMap, setCandidateNoteMap] = useState<Record<string, string>>({});
   const [candidateErrorMap, setCandidateErrorMap] = useState<Record<string, string>>({});
   const [candidateWarningMap, setCandidateWarningMap] = useState<Record<string, AppointmentConflictWarning | null>>({});
   const [registeringPlaceId, setRegisteringPlaceId] = useState<string | null>(null);
@@ -228,7 +229,7 @@ export function StoresScreen({
   const scopedStores = useMemo(
     () =>
       stores.filter(
-        (s) => effectiveScope === "team" || s.ownerUid === profile.uid
+        (s) => effectiveScope === "team" || s.ownerUid === profile.uid || s.interviewerUid === profile.uid
       ),
     [stores, effectiveScope, profile.uid]
   );
@@ -414,7 +415,7 @@ export function StoresScreen({
           name: candidate.name,
           address: candidate.address,
           phone: candidate.phone ?? "",
-          situation: `周辺検索から「${chosenStatus}」で登録（${resolvedGenre}）`,
+          situation: (candidateNoteMap[candidate.placeId] ?? "").trim() || `周辺検索から「${chosenStatus}」で登録（${resolvedGenre}）`,
           status: chosenStatus,
           lat: candidate.lat,
           lng: candidate.lng,
@@ -533,7 +534,7 @@ export function StoresScreen({
               : "text-[#474239]"
           }`}
         >
-          顧客（登録済み {scopedStores.length}）
+          顧客（{scopedStores.length}）
         </button>
         <button
           type="button"
@@ -546,7 +547,7 @@ export function StoresScreen({
               : "text-[#474239]"
           }`}
         >
-          店舗（候補 {unregisteredCandidates.length}）
+          店舗検索（{unregisteredCandidates.length}）
         </button>
       </div>
 
@@ -1146,7 +1147,21 @@ export function StoresScreen({
                               </p>
                             </div>
                           )}
-                          {candErr && (
+                          <div className="mt-2">
+                        <input
+                          type="text"
+                          value={candidateNoteMap[cand.placeId] ?? ""}
+                          onChange={(e) =>
+                            setCandidateNoteMap((prev) => ({
+                              ...prev,
+                              [cand.placeId]: e.target.value,
+                            }))
+                          }
+                          placeholder="備考（任意：担当者名やメモなど）"
+                          className="min-h-[36px] w-full rounded-lg border border-[#D5CEC0] bg-white px-2.5 text-xs font-bold text-[#1C1A16] focus:border-[#D94E2B] focus:outline-none"
+                        />
+                      </div>
+                      {candErr && (
                             <p className="text-xs font-extrabold text-red-900">{candErr}</p>
                           )}
 

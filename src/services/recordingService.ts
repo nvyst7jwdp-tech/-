@@ -15,6 +15,7 @@ import type { UserProfile } from "../types/gurupo";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
+export type RecordingType = "interview" | "full";
 
 export interface RecordingFeedback {
   goodPoints: string[];
@@ -39,14 +40,18 @@ export interface RecordingRecord {
   audioUrl: string;
   storagePath: string;
   mimeType: string;
+  recordingType: RecordingType;
   status: RecordingStatus;
   storeId?: string;
   storeName?: string;
   outcome?: InterviewOutcome;
   followUpDate?: string;
   followUpTime?: string;
+  transcript: string;
   summaryPoints: string[];
+  productProposals: string[];
   tasks: RecordingTaskItem[];
+  outPoints: string[];
   feedback: RecordingFeedback | null;
   analysisError?: string;
   processedAt?: string;
@@ -89,6 +94,9 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
       ? rawOutcome
       : undefined;
 
+  const recordingType: RecordingType =
+    String(data.recordingType ?? "full") === "interview" ? "interview" : "full";
+
   const recordedAt = String(data.recordedAt ?? "");
   const interviewDate =
     typeof data.interviewDate === "string" && data.interviewDate
@@ -109,6 +117,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
     audioUrl: String(data.audioUrl ?? ""),
     storagePath: String(data.storagePath ?? ""),
     mimeType: String(data.mimeType ?? "audio/webm"),
+    recordingType,
     status,
     storeId: typeof data.storeId === "string" && data.storeId ? data.storeId : undefined,
     storeName: typeof data.storeName === "string" && data.storeName ? data.storeName : undefined,
@@ -117,9 +126,9 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
       typeof data.followUpDate === "string" && data.followUpDate ? data.followUpDate : undefined,
     followUpTime:
       typeof data.followUpTime === "string" && data.followUpTime ? data.followUpTime : undefined,
-    summaryPoints: Array.isArray(data.summaryPoints)
-      ? data.summaryPoints.map(String)
-      : [],
+    transcript: String(data.transcript ?? ""),
+    summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.map(String) : [],
+    productProposals: Array.isArray(data.productProposals) ? data.productProposals.map(String) : [],
     tasks: Array.isArray(data.tasks)
       ? data.tasks.map((t: Record<string, unknown>, idx: number) => ({
           id: String(t.id ?? `task-${idx}`),
@@ -127,6 +136,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
           done: Boolean(t.done),
         }))
       : [],
+    outPoints: Array.isArray(data.outPoints) ? data.outPoints.map(String) : [],
     feedback: fb
       ? {
           goodPoints: Array.isArray(fb.goodPoints) ? fb.goodPoints.map(String) : [],
@@ -185,6 +195,7 @@ export async function runBackgroundServerAnalysis(params: {
   title: string;
   storeName?: string;
   speakerName: string;
+  recordingType: RecordingType;
 }): Promise<void> {
   if (!db) return;
   const docRef = doc(db, "recordings", params.recordingId);
@@ -199,12 +210,16 @@ export async function runBackgroundServerAnalysis(params: {
         title: params.title,
         storeName: params.storeName ?? "",
         speakerName: params.speakerName,
+        recordingType: params.recordingType,
       }),
     });
     const data = (await res.json()) as {
       error?: string;
+      transcript?: string;
       summaryPoints?: string[];
+      productProposals?: string[];
       tasks?: string[];
+      outPoints?: string[];
       feedback?: RecordingFeedback;
     };
     if (!res.ok) {
@@ -221,8 +236,11 @@ export async function runBackgroundServerAnalysis(params: {
 
     await updateDoc(docRef, {
       status: "completed",
+      transcript: String(data.transcript ?? ""),
       summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints : [],
+      productProposals: Array.isArray(data.productProposals) ? data.productProposals : [],
       tasks,
+      outPoints: Array.isArray(data.outPoints) ? data.outPoints : [],
       feedback: data.feedback ?? null,
       analysisError: "",
       processedAt: new Date().toISOString(),
@@ -236,7 +254,6 @@ export async function runBackgroundServerAnalysis(params: {
     });
   }
 }
-
 
 export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
   if (!db) throw new Error("データベースに接続できません。");
@@ -255,6 +272,7 @@ export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
     title: rec.title,
     storeName: rec.storeName,
     speakerName: rec.ownerName,
+    recordingType: rec.recordingType,
   });
 }
 
@@ -264,6 +282,7 @@ export async function uploadRecordingOnly(params: {
   mimeType: string;
   durationSec: number;
   title: string;
+  recordingType?: RecordingType;
   storeId?: string;
   storeName?: string;
 }): Promise<RecordingRecord> {
@@ -271,22 +290,23 @@ export async function uploadRecordingOnly(params: {
     throw new Error("Firestore が未初期化です。");
   }
   const { profile, audioBlob, mimeType, durationSec, storeId, storeName } = params;
+  const recordingType: RecordingType = params.recordingType ?? "full";
   const recordedAt = new Date().toISOString();
   const interviewDate = getLocalTodayYmd();
 
   const dataUrl = await blobToDataUrl(audioBlob);
   const commaIdx = dataUrl.indexOf(",");
   const base64Audio = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : "";
-  // Firestoreの1ドキュメント上限(1MB)を超えないよう、約700KB以下のみ音声再生用dataUrlを保存
   const audioUrl = dataUrl.length <= 700_000 ? dataUrl : "";
   const storagePath = "";
 
   const trimmedTitle = params.title.trim();
+  const suffix = recordingType === "interview" ? "インタビュー" : "取材（全体）";
   const displayTitle =
     trimmedTitle ||
     (storeName
-      ? `${storeName} 取材`
-      : `取材録音 ${new Date().toLocaleString("ja-JP", {
+      ? `${storeName} ${suffix}`
+      : `${suffix} ${new Date().toLocaleString("ja-JP", {
           month: "numeric",
           day: "numeric",
           hour: "2-digit",
@@ -303,11 +323,15 @@ export async function uploadRecordingOnly(params: {
     audioUrl,
     storagePath,
     mimeType,
+    recordingType,
     status: "processing" as RecordingStatus,
     storeId: storeId ?? "",
     storeName: storeName ?? "",
+    transcript: "",
     summaryPoints: [] as string[],
+    productProposals: [] as string[],
     tasks: [] as RecordingTaskItem[],
+    outPoints: [] as string[],
     feedback: null as RecordingFeedback | null,
     analysisError: "",
   };
@@ -322,6 +346,7 @@ export async function uploadRecordingOnly(params: {
     title: displayTitle,
     storeName,
     speakerName: profile.name,
+    recordingType,
   });
 
   return {
@@ -415,14 +440,18 @@ export async function completeInterviewOutcome(params: {
       audioUrl: "",
       storagePath: "",
       mimeType: "",
+      recordingType: "full",
       status: "completed",
       storeId: storeId ?? "",
       storeName: storeName ?? "",
       outcome,
       followUpDate: outcome === "再対応" ? followUpDate ?? "" : "",
       followUpTime: outcome === "再対応" ? followUpTime ?? "" : "",
+      transcript: "",
       summaryPoints: [],
+      productProposals: [],
       tasks: [],
+      outPoints: [],
       feedback: null,
       analysisError: "",
     });
@@ -486,12 +515,6 @@ export async function fetchScheduledInterviews(
   const today = getLocalTodayYmd();
   const nowHm = getLocalNowHm();
 
-  // 優先順位:
-  // 0: 当日のこれから始まるアポ（現在時刻に近い順）
-  // 1: 当日の開始時刻を過ぎたアポ（現在時刻に近い順）
-  // 2: 明日以降のアポ（日付・時間が早い順）
-  // 3: 過去日のアポ（直近順）
-  // 4: 日付未定のアポ
   function rankBucket(s: ScheduledInterviewStore): number {
     if (!s.appointmentDate) return 4;
     if (s.appointmentDate === today) {

@@ -108,12 +108,21 @@ export async function geocodeAddress(
 export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> {
   if (!db) return [];
   const isLeader = profile.role === "manager" || profile.role === "admin";
-  const q = isLeader
-    ? query(collection(db, "stores"))
-    : query(collection(db, "stores"), where("ownerUid", "==", profile.uid));
-
-  const snap = await getDocs(q);
-  return snap.docs
+  let docsList;
+  if (isLeader) {
+    const snap = await getDocs(query(collection(db, "stores")));
+    docsList = snap.docs;
+  } else {
+    const [ownSnap, intSnap] = await Promise.all([
+      getDocs(query(collection(db, "stores"), where("ownerUid", "==", profile.uid))),
+      getDocs(query(collection(db, "stores"), where("interviewerUid", "==", profile.uid))),
+    ]);
+    const map = new Map<string, (typeof ownSnap.docs)[number]>();
+    ownSnap.docs.forEach((d) => map.set(d.id, d));
+    intSnap.docs.forEach((d) => map.set(d.id, d));
+    docsList = Array.from(map.values());
+  }
+  return docsList
     .map((d) => {
       const data = d.data();
       return {
