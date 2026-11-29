@@ -1,0 +1,55 @@
+export type ReferencePlatform =
+  | "公式サイト"
+  | "YouTube"
+  | "Google"
+  | "Yahoo!"
+  | "Instagram"
+  | "TikTok"
+  | "比較・解説";
+
+export interface TrainingMetric {
+  label: string;
+  score: number; // 1 to 100
+  note: string;
+  color: "indigo" | "emerald" | "amber" | "rose" | "sky";
+}
+
+export interface TrainingFaqCounter {
+  question: string;
+  counterTalk: string;
+  checkPoint: string;
+}
+
+export interface TrainingQuizQuestion {
+  id: string;
+  aspect: string;
+  question: string;
+  choices: [string, string, string, string];
+  answerIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+}
+
+export interface TrainingReference {
+  platform: ReferencePlatform;
+  title: string;
+  summary: string;
+  url: string;
+}
+
+export interface ProductTrainingMaterial {
+  productId: string;
+  productName: string;
+  genre: string;
+  tagline: string;
+  overview: string;
+  keyPoints: string[];
+  metrics: TrainingMetric[];
+  recommendedFor: string[];
+  notRecommendedFor: string[];
+  flowSteps: string[];
+  faqCounters: TrainingFaqCounter[];
+  quizzes: TrainingQuizQuestion[];
+  references: TrainingReference[];
+  checkedDate: string;
+  needsConfirmation: string[];
+}
