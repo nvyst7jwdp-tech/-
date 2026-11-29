@@ -265,6 +265,52 @@ const PREVIEW_PRODUCT_GENRES = [
   "法人携帯",
   "その他",
 ];
+const PREVIEW_QUESTION_CATEGORIES = [
+  { id: "history", title: "1. 歴史・沿革・開業のきっかけ", questions: [
+    { id: 1, text: "このお店を始めようと思ったきっかけは何ですか？" },
+    { id: 2, text: "以前はどのようなお仕事をされていましたか？飲食業との関わりはありましたか？" },
+    { id: 3, text: "開業までに苦労したこと、準備で特に大変だったことは何ですか？" },
+    { id: 4, text: "店名やコンセプトはどうやって決めましたか？" },
+    { id: 5, text: "開業当初と今で一番変わったことは何ですか？" },
+    { id: 6, text: "これまでの中で一番印象に残っている出来事や転機はありますか？" },
+    { id: 7, text: "地域との関わりや、地元の方々からの反応はどうでしたか？" },
+  ]},
+  { id: "current", title: "2. 現状（コンセプト・メニュー・オペレーション）", questions: [
+    { id: 8, text: "お店の一番の強み・こだわりは何だとお考えですか？" },
+    { id: 9, text: "看板メニューや特に自信のある料理・サービスは何ですか？その理由も教えてください。" },
+    { id: 10, text: "お客様の層や、よく来られる方の特徴はありますか？" },
+    { id: 11, text: "食材の仕入れや仕入れ先へのこだわりはありますか？" },
+    { id: 12, text: "スタッフ教育やチーム作りで意識していることは何ですか？" },
+    { id: 13, text: "日々の営業で一番大切にしていることは何ですか？" },
+    { id: 14, text: "SNSや情報発信はどのように活用していますか？" },
+    { id: 15, text: "今、一番「これがうまくいっている」と感じることは何ですか？" },
+  ]},
+  { id: "challenges", title: "3. 課題・苦労していること", questions: [
+    { id: 16, text: "今、一番大きな課題だと感じていることは何ですか？（人材、コスト、集客、競合など）" },
+    { id: 17, text: "人手不足や採用・定着についてはいかがですか？" },
+    { id: 18, text: "原材料費の高騰や物価上昇の影響は受けていますか？どう対応していますか？" },
+    { id: 19, text: "近隣の競合店や市場の変化をどう捉えていますか？" },
+    { id: 20, text: "お客様のニーズの変化で対応が難しくなったことはありますか？" },
+    { id: 21, text: "これまでで一番大変だった時期はいつですか？どう乗り越えましたか？" },
+    { id: 22, text: "行政や地域、業界団体からのサポートで役立ったものはありますか？" },
+  ]},
+  { id: "future", title: "4. 将来展望・今後の目標", questions: [
+    { id: 23, text: "今後3〜5年で実現したいことは何ですか？" },
+    { id: 24, text: "新メニューや新業態、多店舗展開などの構想はありますか？" },
+    { id: 25, text: "地域や社会に対して、お店として貢献したいことはありますか？" },
+    { id: 26, text: "後継者や次の世代に伝えたいことはありますか？" },
+    { id: 27, text: "理想の「10年後の自分とお店」を教えてください。" },
+    { id: 28, text: "これから飲食店を始めようとする人にアドバイスするとしたら何と言いますか？" },
+  ]},
+  { id: "episodes", title: "5. エピソード・メッセージ", questions: [
+    { id: 29, text: "お客様との印象的なエピソードはありますか？" },
+    { id: 30, text: "スタッフや家族から言われて嬉しかった言葉はありますか？" },
+    { id: 31, text: "このお店で働いていて、一番やりがいを感じる瞬間はいつですか？" },
+    { id: 32, text: "読者（お客様）に伝えたいメッセージはありますか？" },
+    { id: 33, text: "取材を受けて、改めて感じたことや気づいたことはありますか？" },
+  ]},
+];
+
 const PREVIEW_PRODUCTS = [
   { id: "p1", name: "出前館", genre: "デリバリー", summary: "国内大手デリバリープラットフォーム" },
   { id: "p2", name: "Uber Eats", genre: "デリバリー", summary: "都市部・駅近エリアの宅配＆テイクアウト対応" },
@@ -342,6 +388,8 @@ export function PublicPreviewShell() {
   const [previewInterviewActive, setPreviewInterviewActive] = useState(false);
   const [previewSessionListMode, setPreviewSessionListMode] = useState(false);
   const [previewContractProducts, setPreviewContractProducts] = useState<string[]>([]);
+  const [previewCheckedQs, setPreviewCheckedQs] = useState<Record<number, boolean>>({});
+  const [previewOpenCats, setPreviewOpenCats] = useState<Record<string, boolean>>({ history: true });
   const [previewStep, setPreviewStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [previewOutcome, setPreviewOutcome] = useState<"掲載のみ" | "再対応" | "契約済み">("掲載のみ");
   const [previewFollowUpDate, setPreviewFollowUpDate] = useState("2026-12-03");
@@ -1885,15 +1933,49 @@ export function PublicPreviewShell() {
                         <span>3. インタビュー</span>
                       </h2>
                       <div className="space-y-2">
-                        {[
-                          "お店のコンセプトや店名に込めた想い",
-                          "一番おすすめの看板メニュー・こだわり",
-                          "今後増やしたい客層や集客の課題",
-                        ].map((q, idx) => (
-                          <div key={idx} className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] px-3 py-2 text-xs font-bold">
-                            Q{idx + 1}. {q}
-                          </div>
-                        ))}
+                        <p className="text-xs font-extrabold text-[#1C1A16]">
+                          質問リスト（{Object.values(previewCheckedQs).filter(Boolean).length} / 33問）
+                        </p>
+                        {PREVIEW_QUESTION_CATEGORIES.map((cat) => {
+                          const isOpen = Boolean(previewOpenCats[cat.id]);
+                          const done = cat.questions.filter((q) => previewCheckedQs[q.id]).length;
+                          return (
+                            <div key={cat.id} className="overflow-hidden rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4]">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewOpenCats((p) => ({ ...p, [cat.id]: !p[cat.id] }))}
+                                className="flex min-h-[40px] w-full items-center justify-between gap-2 bg-white px-3 py-2 text-left text-xs font-extrabold"
+                              >
+                                <span>{cat.title}</span>
+                                <span className="rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold">
+                                  {done}/{cat.questions.length}
+                                </span>
+                              </button>
+                              {isOpen && (
+                                <div className="space-y-1.5 border-t border-[#D5CEC0] p-2">
+                                  {cat.questions.map((q) => {
+                                    const chk = Boolean(previewCheckedQs[q.id]);
+                                    return (
+                                      <button
+                                        key={q.id}
+                                        type="button"
+                                        onClick={() => setPreviewCheckedQs((p) => ({ ...p, [q.id]: !p[q.id] }))}
+                                        className={`flex min-h-[38px] w-full items-start gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs font-bold ${
+                                          chk ? "border-emerald-300 bg-emerald-50 text-emerald-950" : "border-[#D5CEC0] bg-white"
+                                        }`}
+                                      >
+                                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${chk ? "bg-emerald-600" : "bg-[#1C1A16]"}`}>
+                                          Q{q.id}
+                                        </span>
+                                        <span>{q.text}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                       <button type="button" onClick={() => moveStep(4)} className="min-h-[44px] w-full rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white">
                         次へ（4. ぐるポの説明）

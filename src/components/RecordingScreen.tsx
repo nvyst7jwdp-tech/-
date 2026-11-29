@@ -26,6 +26,10 @@ import {
   Search,
   AlertOctagon,
   Package,
+  ChevronDown,
+  ChevronUp,
+  Globe,
+  MapPin,
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
 import {
@@ -42,6 +46,14 @@ import {
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { getLocalAudio } from "../lib/localAudioCache";
 import { PRODUCT_GENRES, PRODUCT_MASTER, type ProductGenre } from "../data/productMaster";
+import {
+  INTERVIEW_QUESTION_CATEGORIES,
+  TOTAL_INTERVIEW_QUESTIONS,
+} from "../data/interviewQuestions";
+import {
+  searchMultiSourceStoreCandidates,
+  type ExternalStoreCandidate,
+} from "../services/placesService";
 import {
   beginInterviewSessionState,
   cancelInterviewSessionState,
@@ -74,13 +86,7 @@ const PHOTO_CHECKLIST = [
   "店主・スタッフの笑顔カット（許可をいただいた場合）",
 ];
 
-const INTERVIEW_QUESTIONS = [
-  "お店のオープン時期や、店名・コンセプトに込めた想いを教えてください。",
-  "一番おすすめの看板メニュー（またはこだわりの食材・調理法）は何ですか？",
-  "普段どのようなお客様（客層・利用シーン・時間帯）が多いですか？",
-  "今後、新しく増やしていきたい客層や集客面での課題はありますか？",
-  "ぐるポを見ているユーザー・読者へ一言メッセージをお願いします！",
-];
+
 
 const EXPLANATION_SCRIPTS = [
   {
@@ -158,6 +164,13 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [localAudioUrl, setLocalAudioUrl] = useState<string>("");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
+  const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
+    history: true,
+  });
+  const [externalCandidates, setExternalCandidates] = useState<ExternalStoreCandidate[]>([]);
+  const [searchingExternal, setSearchingExternal] = useState(false);
+  const [chosenExternalCandidate, setChosenExternalCandidate] =
+    useState<ExternalStoreCandidate | null>(null);
 
   useEffect(() => {
     let revokedUrl = "";
@@ -272,10 +285,60 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     [otherCustomerStores, searchLower]
   );
 
-  const chosenStore =
+  useEffect(() => {
+    const q = storeSearch.trim();
+    if (q.length < 2) {
+      setExternalCandidates([]);
+      setSearchingExternal(false);
+      return;
+    }
+    let cancelled = false;
+    setSearchingExternal(true);
+    const timer = window.setTimeout(() => {
+      void searchMultiSourceStoreCandidates(q)
+        .then((list) => {
+          if (!cancelled) setExternalCandidates(list);
+        })
+        .catch(() => {
+          if (!cancelled) setExternalCandidates([]);
+        })
+        .finally(() => {
+          if (!cancelled) setSearchingExternal(false);
+        });
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [storeSearch]);
+
+  const chosenCustomerStore =
     scheduledStores.find((s) => s.id === chosenStoreId) ??
     otherCustomerStores.find((s) => s.id === chosenStoreId) ??
     null;
+
+  const chosenStore: ScheduledInterviewStore | null = chosenExternalCandidate
+    ? {
+        id: "",
+        name: chosenExternalCandidate.name,
+        address: chosenExternalCandidate.address,
+        appointmentDate: "",
+        appointmentTime: "",
+        interviewerUid: profile.uid,
+        interviewerName: profile.name,
+        ownerUid: profile.uid,
+      }
+    : chosenCustomerStore;
+
+  const checkedQuestionCount = useMemo(
+    () =>
+      INTERVIEW_QUESTION_CATEGORIES.reduce(
+        (sum, cat) =>
+          sum + cat.questions.filter((q) => Boolean(session.checkedQuestions[q.id])).length,
+        0
+      ),
+    [session.checkedQuestions]
+  );
 
   const toggleTaskDone = async (rec: RecordingRecord, taskId: string) => {
     const nextTasks = rec.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
@@ -603,35 +666,111 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               自動でインタビュー録音が開始されています。「次へ」を押すと前半音声を「インタビュー」として保存し、後半の録音を新しく開始します。
             </p>
 
-            <div className="space-y-2">
-              <p className="text-xs font-extrabold text-[#1C1A16]">質問リスト</p>
-              {INTERVIEW_QUESTIONS.map((q, idx) => {
-                const checked = Boolean(session.checkedQuestions[idx]);
-                return (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-[#1C1A16]">
+                  質問リスト（{checkedQuestionCount} / {TOTAL_INTERVIEW_QUESTIONS}問）
+                </p>
+                <div className="flex items-center gap-1.5">
                   <button
-                    key={idx}
                     type="button"
-                    onClick={() =>
-                      updateSessionFields({
-                        checkedQuestions: {
-                          ...session.checkedQuestions,
-                          [idx]: !session.checkedQuestions[idx],
-                        },
-                      })
-                    }
-                    className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold ${
-                      checked
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
-                    }`}
+                    onClick={() => {
+                      const allOpen = INTERVIEW_QUESTION_CATEGORIES.every(
+                        (c) => openQuestionCats[c.id]
+                      );
+                      const next: Record<string, boolean> = {};
+                      INTERVIEW_QUESTION_CATEGORIES.forEach((c) => {
+                        next[c.id] = !allOpen;
+                      });
+                      setOpenQuestionCats(next);
+                    }}
+                    className="rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-1 text-[10px] font-extrabold text-[#474239]"
                   >
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-[10px] font-extrabold text-white">
-                      Q{idx + 1}
-                    </span>
-                    <span className="leading-relaxed">{q}</span>
+                    すべて開閉
                   </button>
-                );
-              })}
+                </div>
+              </div>
+
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all"
+                  style={{
+                    width: `${Math.round(
+                      (checkedQuestionCount / Math.max(1, TOTAL_INTERVIEW_QUESTIONS)) * 100
+                    )}%`,
+                  }}
+                />
+              </div>
+
+              <div className="space-y-2">
+                {INTERVIEW_QUESTION_CATEGORIES.map((cat) => {
+                  const isOpen = Boolean(openQuestionCats[cat.id]);
+                  const catDone = cat.questions.filter((q) =>
+                    Boolean(session.checkedQuestions[q.id])
+                  ).length;
+                  return (
+                    <div
+                      key={cat.id}
+                      className="overflow-hidden rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenQuestionCats((prev) => ({ ...prev, [cat.id]: !prev[cat.id] }))
+                        }
+                        className="flex min-h-[42px] w-full items-center justify-between gap-2 bg-white px-3 py-2 text-left"
+                      >
+                        <span className="text-xs font-extrabold text-[#1C1A16]">{cat.title}</span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-[#474239]">
+                            {catDone}/{cat.questions.length}
+                          </span>
+                          {isOpen ? (
+                            <ChevronUp className="h-4 w-4 text-[#575249]" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-[#575249]" />
+                          )}
+                        </div>
+                      </button>
+                      {isOpen && (
+                        <div className="space-y-1.5 border-t border-[#D5CEC0] p-2">
+                          {cat.questions.map((q) => {
+                            const checked = Boolean(session.checkedQuestions[q.id]);
+                            return (
+                              <button
+                                key={q.id}
+                                type="button"
+                                onClick={() =>
+                                  updateSessionFields({
+                                    checkedQuestions: {
+                                      ...session.checkedQuestions,
+                                      [q.id]: !session.checkedQuestions[q.id],
+                                    },
+                                  })
+                                }
+                                className={`flex min-h-[42px] w-full items-start gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-bold ${
+                                  checked
+                                    ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                                    : "border-[#D5CEC0] bg-white text-[#1C1A16]"
+                                }`}
+                              >
+                                <span
+                                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${
+                                    checked ? "bg-emerald-600" : "bg-[#1C1A16]"
+                                  }`}
+                                >
+                                  Q{q.id}
+                                </span>
+                                <span className="leading-relaxed">{q.text}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -1322,10 +1461,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>店舗リストを読み込み中...</span>
           </div>
-        ) : filteredScheduled.length === 0 && filteredOtherCustomers.length === 0 ? (
+        ) : filteredScheduled.length === 0 &&
+          filteredOtherCustomers.length === 0 &&
+          storeSearch.trim().length < 2 ? (
           <div className="space-y-2.5 rounded-xl border border-dashed border-[#D5CEC0] bg-[#FBF9F4] p-4 text-center">
             <p className="text-xs font-bold text-[#575249]">
-              該当する店舗がありません。
+              該当する店舗がありません。店舗名を2文字以上入力するとWeb・SNS・マップからも候補を検索できます。
             </p>
             <button
               type="button"
@@ -1338,7 +1479,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         ) : (
           <>
-            <div className="max-h-64 space-y-2 overflow-y-auto pr-0.5">
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-0.5">
               {filteredScheduled.length > 0 && (
                 <p className="text-[11px] font-extrabold text-[#B93818]">取材予定が近い店舗</p>
               )}
@@ -1349,7 +1490,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => setChosenStoreId(st.id)}
+                    onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
                     className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
                       selected
                         ? "border-[#D94E2B] bg-[#FFF5F2]"
@@ -1397,7 +1538,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => setChosenStoreId(st.id)}
+                    onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
                     className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
                       selected
                         ? "border-[#D94E2B] bg-[#FFF5F2]"
@@ -1413,6 +1554,86 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   </button>
                 );
               })}
+
+              {storeSearch.trim().length >= 2 && (
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between">
+                    <p className="flex items-center gap-1 text-[11px] font-extrabold text-[#2563EB]">
+                      <Globe className="h-3.5 w-3.5" />
+                      <span>Web・SNS・マップの店舗候補</span>
+                    </p>
+                    {searchingExternal && (
+                      <span className="flex items-center gap-1 text-[10px] font-bold text-[#575249]">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        検索中...
+                      </span>
+                    )}
+                  </div>
+
+                  {externalCandidates.map((cand) => {
+                    const isPicked = chosenExternalCandidate?.id === cand.id;
+                    const badgeClass =
+                      cand.sourceType === "sns"
+                        ? "bg-pink-100 text-pink-900"
+                        : cand.sourceType === "map"
+                        ? "bg-emerald-100 text-emerald-900"
+                        : "bg-blue-100 text-blue-900";
+                    return (
+                      <button
+                        key={cand.id}
+                        type="button"
+                        onClick={() => {
+                          setChosenExternalCandidate(cand);
+                          setChosenStoreId("");
+                        }}
+                        className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
+                          isPicked
+                            ? "border-[#D94E2B] bg-[#FFF5F2]"
+                            : "border-[#D5CEC0] bg-white"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badgeClass}`}>
+                            {cand.sourceLabel}
+                          </span>
+                          {cand.url && (
+                            <span className="text-[10px] font-bold text-[#575249]">URL確認済</span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm font-extrabold text-[#1C1A16]">{cand.name}</p>
+                        {cand.address && (
+                          <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-bold text-[#575249]">
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span>{cand.address}</span>
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const qName = storeSearch.trim();
+                      setChosenExternalCandidate({
+                        id: `manual-${qName}`,
+                        name: qName,
+                        address: "",
+                        sourceType: "web",
+                        sourceLabel: "入力店舗名",
+                      });
+                      setChosenStoreId("");
+                    }}
+                    className={`w-full rounded-xl border-2 border-dashed p-2.5 text-left text-xs font-extrabold ${
+                      chosenExternalCandidate?.id === `manual-${storeSearch.trim()}`
+                        ? "border-[#D94E2B] bg-[#FFF5F2] text-[#B93818]"
+                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                    }`}
+                  >
+                    「{storeSearch.trim()}」をそのまま取材店舗に選択
+                  </button>
+                </div>
+              )}
             </div>
 
             <button

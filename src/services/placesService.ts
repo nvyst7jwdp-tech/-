@@ -331,3 +331,107 @@ export async function fetchPlaceSalesDetails(params: {
     );
   });
 }
+
+export interface ExternalStoreCandidate {
+  id: string;
+  name: string;
+  address: string;
+  sourceType: "map" | "web" | "sns";
+  sourceLabel: string;
+  url?: string;
+}
+
+export async function searchMultiSourceStoreCandidates(
+  queryText: string,
+  mapsApiKey?: string
+): Promise<ExternalStoreCandidate[]> {
+  const q = queryText.trim();
+  if (!q) return [];
+
+  const placesPromise: Promise<ExternalStoreCandidate[]> = (async () => {
+    const key = String(mapsApiKey || import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "").trim();
+    if (!key) return [];
+    try {
+      const google = await loadGoogleMapsScript(key);
+      if (!google.maps.places) return [];
+      const container = document.createElement("div");
+      const service = new google.maps.places.PlacesService(container);
+      return await new Promise<ExternalStoreCandidate[]>((resolve) => {
+        service.textSearch({ query: q }, (results, status) => {
+          if (status === "OK" && Array.isArray(results)) {
+            resolve(
+              results.slice(0, 6).map((item, idx) => {
+                const r = item as PlacesResultRaw;
+                return {
+                  id: `gmaps-${r.place_id || idx}`,
+                  name: String(r.name || "").trim(),
+                  address: String(r.formatted_address || r.vicinity || "").trim(),
+                  sourceType: "map" as const,
+                  sourceLabel: "Google Maps",
+                  url: r.place_id
+                    ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(r.place_id)}`
+                    : undefined,
+                };
+              }).filter((x) => Boolean(x.name))
+            );
+          } else {
+            resolve([]);
+          }
+        });
+      });
+    } catch {
+      return [];
+    }
+  })();
+
+  const webSnsPromise: Promise<ExternalStoreCandidate[]> = (async () => {
+    try {
+      const res = await fetch("/api/search-store-candidates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q }),
+      });
+      if (!res.ok) return [];
+      const json = (await res.json()) as {
+        candidates?: {
+          name?: string;
+          address?: string;
+          sourceType?: string;
+          sourceLabel?: string;
+          url?: string;
+        }[];
+      };
+      const list = Array.isArray(json.candidates) ? json.candidates : [];
+      return list
+        .filter((x) => x && String(x.name || "").trim())
+        .map((x, idx) => {
+          const st = String(x.sourceType || "web").toLowerCase();
+          const sourceType: "map" | "web" | "sns" =
+            st === "sns" || st === "map" ? st : "web";
+          return {
+            id: `ext-${sourceType}-${idx}-${String(x.name).slice(0, 12)}`,
+            name: String(x.name || "").trim(),
+            address: String(x.address || "").trim(),
+            sourceType,
+            sourceLabel: String(x.sourceLabel || (sourceType === "sns" ? "SNS" : sourceType === "map" ? "マップ" : "Webサイト")).trim(),
+            url: String(x.url || "").trim() || undefined,
+          };
+        });
+    } catch {
+      return [];
+    }
+  })();
+
+  const [placesList, webSnsList] = await Promise.all([placesPromise, webSnsPromise]);
+  const combined = [...placesList, ...webSnsList];
+  const seen = new Set<string>();
+  const deduped: ExternalStoreCandidate[] = [];
+  for (const item of combined) {
+    const key = `${item.name.toLowerCase()}::${item.sourceLabel.toLowerCase()}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      deduped.push(item);
+    }
+  }
+  return deduped;
+}
