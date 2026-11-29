@@ -18,9 +18,40 @@ export type RecordingStatus = "uploading" | "processing" | "completed" | "error"
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
 export type RecordingType = "interview" | "full";
 
+export type TranscriptTag = "要点" | "商材提案" | "アウト" | "フィードバック";
+
+export interface TranscriptTurn {
+  speaker: string;
+  text: string;
+  tags: TranscriptTag[];
+  highlightReason?: string;
+}
+
+export interface BundleSuggestion {
+  title: string;
+  products: string[];
+  merit: string;
+}
+
+export interface ScoreBreakdownItem {
+  label: string;
+  score: number;
+  max: number;
+  comment: string;
+}
+
+export interface InterviewScoreCard {
+  totalScore: number;
+  maxScore: number;
+  rank: "S" | "A" | "B" | "C";
+  breakdown: ScoreBreakdownItem[];
+  summaryComment: string;
+}
+
 export interface RecordingFeedback {
   goodPoints: string[];
   improvements: string[];
+  nextAdvices?: string[];
   nextAdvice: string;
 }
 
@@ -56,10 +87,13 @@ export interface RecordingRecord {
   followUpDate?: string;
   followUpTime?: string;
   transcript: string;
+  transcriptTurns: TranscriptTurn[];
   summaryPoints: string[];
   selectedProducts: string[];
   contractProducts: string[];
   productProposals: ProductProposalItem[];
+  bundleSuggestions: BundleSuggestion[];
+  scoreCard: InterviewScoreCard | null;
   tasks: RecordingTaskItem[];
   outPoints: string[];
   feedback: RecordingFeedback | null;
@@ -137,9 +171,34 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
     followUpTime:
       typeof data.followUpTime === "string" && data.followUpTime ? data.followUpTime : undefined,
     transcript: String(data.transcript ?? ""),
+    transcriptTurns: Array.isArray(data.transcriptTurns)
+      ? data.transcriptTurns
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
+          .map((x) => ({
+            speaker: String(x.speaker ?? "話者"),
+            text: String(x.text ?? ""),
+            tags: Array.isArray(x.tags) ? (x.tags.map(String) as TranscriptTag[]) : [],
+            highlightReason: typeof x.highlightReason === "string" ? x.highlightReason : "",
+          }))
+          .filter((x) => Boolean(x.text))
+      : [],
     summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.map(String) : [],
     selectedProducts: Array.isArray(data.selectedProducts) ? data.selectedProducts.map(String) : [],
     contractProducts: Array.isArray(data.contractProducts) ? data.contractProducts.map(String) : [],
+    bundleSuggestions: Array.isArray(data.bundleSuggestions)
+      ? data.bundleSuggestions
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
+          .map((x) => ({
+            title: String(x.title ?? ""),
+            products: Array.isArray(x.products) ? x.products.map(String) : [],
+            merit: String(x.merit ?? ""),
+          }))
+          .filter((x) => Boolean(x.title))
+      : [],
+    scoreCard:
+      data.scoreCard && typeof data.scoreCard === "object"
+        ? (data.scoreCard as InterviewScoreCard)
+        : null,
     productProposals: Array.isArray(data.productProposals)
       ? data.productProposals
           .map((p): ProductProposalItem | null => {
@@ -171,6 +230,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
       ? {
           goodPoints: Array.isArray(fb.goodPoints) ? fb.goodPoints.map(String) : [],
           improvements: Array.isArray(fb.improvements) ? fb.improvements.map(String) : [],
+          nextAdvices: Array.isArray(fb.nextAdvices) ? fb.nextAdvices.map(String) : [],
           nextAdvice: String(fb.nextAdvice ?? ""),
         }
       : null,
@@ -220,12 +280,89 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 interface AnalysisApiResponse {
   error?: string;
   transcript?: string;
+  transcriptTurns?: TranscriptTurn[];
   summaryPoints?: string[];
   recommendedProducts?: string[];
   productProposals?: (ProductProposalItem | string)[];
+  bundleSuggestions?: BundleSuggestion[];
   tasks?: string[];
   outPoints?: string[];
   feedback?: RecordingFeedback;
+  scoreCard?: InterviewScoreCard | null;
+}
+
+const REQUIRED_TASKS = [
+  "オーナー様への感謝メッセージを伝える",
+  "商材を獲得した場合、各商材に必要な準備物のご案内をする",
+];
+
+function ensureRequiredTasks(tasks: unknown): string[] {
+  const list = Array.isArray(tasks) ? tasks.map((x) => String(x).trim()).filter(Boolean) : [];
+  const result = [...list];
+  for (let i = REQUIRED_TASKS.length - 1; i >= 0; i--) {
+    const req = REQUIRED_TASKS[i];
+    const hasSimilar = result.some((item) =>
+      i === 0 ? /感謝|お礼/.test(item) : /準備物|必要書類|必要物/.test(item)
+    );
+    if (!hasSimilar) {
+      result.unshift(req);
+    }
+  }
+  return result;
+}
+
+export function computeFallbackScoreCard(params: {
+  outcome?: InterviewOutcome;
+  contractProducts?: string[];
+  proposalCount?: number;
+  durationSec?: number;
+}): InterviewScoreCard {
+  const contracts = params.contractProducts?.length ?? 0;
+  const proposals = params.proposalCount ?? 0;
+  const outcome = params.outcome;
+
+  const s1 =
+    outcome === "契約済み"
+      ? Math.min(40, 28 + contracts * 6)
+      : outcome === "再対応"
+      ? 18
+      : 10;
+  const s2 =
+    contracts >= 2
+      ? Math.min(25, 16 + contracts * 3)
+      : proposals >= 5
+      ? 18
+      : proposals >= 2
+      ? 13
+      : 8;
+  const s3 =
+    outcome === "契約済み"
+      ? 18
+      : outcome === "再対応"
+      ? 16
+      : proposals >= 3
+      ? 13
+      : 9;
+  const s4 = (params.durationSec ?? 0) >= 300 ? 13 : 10;
+  const totalScore = Math.min(100, s1 + s2 + s3 + s4);
+  const rank: "S" | "A" | "B" | "C" =
+    totalScore >= 85 ? "S" : totalScore >= 70 ? "A" : totalScore >= 50 ? "B" : "C";
+
+  return {
+    totalScore,
+    maxScore: 100,
+    rank,
+    breakdown: [
+      { label: "商材獲得・クロージング", score: s1, max: 40, comment: outcome === "契約済み" ? `${contracts}商材を獲得` : "次回以降の獲得余地あり" },
+      { label: "クロスセル・複数提案", score: s2, max: 25, comment: `${proposals}件の商材提案機会を抽出` },
+      { label: "次回つながり・関係構築", score: s3, max: 20, comment: outcome === "再対応" ? "再対応のアポで継続接続" : "店舗ニーズを把握" },
+      { label: "ヒアリング・説明品質", score: s4, max: 15, comment: "丁寧なヒアリングと流れの共有" },
+    ],
+    summaryComment:
+      rank === "S" || rank === "A"
+        ? "商材提案と関係構築がしっかりできています。"
+        : "ニーズの深掘りとセット提案でさらにスコアを伸ばせます。",
+  };
 }
 
 async function uploadBlobToGeminiFilesApi(
@@ -298,7 +435,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
   const typeLabel =
     params.recordingType === "interview"
       ? "インタビュー（前半）"
-      : "取材全体（インタビュー＋商材説明）";
+      : "取材全体（インタビュー＋ぐるポ説明＋今後について）";
   const prompt = `あなたは飲食店向けグルメSNSサービス「ぐるポ」の営業コーチです。
 添付の音声（${typeLabel}）を聞き取り、文字起こしと営業分析を以下のJSON形式で出力してください。
 
@@ -309,12 +446,15 @@ async function analyzeDirectlyWithGeminiClient(params: {
 - 種別: ${typeLabel}
 
 【出力ルール】
-1. transcript: 音声の内容を自然な日本語で文字起こししてください。
-2. summaryPoints（3〜5個）: 会話の要点を簡潔な箇条書きで3〜5個。
-3. productProposals（上限なし・可能な限り多く抽出）: お店の会話内容（課題・要望・設備・光熱費・通信・決済・集客・デリバリー・備品・コスト意識など）から提案可能な商材を、2〜4個に抑えず以下の【商材マスタ】52商材の中から該当する可能性がある商材をすべて（例：10個取れるお客様なら10個以上でも）漏れなく抽出してください。それぞれ productName / evidence（選択根拠）/ storeBenefit（お店のメリット）/ missingInfo（情報が弱い場合の追加確認事項）の4項目で出力。
-   【商材マスタ】
+1. transcriptTurns: 音声を「取材担当」と「オーナー」の話者ごとに発言単位で分割し、{ speaker, text, tags, highlightReason } の配列で出力してください（tagsには該当する場合 "要点", "商材提案", "アウト", "フィードバック" を付与）。
+2. transcript: transcriptTurns を「【取材担当】...\n\n【オーナー】...」の形式でまとめた全文文字列。
+3. summaryPoints（3〜10個）: 5点に固定せず最大10点程度まで要点を抽出。
+4. productProposals（上限なし・可能な限り多く抽出、ただし「ぐるポ掲載」は除外）:
+   - ※重要：「ぐるポ掲載」は提案から必ず除外してください。
+   - 以下の【商材マスタ（ぐるポ掲載除く）】から該当する可能性がある商材をすべて（10個以上でも）抽出し、productName / evidence / storeBenefit / missingInfo を出力。
+   - bundleSuggestions: 2つ以上でセット割等になるお得プランがあれば { title, products, merit } の配列で出力。
+   【商材マスタ（ぐるポ掲載除く）】
    - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
-   - ぐるポ: ぐるポ掲載
    - USEN関連: USENでんき, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
    - 光回線・インターネット: au光, TCOM光・TNC光 転用（1G）, TCOM光・TNC光 新規（1G）, BBIQ, ドコモ光（T）新規・ペアなし（ISP：OCN）, BBIQ（T）取次, ドコモ光（T）新規・ペアあり（ISP：GMO）, TCOM光・TNC光 事業者変更, 光ネクスト（マンション）, ドコモ光（T）事業者変更（ISP：GMO）, eo光（トスアップ）, TCOM光・TNC光 新規（10G）, ポケットWi-Fi（Go-Fi）, ドコモ光（T）転用（ISP：GMO）, SBair（ソフトバンク）, 光ネクスト（ファミリー）, SB光（ソフトバンク）, eo光, コミファホームwifi
    - エアコン: エアコン（日立）, エアコン（三菱）, エアコン（ダイキン）, エアコン（東芝）
@@ -323,30 +463,39 @@ async function analyzeDirectlyWithGeminiClient(params: {
    - 不動産・売却関連: 保険マンモス, いえかつLIFE, リビンマッチ, ズバット不動産売却, Re-Guide（リガイド）
    - 法人携帯: Sb法人携帯
    - その他: Lenovo Pro 法人会員登録, スマモニ, プレミアムウォーター, ポケットリサーチ
-   ※ recommendedProducts には productProposals で提案したすべての商材名をそのまま配列で入れてください（上限なし）。
-4. tasks（1〜5個）: 担当者が次に行うべき具体的なアクション。
-5. outPoints（1〜3個）: アウト事項・懸念点・注意点。
-6. feedback: goodPoints（2〜3個）, improvements（1〜3個）, nextAdvice（1〜2文）。
+   ※ recommendedProducts には productProposals で提案した商材名（「ぐるポ掲載」除く）をすべて配列で入れてください。
+5. tasks: 必須タスク「オーナー様への感謝メッセージを伝える」「商材を獲得した場合、各商材に必要な準備物のご案内をする」を必ず含め、会話由来のタスクも抽出。
+6. outPoints（上限なし）: 懸念点・注意点をあるだけすべて抽出（20個でも可）。
+7. feedback: goodPoints / improvements / nextAdvices をそれぞれ最低3〜4個以上（音声3分あたり1つ目安）＋ nextAdvice。
+8. scoreCard: 100点満点（商材獲得40点・クロスセル25点・次回つながり20点・ヒアリング説明品質15点）で採点し totalScore, rank(S/A/B/C), breakdown, summaryComment を出力。
 
 必ずJSON形式のみで出力してください:
 {
+  "transcriptTurns": [{ "speaker": "取材担当", "text": "発言", "tags": ["要点"], "highlightReason": "理由" }],
   "transcript": "文字起こし全文",
   "summaryPoints": ["要点1"],
-  "recommendedProducts": ["ぐるポ掲載"],
-  "productProposals": [
-    {
-      "productName": "ぐるポ掲載",
-      "evidence": "会話の該当箇所からの根拠",
-      "storeBenefit": "お店にとってのメリット",
-      "missingInfo": "追加で確認したい情報"
-    }
-  ],
-  "tasks": ["タスク1"],
+  "recommendedProducts": ["USENでんき"],
+  "productProposals": [{ "productName": "USENでんき", "evidence": "根拠", "storeBenefit": "メリット", "missingInfo": "追加確認事項" }],
+  "bundleSuggestions": [{ "title": "まとめ割", "products": ["USENでんき", "USEN光 plus"], "merit": "メリット" }],
+  "tasks": ["オーナー様への感謝メッセージを伝える", "商材を獲得した場合、各商材に必要な準備物のご案内をする"],
   "outPoints": ["注意点1"],
   "feedback": {
-    "goodPoints": ["良かった点1"],
-    "improvements": ["改善点1"],
-    "nextAdvice": "次回への提案"
+    "goodPoints": ["良かった点1", "良かった点2", "良かった点3"],
+    "improvements": ["改善点1", "改善点2", "改善点3"],
+    "nextAdvices": ["次回提案1", "次回提案2", "次回提案3"],
+    "nextAdvice": "次回への総括"
+  },
+  "scoreCard": {
+    "totalScore": 75,
+    "maxScore": 100,
+    "rank": "A",
+    "breakdown": [
+      { "label": "商材獲得・クロージング", "score": 28, "max": 40, "comment": "コメント" },
+      { "label": "クロスセル・複数提案", "score": 18, "max": 25, "comment": "コメント" },
+      { "label": "次回つながり・関係構築", "score": 17, "max": 20, "comment": "コメント" },
+      { "label": "ヒアリング・説明品質", "score": 12, "max": 15, "comment": "コメント" }
+    ],
+    "summaryComment": "総評"
   }
 }`;
 
@@ -368,7 +517,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 8192,
+            maxOutputTokens: 16384,
             responseMimeType: "application/json",
           },
         }),
@@ -528,36 +677,62 @@ export async function runBackgroundServerAnalysis(params: {
       }
     }
 
-    const tasks: RecordingTaskItem[] = Array.isArray(data.tasks)
-      ? data.tasks.map((text, idx) => ({
-          id: `t-${Date.now()}-${idx}`,
-          text: String(text),
-          done: false,
-        }))
-      : [];
+    const tasks: RecordingTaskItem[] = ensureRequiredTasks(data.tasks).map((text, idx) => ({
+      id: `t-${Date.now()}-${idx}`,
+      text,
+      done: false,
+    }));
 
-    await updateDoc(docRef, {
-      status: "completed",
-      transcript: String(data.transcript ?? ""),
-      summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints : [],
-      ...(Array.isArray(data.recommendedProducts) && data.recommendedProducts.length > 0
-        ? { selectedProducts: data.recommendedProducts }
-        : {}),
-      productProposals: Array.isArray(data.productProposals)
-        ? data.productProposals.map((p) =>
+    const cleanProposals: ProductProposalItem[] = Array.isArray(data.productProposals)
+      ? data.productProposals
+          .map((p) =>
             typeof p === "string"
               ? { productName: "商材提案", evidence: "", storeBenefit: p, missingInfo: "" }
               : {
-                  productName: String(p.productName ?? ""),
-                  evidence: String(p.evidence ?? ""),
-                  storeBenefit: String(p.storeBenefit ?? ""),
-                  missingInfo: String(p.missingInfo ?? ""),
+                  productName: String(p.productName ?? "").trim(),
+                  evidence: String(p.evidence ?? "").trim(),
+                  storeBenefit: String(p.storeBenefit ?? "").trim(),
+                  missingInfo: String(p.missingInfo ?? "").trim(),
                 }
           )
-        : [],
+          .filter((p) => p.productName !== "ぐるポ掲載" && (p.productName || p.storeBenefit))
+      : [];
+
+    const cleanRecommended = Array.isArray(data.recommendedProducts)
+      ? data.recommendedProducts.map(String).filter((x) => x && x !== "ぐるポ掲載")
+      : [];
+
+    const turns: TranscriptTurn[] = Array.isArray(data.transcriptTurns)
+      ? data.transcriptTurns
+          .filter((x) => x && String(x.text ?? "").trim())
+          .map((x) => ({
+            speaker: String(x.speaker || "話者").trim(),
+            text: String(x.text || "").trim(),
+            tags: Array.isArray(x.tags) ? (x.tags.map(String) as TranscriptTag[]) : [],
+            highlightReason: String(x.highlightReason || "").trim(),
+          }))
+      : [];
+
+    const fallbackTranscript =
+      String(data.transcript ?? "").trim() ||
+      turns.map((tr) => `【${tr.speaker}】${tr.text}`).join("\n\n");
+
+    await updateDoc(docRef, {
+      status: "completed",
+      transcript: fallbackTranscript,
+      transcriptTurns: turns,
+      summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.slice(0, 10) : [],
+      ...(cleanRecommended.length > 0 ? { selectedProducts: cleanRecommended } : {}),
+      productProposals: cleanProposals,
+      bundleSuggestions: Array.isArray(data.bundleSuggestions) ? data.bundleSuggestions : [],
       tasks,
       outPoints: Array.isArray(data.outPoints) ? data.outPoints : [],
       feedback: data.feedback ?? null,
+      scoreCard:
+        data.scoreCard ??
+        computeFallbackScoreCard({
+          proposalCount: cleanProposals.length,
+        }),
       analysisError: "",
       processedAt: new Date().toISOString(),
     });
@@ -662,10 +837,13 @@ export async function uploadRecordingOnly(params: {
     storeId: storeId ?? "",
     storeName: storeName ?? "",
     transcript: "",
+    transcriptTurns: [] as TranscriptTurn[],
     summaryPoints: [] as string[],
     selectedProducts: [] as string[],
     contractProducts: [] as string[],
     productProposals: [] as ProductProposalItem[],
+    bundleSuggestions: [] as BundleSuggestion[],
+    scoreCard: null as InterviewScoreCard | null,
     tasks: [] as RecordingTaskItem[],
     outPoints: [] as string[],
     feedback: null as RecordingFeedback | null,

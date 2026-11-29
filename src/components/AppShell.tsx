@@ -56,7 +56,7 @@ export function AppShell({
         </div>
       )}
 
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F4ED] shadow-xl">
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F4ED] shadow-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
         <header className="sticky top-0 z-30 border-b-2 border-[#D5CEC0] bg-[#FBF9F4]/95 px-4 py-3 backdrop-blur">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -142,7 +142,7 @@ export function AppShell({
 
         <nav
           aria-label="下部ナビゲーション"
-          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 border-[#D5CEC0] bg-[#FBF9F4]/98 px-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur"
+          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 border-[#D5CEC0] bg-[#FBF9F4]/98 px-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
         >
           <div className="grid grid-cols-6 gap-0.5">
             {NAV_ITEMS.map((item) => {

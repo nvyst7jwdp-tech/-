@@ -614,7 +614,6 @@ export function beginInterviewSessionState(
 export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep): void {
   currentProfile = profile;
   const prevStep = state.activeStep;
-  const st = state.sessionStore;
 
   // ステップ3（インタビュー）開始で前半録音を自動開始
   if (nextStep === 3 && prevStep < 3 && !state.isRecording && !interviewAudioBlob) {
@@ -623,81 +622,12 @@ export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep)
     return;
   }
 
-  // ステップ3（インタビュー）終了 → ステップ4（ぐるポの説明）開始：
-  // 1) 前半録音を停止して「インタビュー」として即保存
-  // 2) 後半の新規録音を自動開始
-  if (prevStep === 3 && nextStep === 4) {
-    setState({ activeStep: nextStep });
-    if (state.isRecording && state.recordingSegment === "interview") {
-      void stopRecordingAsync().then(async (res) => {
-        const recovered = await getActiveSegmentBlob("interview");
-        const finalBlob = recovered?.blob ?? res?.blob ?? interviewAudioBlob;
-        const dur = Math.max(1, interviewDurationSec + (res?.durationSec ?? 0));
-        if (finalBlob) {
-          interviewAudioBlob = finalBlob;
-          interviewDurationSec = dur;
-          saveSegmentInBackground({
-            profile,
-            blob: finalBlob,
-            mimeType: finalBlob.type || "audio/webm",
-            durationSec: dur,
-            recordingType: "interview",
-            store: st,
-          });
-        }
-        void startSessionRecording(profile, "closing");
-      });
-    } else if (!state.isRecording) {
-      if (interviewAudioBlob) {
-        saveSegmentInBackground({
-          profile,
-          blob: interviewAudioBlob,
-          mimeType: interviewAudioBlob.type || "audio/webm",
-          durationSec: Math.max(1, interviewDurationSec),
-          recordingType: "interview",
-          store: st,
-        });
-      }
-      void startSessionRecording(profile, "closing");
-    }
-    return;
-  }
-
-  // ステップ5（今後について）に入ったタイミングで、「ぐるポの説明」からの録音を停止する
-  if (nextStep === 5) {
-    setState({ activeStep: nextStep, closingStopped: true });
-    if (state.isRecording && state.recordingSegment === "closing") {
-      void stopRecordingAsync().then(async (res) => {
-        const recovered = await getActiveSegmentBlob("closing");
-        const finalClosing = recovered?.blob ?? res?.blob ?? closingAudioBlob;
-        if (finalClosing) {
-          closingAudioBlob = finalClosing;
-          closingDurationSec += res?.durationSec ?? 0;
-        }
-        setState({
-          closingStopped: true,
-          statusMsg: "「今後について」開始時に説明音声の録音を停止しました。",
-        });
-      });
-    } else if (state.isRecording && state.recordingSegment === "interview") {
-      // 万一ステップ3から直接5へ飛んだ場合もインタビュー録音を停止・保存
-      void stopRecordingAsync().then(async (res) => {
-        const recovered = await getActiveSegmentBlob("interview");
-        const finalInt = recovered?.blob ?? res?.blob ?? interviewAudioBlob;
-        const dur = Math.max(1, interviewDurationSec + (res?.durationSec ?? 0));
-        if (finalInt) {
-          interviewAudioBlob = finalInt;
-          interviewDurationSec = dur;
-          saveSegmentInBackground({
-            profile,
-            blob: finalInt,
-            mimeType: finalInt.type || "audio/webm",
-            durationSec: dur,
-            recordingType: "interview",
-            store: st,
-          });
-        }
-      });
+  // ステップ3（インタビュー）終了 → ステップ4（ぐるポの説明）→ ステップ5（今後について）：
+  // 録音は止めず、ステップ5完了（取材終了）まで1本の音声として継続する
+  if (nextStep === 4 || nextStep === 5) {
+    setState({ activeStep: nextStep, closingStopped: false });
+    if (!state.isRecording && !interviewAudioBlob && !closingAudioBlob) {
+      void startSessionRecording(profile, "interview");
     }
     return;
   }

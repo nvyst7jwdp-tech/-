@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
 import {
+  computeFallbackScoreCard,
   deleteRecordingRecord,
   fetchScheduledInterviews,
   getLocalTodayYmd,
@@ -42,6 +43,7 @@ import {
   type InterviewOutcome,
   type RecordingRecord,
   type ScheduledInterviewStore,
+  type TranscriptTag,
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { getLocalAudio } from "../lib/localAudioCache";
@@ -148,6 +150,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<DetailAnalysisTab>("summary");
+  const [transcriptTagFilter, setTranscriptTagFilter] = useState<"すべて" | TranscriptTag>("すべて");
 
   const [scheduledStores, setScheduledStores] = useState<ScheduledInterviewStore[]>([]);
   const [customerStores, setCustomerStores] = useState<StoreRecord[]>([]);
@@ -663,7 +666,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               )}
             </div>
             <p className="text-xs font-bold text-[#575249]">
-              自動でインタビュー録音が開始されています。「次へ」を押すと前半音声を「インタビュー」として保存し、後半の録音を新しく開始します。
+              自動で録音が開始されています。ぐるポの説明〜ステップ5（今後について）終了まで1本の音声として継続録音します。
             </p>
 
             <div className="space-y-2.5">
@@ -786,7 +789,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 onClick={() => goToInterviewStep(profile, 4)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white active:scale-[0.98]"
               >
-                <span>保存して4.説明へ</span>
+                <span>次へ（4. ぐるポの説明）</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -800,7 +803,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              後半の新しい録音が継続中です（「5. 今後について」へ進んだタイミングで録音が停止します）。説明資料に沿ってご案内ください。
+              録音が継続中です（ステップ5の取材完了まで録音を続けます）。説明資料に沿ってご案内ください。
             </p>
 
             <div className="space-y-2.5">
@@ -844,7 +847,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <span>5. 今後について（取材完了）</span>
             </h2>
             <p className="text-xs font-bold text-[#575249]">
-              「今後について」に入ったタイミングで説明音声の録音は停止しています。結果を選択して保存すると、インタビューと後半を結合した全体音声＋文字起こしを裏側で保存します。
+              ここで結果を選択して「保存」を押すと録音が停止し、全体の音声＋文字起こし・採点を保存します。
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -1111,236 +1114,424 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         )}
 
-        {selectedDetail.status === "completed" && (
-          <>
-            {/* 横切り替えタブ：要点 / 商材提案 / タスク / アウト / フィードバック */}
-            <div className="flex gap-1 overflow-x-auto rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
-              {analysisTabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setDetailTab(t.id)}
-                  className={`min-h-[38px] shrink-0 flex-1 rounded-xl px-2.5 text-xs font-extrabold transition-colors ${
-                    detailTab === t.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+        {selectedDetail.status === "completed" && (() => {
+          const score =
+            selectedDetail.scoreCard ??
+            computeFallbackScoreCard({
+              outcome: selectedDetail.outcome,
+              contractProducts: selectedDetail.contractProducts,
+              proposalCount: selectedDetail.productProposals.length,
+              durationSec: selectedDetail.durationSec,
+            });
+          const TAG_STYLES: Record<TranscriptTag, string> = {
+            要点: "bg-blue-100 text-blue-900 border-blue-300",
+            商材提案: "bg-orange-100 text-orange-950 border-orange-300",
+            アウト: "bg-red-100 text-red-900 border-red-300",
+            フィードバック: "bg-emerald-100 text-emerald-900 border-emerald-300",
+          };
+          const filteredTurns =
+            transcriptTagFilter === "すべて"
+              ? selectedDetail.transcriptTurns
+              : selectedDetail.transcriptTurns.filter((tr) =>
+                  tr.tags.includes(transcriptTagFilter)
+                );
 
-            {detailTab === "summary" && (
-              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                  <Sparkles className="h-4 w-4 text-[#D94E2B]" />
-                  <span>要点（{selectedDetail.summaryPoints.length}件）</span>
-                </h3>
-                {selectedDetail.summaryPoints.length > 0 ? (
-                  <ul className="mt-2.5 space-y-2">
-                    {selectedDetail.summaryPoints.map((pt, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2 rounded-xl bg-[#FBF9F4] px-3 py-2 text-xs font-bold leading-relaxed text-[#1C1A16]"
-                      >
-                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-[10px] font-extrabold text-white">
-                          {idx + 1}
-                        </span>
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs font-bold text-[#575249]">要点データがありません。</p>
-                )}
-              </section>
-            )}
-
-            {detailTab === "proposal" && (
-              <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                  <Package className="h-4 w-4 text-[#D94E2B]" />
-                  <span>商材提案（{selectedDetail.productProposals.length}件）</span>
-                </h3>
-
-                {selectedDetail.contractProducts.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-extrabold text-emerald-900">契約商材</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedDetail.contractProducts.map((name) => (
-                        <span
-                          key={name}
-                          className="rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white"
-                        >
-                          {name}
-                        </span>
-                      ))}
-                    </div>
+          return (
+            <div className="space-y-4">
+              {/* 取材採点カード */}
+              <section className="rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-extrabold text-[#575249]">取材パフォーマンス採点</p>
+                    <p className="text-2xl font-extrabold tabular-nums text-[#1C1A16]">
+                      {score.totalScore}
+                      <span className="ml-1 text-xs font-bold text-[#575249]">/ {score.maxScore}点</span>
+                    </p>
                   </div>
-                )}
-
-                {selectedDetail.productProposals.length > 0 ? (
-                  <div className="space-y-3">
-                    {selectedDetail.productProposals.map((pr, idx) => (
-                      <article
-                        key={idx}
-                        className="space-y-2 rounded-xl border-2 border-[#D94E2B]/30 bg-[#FFF5F2] p-3.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-lg bg-[#D94E2B] px-2.5 py-1 text-xs font-extrabold text-white">
-                            {pr.productName || "提案商材"}
-                          </span>
-                        </div>
-                        {pr.evidence && (
-                          <div>
-                            <p className="text-[11px] font-extrabold text-[#9A3412]">選択根拠</p>
-                            <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
-                              {pr.evidence}
-                            </p>
-                          </div>
-                        )}
-                        {pr.storeBenefit && (
-                          <div>
-                            <p className="text-[11px] font-extrabold text-emerald-900">お店のメリット</p>
-                            <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
-                              {pr.storeBenefit}
-                            </p>
-                          </div>
-                        )}
-                        {pr.missingInfo && (
-                          <div className="rounded-lg bg-white/80 p-2">
-                            <p className="text-[11px] font-extrabold text-amber-900">追加で確認したい情報</p>
-                            <p className="mt-0.5 font-bold leading-relaxed text-[#474239]">
-                              {pr.missingInfo}
-                            </p>
-                          </div>
-                        )}
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs font-bold text-[#575249]">商材提案データがありません。</p>
-                )}
-              </section>
-            )}
-
-            {detailTab === "tasks" && (
-              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                    <ListChecks className="h-4 w-4 text-[#2563EB]" />
-                    <span>タスク</span>
-                  </h3>
-                  {selectedDetail.tasks.length > 0 && (
-                    <span className="rounded-full bg-[#EFEAE0] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#474239]">
-                      {doneCount} / {selectedDetail.tasks.length} 完了
-                    </span>
-                  )}
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 text-lg font-extrabold ${
+                      score.rank === "S"
+                        ? "border-amber-400 bg-amber-100 text-amber-950"
+                        : score.rank === "A"
+                        ? "border-emerald-400 bg-emerald-100 text-emerald-950"
+                        : score.rank === "B"
+                        ? "border-blue-400 bg-blue-100 text-blue-950"
+                        : "border-[#D5CEC0] bg-[#EFEAE0] text-[#474239]"
+                    }`}
+                  >
+                    {score.rank}
+                  </span>
                 </div>
-                {selectedDetail.tasks.length > 0 ? (
-                  <div className="mt-2.5 space-y-2">
-                    {selectedDetail.tasks.map((task) => (
+                {score.summaryComment && (
+                  <p className="mt-2 text-xs font-bold text-[#474239]">{score.summaryComment}</p>
+                )}
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {score.breakdown.map((b) => (
+                    <div key={b.label} className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-2.5">
+                      <div className="flex items-center justify-between text-[11px] font-extrabold">
+                        <span className="text-[#1C1A16]">{b.label}</span>
+                        <span className="tabular-nums text-[#B93818]">
+                          {b.score}/{b.max}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
+                        <div
+                          className="h-full rounded-full bg-[#D94E2B]"
+                          style={{ width: `${Math.round((b.score / Math.max(1, b.max)) * 100)}%` }}
+                        />
+                      </div>
+                      {b.comment && (
+                        <p className="mt-1 text-[10px] font-bold text-[#575249]">{b.comment}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* iPad横画面・デスクトップでは左右2カラム表示 */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">
+                <div className="space-y-4 md:col-span-7">
+                  {/* 横切り替えタブ：要点 / 商材提案 / タスク / アウト / フィードバック */}
+                  <div className="flex gap-1 overflow-x-auto rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
+                    {analysisTabs.map((t) => (
                       <button
-                        key={task.id}
+                        key={t.id}
                         type="button"
-                        onClick={() => void toggleTaskDone(selectedDetail, task.id)}
-                        className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors ${
-                          task.done
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-950 line-through opacity-75"
-                            : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                        onClick={() => setDetailTab(t.id)}
+                        className={`min-h-[38px] shrink-0 flex-1 rounded-xl px-2.5 text-xs font-extrabold transition-colors ${
+                          detailTab === t.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
                         }`}
                       >
-                        <CheckSquare
-                          className={`mt-0.5 h-4 w-4 shrink-0 ${
-                            task.done ? "text-emerald-600" : "text-[#8A8377]"
-                          }`}
-                        />
-                        <span className="leading-relaxed">{task.text}</span>
+                        {t.label}
                       </button>
                     ))}
                   </div>
-                ) : (
-                  <p className="mt-2 text-xs font-bold text-[#575249]">抽出されたタスクはありません。</p>
-                )}
-              </section>
-            )}
 
-            {detailTab === "out" && (
-              <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                  <AlertOctagon className="h-4 w-4 text-red-600" />
-                  <span>アウト・注意点（{selectedDetail.outPoints.length}件）</span>
-                </h3>
-                {selectedDetail.outPoints.length > 0 ? (
-                  <ul className="mt-2.5 space-y-2">
-                    {selectedDetail.outPoints.map((op, idx) => (
-                      <li
-                        key={idx}
-                        className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold leading-relaxed text-red-950"
-                      >
-                        ・{op}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs font-bold text-[#575249]">特に懸念事項はありません。</p>
-                )}
-              </section>
-            )}
+                  {detailTab === "summary" && (
+                    <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                        <Sparkles className="h-4 w-4 text-[#D94E2B]" />
+                        <span>要点（{selectedDetail.summaryPoints.length}件）</span>
+                      </h3>
+                      {selectedDetail.summaryPoints.length > 0 ? (
+                        <ul className="mt-2.5 space-y-2">
+                          {selectedDetail.summaryPoints.map((pt, idx) => (
+                            <li
+                              key={idx}
+                              className="flex items-start gap-2 rounded-xl bg-[#FBF9F4] px-3 py-2 text-xs font-bold leading-relaxed text-[#1C1A16]"
+                            >
+                              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-[10px] font-extrabold text-white">
+                                {idx + 1}
+                              </span>
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-xs font-bold text-[#575249]">要点データがありません。</p>
+                      )}
+                    </section>
+                  )}
 
-            {detailTab === "feedback" && selectedDetail.feedback && (
-              <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                <h3 className="text-sm font-extrabold text-[#1C1A16]">AI営業フィードバック</h3>
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
-                    <ThumbsUp className="h-3.5 w-3.5" />
-                    <span>良かった点</span>
-                  </p>
-                  <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-emerald-950">
-                    {selectedDetail.feedback.goodPoints.map((g, i) => (
-                      <li key={i}>・{g}</li>
-                    ))}
-                  </ul>
+                  {detailTab === "proposal" && (
+                    <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                        <Package className="h-4 w-4 text-[#D94E2B]" />
+                        <span>商材提案（{selectedDetail.productProposals.length}件）</span>
+                      </h3>
+
+                      {selectedDetail.contractProducts.length > 0 && (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-extrabold text-emerald-900">契約商材</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {selectedDetail.contractProducts.map((name) => (
+                              <span
+                                key={name}
+                                className="rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white"
+                              >
+                                {name}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedDetail.bundleSuggestions.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-extrabold text-[#1D4ED8]">
+                            セット割・まとめお得プラン
+                          </p>
+                          {selectedDetail.bundleSuggestions.map((b, idx) => (
+                            <div
+                              key={idx}
+                              className="rounded-xl border-2 border-blue-300 bg-blue-50/70 p-3 text-xs"
+                            >
+                              <p className="font-extrabold text-blue-950">{b.title}</p>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {b.products.map((pn) => (
+                                  <span
+                                    key={pn}
+                                    className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-blue-900"
+                                  >
+                                    {pn}
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="mt-1.5 font-bold leading-relaxed text-[#1C1A16]">
+                                {b.merit}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {selectedDetail.productProposals.length > 0 ? (
+                        <div className="space-y-3">
+                          {selectedDetail.productProposals.map((pr, idx) => (
+                            <article
+                              key={idx}
+                              className="space-y-2 rounded-xl border-2 border-[#D94E2B]/30 bg-[#FFF5F2] p-3.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="rounded-lg bg-[#D94E2B] px-2.5 py-1 text-xs font-extrabold text-white">
+                                  {pr.productName || "提案商材"}
+                                </span>
+                              </div>
+                              {pr.evidence && (
+                                <div>
+                                  <p className="text-[11px] font-extrabold text-[#9A3412]">選択根拠</p>
+                                  <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
+                                    {pr.evidence}
+                                  </p>
+                                </div>
+                              )}
+                              {pr.storeBenefit && (
+                                <div>
+                                  <p className="text-[11px] font-extrabold text-emerald-900">お店のメリット</p>
+                                  <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
+                                    {pr.storeBenefit}
+                                  </p>
+                                </div>
+                              )}
+                              {pr.missingInfo && (
+                                <div className="rounded-lg bg-white/80 p-2">
+                                  <p className="text-[11px] font-extrabold text-amber-900">追加で確認したい情報</p>
+                                  <p className="mt-0.5 font-bold leading-relaxed text-[#474239]">
+                                    {pr.missingInfo}
+                                  </p>
+                                </div>
+                              )}
+                            </article>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs font-bold text-[#575249]">商材提案データがありません。</p>
+                      )}
+                    </section>
+                  )}
+
+                  {detailTab === "tasks" && (
+                    <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                          <ListChecks className="h-4 w-4 text-[#2563EB]" />
+                          <span>タスク</span>
+                        </h3>
+                        {selectedDetail.tasks.length > 0 && (
+                          <span className="rounded-full bg-[#EFEAE0] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#474239]">
+                            {doneCount} / {selectedDetail.tasks.length} 完了
+                          </span>
+                        )}
+                      </div>
+                      {selectedDetail.tasks.length > 0 ? (
+                        <div className="mt-2.5 space-y-2">
+                          {selectedDetail.tasks.map((task) => (
+                            <button
+                              key={task.id}
+                              type="button"
+                              onClick={() => void toggleTaskDone(selectedDetail, task.id)}
+                              className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                                task.done
+                                  ? "border-emerald-300 bg-emerald-50 text-emerald-950 line-through opacity-75"
+                                  : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                              }`}
+                            >
+                              <CheckSquare
+                                className={`mt-0.5 h-4 w-4 shrink-0 ${
+                                  task.done ? "text-emerald-600" : "text-[#8A8377]"
+                                }`}
+                              />
+                              <span className="leading-relaxed">{task.text}</span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs font-bold text-[#575249]">抽出されたタスクはありません。</p>
+                      )}
+                    </section>
+                  )}
+
+                  {detailTab === "out" && (
+                    <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
+                        <AlertOctagon className="h-4 w-4 text-red-600" />
+                        <span>アウト・注意点（{selectedDetail.outPoints.length}件）</span>
+                      </h3>
+                      {selectedDetail.outPoints.length > 0 ? (
+                        <ul className="mt-2.5 space-y-2">
+                          {selectedDetail.outPoints.map((op, idx) => (
+                            <li
+                              key={idx}
+                              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold leading-relaxed text-red-950"
+                            >
+                              ・{op}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-xs font-bold text-[#575249]">特に懸念事項はありません。</p>
+                      )}
+                    </section>
+                  )}
+
+                  {detailTab === "feedback" && selectedDetail.feedback && (
+                    <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <h3 className="text-sm font-extrabold text-[#1C1A16]">AI営業フィードバック</h3>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                        <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                          <ThumbsUp className="h-3.5 w-3.5" />
+                          <span>良かった点（{selectedDetail.feedback.goodPoints.length}件）</span>
+                        </p>
+                        <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-emerald-950">
+                          {selectedDetail.feedback.goodPoints.map((g, i) => (
+                            <li key={i}>・{g}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {selectedDetail.feedback.improvements.length > 0 && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                          <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                            <Lightbulb className="h-3.5 w-3.5" />
+                            <span>改善のポイント（{selectedDetail.feedback.improvements.length}件）</span>
+                          </p>
+                          <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-amber-950">
+                            {selectedDetail.feedback.improvements.map((imp, i) => (
+                              <li key={i}>・{imp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] p-3">
+                        <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#9A3412]">
+                          <ArrowRight className="h-3.5 w-3.5" />
+                          <span>次回への提案</span>
+                        </p>
+                        {selectedDetail.feedback.nextAdvices && selectedDetail.feedback.nextAdvices.length > 0 ? (
+                          <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-[#1C1A16]">
+                            {selectedDetail.feedback.nextAdvices.map((na, i) => (
+                              <li key={i}>・{na}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-1 text-xs font-bold leading-relaxed text-[#1C1A16]">
+                            {selectedDetail.feedback.nextAdvice}
+                          </p>
+                        )}
+                      </div>
+                    </section>
+                  )}
                 </div>
 
-                {selectedDetail.feedback.improvements.length > 0 && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                    <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-                      <Lightbulb className="h-3.5 w-3.5" />
-                      <span>改善のポイント</span>
-                    </p>
-                    <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-amber-950">
-                      {selectedDetail.feedback.improvements.map((imp, i) => (
-                        <li key={i}>・{imp}</li>
-                      ))}
-                    </ul>
+                {/* 右カラム（縦画面では下部）：話者分離・ハイライト付き文字起こし */}
+                <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4 md:col-span-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-[#1C1A16]">文字起こし（話者分離）</h3>
                   </div>
-                )}
 
-                <div className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] p-3">
-                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#9A3412]">
-                    <ArrowRight className="h-3.5 w-3.5" />
-                    <span>次回への提案</span>
-                  </p>
-                  <p className="mt-1 text-xs font-bold leading-relaxed text-[#1C1A16]">
-                    {selectedDetail.feedback.nextAdvice}
-                  </p>
-                </div>
-              </section>
-            )}
+                  {selectedDetail.transcriptTurns.length > 0 && (
+                    <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
+                      {(["すべて", "要点", "商材提案", "アウト", "フィードバック"] as const).map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setTranscriptTagFilter(tag)}
+                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-extrabold ${
+                            transcriptTagFilter === tag
+                              ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                              : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
-            {/* 文字起こし全文 */}
-            <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-              <h3 className="text-sm font-extrabold text-[#1C1A16]">文字起こし</h3>
-              {selectedDetail.transcript ? (
-                <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#FBF9F4] p-3 text-xs font-medium leading-relaxed text-[#3D3932]">
-                  {selectedDetail.transcript}
-                </p>
-              ) : (
-                <p className="mt-2 text-xs font-bold text-[#575249]">文字起こしデータはありません。</p>
-              )}
-            </section>
-          </>
-        )}
+                  {filteredTurns.length > 0 ? (
+                    <div className="mt-3 max-h-[540px] overflow-y-auto pr-1">
+                      {filteredTurns.map((turn, idx) => {
+                        const prevSpeaker = idx > 0 ? filteredTurns[idx - 1].speaker : turn.speaker;
+                        const speakerChanged = idx > 0 && prevSpeaker !== turn.speaker;
+                        const isStaff = /担当|営業|スタッフ/.test(turn.speaker);
+                        const hasHighlight = turn.tags.length > 0;
+                        return (
+                          <div
+                            key={idx}
+                            className={`${speakerChanged ? "mt-4" : idx > 0 ? "mt-2" : ""} rounded-xl border-2 p-2.5 text-xs ${
+                              hasHighlight
+                                ? "border-[#D94E2B]/50 bg-[#FFF5F2]"
+                                : isStaff
+                                ? "border-[#D5CEC0] bg-[#FBF9F4]"
+                                : "border-amber-200 bg-amber-50/40"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                                  isStaff
+                                    ? "bg-[#1C1A16] text-white"
+                                    : "bg-[#D94E2B] text-white"
+                                }`}
+                              >
+                                {turn.speaker}
+                              </span>
+                              {turn.tags.map((tg) => (
+                                <span
+                                  key={tg}
+                                  className={`rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${
+                                    TAG_STYLES[tg] ?? "border-[#D5CEC0] bg-white text-[#474239]"
+                                  }`}
+                                >
+                                  {tg}
+                                </span>
+                              ))}
+                            </div>
+                            <p className="mt-1.5 font-medium leading-relaxed text-[#1C1A16]">
+                              {turn.text}
+                            </p>
+                            {turn.highlightReason && (
+                              <p className="mt-1 text-[10px] font-extrabold text-[#9A3412]">
+                                → {turn.highlightReason}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : selectedDetail.transcript ? (
+                    <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#FBF9F4] p-3 text-xs font-medium leading-relaxed text-[#3D3932]">
+                      {selectedDetail.transcript}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-xs font-bold text-[#575249]">文字起こしデータはありません。</p>
+                  )}
+                </section>
+              </div>
+            </div>
+          );
+        })()}
 
         {confirmDeleteId === selectedDetail.id && (
           <div

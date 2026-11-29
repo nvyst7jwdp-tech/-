@@ -1792,7 +1792,7 @@ export function PublicPreviewShell() {
                   setIsPreviewRecording(true);
                   notify("インタビュー開始：自動で録音を開始しました");
                 }
-                if (previewStep === 4 && next === 5 && isPreviewRecording) {
+                if (false && previewStep === 4 && next === 5 && isPreviewRecording) {
                   setIsPreviewRecording(false);
                   const newId = "rec-" + Date.now();
                   setPreviewLastRecId(newId);
@@ -1993,7 +1993,7 @@ export function PublicPreviewShell() {
                         「本日撮影した写真とインタビューを記事ページにまとめ、近隣のグルメ好きユーザーへお店のこだわりを届けます。」
                       </div>
                       <button type="button" onClick={() => moveStep(5)} className="min-h-[44px] w-full rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white">
-                        説明を完了して次へ（録音自動停止）
+                        次へ（5. 今後について・録音継続）
                       </button>
                     </section>
                   )}
@@ -2384,7 +2384,7 @@ export function PublicPreviewShell() {
 
         <nav
           aria-label="下部ナビゲーション"
-          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 border-[#D5CEC0] bg-[#FBF9F4]/98 px-2 pb-2 pt-1.5 backdrop-blur"
+          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl border-[#D5CEC0] bg-[#FBF9F4]/98 px-2 pb-2 pt-1.5 backdrop-blur"
         >
           <div className="grid grid-cols-6 gap-0.5">
             {NAV_ITEMS.map((item) => {
