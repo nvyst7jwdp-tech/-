@@ -62,6 +62,16 @@ export type RankedMember = KpiCounts & {
   rank: number;
 };
 
+export type HomeActionStore = {
+  id: string;
+  name: string;
+  status: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  situation: string;
+  isFollowUp: boolean;
+};
+
 export type HomeData = {
   selectedDate: string;
   weekRangeLabel: string;
@@ -79,6 +89,9 @@ export type HomeData = {
   selfRank: number | null;
   totalRankedMembers: number;
   rankedTeam: RankedMember[];
+  todayFollowUps: HomeActionStore[];
+  upcomingFollowUps: HomeActionStore[];
+  kickFollowUps: HomeActionStore[];
 };
 
 export function getTodayDateString(): string {
@@ -304,6 +317,10 @@ export async function fetchHomeData(
 
   const apptSchedulesFromStores: HomeSchedule[] = [];
   const activeStores: HomeStore[] = [];
+  const todayFollowUps: HomeActionStore[] = [];
+  const upcomingFollowUps: HomeActionStore[] = [];
+  const kickFollowUps: HomeActionStore[] = [];
+  const realTodayStr = getTodayDateString();
 
   for (const d of stSnap.docs) {
     const data = d.data();
@@ -344,15 +361,44 @@ export async function fetchHomeData(
       }
     }
 
+    const isFollowUp = data.isFollowUp === true || String(data.lastInterviewOutcome ?? "") === "再対応";
+
     // 店舗画面で設定したアポ獲得予定を選択日の予定に表示
     if (status === "アポ獲得" && apptDate === targetDate) {
       apptSchedulesFromStores.push({
         id: `appt-${d.id}`,
         time: apptTime || "時間未定",
         storeName: String(data.name ?? ""),
-        purpose: "取材アポ",
+        purpose: isFollowUp ? "再対応" : "取材アポ",
         ownerUid: String(data.interviewerUid || data.ownerUid || ""),
         ownerName: String(data.interviewerName || data.ownerName || ""),
+      });
+    }
+
+    if (status === "アポ獲得" && isFollowUp) {
+      const actionItem: HomeActionStore = {
+        id: d.id,
+        name: String(data.name ?? ""),
+        status,
+        appointmentDate: apptDate,
+        appointmentTime: apptTime,
+        situation: String(data.situation ?? ""),
+        isFollowUp: true,
+      };
+      if (apptDate === realTodayStr) {
+        todayFollowUps.push(actionItem);
+      } else if (apptDate > realTodayStr) {
+        upcomingFollowUps.push(actionItem);
+      }
+    } else if (status === "キック") {
+      kickFollowUps.push({
+        id: d.id,
+        name: String(data.name ?? ""),
+        status,
+        appointmentDate: apptDate,
+        appointmentTime: apptTime,
+        situation: String(data.situation ?? ""),
+        isFollowUp: false,
       });
     }
 
@@ -447,6 +493,11 @@ export async function fetchHomeData(
     selfRank: null,
     totalRankedMembers: rankedTeam.length,
     rankedTeam,
+    todayFollowUps: todayFollowUps.sort((a, b) => (a.appointmentTime || "99:99").localeCompare(b.appointmentTime || "99:99")),
+    upcomingFollowUps: upcomingFollowUps
+      .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate) || (a.appointmentTime || "99:99").localeCompare(b.appointmentTime || "99:99"))
+      .slice(0, 5),
+    kickFollowUps: kickFollowUps.slice(0, 4),
   };
 }
 

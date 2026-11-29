@@ -30,6 +30,9 @@ export interface StoreRecord {
   interviewerUid?: string;
   interviewerName?: string;
   contractDate?: string;
+  lastInterviewDate?: string;
+  lastInterviewOutcome?: string;
+  isFollowUp?: boolean;
   createdAt: string;
 }
 
@@ -136,6 +139,11 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
           typeof data.interviewerName === "string" ? data.interviewerName : "",
         contractDate:
           typeof data.contractDate === "string" ? data.contractDate : "",
+        lastInterviewDate:
+          typeof data.lastInterviewDate === "string" ? data.lastInterviewDate : "",
+        lastInterviewOutcome:
+          typeof data.lastInterviewOutcome === "string" ? data.lastInterviewOutcome : "",
+        isFollowUp: data.isFollowUp === true || data.lastInterviewOutcome === "再対応",
         createdAt: String(data.createdAt ?? ""),
       };
     })

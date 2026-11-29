@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Home, Store, CalendarDays, Mic, BookOpen, Menu, LogOut } from "lucide-react";
+import { Home, Store, CalendarDays, Mic, BookOpen, Menu, LogOut, CheckCircle2 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
+  confirmResumeInterview,
+  discardResumeInterview,
   getInterviewSessionState,
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
@@ -44,6 +46,16 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh bg-[#E9E3D7] text-[#1C1A16]">
+      {session.toastMsg && (
+        <div
+          role="status"
+          className="fixed left-1/2 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-2 rounded-2xl border-2 border-emerald-700 bg-emerald-900 px-4 py-3 text-xs font-extrabold text-white shadow-lg"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+          <span>{session.toastMsg}</span>
+        </div>
+      )}
+
       <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F4ED] shadow-xl">
         <header className="sticky top-0 z-30 border-b-2 border-[#D5CEC0] bg-[#FBF9F4]/95 px-4 py-3 backdrop-blur">
           <div className="flex items-center justify-between">
@@ -66,6 +78,39 @@ export function AppShell({
               <span>ログアウト</span>
             </button>
           </div>
+
+          {session.pendingResume && !session.isSessionActive && (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border-2 border-[#D94E2B] bg-[#FFF5F2] px-3 py-2 text-xs">
+              <div className="min-w-0">
+                <p className="font-extrabold text-[#9A3412]">途中の取材を再開しますか？</p>
+                <p className="truncate text-[11px] font-bold text-[#1C1A16]">
+                  ステップ{session.pendingResume.activeStep}
+                  {session.pendingResume.sessionStore
+                    ? `：${session.pendingResume.sessionStore.name}`
+                    : ""}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={discardResumeInterview}
+                  className="rounded-lg border border-[#D5CEC0] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#575249]"
+                >
+                  破棄
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    confirmResumeInterview(profile);
+                    onTabChange("recording");
+                  }}
+                  className="rounded-lg bg-[#D94E2B] px-2.5 py-1 text-[11px] font-extrabold text-white"
+                >
+                  再開する
+                </button>
+              </div>
+            </div>
+          )}
 
           {session.isSessionActive && activeTab !== "recording" && (
             <button
@@ -103,7 +148,7 @@ export function AppShell({
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
-              const showRecDot = item.id === "recording" && session.isSessionActive;
+              const showRecDot = item.id === "recording" && (session.isSessionActive || Boolean(session.pendingResume));
               return (
                 <button
                   key={item.id}

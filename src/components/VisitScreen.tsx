@@ -301,7 +301,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           <ul className="space-y-1">
             {tomorrowEvents.slice(0, 3).map((ev) => (
               <li key={ev.id} className="text-xs font-bold text-[#1C1A16]">
-                ・{ev.time} {ev.storeName}（担当：{ev.interviewerName}）
+                ・{ev.time} {ev.storeName}{ev.isFollowUp ? "【再対応】" : ""}（担当：{ev.interviewerName}）
               </li>
             ))}
           </ul>
@@ -564,6 +564,11 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                     >
                       {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}
                     </span>
+                    {ev.isFollowUp && (
+                      <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">
+                        再対応
+                      </span>
+                    )}
                     {isSynced && (
                       <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-900">
                         同期済み

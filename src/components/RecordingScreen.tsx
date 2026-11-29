@@ -22,11 +22,13 @@ import {
   MessageSquareText,
   FileText,
   Play,
+  RefreshCw,
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
 import {
   deleteRecordingRecord,
   fetchScheduledInterviews,
+  reanalyzeRecording,
   getLocalTodayYmd,
   subscribeRecordings,
   updateRecordingTasks,
@@ -36,6 +38,9 @@ import {
 } from "../services/recordingService";
 import {
   beginInterviewSessionState,
+  confirmResumeInterview,
+  discardResumeInterview,
+  showAppToast,
   cancelInterviewSessionState,
   finishInterviewNonBlocking,
   getInterviewSessionState,
@@ -138,6 +143,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [localStatus, setLocalStatus] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
 
   const chosenStore = scheduledStores.find((s) => s.id === chosenStoreId) ?? null;
 
@@ -195,6 +201,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
       await updateRecordingTasks(rec.id, nextTasks);
     } catch {
       setLocalError("タスク状態の更新に失敗しました。");
+    }
+  };
+
+  const handleReanalyze = async (rec: RecordingRecord) => {
+    setLocalError("");
+    setReanalyzingId(rec.id);
+    showAppToast("音声の再解析を開始しました");
+    try {
+      await reanalyzeRecording(rec);
+      setLocalStatus("再解析が完了しました。");
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : "再解析に失敗しました。");
+    } finally {
+      setReanalyzingId(null);
     }
   };
 
@@ -743,9 +763,36 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {selectedDetail.analysisError && (
-          <div className="flex items-start gap-2 rounded-2xl border-2 border-red-300 bg-red-50 p-3.5 text-xs font-bold text-red-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
-            <span>AI解析エラー：{selectedDetail.analysisError}</span>
+          <div className="flex items-start justify-between gap-2 rounded-2xl border-2 border-red-300 bg-red-50 p-3.5 text-xs font-bold text-red-900">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+              <span>AI解析エラー：{selectedDetail.analysisError}</span>
+            </div>
+            {selectedDetail.audioUrl && (
+              <button
+                type="button"
+                disabled={reanalyzingId === selectedDetail.id}
+                onClick={() => void handleReanalyze(selectedDetail)}
+                className="flex shrink-0 items-center gap-1 rounded-xl bg-red-700 px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
+                <span>再解析</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {selectedDetail.status === "processing" && selectedDetail.audioUrl && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={reanalyzingId === selectedDetail.id}
+              onClick={() => void handleReanalyze(selectedDetail)}
+              className="flex items-center gap-1.5 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 py-1.5 text-xs font-extrabold text-[#1C1A16] disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
+              <span>解析を再実行する</span>
+            </button>
           </div>
         )}
 
@@ -906,6 +953,34 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           予定 {scheduledStores.length}件
         </span>
       </div>
+
+      {session.pendingResume && (
+        <section className="space-y-2.5 rounded-2xl border-2 border-[#D94E2B] bg-[#FFF5F2] p-4">
+          <p className="text-sm font-extrabold text-[#9A3412]">途中の取材を再開しますか？</p>
+          <p className="text-xs font-bold text-[#1C1A16]">
+            ステップ{session.pendingResume.activeStep}
+            {session.pendingResume.sessionStore
+              ? `：${session.pendingResume.sessionStore.name}`
+              : ""}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={discardResumeInterview}
+              className="min-h-[40px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
+            >
+              破棄する
+            </button>
+            <button
+              type="button"
+              onClick={() => confirmResumeInterview(profile)}
+              className="min-h-[40px] rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white"
+            >
+              再開する
+            </button>
+          </div>
+        </section>
+      )}
 
       {displayStatus && (
         <p className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-950">
@@ -1115,10 +1190,34 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         <p className="mt-2 text-xs font-bold text-blue-800">
                           バックグラウンドで音声を保存しています（このまま他の操作ができます）...
                         </p>
-                      ) : rec.status === "processing" ? (
-                        <p className="mt-2 text-xs font-bold text-amber-800">
-                          サーバーで要約・タスク・フィードバックを生成中です...
-                        </p>
+                      ) : rec.status === "processing" || rec.status === "error" ? (
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <p className={`text-xs font-bold ${rec.status === "error" ? "text-red-700" : "text-amber-800"}`}>
+                            {rec.status === "error"
+                              ? "AI解析に失敗しました（再解析できます）"
+                              : "サーバーで要約・タスク・フィードバックを生成中です..."}
+                          </p>
+                          {rec.audioUrl && (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleReanalyze(rec);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.stopPropagation();
+                                  void handleReanalyze(rec);
+                                }
+                              }}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2.5 py-1 text-[11px] font-extrabold text-[#B93818]"
+                            >
+                              <RefreshCw className={`h-3 w-3 ${reanalyzingId === rec.id ? "animate-spin" : ""}`} />
+                              <span>再解析</span>
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         rec.summaryPoints[0] && (
                           <p className="mt-2 line-clamp-2 text-xs font-medium text-[#474239]">

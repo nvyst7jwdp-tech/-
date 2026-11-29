@@ -282,6 +282,9 @@ export function StoresScreen({
         isMine: s.ownerUid === profile.uid,
         ownerName: resolveOwnerName(s),
         appointmentDate: s.appointmentDate,
+        lastInterviewDate: s.lastInterviewDate,
+        lastInterviewOutcome: s.lastInterviewOutcome,
+        isFollowUp: s.isFollowUp,
         appointmentTime: s.appointmentTime,
         interviewerName: s.interviewerUid ? userNameMap.get(s.interviewerUid) || s.interviewerName : s.interviewerName,
       }));
@@ -740,7 +743,7 @@ export function StoresScreen({
                           <p className="flex items-center gap-1">
                             <Calendar className="h-3.5 w-3.5 shrink-0" />
                             <span>
-                              アポ日時：{store.appointmentDate} {store.appointmentTime}
+                              {store.isFollowUp ? "再対応日時：" : "アポ日時："}{store.appointmentDate} {store.appointmentTime}
                             </span>
                           </p>
                         )}
@@ -757,6 +760,14 @@ export function StoresScreen({
                     <p className="mt-1 flex items-center gap-1 text-xs font-medium text-[#474239]">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D94E2B]" />
                       <span>{store.address}</span>
+                    </p>
+                  )}
+                  {(store.lastInterviewDate || store.lastInterviewOutcome) && (
+                    <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-[#EFEAE0] px-2 py-0.5 text-[11px] font-extrabold text-[#1C1A16]">
+                      <span>最終取材：{store.lastInterviewDate || "—"}</span>
+                      {store.lastInterviewOutcome && (
+                        <span className="text-[#B93818]">（{store.lastInterviewOutcome}）</span>
+                      )}
                     </p>
                   )}
                   {store.situation && (

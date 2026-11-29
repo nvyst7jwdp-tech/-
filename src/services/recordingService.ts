@@ -169,7 +169,7 @@ export function subscribeRecordings(
   );
 }
 
-async function runBackgroundServerAnalysis(params: {
+export async function runBackgroundServerAnalysis(params: {
   recordingId: string;
   audioUrl: string;
   mimeType: string;
@@ -225,6 +225,27 @@ async function runBackgroundServerAnalysis(params: {
       processedAt: new Date().toISOString(),
     });
   }
+}
+
+
+export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
+  if (!db) throw new Error("データベースに接続できません。");
+  if (!rec.audioUrl) {
+    throw new Error("音声ファイルが保存されていないため再解析できません。");
+  }
+  const docRef = doc(db, "recordings", rec.id);
+  await updateDoc(docRef, {
+    status: "processing",
+    analysisError: "",
+  });
+  await runBackgroundServerAnalysis({
+    recordingId: rec.id,
+    audioUrl: rec.audioUrl,
+    mimeType: rec.mimeType || "audio/webm",
+    title: rec.title,
+    storeName: rec.storeName,
+    speakerName: rec.ownerName,
+  });
 }
 
 export async function uploadRecordingOnly(params: {
@@ -319,6 +340,9 @@ export async function syncStoreOutcome(params: {
       appointmentDate: "",
       appointmentTime: "",
       contractDate: "",
+      lastInterviewDate: todayYmd,
+      lastInterviewOutcome: "掲載のみ",
+      isFollowUp: false,
       situation: `取材完了（${todayYmd}）：掲載のみ`,
     });
   } else if (outcome === "契約済み") {
@@ -327,6 +351,9 @@ export async function syncStoreOutcome(params: {
       appointmentDate: "",
       appointmentTime: "",
       contractDate: todayYmd,
+      lastInterviewDate: todayYmd,
+      lastInterviewOutcome: "契約済み",
+      isFollowUp: false,
       situation: `取材完了（${todayYmd}）：契約済み`,
     });
   } else {
@@ -339,6 +366,9 @@ export async function syncStoreOutcome(params: {
       interviewerUid: profile.uid,
       interviewerName: profile.name,
       contractDate: "",
+      lastInterviewDate: todayYmd,
+      lastInterviewOutcome: "再対応",
+      isFollowUp: true,
       situation: `取材後・再対応予定（${nextDate}${nextTime ? ` ${nextTime}` : ""}）`,
     });
   }

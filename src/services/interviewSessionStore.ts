@@ -25,8 +25,21 @@ export interface PendingUploadItem {
   followUpTime?: string;
 }
 
+export interface ResumableInterviewDraft {
+  activeStep: InterviewStep;
+  sessionStore: ScheduledInterviewStore | null;
+  checkedPhotos: Record<number, boolean>;
+  checkedQuestions: Record<number, boolean>;
+  outcome: InterviewOutcome;
+  followUpDate: string;
+  followUpTime: string;
+  activeRecordingId: string | null;
+  savedAt: string;
+}
+
 export interface InterviewSessionState {
   isSessionActive: boolean;
+  pendingResume: ResumableInterviewDraft | null;
   activeStep: InterviewStep;
   sessionStore: ScheduledInterviewStore | null;
   checkedPhotos: Record<number, boolean>;
@@ -39,22 +52,24 @@ export interface InterviewSessionState {
   uploadingAudio: boolean;
   errorMsg: string;
   statusMsg: string;
+  toastMsg: string;
   activeRecordingId: string | null;
   pendingUploads: PendingUploadItem[];
 }
 
 const STORAGE_KEY = "gurupo_active_interview_v1";
 
-function loadPersistedSession(): Partial<InterviewSessionState> {
-  if (typeof window === "undefined") return {};
+function loadPersistedDraft(): ResumableInterviewDraft | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Partial<InterviewSessionState>;
-    if (!parsed || !parsed.isSessionActive) return {};
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ResumableInterviewDraft> & {
+      isSessionActive?: boolean;
+    };
+    if (!parsed || !parsed.isSessionActive) return null;
     return {
-      isSessionActive: true,
-      activeStep: parsed.activeStep ?? 1,
+      activeStep: (parsed.activeStep as InterviewStep) ?? 1,
       sessionStore: parsed.sessionStore ?? null,
       checkedPhotos: parsed.checkedPhotos ?? {},
       checkedQuestions: parsed.checkedQuestions ?? {},
@@ -62,29 +77,32 @@ function loadPersistedSession(): Partial<InterviewSessionState> {
       followUpDate: parsed.followUpDate ?? getLocalTodayYmd(),
       followUpTime: parsed.followUpTime ?? "",
       activeRecordingId: parsed.activeRecordingId ?? null,
+      savedAt: parsed.savedAt ?? new Date().toISOString(),
     };
   } catch {
-    return {};
+    return null;
   }
 }
 
-const initialPersisted = loadPersistedSession();
+const initialDraft = loadPersistedDraft();
 
 let state: InterviewSessionState = {
-  isSessionActive: initialPersisted.isSessionActive ?? false,
-  activeStep: (initialPersisted.activeStep as InterviewStep) ?? 1,
-  sessionStore: initialPersisted.sessionStore ?? null,
-  checkedPhotos: initialPersisted.checkedPhotos ?? {},
-  checkedQuestions: initialPersisted.checkedQuestions ?? {},
-  outcome: initialPersisted.outcome ?? "掲載のみ",
-  followUpDate: initialPersisted.followUpDate ?? getLocalTodayYmd(),
-  followUpTime: initialPersisted.followUpTime ?? "",
+  isSessionActive: false,
+  pendingResume: initialDraft,
+  activeStep: initialDraft?.activeStep ?? 1,
+  sessionStore: initialDraft?.sessionStore ?? null,
+  checkedPhotos: initialDraft?.checkedPhotos ?? {},
+  checkedQuestions: initialDraft?.checkedQuestions ?? {},
+  outcome: initialDraft?.outcome ?? "掲載のみ",
+  followUpDate: initialDraft?.followUpDate ?? getLocalTodayYmd(),
+  followUpTime: initialDraft?.followUpTime ?? "",
   isRecording: false,
   elapsedSec: 0,
   uploadingAudio: false,
   errorMsg: "",
   statusMsg: "",
-  activeRecordingId: initialPersisted.activeRecordingId ?? null,
+  toastMsg: "",
+  activeRecordingId: initialDraft?.activeRecordingId ?? null,
   pendingUploads: [],
 };
 
@@ -94,6 +112,7 @@ let mediaRecorder: MediaRecorder | null = null;
 let mediaStream: MediaStream | null = null;
 let chunks: Blob[] = [];
 let timerId: number | null = null;
+let toastTimerId: number | null = null;
 let currentProfile: UserProfile | null = null;
 let pendingOutcomeAfterUpload: {
   profile: UserProfile;
@@ -107,24 +126,27 @@ let isUploadingNow = false;
 function persistSessionToStorage() {
   if (typeof window === "undefined") return;
   try {
-    if (!state.isSessionActive) {
+    if (!state.isSessionActive && !state.pendingResume) {
       window.localStorage.removeItem(STORAGE_KEY);
       return;
     }
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        isSessionActive: state.isSessionActive,
-        activeStep: state.activeStep,
-        sessionStore: state.sessionStore,
-        checkedPhotos: state.checkedPhotos,
-        checkedQuestions: state.checkedQuestions,
-        outcome: state.outcome,
-        followUpDate: state.followUpDate,
-        followUpTime: state.followUpTime,
-        activeRecordingId: state.activeRecordingId,
-      })
-    );
+    if (state.isSessionActive) {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          isSessionActive: true,
+          activeStep: state.activeStep,
+          sessionStore: state.sessionStore,
+          checkedPhotos: state.checkedPhotos,
+          checkedQuestions: state.checkedQuestions,
+          outcome: state.outcome,
+          followUpDate: state.followUpDate,
+          followUpTime: state.followUpTime,
+          activeRecordingId: state.activeRecordingId,
+          savedAt: new Date().toISOString(),
+        })
+      );
+    }
   } catch {
     // ignore storage quota errors
   }
@@ -136,6 +158,18 @@ function setState(patch: Partial<InterviewSessionState>) {
   listeners.forEach((fn) => fn());
 }
 
+export function showAppToast(msg: string): void {
+  if (toastTimerId !== null) {
+    window.clearTimeout(toastTimerId);
+    toastTimerId = null;
+  }
+  setState({ toastMsg: msg });
+  toastTimerId = window.setTimeout(() => {
+    setState({ toastMsg: "" });
+    toastTimerId = null;
+  }, 3500);
+}
+
 export function getInterviewSessionState(): InterviewSessionState {
   return state;
 }
@@ -145,6 +179,45 @@ export function subscribeInterviewSession(fn: () => void): () => void {
   return () => {
     listeners.delete(fn);
   };
+}
+
+export function confirmResumeInterview(profile: UserProfile): void {
+  const draft = state.pendingResume;
+  if (!draft) return;
+  currentProfile = profile;
+  setState({
+    isSessionActive: true,
+    pendingResume: null,
+    activeStep: draft.activeStep,
+    sessionStore: draft.sessionStore,
+    checkedPhotos: draft.checkedPhotos,
+    checkedQuestions: draft.checkedQuestions,
+    outcome: draft.outcome,
+    followUpDate: draft.followUpDate,
+    followUpTime: draft.followUpTime,
+    activeRecordingId: draft.activeRecordingId,
+    errorMsg: "",
+  });
+  if (draft.activeStep === 3 && !draft.activeRecordingId && !state.isRecording) {
+    void startSessionRecording(profile);
+  }
+}
+
+export function discardResumeInterview(): void {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  setState({
+    pendingResume: null,
+    isSessionActive: false,
+    activeStep: 1,
+    sessionStore: null,
+    activeRecordingId: null,
+  });
 }
 
 function pickSupportedMimeType(): string {
@@ -185,7 +258,6 @@ export async function startSessionRecording(profile: UserProfile): Promise<void>
     mediaStream = stream;
     const preferredMime = pickSupportedMimeType();
 
-    // 48kbpsで軽量・高速アップロード用に録音（非対応ブラウザはオプションなしでフォールバック）
     let recorder: MediaRecorder;
     try {
       recorder = preferredMime
@@ -317,6 +389,7 @@ export function beginInterviewSessionState(
   pendingOutcomeAfterUpload = null;
   setState({
     isSessionActive: true,
+    pendingResume: null,
     activeStep: 1,
     sessionStore: store,
     checkedPhotos: {},
@@ -357,12 +430,12 @@ export function cancelInterviewSessionState(): void {
   }
   setState({
     isSessionActive: false,
+    pendingResume: null,
     activeStep: 1,
     sessionStore: null,
   });
 }
 
-// 音声アップロードの完了を待たずに即座に画面を解放し、裏側で保存＋店舗反映を完結させる
 export function finishInterviewNonBlocking(profile: UserProfile): void {
   currentProfile = profile;
   const st = state.sessionStore;
@@ -371,12 +444,10 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
   const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
   const existingRecId = state.activeRecordingId;
 
-  // 録音中が万一残っていたら停止
   if (state.isRecording) {
     stopSessionRecording();
   }
 
-  // 一覧上の仮アップロード中カードにも結果バッジを即時反映
   if (activeUploadTempId) {
     const tid = activeUploadTempId;
     setState({
@@ -393,17 +464,21 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     });
   }
 
-  // 即座に取材進行画面を閉じて操作を解放
+  const toastText = st
+    ? `「${st.name}」の取材結果（${chosenOutcome}）を店舗タブに反映しました`
+    : `取材結果（${chosenOutcome}）を保存しました`;
+
   setState({
     isSessionActive: false,
+    pendingResume: null,
     activeStep: 1,
     sessionStore: null,
     statusMsg: isUploadingNow
       ? `「${st ? st.name : "取材"}」を保存中（バックグラウンド）です。そのまま他の操作ができます。`
-      : `「${st ? st.name : "取材"}」の結果（${chosenOutcome}）を保存しました。`,
+      : toastText,
   });
+  showAppToast(toastText);
 
-  // 音声がまだアップロード中なら、店舗ステータスだけ先に即時更新し、録音レコード結果は完了後に紐づけ
   if (isUploadingNow && !existingRecId) {
     pendingOutcomeAfterUpload = {
       profile,
@@ -427,7 +502,6 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     return;
   }
 
-  // 音声アップロード済み（または録音なし）の場合はバックグラウンドでFirestoreと店舗を即時更新
   void completeInterviewOutcome({
     profile,
     recordingId: existingRecId,

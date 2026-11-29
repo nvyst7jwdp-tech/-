@@ -689,6 +689,50 @@ export function PublicPreviewShell() {
                 </div>
               </section>
 
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-extrabold">今日やるべきフォロー</h2>
+                  <button type="button" onClick={() => setActiveTab("stores")} className="text-xs font-extrabold text-[#B93818]">
+                    店舗を見る
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("recording")}
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 text-left"
+                >
+                  <div>
+                    <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">今日の再対応</span>
+                    <p className="mt-1 text-sm font-extrabold">サンプル食堂B（13:30）</p>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#B93818]">取材へ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("stores")}
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                >
+                  <div>
+                    <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-900">キック後フォロー</span>
+                    <p className="mt-1 text-sm font-extrabold">サンプル居酒屋G</p>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#474239]">店舗へ</span>
+                </button>
+              </section>
+
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-extrabold">近日中の再対応</h2>
+                  <button type="button" onClick={() => setActiveTab("visit")} className="text-xs font-extrabold text-[#B93818]">
+                    予定を見る
+                  </button>
+                </div>
+                <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">再対応予定 11/30</span>
+                  <p className="mt-1 text-sm font-extrabold">サンプル食堂B</p>
+                </div>
+              </section>
+
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 text-base font-extrabold">
@@ -1528,7 +1572,7 @@ export function PublicPreviewShell() {
                     <span>明日の予定リマインド（1件）</span>
                   </p>
                   <p className="mt-1 font-bold text-[#1C1A16]">
-                    ・13:30 サンプル食堂B（担当：佐藤 健太）
+                    ・13:30 サンプル食堂B【再対応】（担当：佐藤 健太）
                   </p>
                 </div>
 
@@ -1624,6 +1668,7 @@ export function PublicPreviewShell() {
                       <div className="flex items-center gap-2">
                         <span className="rounded-lg bg-[#1C1A16] px-2 py-0.5 text-xs font-extrabold text-white">{ev.time}</span>
                         <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-extrabold text-blue-950">店舗アポ連動</span>
+                        {ev.storeName === "サンプル食堂B" && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">再対応</span>}
                       </div>
                       <p className="mt-1.5 text-sm font-extrabold">{ev.storeName}</p>
                       <p className="text-xs font-bold text-[#575249]">取材担当：{ev.ownerName}</p>
@@ -2091,6 +2136,23 @@ export function PublicPreviewShell() {
                       <p className="mt-1 text-[11px] font-bold text-[#575249]">
                         {rec.interviewDate} ・ {rec.recordedAt}
                       </p>
+                      {rec.status === "processing" && (
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-amber-800">AI解析中...</span>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              notify("音声の再解析を実行しました（プレビュー）");
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2 py-0.5 text-[10px] font-extrabold text-[#B93818]"
+                          >
+                            <RefreshCw className="h-3 w-3" />
+                            <span>再解析</span>
+                          </span>
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>

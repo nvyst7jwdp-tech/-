@@ -24,6 +24,7 @@ export interface CalendarVisitEvent {
   ownerName: string;
   interviewerUid: string;
   interviewerName: string;
+  isFollowUp?: boolean;
 }
 
 export async function fetchVisitCalendarEvents(
@@ -74,13 +75,14 @@ export async function fetchVisitCalendarEvents(
     const ownerName = String(data.ownerName ?? "");
     const interviewerUid = String(data.interviewerUid || ownerUid);
     const interviewerName = String(data.interviewerName || ownerName || "担当");
+    const isFollowUp = data.isFollowUp === true || String(data.lastInterviewOutcome ?? "") === "再対応";
     events.push({
       id: `store-${d.id}`,
       source: "store_appt",
       storeId: d.id,
-      title: `${storeName}（取材アポ）`,
+      title: isFollowUp ? `${storeName}（再対応）` : `${storeName}（取材アポ）`,
       storeName,
-      purpose: "取材アポ",
+      purpose: isFollowUp ? "再対応" : "取材アポ",
       date,
       time,
       address: String(data.address ?? ""),
@@ -88,6 +90,7 @@ export async function fetchVisitCalendarEvents(
       ownerName,
       interviewerUid,
       interviewerName,
+      isFollowUp,
     });
   };
 

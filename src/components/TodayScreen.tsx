@@ -415,6 +415,104 @@ export function TodayScreen({
             )}
           </section>
 
+          {(data.todayFollowUps.length > 0 || data.kickFollowUps.length > 0) && (
+            <section aria-labelledby="today-actions-heading" className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 id="today-actions-heading" className="text-base font-extrabold text-[#1C1A16]">
+                  今日やるべきフォロー
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("stores")}
+                  className="text-xs font-extrabold text-[#B93818]"
+                >
+                  店舗を見る
+                </button>
+              </div>
+              <div className="space-y-2">
+                {data.todayFollowUps.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => onNavigateTab("recording")}
+                    className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          今日の再対応
+                        </span>
+                        <span className="text-xs font-extrabold tabular-nums text-amber-950">
+                          {st.appointmentTime || "時間未定"}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                    </div>
+                    <span className="shrink-0 text-xs font-extrabold text-[#B93818]">取材へ</span>
+                  </button>
+                ))}
+                {data.kickFollowUps.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => onNavigateTab("stores")}
+                    className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                  >
+                    <div className="min-w-0">
+                      <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-900">
+                        キック後フォロー
+                      </span>
+                      <p className="mt-1 truncate text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                      {st.situation && (
+                        <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">{st.situation}</p>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs font-extrabold text-[#474239]">店舗へ</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {data.upcomingFollowUps.length > 0 && (
+            <section aria-labelledby="upcoming-followups-heading" className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 id="upcoming-followups-heading" className="text-base font-extrabold text-[#1C1A16]">
+                  近日中の再対応
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("visit")}
+                  className="text-xs font-extrabold text-[#B93818]"
+                >
+                  予定を見る
+                </button>
+              </div>
+              <div className="space-y-2">
+                {data.upcomingFollowUps.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => onNavigateTab("visit")}
+                    className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                          再対応予定
+                        </span>
+                        <span className="text-xs font-extrabold tabular-nums text-[#474239]">
+                          {st.appointmentDate} {st.appointmentTime || ""}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* チーム順位（リーダー時のみ） */}
           {isLeader && (
             <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
