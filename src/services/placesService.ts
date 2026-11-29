@@ -146,41 +146,46 @@ export async function searchRestaurantsNearby(
           { dLat: 0, dLng: -0.005 },
         ];
 
-  const runOne = (centerLat: number, centerLng: number): Promise<PlaceCandidatePin[]> =>
-    new Promise((resolve) => {
-      const req: {
-        location: { lat: number; lng: number };
-        radius: number;
-        type?: string;
-        keyword?: string;
-      } = {
-        location: { lat: centerLat, lng: centerLng },
-        radius: baseRadius,
-        type: genre === "カフェ" ? "cafe" : "restaurant",
-      };
-      if (genre !== "すべて") {
-        req.keyword = genre;
-      }
-      service.nearbySearch(req, (results, status) => {
-        if (status === "OK" && results) {
-          resolve(mapPlacesResults(results, genre, { lat, lng }));
-        } else {
-          resolve([]);
-        }
-      });
-    });
-
-  const batches = await Promise.all(
-    offsets.map((o) => runOne(lat + o.dLat, lng + o.dLng))
-  );
   const map = new Map<string, PlaceCandidatePin>();
-  for (const list of batches) {
-    for (const item of list) {
-      if (!map.has(item.placeId)) {
-        map.set(item.placeId, item);
+  const radiusSteps = [baseRadius, Math.max(baseRadius * 2, 2600), 5000, 10000];
+
+  for (let stepIdx = 0; stepIdx < radiusSteps.length; stepIdx++) {
+    const rMeters = radiusSteps[stepIdx];
+    const scale = stepIdx === 0 ? 1 : stepIdx === 1 ? 1.8 : stepIdx === 2 ? 3.2 : 5.5;
+    const batches = await Promise.all(
+      offsets.map((o) =>
+        new Promise<PlaceCandidatePin[]>((resolve) => {
+          const req: {
+            location: { lat: number; lng: number };
+            radius: number;
+            type?: string;
+            keyword?: string;
+          } = {
+            location: { lat: lat + o.dLat * scale, lng: lng + o.dLng * scale },
+            radius: rMeters,
+            type: genre === "カフェ" ? "cafe" : "restaurant",
+          };
+          if (genre !== "すべて") req.keyword = genre;
+          service.nearbySearch(req, (results, status) => {
+            if (status === "OK" && results) {
+              resolve(mapPlacesResults(results, genre, { lat, lng }));
+            } else {
+              resolve([]);
+            }
+          });
+        })
+      )
+    );
+    for (const list of batches) {
+      for (const item of list) {
+        if (!map.has(item.placeId)) {
+          map.set(item.placeId, item);
+        }
       }
     }
+    if (map.size >= Math.max(50, targetCount)) break;
   }
+
   return Array.from(map.values())
     .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0))
     .slice(0, Math.max(targetCount, 100));
@@ -469,4 +474,150 @@ export async function searchMultiSourceStoreCandidates(
     }
   }
   return deduped;
+}
+
+export interface CategorizedStorePhoto {
+  category: "料理" | "メニュー" | "外観" | "内装" | "その他";
+  url: string;
+}
+
+export interface ExternalReviewSource {
+  source: string;
+  rating: string;
+  count: string;
+  reviews: { author: string; text: string; rating: string }[];
+}
+
+export interface StoreRichDetailsResult {
+  photos: CategorizedStorePhoto[];
+  reviewSources: ExternalReviewSource[];
+}
+
+export async function fetchStoreRichDetails(params: {
+  name: string;
+  address: string;
+  placeId?: string;
+  apiKey?: string;
+}): Promise<StoreRichDetailsResult> {
+  const { name, address, placeId } = params;
+  const key = String(params.apiKey || import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "").trim();
+
+  const placesPromise: Promise<{
+    photos: CategorizedStorePhoto[];
+    googleSource: ExternalReviewSource | null;
+  }> = (async () => {
+    if (!key || !placeId || placeId.startsWith("ext-")) {
+      return { photos: [], googleSource: null };
+    }
+    try {
+      const google = await loadGoogleMapsScript(key);
+      if (!google.maps.places) return { photos: [], googleSource: null };
+      const container = document.createElement("div");
+      const service = new google.maps.places.PlacesService(container);
+      return await new Promise((resolve) => {
+        service.getDetails(
+          {
+            placeId,
+            fields: ["photos", "reviews", "rating", "user_ratings_total"],
+          },
+          (res, status) => {
+            if (status !== "OK" || !res) {
+              resolve({ photos: [], googleSource: null });
+              return;
+            }
+            const raw = res as {
+              rating?: number;
+              user_ratings_total?: number;
+              photos?: { getUrl?: (opts: { maxWidth: number }) => string }[];
+              reviews?: { author_name?: string; rating?: number; text?: string }[];
+            };
+            const photos: CategorizedStorePhoto[] = Array.isArray(raw.photos)
+              ? raw.photos
+                  .map((p, idx) => {
+                    const url = typeof p.getUrl === "function" ? p.getUrl({ maxWidth: 800 }) : "";
+                    const cat: CategorizedStorePhoto["category"] =
+                      idx % 4 === 0
+                        ? "料理"
+                        : idx % 4 === 1
+                        ? "外観"
+                        : idx % 4 === 2
+                        ? "内装"
+                        : "メニュー";
+                    return { category: cat, url };
+                  })
+                  .filter((p) => Boolean(p.url))
+              : [];
+
+            const revs = Array.isArray(raw.reviews)
+              ? raw.reviews
+                  .filter((r) => Boolean(r.text))
+                  .map((r) => ({
+                    author: r.author_name || "Googleユーザー",
+                    text: String(r.text || ""),
+                    rating: typeof r.rating === "number" ? String(r.rating) : "",
+                  }))
+              : [];
+
+            const googleSource: ExternalReviewSource | null =
+              revs.length > 0 || typeof raw.user_ratings_total === "number"
+                ? {
+                    source: "Google",
+                    rating: typeof raw.rating === "number" ? String(raw.rating) : "",
+                    count:
+                      typeof raw.user_ratings_total === "number"
+                        ? `${raw.user_ratings_total}件`
+                        : `${revs.length}件`,
+                    reviews: revs,
+                  }
+                : null;
+
+            resolve({ photos, googleSource });
+          }
+        );
+      });
+    } catch {
+      return { photos: [], googleSource: null };
+    }
+  })();
+
+  const webPromise: Promise<StoreRichDetailsResult> = (async () => {
+    try {
+      const res = await fetch("/api/store-rich-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, address }),
+      });
+      if (!res.ok) return { photos: [], reviewSources: [] };
+      return (await res.json()) as StoreRichDetailsResult;
+    } catch {
+      return { photos: [], reviewSources: [] };
+    }
+  })();
+
+  const [placesData, webData] = await Promise.all([placesPromise, webPromise]);
+
+  const seenUrls = new Set<string>();
+  const allPhotos: CategorizedStorePhoto[] = [];
+  for (const p of [...placesData.photos, ...(webData.photos ?? [])]) {
+    if (p.url && !seenUrls.has(p.url)) {
+      seenUrls.add(p.url);
+      allPhotos.push(p);
+    }
+  }
+
+  const sources: ExternalReviewSource[] = [];
+  if (placesData.googleSource) sources.push(placesData.googleSource);
+  for (const rs of webData.reviewSources ?? []) {
+    if (rs.source === "Google" && placesData.googleSource) {
+      // Merge extra Google reviews if any
+      const existingTexts = new Set(placesData.googleSource.reviews.map((r) => r.text));
+      for (const rv of rs.reviews ?? []) {
+        if (!existingTexts.has(rv.text)) placesData.googleSource.reviews.push(rv);
+      }
+    } else {
+      sources.push(rs);
+    }
+  }
+
+  return { photos: allPhotos, reviewSources: sources };
 }

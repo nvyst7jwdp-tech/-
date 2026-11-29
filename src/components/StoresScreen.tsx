@@ -104,7 +104,8 @@ export function StoresScreen({
   const [candidates, setCandidates] = useState<PlaceCandidatePin[]>([]);
   const [prospectFilterText, setProspectFilterText] = useState("");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [prospectSheetOpen, setProspectSheetOpen] = useState(false);
+  const [prospectSheetLevel, setProspectSheetLevel] = useState<0 | 1 | 2>(0);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [visibleCandidateCount, setVisibleCandidateCount] = useState(50);
   const [loadingMoreCandidates, setLoadingMoreCandidates] = useState(false);
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
@@ -925,7 +926,22 @@ export function StoresScreen({
                 <button
                   key={genre}
                   type="button"
-                  onClick={() => setSelectedGenre(genre)}
+                  onClick={() => {
+                    setSelectedGenre(genre);
+                    const center = mapCenter ?? userLocation;
+                    if (center && mapsApiKey.trim()) {
+                      setSearchingPlaces(true);
+                      void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, genre, {
+                        targetCount: 60,
+                      })
+                        .then((list) => {
+                          setCandidates(list);
+                          setVisibleCandidateCount(50);
+                        })
+                        .catch(() => {})
+                        .finally(() => setSearchingPlaces(false));
+                    }
+                  }}
                   className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
                     selectedGenre === genre
                       ? "border-[#D94E2B] bg-[#D94E2B] text-white"
@@ -987,9 +1003,16 @@ export function StoresScreen({
               registeringPlaceId={registeringPlaceId}
               showLegend={false}
               showEmptyHint={false}
-              mapHeightClass={prospectSheetOpen ? "h-[40dvh] min-h-[260px]" : "h-[64dvh] min-h-[420px]"}
+              mapHeightClass={
+                prospectSheetLevel === 0
+                  ? "h-[64dvh] min-h-[420px]"
+                  : prospectSheetLevel === 1
+                  ? "h-[40dvh] min-h-[240px]"
+                  : "h-[20dvh] min-h-[120px]"
+              }
               userLocation={userLocation}
               defaultCenter={userLocation ?? { lat: 34.6937, lng: 135.5023 }}
+              onCenterChanged={(c) => setMapCenter(c)}
               apiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
               salesRepName={profile.name}
@@ -997,33 +1020,70 @@ export function StoresScreen({
 
             <section
               aria-label="周辺検索候補リスト"
-              className="relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg"
+              className={
+                prospectSheetLevel === 2
+                  ? "fixed inset-x-0 bottom-16 top-2 z-30 mx-auto flex max-w-md flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+                  : "relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg"
+              }
             >
-              <button
-                type="button"
-                onClick={() => setProspectSheetOpen((prev) => !prev)}
+              <div
                 onTouchStart={(e) => setSheetTouchStartY(e.touches[0]?.clientY ?? null)}
                 onTouchEnd={(e) => {
                   if (sheetTouchStartY === null) return;
                   const endY = e.changedTouches[0]?.clientY ?? sheetTouchStartY;
-                  if (sheetTouchStartY - endY > 25) setProspectSheetOpen(true);
-                  else if (endY - sheetTouchStartY > 25) setProspectSheetOpen(false);
+                  if (sheetTouchStartY - endY > 25) {
+                    setProspectSheetLevel((lv) => (lv === 0 ? 1 : 2));
+                  } else if (endY - sheetTouchStartY > 25) {
+                    setProspectSheetLevel((lv) => (lv === 2 ? 1 : 0));
+                  }
                   setSheetTouchStartY(null);
                 }}
                 className="flex w-full flex-col items-center gap-1 pb-1"
               >
                 <div className="h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
-                <div className="flex w-full items-center justify-between text-xs font-extrabold text-[#1C1A16]">
-                  <span>
+                <div className="flex w-full items-center justify-between gap-2 text-xs font-extrabold text-[#1C1A16]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProspectSheetLevel((lv) => (lv === 0 ? 1 : lv === 1 ? 2 : 0))
+                    }
+                    className="text-left"
+                  >
                     周辺候補 {Math.min(unregisteredCandidates.length, visibleCandidateCount)} / {unregisteredCandidates.length}件
-                  </span>
-                  <span className="text-[11px] font-bold text-[#B93818]">
-                    {prospectSheetOpen ? "▼ 閉じる" : "▲ 上にスライドして一覧表示"}
-                  </span>
+                  </button>
+                  <div className="flex items-center gap-1">
+                    {prospectSheetLevel !== 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setProspectSheetLevel(1)}
+                        className="rounded-lg border border-[#D5CEC0] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#1C1A16]"
+                      >
+                        半分
+                      </button>
+                    )}
+                    {prospectSheetLevel !== 2 && (
+                      <button
+                        type="button"
+                        onClick={() => setProspectSheetLevel(2)}
+                        className="rounded-lg border border-[#D5CEC0] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#B93818]"
+                      >
+                        全画面
+                      </button>
+                    )}
+                    {prospectSheetLevel > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setProspectSheetLevel(0)}
+                        className="rounded-lg border border-[#D5CEC0] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#575249]"
+                      >
+                        閉じる
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </button>
+              </div>
 
-              {prospectSheetOpen && (
+              {prospectSheetLevel > 0 && (
                 <>
                   <div className="mb-2 mt-1">
                     <div className="relative">
@@ -1050,7 +1110,7 @@ export function StoresScreen({
                           void loadMoreCandidates();
                         }
                       }}
-                      className="max-h-[48dvh] space-y-2.5 overflow-y-auto pr-0.5"
+                      className={`${prospectSheetLevel === 2 ? "flex-1" : "max-h-[44dvh]"} space-y-2.5 overflow-y-auto pr-0.5`}
                     >
                       {unregisteredCandidates.slice(0, visibleCandidateCount).map((cand, idx) => {
                     const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";

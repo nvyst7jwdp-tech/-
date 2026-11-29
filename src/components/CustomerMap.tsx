@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MapPin, Phone, Navigation, X, AlertCircle, AlertTriangle, UserPlus, Check, Trash2, Calendar } from "lucide-react";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import type { StoreRecord } from "../services/storesService";
+import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewSource } from "../services/placesService";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 
 export const REGISTRATION_STATUS_LIST = [
@@ -120,11 +121,14 @@ export type GoogleMapsApi = {
         mapTypeControl?: boolean;
         streetViewControl?: boolean;
         fullscreenControl?: boolean;
+        gestureHandling?: string;
       }
     ) => {
       setCenter: (pos: { lat: number; lng: number }) => void;
+      getCenter: () => { lat: () => number; lng: () => number } | undefined;
       setZoom: (zoom: number) => void;
       fitBounds: (bounds: unknown) => void;
+      addListener: (event: string, handler: () => void) => { remove?: () => void };
     };
     Marker: new (opts: {
       position: { lat: number; lng: number };
@@ -259,6 +263,7 @@ export function CustomerMap({
   salesRepName = "",
   defaultCenter = { lat: 34.6937, lng: 135.5023 },
   userLocation = null,
+  onCenterChanged,
 }: {
   customers: CustomerPin[];
   candidates?: PlaceCandidatePin[];
@@ -289,6 +294,7 @@ export function CustomerMap({
   salesRepName?: string;
   defaultCenter?: { lat: number; lng: number };
   userLocation?: { lat: number; lng: number } | null;
+  onCenterChanged?: (center: { lat: number; lng: number }) => void;
 }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
@@ -317,6 +323,10 @@ export function CustomerMap({
   const [candInterviewerUid, setCandInterviewerUid] = useState(defaultInterviewerUid);
   const [candError, setCandError] = useState("");
   const [candWarning, setCandWarning] = useState<AppointmentConflictWarning | null>(null);
+  const [richPhotos, setRichPhotos] = useState<CategorizedStorePhoto[]>([]);
+  const [richReviews, setRichReviews] = useState<ExternalReviewSource[]>([]);
+  const [loadingRich, setLoadingRich] = useState(false);
+  const [photoCatFilter, setPhotoCatFilter] = useState<"すべて" | CategorizedStorePhoto["category"]>("すべて");
 
   const selectedCustomer =
     selectedKey?.kind === "customer"
@@ -326,6 +336,39 @@ export function CustomerMap({
     selectedKey?.kind === "candidate"
       ? candidates.find((c) => c.placeId === selectedKey.id) ?? null
       : null;
+
+  useEffect(() => {
+    const target = selectedCandidate
+      ? { name: selectedCandidate.name, address: selectedCandidate.address, placeId: selectedCandidate.placeId }
+      : selectedCustomer
+      ? { name: selectedCustomer.name, address: selectedCustomer.address ?? "", placeId: selectedCustomer.placeId }
+      : null;
+    if (!target) {
+      setRichPhotos([]);
+      setRichReviews([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingRich(true);
+    setPhotoCatFilter("すべて");
+    void fetchStoreRichDetails({
+      name: target.name,
+      address: target.address,
+      placeId: target.placeId,
+      apiKey,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setRichPhotos(res.photos);
+        setRichReviews(res.reviewSources);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRich(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCandidate?.placeId, selectedCustomer?.id, apiKey]);
 
   useEffect(() => {
     if (defaultInterviewerUid && !candInterviewerUid) {
@@ -380,13 +423,21 @@ export function CustomerMap({
       .then((google) => {
         if (cancelled || !mapContainerRef.current) return;
         if (!mapInstanceRef.current) {
-          mapInstanceRef.current = new google.maps.Map(mapContainerRef.current, {
+          const map = new google.maps.Map(mapContainerRef.current, {
             center: defaultCenter,
             zoom: 14,
             mapTypeControl: false,
             streetViewControl: false,
             fullscreenControl: false,
+            gestureHandling: "greedy",
           });
+          map.addListener("idle", () => {
+            const c = map.getCenter();
+            if (c && onCenterChanged) {
+              onCenterChanged({ lat: c.lat(), lng: c.lng() });
+            }
+          });
+          mapInstanceRef.current = map;
         }
         setMapReady(true);
       })
@@ -558,7 +609,7 @@ export function CustomerMap({
         </div>
       )}
 
-      <div className={`relative ${mapHeightClass} w-full overflow-hidden rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0]`}>
+      <div style={{ touchAction: "none" }} className={`relative ${mapHeightClass} w-full touch-none overflow-hidden rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0]`}>
         {mapError ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-5 text-center">
             <AlertCircle className="h-6 w-6 text-[#D94E2B]" />
@@ -885,6 +936,87 @@ export function CustomerMap({
             </div>
           )}
         </article>
+      )}
+
+      {(selectedCandidate || selectedCustomer) && (
+        <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-extrabold text-[#1C1A16]">
+              店舗写真（{richPhotos.length}枚）＆ 口コミ詳細
+            </p>
+            {loadingRich && <span className="text-[10px] font-bold text-[#575249]">取得中...</span>}
+          </div>
+
+          {richPhotos.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex gap-1 overflow-x-auto pb-0.5">
+                {(["すべて", "料理", "メニュー", "外観", "内装", "その他"] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setPhotoCatFilter(cat)}
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      photoCatFilter === cat
+                        ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <div className="grid max-h-64 grid-cols-3 gap-1.5 overflow-y-auto">
+                {richPhotos
+                  .filter((p) => photoCatFilter === "すべて" || p.category === photoCatFilter)
+                  .map((p, i) => (
+                    <a
+                      key={i}
+                      href={p.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative block aspect-square overflow-hidden rounded-lg border border-[#D5CEC0] bg-[#FBF9F4]"
+                    >
+                      <img
+                        src={p.url}
+                        alt={p.category}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute bottom-0.5 left-0.5 rounded bg-black/70 px-1 text-[9px] font-bold text-white">
+                        {p.category}
+                      </span>
+                    </a>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {richReviews.length > 0 && (
+            <div className="space-y-2 border-t border-[#EFEAE0] pt-2">
+              <p className="text-[11px] font-extrabold text-[#1C1A16]">口コミ詳細（各サイト）</p>
+              {richReviews.map((rs, idx) => (
+                <div key={idx} className="space-y-1.5 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded bg-[#1C1A16] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      {rs.source}
+                    </span>
+                    <span className="text-[11px] font-extrabold text-[#B93818]">
+                      {rs.rating ? `★ ${rs.rating}` : ""} {rs.count ? `（${rs.count}）` : ""}
+                    </span>
+                  </div>
+                  {rs.reviews.slice(0, 3).map((rv, rIdx) => (
+                    <div key={rIdx} className="rounded-lg bg-white p-2 text-[11px]">
+                      <p className="font-extrabold text-[#575249]">
+                        {rv.author} {rv.rating ? `★${rv.rating}` : ""}
+                      </p>
+                      <p className="mt-0.5 leading-relaxed text-[#1C1A16]">{rv.text}</p>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {selectedCandidate && (
