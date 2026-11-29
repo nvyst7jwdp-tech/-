@@ -63,7 +63,7 @@ function downsampleBuffer(
 
 export async function mergeAudioBlobsToWav(
   blobs: Blob[],
-  targetSampleRate = 12000
+  targetSampleRate = 8000
 ): Promise<{ blob: Blob; mimeType: string }> {
   const valid = blobs.filter((b) => b && b.size > 0);
   if (valid.length === 0) {

@@ -191,6 +191,156 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+interface AnalysisApiResponse {
+  error?: string;
+  transcript?: string;
+  summaryPoints?: string[];
+  recommendedProducts?: string[];
+  productProposals?: string[];
+  tasks?: string[];
+  outPoints?: string[];
+  feedback?: RecordingFeedback;
+}
+
+async function analyzeDirectlyWithGeminiClient(params: {
+  base64Audio: string;
+  mimeType: string;
+  title: string;
+  storeName?: string;
+  speakerName: string;
+  recordingType: RecordingType;
+}): Promise<AnalysisApiResponse> {
+  const key = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
+  if (!key) {
+    throw new Error("音声サイズが大きいため直接解析を試みましたが、VITE_GEMINI_API_KEY が未設定です。");
+  }
+  const cleanMime = (params.mimeType || "audio/webm").split(";")[0].trim();
+  const typeLabel =
+    params.recordingType === "interview"
+      ? "インタビュー（前半）"
+      : "取材全体（インタビュー＋商材説明）";
+  const prompt = `あなたは飲食店向けグルメSNSサービス「ぐるポ」の営業コーチです。
+添付の音声（${typeLabel}）を聞き取り、文字起こしと営業分析を以下のJSON形式で出力してください。
+
+【録音メタ情報】
+- タイトル: ${params.title}
+- 店舗名: ${params.storeName || "未指定"}
+- 担当者: ${params.speakerName}
+- 種別: ${typeLabel}
+
+【出力ルール】
+1. transcript: 音声の内容を自然な日本語で文字起こししてください。
+2. summaryPoints（3〜5個）: 会話の要点を簡潔な箇条書きで3〜5個。
+3. productProposals（2〜4個）: お店の課題・強みに合わせ、以下の【商材マスタ】から合いそうな商材と提案理由を出力。
+   【商材マスタ】
+   - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
+   - ぐるポ: ぐるポ掲載
+   - USEN関連: USENでんき, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
+   - 光回線・インターネット: au光, TCOM光・TNC光 転用（1G）, TCOM光・TNC光 新規（1G）, BBIQ, ドコモ光（T）新規・ペアなし（ISP：OCN）, BBIQ（T）取次, ドコモ光（T）新規・ペアあり（ISP：GMO）, TCOM光・TNC光 事業者変更, 光ネクスト（マンション）, ドコモ光（T）事業者変更（ISP：GMO）, eo光（トスアップ）, TCOM光・TNC光 新規（10G）, ポケットWi-Fi（Go-Fi）, ドコモ光（T）転用（ISP：GMO）, SBair（ソフトバンク）, 光ネクスト（ファミリー）, SB光（ソフトバンク）, eo光, コミファホームwifi
+   - エアコン: エアコン（日立）, エアコン（三菱）, エアコン（ダイキン）, エアコン（東芝）
+   - クレジットカード: クレジットカード（セゾン／プラチナ）, セゾンプラチナ・ビジネスカード（T）, クレジットカード（セゾン／コバルト）
+   - 電気: エネパル／従量電灯：〜1500KWH以上, エネパル／従量電灯：〜1000KWH以上, エネパル／従量電灯：〜500KWH以上, エネパル／動力：一律, ドコモ電気, アルカナエナジーおうち電気（スイッチング）
+   - 不動産・売却関連: 保険マンモス, いえかつLIFE, リビンマッチ, ズバット不動産売却, Re-Guide（リガイド）
+   - 法人携帯: Sb法人携帯
+   - その他: Lenovo Pro 法人会員登録, スマモニ, プレミアムウォーター, ポケットリサーチ
+   ※ recommendedProducts には該当する商材名を1〜4個そのまま配列で入れてください。
+4. tasks（1〜5個）: 担当者が次に行うべき具体的なアクション。
+5. outPoints（1〜3個）: アウト事項・懸念点・注意点。
+6. feedback: goodPoints（2〜3個）, improvements（1〜3個）, nextAdvice（1〜2文）。
+
+必ずJSON形式のみで出力してください:
+{
+  "transcript": "文字起こし全文",
+  "summaryPoints": ["要点1"],
+  "recommendedProducts": ["ぐるポ掲載"],
+  "productProposals": ["商材提案1"],
+  "tasks": ["タスク1"],
+  "outPoints": ["注意点1"],
+  "feedback": {
+    "goodPoints": ["良かった点1"],
+    "improvements": ["改善点1"],
+    "nextAdvice": "次回への提案"
+  }
+}`;
+
+  const callModel = async (modelName: string) => {
+    const clean = modelName.replace(/^models\//, "");
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { inlineData: { mimeType: cleanMime, data: params.base64Audio } },
+                { text: prompt },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.3,
+            responseMimeType: "application/json",
+          },
+        }),
+      }
+    );
+    const txt = await res.text();
+    let parsedResp: { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] } = {};
+    try {
+      parsedResp = JSON.parse(txt);
+    } catch {
+      return { ok: false, status: res.status, msg: txt.slice(0, 140), data: parsedResp };
+    }
+    return { ok: res.ok, status: res.status, msg: parsedResp.error?.message || "", data: parsedResp };
+  };
+
+  let attempt = await callModel("gemini-3.8-flash");
+  if (!attempt.ok) {
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+      );
+      if (listRes.ok) {
+        const listJson = (await listRes.json()) as {
+          models?: { name?: string; supportedGenerationMethods?: string[] }[];
+        };
+        const fallbacks = (listJson.models ?? [])
+          .filter(
+            (m) =>
+              m.name &&
+              m.supportedGenerationMethods?.includes("generateContent") &&
+              /flash/i.test(m.name) &&
+              !/gemini-3\.8-flash$/i.test(m.name)
+          )
+          .map((m) => m.name as string);
+        for (const m of fallbacks.slice(0, 3)) {
+          const retry = await callModel(m);
+          if (retry.ok) {
+            attempt = retry;
+            break;
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!attempt.ok) {
+    throw new Error(attempt.msg || "Gemini APIでの解析に失敗しました。");
+  }
+
+  const rawText = attempt.data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  const cleaned = rawText
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+  return JSON.parse(cleaned) as AnalysisApiResponse;
+}
+
 export async function runBackgroundServerAnalysis(params: {
   recordingId: string;
   audioUrl: string;
@@ -204,31 +354,61 @@ export async function runBackgroundServerAnalysis(params: {
   if (!db) return;
   const docRef = doc(db, "recordings", params.recordingId);
   try {
-    const res = await fetch("/api/analyze-recording", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        audioUrl: params.audioUrl,
-        base64Audio: params.base64Audio ?? "",
+    let rawBase64 = params.base64Audio ?? "";
+    if (!rawBase64 && params.audioUrl.startsWith("data:")) {
+      const idx = params.audioUrl.indexOf(",");
+      rawBase64 = idx >= 0 ? params.audioUrl.slice(idx + 1) : "";
+    }
+
+    let data: AnalysisApiResponse | null = null;
+
+    // Vercelの4.5MBリクエスト上限を超える長尺音声は直接Gemini APIへ送信
+    if (rawBase64.length > 0 && rawBase64.length <= 3_200_000) {
+      const res = await fetch("/api/analyze-recording", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audioUrl: params.audioUrl,
+          base64Audio: rawBase64,
+          mimeType: params.mimeType,
+          title: params.title,
+          storeName: params.storeName ?? "",
+          speakerName: params.speakerName,
+          recordingType: params.recordingType,
+        }),
+      });
+      const rawText = await res.text();
+      let parsed: AnalysisApiResponse = {};
+      try {
+        parsed = JSON.parse(rawText) as AnalysisApiResponse;
+      } catch {
+        parsed = { error: rawText.slice(0, 140) || `HTTP ${res.status}` };
+      }
+      if (res.ok) {
+        data = parsed;
+      } else if (res.status === 413 && rawBase64.length > 0) {
+        data = await analyzeDirectlyWithGeminiClient({
+          base64Audio: rawBase64,
+          mimeType: params.mimeType,
+          title: params.title,
+          storeName: params.storeName,
+          speakerName: params.speakerName,
+          recordingType: params.recordingType,
+        });
+      } else {
+        throw new Error(parsed.error || "サーバーでのAI解析に失敗しました。");
+      }
+    } else if (rawBase64.length > 3_200_000) {
+      data = await analyzeDirectlyWithGeminiClient({
+        base64Audio: rawBase64,
         mimeType: params.mimeType,
         title: params.title,
-        storeName: params.storeName ?? "",
+        storeName: params.storeName,
         speakerName: params.speakerName,
         recordingType: params.recordingType,
-      }),
-    });
-    const data = (await res.json()) as {
-      error?: string;
-      transcript?: string;
-      summaryPoints?: string[];
-      recommendedProducts?: string[];
-      productProposals?: string[];
-      tasks?: string[];
-      outPoints?: string[];
-      feedback?: RecordingFeedback;
-    };
-    if (!res.ok) {
-      throw new Error(data.error || "サーバーでのAI解析に失敗しました。");
+      });
+    } else {
+      throw new Error("音声データが見つかりませんでした。");
     }
 
     const tasks: RecordingTaskItem[] = Array.isArray(data.tasks)
@@ -243,7 +423,9 @@ export async function runBackgroundServerAnalysis(params: {
       status: "completed",
       transcript: String(data.transcript ?? ""),
       summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints : [],
-      ...(Array.isArray(data.recommendedProducts) && data.recommendedProducts.length > 0 ? { selectedProducts: data.recommendedProducts } : {}),
+      ...(Array.isArray(data.recommendedProducts) && data.recommendedProducts.length > 0
+        ? { selectedProducts: data.recommendedProducts }
+        : {}),
       productProposals: Array.isArray(data.productProposals) ? data.productProposals : [],
       tasks,
       outPoints: Array.isArray(data.outPoints) ? data.outPoints : [],
