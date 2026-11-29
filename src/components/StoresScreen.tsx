@@ -106,6 +106,11 @@ export function StoresScreen({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [prospectSheetLevel, setProspectSheetLevel] = useState<0 | 1 | 2>(0);
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [genreDrawerOpen, setGenreDrawerOpen] = useState(false);
+  const defaultMapCenter = useMemo(
+    () => userLocation ?? { lat: 34.6937, lng: 135.5023 },
+    [userLocation]
+  );
   const [visibleCandidateCount, setVisibleCandidateCount] = useState(50);
   const [loadingMoreCandidates, setLoadingMoreCandidates] = useState(false);
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
@@ -782,7 +787,7 @@ export function StoresScreen({
             <CustomerMap
               customers={customerMapPins}
               userLocation={userLocation}
-              defaultCenter={userLocation ?? { lat: 34.6937, lng: 135.5023 }}
+              defaultCenter={defaultMapCenter}
               focusTarget={focusTarget}
               canDeleteCustomer={(pin) =>
                 isLeader ||
@@ -944,38 +949,86 @@ export function StoresScreen({
       {sectionTab === "prospects" && (
         <div className="space-y-3.5">
           <div className="space-y-1.5">
-            {/* ジャンル絞り込み＋コンパクト検索バー */}
-            <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {RESTAURANT_GENRES.map((genre) => (
-                <button
-                  key={genre}
-                  type="button"
-                  onClick={() => {
-                    setSelectedGenre(genre);
-                    const center = mapCenter ?? userLocation;
-                    if (center && mapsApiKey.trim()) {
-                      setSearchingPlaces(true);
-                      void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, genre, {
-                        targetCount: 60,
-                      })
-                        .then((list) => {
-                          setCandidates(list);
-                          setVisibleCandidateCount(50);
+            {/* ジャンル絞り込み（37ジャンル対応：横スクロール＋全ジャンル一覧開閉） */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setGenreDrawerOpen((prev) => !prev)}
+                className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold ${
+                  genreDrawerOpen
+                    ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                    : "border-[#1C1A16] bg-[#F7F4ED] text-[#1C1A16]"
+                }`}
+              >
+                {genreDrawerOpen ? "ジャンル閉じる" : `全ジャンル(${RESTAURANT_GENRES.length})`}
+              </button>
+              <div className="flex flex-1 gap-1 overflow-x-auto pb-0.5">
+                {RESTAURANT_GENRES.map((genre) => (
+                  <button
+                    key={genre}
+                    type="button"
+                    onClick={() => {
+                      setSelectedGenre(genre);
+                      const center = mapCenter ?? userLocation;
+                      if (center && mapsApiKey.trim()) {
+                        setSearchingPlaces(true);
+                        void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, genre, {
+                          targetCount: 60,
                         })
-                        .catch(() => {})
-                        .finally(() => setSearchingPlaces(false));
-                    }
-                  }}
-                  className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
-                    selectedGenre === genre
-                      ? "border-[#D94E2B] bg-[#D94E2B] text-white"
-                      : "border-[#D5CEC0] bg-white text-[#3D3932]"
-                  }`}
-                >
-                  {genre}
-                </button>
-              ))}
+                          .then((list) => {
+                            setCandidates(list);
+                            setVisibleCandidateCount(50);
+                          })
+                          .catch(() => {})
+                          .finally(() => setSearchingPlaces(false));
+                      }
+                    }}
+                    className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
+                      selectedGenre === genre
+                        ? "border-[#D94E2B] bg-[#D94E2B] text-white"
+                        : "border-[#D5CEC0] bg-white text-[#3D3932]"
+                    }`}
+                  >
+                    {genre}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {genreDrawerOpen && (
+              <div className="grid max-h-48 grid-cols-3 gap-1.5 overflow-y-auto rounded-2xl border-2 border-[#D5CEC0] bg-white p-2.5 sm:grid-cols-5">
+                {RESTAURANT_GENRES.map((genre) => (
+                  <button
+                    key={genre}
+                    type="button"
+                    onClick={() => {
+                      setSelectedGenre(genre);
+                      setGenreDrawerOpen(false);
+                      const center = mapCenter ?? userLocation;
+                      if (center && mapsApiKey.trim()) {
+                        setSearchingPlaces(true);
+                        void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, genre, {
+                          targetCount: 60,
+                        })
+                          .then((list) => {
+                            setCandidates(list);
+                            setVisibleCandidateCount(50);
+                          })
+                          .catch(() => {})
+                          .finally(() => setSearchingPlaces(false));
+                      }
+                    }}
+                    className={`min-h-[32px] truncate rounded-xl border px-2 text-[11px] font-extrabold ${
+                      selectedGenre === genre
+                        ? "border-[#D94E2B] bg-[#D94E2B] text-white"
+                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#3D3932]"
+                    }`}
+                  >
+                    {genre}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <form onSubmit={handleSearchPlaceText} className="flex gap-1.5">
               <input
@@ -1035,7 +1088,7 @@ export function StoresScreen({
                   : "h-[20dvh] min-h-[120px]"
               }
               userLocation={userLocation}
-              defaultCenter={userLocation ?? { lat: 34.6937, lng: 135.5023 }}
+              defaultCenter={defaultMapCenter}
               onCenterChanged={(c) => setMapCenter(c)}
               onSearchThisArea={(c) => void handleSearchMapCenter(c)}
               searchingArea={searchingPlaces}
@@ -1049,6 +1102,8 @@ export function StoresScreen({
               className={
                 prospectSheetLevel === 2
                   ? "fixed inset-x-0 bottom-16 top-2 z-30 mx-auto flex max-w-md flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+                  : prospectSheetLevel === 1
+                  ? "relative -mt-3 flex h-[50dvh] min-h-[340px] flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-xl"
                   : "relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg"
               }
             >
@@ -1136,7 +1191,7 @@ export function StoresScreen({
                           void loadMoreCandidates();
                         }
                       }}
-                      className={`${prospectSheetLevel === 2 ? "flex-1" : "max-h-[44dvh]"} space-y-2.5 overflow-y-auto pr-0.5`}
+                      className="flex-1 space-y-2.5 overflow-y-auto pr-0.5"
                     >
                       {unregisteredCandidates.slice(0, visibleCandidateCount).map((cand, idx) => {
                     const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";

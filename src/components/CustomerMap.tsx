@@ -303,6 +303,8 @@ export function CustomerMap({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
   const userMarkerRef = useRef<InstanceType<GoogleMapsApi["maps"]["Marker"]> | null>(null);
+  const hasInitialCenterRef = useRef(false);
+  const lastFitSignatureRef = useRef("");
   const markersRef = useRef<
     Map<
       string,
@@ -490,7 +492,8 @@ export function CustomerMap({
           scale: 9,
         },
       });
-      if (customers.length === 0 && candidates.length === 0) {
+      if (!hasInitialCenterRef.current) {
+        hasInitialCenterRef.current = true;
         map.setCenter(pos);
       }
     }
@@ -554,11 +557,19 @@ export function CustomerMap({
       bounds.extend({ lat: cand.lat, lng: cand.lng });
     });
 
-    if (totalCount === 1) {
-      const only = customers[0] ?? candidates[0];
-      map.setCenter({ lat: only.lat, lng: only.lng });
-    } else {
-      map.fitBounds(bounds);
+    const sig = [
+      customers.map((c) => c.id).join(","),
+      candidates.slice(0, 5).map((c) => c.placeId).join(","),
+      String(totalCount),
+    ].join("|");
+    if (sig !== lastFitSignatureRef.current) {
+      lastFitSignatureRef.current = sig;
+      if (totalCount === 1) {
+        const only = customers[0] ?? candidates[0];
+        map.setCenter({ lat: only.lat, lng: only.lng });
+      } else {
+        map.fitBounds(bounds);
+      }
     }
   }, [customers, candidates, registeredPlaceIds, mapReady]);
 

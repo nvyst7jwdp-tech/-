@@ -10,9 +10,46 @@ export const RESTAURANT_GENRES = [
   "イタリアン",
   "和食",
   "スイーツ",
+  "寿司",
+  "焼き鳥",
+  "バー",
+  "ダイニングバー",
+  "フレンチ",
+  "中華",
+  "韓国料理",
+  "タイ料理",
+  "アジア料理",
+  "うどん",
+  "そば",
+  "丼もの",
+  "定食",
+  "ハンバーガー",
+  "ピザ",
+  "ステーキ",
+  "海鮮",
+  "天ぷら",
+  "とんかつ",
+  "カレー",
+  "パン",
+  "ベーカリー",
+  "アイスクリーム",
+  "食べ放題",
+  "ビュッフェ",
+  "ファストフード",
+  "ファミリーレストラン",
+  "高級店",
+  "カジュアルダイニング",
 ] as const;
 
 export type RestaurantGenre = (typeof RESTAURANT_GENRES)[number];
+
+function getPlacesParamsForGenre(genre: RestaurantGenre): { type?: string; keyword?: string } {
+  if (genre === "すべて") return { type: "restaurant" };
+  if (genre === "カフェ") return { type: "cafe" };
+  if (genre === "バー") return { type: "bar" };
+  if (genre === "パン" || genre === "ベーカリー") return { type: "bakery", keyword: genre };
+  return { type: "restaurant", keyword: genre };
+}
 
 type PlacesResultRaw = {
   place_id?: string;
@@ -155,6 +192,7 @@ export async function searchRestaurantsNearby(
     const batches = await Promise.all(
       offsets.map((o) =>
         new Promise<PlaceCandidatePin[]>((resolve) => {
+          const gp = getPlacesParamsForGenre(genre);
           const req: {
             location: { lat: number; lng: number };
             radius: number;
@@ -163,9 +201,9 @@ export async function searchRestaurantsNearby(
           } = {
             location: { lat: lat + o.dLat * scale, lng: lng + o.dLng * scale },
             radius: rMeters,
-            type: genre === "カフェ" ? "cafe" : "restaurant",
+            type: gp.type,
           };
-          if (genre !== "すべて") req.keyword = genre;
+          if (gp.keyword) req.keyword = gp.keyword;
           service.nearbySearch(req, (results, status) => {
             if (status === "OK" && results) {
               resolve(mapPlacesResults(results, genre, { lat, lng }));
