@@ -965,8 +965,6 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <RefreshCw className={`h-3 w-3 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
                 <span>再解析</span>
               </button>
-            ) : (
-              <span className="shrink-0 text-[10px] font-bold text-red-700">※音声未保存</span>
             )}
           </div>
         )}
@@ -987,6 +985,8 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
                 <span>再解析</span>
               </button>
+            ) : (
+              <span className="shrink-0 text-[10px] font-bold text-red-700">※音声未保存</span>
             )}
           </div>
         )}
