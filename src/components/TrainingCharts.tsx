@@ -1,5 +1,5 @@
 import React from "react";
-import type { TrainingMetric } from "../data/trainingTypes";
+import type { DifferentiationPoint, TrainingMetric } from "../data/trainingTypes";
 
 const COLOR_MAP: Record<TrainingMetric["color"], { bar: string; bg: string; text: string }> = {
   indigo: { bar: "#4f46e5", bg: "#eef2ff", text: "#3730a3" },
@@ -45,6 +45,146 @@ export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+export function DifferentiationChart({
+  productName,
+  items,
+}: {
+  productName: string;
+  items: DifferentiationPoint[];
+}) {
+  return (
+    <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-white p-4 shadow-xs">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="text-xs font-extrabold text-indigo-900">
+            同ジャンル他サービスとの違い・差別化ポイント
+          </span>
+          <p className="text-[11px] text-indigo-700">
+            「{productName}」を他社と比べてどう使い分けるか一目で比較
+          </p>
+        </div>
+        <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
+          競合比較
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {items.map((item, idx) => (
+          <div
+            key={idx}
+            className="rounded-xl border border-indigo-100 bg-white p-3 shadow-2xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
+                vs {item.rival}
+              </span>
+              <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                勝ち筋：{item.winPoint}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed font-medium text-slate-700">
+              {item.difference}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ReadinessGauge({
+  metrics,
+  reqCount,
+  stepCount,
+}: {
+  metrics: TrainingMetric[];
+  reqCount: number;
+  stepCount: number;
+}) {
+  const avg = Math.round(
+    metrics.reduce((acc, m) => acc + m.score, 0) / Math.max(1, metrics.length)
+  );
+  const radius = 32;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (avg / 100) * circumference;
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <svg className="h-20 w-20 shrink-0 -rotate-90" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r={radius} stroke="#e2e8f0" strokeWidth="8" fill="none" />
+          <circle
+            cx="40"
+            cy="40"
+            r={radius}
+            stroke="#4f46e5"
+            strokeWidth="8"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+            fill="none"
+          />
+        </svg>
+        <div>
+          <div className="text-[11px] font-bold text-slate-500">総合おすすめ度</div>
+          <div className="text-xl font-extrabold text-indigo-700">{avg}点</div>
+          <div className="text-[10px] text-slate-400">特性平均スコア</div>
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-center rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+        <div className="text-[11px] font-bold text-emerald-700">事前準備アイテム</div>
+        <div className="mt-0.5 text-xl font-extrabold text-emerald-900">{reqCount}項目</div>
+        <div className="text-[10px] text-emerald-700">商談前に確認・回収</div>
+      </div>
+
+      <div className="flex flex-col justify-center rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5">
+        <div className="text-[11px] font-bold text-sky-700">導入完了までの手順</div>
+        <div className="mt-0.5 text-xl font-extrabold text-sky-900">{stepCount}ステップ</div>
+        <div className="text-[10px] text-sky-700">申込〜利用開始まで</div>
+      </div>
+    </div>
+  );
+}
+
+export function BeforeAfterVisual({
+  solvedIssues,
+  caseStudies,
+}: {
+  solvedIssues: string[];
+  caseStudies: string[];
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-rose-50/60 via-white to-emerald-50/60 p-4">
+      <div className="mb-2.5 text-xs font-extrabold text-slate-700">
+        導入イメージ図解（Before 課題 → After 導入効果）
+      </div>
+      <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-11">
+        <div className="rounded-xl border border-rose-200 bg-white p-3 md:col-span-5">
+          <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
+            BEFORE（導入前の悩み）
+          </span>
+          <p className="mt-1.5 text-xs font-semibold text-slate-700">
+            {solvedIssues[0] ?? "現状のコスト・集客・業務負荷の課題"}
+          </p>
+        </div>
+        <div className="flex justify-center md:col-span-1">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-xs font-extrabold text-white">
+            →
+          </div>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-white p-3 md:col-span-5">
+          <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+            AFTER（導入後の変化）
+          </span>
+          <p className="mt-1.5 text-xs font-semibold text-slate-700">
+            {caseStudies[0] ?? "課題解決・売上や業務効率の改善"}
+          </p>
+        </div>
       </div>
     </div>
   );

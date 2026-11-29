@@ -5,6 +5,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-delivery",
     productName: "デリバリー全般",
     genre: "デリバリー",
+    differentiation: [{"rival": "出前館 vs Uber Eats", "winPoint": "客層の違い", "difference": "出前館はファミリー・住宅街＆専用LTE端末。Uber Eatsは都市部単身・インバウンド・POS連携＆テイクアウトに強み。"}, {"rival": "Rocket Now vs 既存2社", "winPoint": "ユーザー送料0円", "difference": "Rocket Nowはユーザー送料・サービス料0円＆店舗初期/タブレット0円。ただし対応エリア拡大中のため事前判定が必須。"}],
     isGenreOverview: true,
     tagline: "出前館・Uber Eats・Rocket Now の違いと最適な併売・使い分け戦略",
     overview:
@@ -139,6 +140,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-usen",
     productName: "USEN関連全般",
     genre: "USEN関連",
+    differentiation: [{"rival": "USEN一括 vs 個別他社契約", "winPoint": "窓口一本化", "difference": "電気・光・Wi-Fi・決済・BGMを別会社で契約するより請求と保守窓口を一本化でき、店舗オーナーの管理工数を大幅に削減。"}, {"rival": "USEN MUSIC（Wi-Fi vs LTE）", "winPoint": "回線不要対応", "difference": "店内Wi-Fiが安定していればWi-Fiプラン、Wi-Fiがない・不安定なら電源だけで使えるLTEプランを選択可能。"}],
     isGenreOverview: true,
     tagline: "電気・光・Wi-Fi・決済・BGMをUSENで一括最適化！店舗インフラの総合提案",
     overview:
@@ -273,6 +275,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-fiber",
     productName: "光回線・インターネット全般",
     genre: "光回線・インターネット",
+    differentiation: [{"rival": "独自回線 vs 光コラボ", "winPoint": "速度 vs エリア", "difference": "eo光・BBIQ・コミュファ・au光は独自網で高速だがエリア限定。ドコモ光・SB光・TCOMはNTT網で全国対応＆スマホ割が豊富。"}, {"rival": "光回線 vs 無線（SBair/Go-Fi）", "winPoint": "工事可否・携帯性", "difference": "速度と安定性は光回線が圧倒的。工事不可賃貸ならSBair、外出先でも使いたいならポケットWi-Fi（Go-Fi）で使い分け。"}],
     isGenreOverview: true,
     tagline: "19商材の正しい選び方！『新規・転用・事業者変更』とエリア×スマホ割の完全マップ",
     overview:
@@ -400,6 +403,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-aircon",
     productName: "エアコン全般",
     genre: "エアコン",
+    differentiation: [{"rival": "ダイキン vs 三菱電機", "winPoint": "保守網 vs 気流センサー", "difference": "ダイキン（スカイエア）は空調専業トップの保守網と猛暑冷房。三菱（Mr.SLIM）はムーブアイ人感センサーと寒冷地ズバ暖が強み。"}, {"rival": "日立 vs 東芝（日本キヤリア）", "winPoint": "省エネ vs コスパ", "difference": "日立（省エネの達人）はバランス型省エネ機、東芝（日本キヤリア）は複数台入替でも導入コストを抑えやすい。"}],
     isGenreOverview: true,
     tagline: "日立・三菱・ダイキン・東芝（日本キヤリア）4大メーカー比較＆リース更新提案",
     overview:
@@ -522,6 +526,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-card",
     productName: "クレジットカード全般",
     genre: "クレジットカード",
+    differentiation: [{"rival": "プラチナビジネス vs 個人プラチナ", "winPoint": "初年度無料・書類不要", "difference": "ビジネス版は初年度年会費無料・決算書/登記簿不要・事業決済向け。個人版はプライベート旅行・コンシェルジュ重視。"}, {"rival": "プラチナビジネス vs コバルト", "winPoint": "特典 vs 維持費ゼロ", "difference": "マイル・空港ラウンジ重視ならプラチナビジネス（2年目3.3万円）。維持費0円で経費分離・追加9枚無料ならコバルト。"}],
     isGenreOverview: true,
     tagline: "セゾンプラチナ（個人/ビジネス）＆コバルトの出し分け！書類不要の事業決済革命",
     overview:
@@ -654,6 +659,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-electric",
     productName: "電気全般",
     genre: "電気",
+    differentiation: [{"rival": "エネパル vs ドコモ電気", "winPoint": "大容量/動力 vs ポイント", "difference": "エネパル（パルパワー）は店舗の従量電灯大容量や動力一律に対応。ドコモ電気はdカード併用でdポイント還元＆縛りなし。"}, {"rival": "エネパル/ドコモ vs アルカナ", "winPoint": "基本料金0円シンプル", "difference": "アルカナおうち電気は基本料金0円等のシンプル設計で、家庭・小規模のスイッチング切替で比較提案しやすい。"}],
     isGenreOverview: true,
     tagline: "エネパル（従量電灯・動力）・ドコモ電気・アルカナおうち電気の使い分けと検針票の見方",
     overview:
@@ -780,6 +786,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-realestate",
     productName: "不動産・売却関連全般",
     genre: "不動産・売却関連",
+    differentiation: [{"rival": "いえかつLIFE vs リビンマッチ", "winPoint": "訳あり vs 全国網羅", "difference": "いえかつLIFEは仲介/買取/リースバック3方式＆再建築不可等の訳あり強い。リビンマッチは全国・全種別で地方物件も強い。"}, {"rival": "ズバット vs Re-Guide / 保険マンモス", "winPoint": "6社厳選 vs 収益/相談", "difference": "ズバットはISO27001＆最大6社厳選。Re-Guideは机上査定や収益物件向け。保険マンモスは不動産査定ではなくFP無料保険相談。"}],
     isGenreOverview: true,
     tagline: "一括査定4サイト（いえかつLIFE/リビン/ズバット/Re-Guide）＋保険マンモスの正しい使い分け",
     overview:
@@ -903,6 +910,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-other",
     productName: "その他全般",
     genre: "その他",
+    differentiation: [{"rival": "ドコモSMTB法人口座 vs メガバンク", "winPoint": "免許証のみ最短翌日", "difference": "メガバンクは登記簿・印鑑証明・面談で数週間かかるが、ドコモSMTBネット銀行は運転免許証のみで最短翌日オンライン開設。"}, {"rival": "スマモニ vs ポケットリサーチ", "winPoint": "美容 vs 幅広いお試し", "difference": "スマモニは美容・エステ中心、ポケットリサーチは健康サプリや男性向け含め幅広いモニター案件を扱う。"}],
     isGenreOverview: true,
     tagline: "法人PC・銀行口座・ウォーターサーバー・覆面モニター5商材のフック活用術",
     overview:

@@ -14,6 +14,12 @@ export interface TrainingMetric {
   color: "indigo" | "emerald" | "amber" | "rose" | "sky";
 }
 
+export interface DifferentiationPoint {
+  rival: string;
+  difference: string;
+  winPoint: string;
+}
+
 export interface TrainingFaqCounter {
   question: string;
   counterTalk: string;
@@ -52,6 +58,7 @@ export interface ProductTrainingMaterial {
   requirements: string[];
   caseStudies: string[];
   cautions: string[];
+  differentiation: DifferentiationPoint[];
   metrics: TrainingMetric[];
   recommendedFor: string[];
   notRecommendedFor: string[];
