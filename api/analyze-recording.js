@@ -7,7 +7,8 @@ function isTransient(status, msg) {
 }
 
 const REQUIRED_TASKS = [
-  "オーナー様への感謝メッセージを伝える",
+  "オーナー様への感謝挨拶・お礼メッセージを伝える",
+  "撮影した写真・素材をオーナー様へ提供する",
   "商材を獲得した場合、各商材に必要な準備物のご案内をする",
 ];
 
@@ -17,7 +18,11 @@ function ensureRequiredTasks(tasks) {
   for (let i = REQUIRED_TASKS.length - 1; i >= 0; i--) {
     const req = REQUIRED_TASKS[i];
     const hasSimilar = result.some((t) =>
-      i === 0 ? /感謝|お礼/.test(t) : /準備物|必要書類|必要物/.test(t)
+      i === 0
+        ? /感謝|お礼/.test(t)
+        : i === 1
+        ? /撮影|素材|写真/.test(t)
+        : /準備物|必要書類|必要物/.test(t)
     );
     if (!hasSimilar) {
       result.unshift(req);
@@ -50,7 +55,7 @@ async function analyzeBufferWithGemini({
     recordingType === "interview"
       ? "インタビュー（前半）"
       : "取材全体（インタビュー＋ぐるポ説明＋今後について）";
-  const minFeedbackCount = Math.max(3, Math.ceil((durationSec || 180) / 180));
+  const minFeedbackCount = Math.max(5, Math.ceil((durationSec || 180) / 180));
 
   const prompt = `あなたは飲食店向けグルメSNSサービス「ぐるポ」の営業コーチです。
 添付の音声（${typeLabel}）を聞き取り、話者分離された文字起こしと詳細な営業分析・採点を以下のJSON形式で出力してください。
@@ -62,19 +67,25 @@ async function analyzeBufferWithGemini({
 - 種別: ${typeLabel}
 
 【出力ルール】
-1. transcriptTurns: 音声を「取材担当」と「オーナー」の話者ごとに発言単位で分割して配列で出力してください。
+1. transcriptTurns: 音声を高精度に丁寧に文字起こしし、「取材担当」と「オーナー」の話者ごとに発言単位で分割して配列で出力してください。
    - speaker: "取材担当" または "オーナー"（複数人いる場合は "オーナー側" 等も可）
-   - text: 発言内容（自然な日本語）
-   - tags: その発言が分析項目に該当する場合のみ配列で付与（"要点", "商材提案", "アウト", "フィードバック" のいずれか複数可、該当なしは空配列 []）
+   - text: 発言内容（自然な日本語で、話題の区切りに改行 \\n を入れて読みやすく整形）
+   - tags: その発言が分析項目に該当する場合のみ配列で付与（"要点", "商材提案", "アウト", "フィードバック" のいずれか複数可、該当なしは空配列 []。※タスクは文字起こしに反映不要）
    - highlightReason: tagsが空でない場合、どの要点・商材・懸念・フィードバックに該当するかの短い説明（20〜40字程度）
+   - summaryIndex: tagsに "要点" が含まれる場合、対応する summaryPoints の0始まりインデックス
+   - evidenceQuote: 要点や商材提案の根拠となった発言内の具体的なフレーズ（10〜40字程度）
 2. transcript: transcriptTurns を「【取材担当】...\\n\\n【オーナー】...」の形式でまとめた全文文字列。
-3. summaryPoints（3〜10個）: 5点に固定せず、会話の情報量に応じて最大10点程度まで要点を簡潔な箇条書きで抽出してください。
+3. summaryPoints（最低5個以上・上限なし）: 大切な内容を最低5個、上限なしで漏れなく抽出してください。
 4. productProposals（上限なし・可能な限り多く抽出、ただし「ぐるポ掲載」は除外）:
    - ※重要：「ぐるポ掲載」は提案から必ず除外してください。
    - お店の会話内容（課題・要望・設備・光熱費・通信・決済・集客・デリバリー・備品・コスト意識など）から提案可能な商材を、以下の【商材マスタ（ぐるポ掲載除く）】から該当する可能性がある商材をすべて（例：10個以上でも）漏れなく抽出してください。
-   - 各商材について以下の4項目を含むオブジェクトで出力:
+   - 各商材について以下の項目を含むオブジェクトで出力:
      - productName: 商材マスタの正確な商材名（「ぐるポ掲載」は不可）
-     - evidence: 選択根拠（会話・発言のどの部分から選んだか）
+     - evidences: 明確な選択根拠の配列（最低3つ以上！会話内の発言・店舗状況・課題など）
+     - evidence: evidences を1文にまとめた要約
+     - planDetails: プラン内容の具体的な説明
+     - priceRange: 想定される価格帯・料金体系（初期費用・月額目安など）
+     - cautions: 提案・導入時の注意点（契約条件・違約金・確認事項など）
      - storeBenefit: お店にとっての具体的なメリット
      - missingInfo: 情報が不足している場合に追加で確認したい情報（十分なら「追加確認不要」）
    - bundleSuggestions: 2つ以上の商材を組み合わせることでセット割や相乗効果でお得になるプランがある場合（例：USENでんき＋USEN光 plus＋USEN MUSIC、ドコモ光＋ドコモ電気など）は、{ title, products, merit } の配列で提案してください。
@@ -89,25 +100,30 @@ async function analyzeBufferWithGemini({
    - 法人携帯: Sb法人携帯
    - その他: Lenovo Pro 法人会員登録, スマモニ, プレミアムウォーター, ポケットリサーチ
    ※ recommendedProducts には productProposals で提案したすべての商材名（「ぐるポ掲載」除く）を配列で入れてください。
-5. tasks（必須タスク＋会話由来タスク）:
-   - 必ず以下の2つの必須タスクを含め、さらに会話から抽出した具体的アクションを追加してください:
-     ・「オーナー様への感謝メッセージを伝える」
+5. tasks（必須3タスク＋会話由来タスク、文字起こしへの反映不要）:
+   - 必ず以下の3つの必須タスクを含め、さらに会話から抽出した具体的アクションを追加してください:
+     ・「オーナー様への感謝挨拶・お礼メッセージを伝える」
+     ・「撮影した写真・素材をオーナー様へ提供する」
      ・「商材を獲得した場合、各商材に必要な準備物のご案内をする」
-6. outPoints（上限なし・あるだけすべて）: アウト事項・懸念点・断り文句・失注や保留になりそうな注意点を上限なくすべて抽出してください（20個でも可）。
-7. feedback（各項目 最低${minFeedbackCount}〜4個以上、音声3分あたり1つ以上を目安）:
+6. outPoints（最低8〜15個以上・上限なし）: 完璧な取材は少ない前提で、小さな懸念点・断り文句・説明不足・確認漏れ・失注リスクを多めにすべて抽出してください。
+7. feedback（各項目 最低${minFeedbackCount}個以上）:
    - goodPoints（最低${minFeedbackCount}個以上）: 良かった点
-   - improvements（最低${minFeedbackCount}個以上）: 改善できる点
+   - improvements（最低${minFeedbackCount}個以上）: 悪かった点・改善できる点
    - nextAdvices（最低${minFeedbackCount}個以上）: 次回に向けた具体的な提案
    - nextAdvice: nextAdvicesの要点をまとめた1〜2文
-8. scoreCard（100点満点の取材採点）:
-   - totalScore: 0〜100の整数
-   - rank: "S"（85以上）, "A"（70〜84）, "B"（50〜69）, "C"（49以下）
-   - breakdown: 以下の4観点で採点配列を出力:
-     1) label: "商材獲得・クロージング", max: 40, score: 0〜40, comment
-     2) label: "クロスセル・複数提案", max: 25, score: 0〜25, comment
-     3) label: "次回つながり・関係構築", max: 20, score: 0〜20, comment
-     4) label: "ヒアリング・説明品質", max: 15, score: 0〜15, comment
-   - summaryComment: 採点の総評コメント（1〜2文）
+8. scoreCard（お世辞抜きで厳しめに採点）:
+   - 掲載のみ（商材獲得なし）の場合は maxScore: 90（90点満点）とし、クロージング項目は max: 5 で採点。契約済み等は maxScore: 100。
+   - 項目を7つに細かく分け、できている項目・できていない項目で点数に明確なバラつきを出してください:
+     1) label: "アイスブレイク・関係構築", max: 15
+     2) label: "課題・ニーズのヒアリング深掘り", max: 15
+     3) label: "ぐるポ価値・掲載メリット伝達", max: 15
+     4) label: "商材提案の的確さ・クロスセル", max: 15
+     5) label: "クロージング・商材獲得力", max: 15（※掲載のみは max: 5）
+     6) label: "切り返し・懸念（アウト）対応", max: 10
+     7) label: "次回アポ・今後の導線設計", max: 15
+   - totalScore: 各項目の合計値
+   - rank: 満点比 85%以上="S", 70%以上="A", 50%以上="B", 未満="C"
+   - summaryComment: お世辞抜きの率直な総評コメント（1〜2文）
 
 必ず以下のJSON形式のみで出力してください:
 {
@@ -188,7 +204,7 @@ async function analyzeBufferWithGemini({
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 16384,
+            maxOutputTokens: 32768,
             responseMimeType: "application/json",
             ...(/gemini-2\.5|gemini-3/i.test(clean) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Mic,
   Loader2,
@@ -151,6 +151,8 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<DetailAnalysisTab>("summary");
   const [transcriptTagFilter, setTranscriptTagFilter] = useState<"すべて" | TranscriptTag>("すべて");
+  const [activeSummaryIdx, setActiveSummaryIdx] = useState<number | null>(null);
+  const turnRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   const [scheduledStores, setScheduledStores] = useState<ScheduledInterviewStore[]>([]);
   const [customerStores, setCustomerStores] = useState<StoreRecord[]>([]);
@@ -985,9 +987,9 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
     const analysisTabs: { id: DetailAnalysisTab; label: string }[] = [
       { id: "summary", label: "要点" },
       { id: "proposal", label: "商材提案" },
-      { id: "tasks", label: "タスク" },
       { id: "out", label: "アウト" },
       { id: "feedback", label: "フィードバック" },
+      { id: "tasks", label: "タスク" },
     ];
 
     return (
@@ -1217,18 +1219,53 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         <span>要点（{selectedDetail.summaryPoints.length}件）</span>
                       </h3>
                       {selectedDetail.summaryPoints.length > 0 ? (
-                        <ul className="mt-2.5 space-y-2">
-                          {selectedDetail.summaryPoints.map((pt, idx) => (
-                            <li
-                              key={idx}
-                              className="flex items-start gap-2 rounded-xl bg-[#FBF9F4] px-3 py-2 text-xs font-bold leading-relaxed text-[#1C1A16]"
-                            >
-                              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-[10px] font-extrabold text-white">
-                                {idx + 1}
-                              </span>
-                              <span>{pt}</span>
-                            </li>
-                          ))}
+                        <ul className="mt-3 space-y-2.5">
+                          {selectedDetail.summaryPoints.map((pt, idx) => {
+                            const isLinked = activeSummaryIdx === idx;
+                            return (
+                              <li key={idx}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveSummaryIdx(idx);
+                                    setTranscriptTagFilter("すべて");
+                                    const turns = selectedDetail.transcriptTurns;
+                                    let targetIdx = turns.findIndex((t) => t.summaryIndex === idx);
+                                    if (targetIdx < 0) {
+                                      const keyTurns = turns
+                                        .map((t, ti) => ({ t, ti }))
+                                        .filter(({ t }) => t.tags.includes("要点"));
+                                      if (keyTurns.length > 0) {
+                                        targetIdx = keyTurns[idx % keyTurns.length].ti;
+                                      }
+                                    }
+                                    if (targetIdx >= 0) {
+                                      setTimeout(() => {
+                                        turnRefs.current[targetIdx]?.scrollIntoView({
+                                          behavior: "smooth",
+                                          block: "center",
+                                        });
+                                      }, 60);
+                                    }
+                                  }}
+                                  className={`flex w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold leading-relaxed transition ${
+                                    isLinked
+                                      ? "border-[#2563EB] bg-blue-50 text-[#1E3A8A]"
+                                      : "border-[#EAE3D5] bg-[#FBF9F4] text-[#1C1A16] hover:border-[#2563EB]/50"
+                                  }`}
+                                >
+                                  <span
+                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${
+                                      isLinked ? "bg-[#2563EB]" : "bg-[#1C1A16]"
+                                    }`}
+                                  >
+                                    {idx + 1}
+                                  </span>
+                                  <span className="whitespace-pre-line">{pt}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : (
                         <p className="mt-2 text-xs font-bold text-[#575249]">要点データがありません。</p>
@@ -1300,26 +1337,64 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                                   {pr.productName || "提案商材"}
                                 </span>
                               </div>
-                              {pr.evidence && (
-                                <div>
+                              {((pr.evidences && pr.evidences.length > 0) || pr.evidence) && (
+                                <div className="rounded-lg bg-white/75 p-2.5">
                                   <p className="text-[11px] font-extrabold text-[#9A3412]">選択根拠</p>
-                                  <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
-                                    {pr.evidence}
-                                  </p>
+                                  {pr.evidences && pr.evidences.length > 0 ? (
+                                    <ul className="mt-1 space-y-1 font-bold leading-relaxed text-[#1C1A16]">
+                                      {pr.evidences.map((ev, eIdx) => (
+                                        <li key={eIdx} className="whitespace-pre-line">
+                                          {eIdx + 1}. {ev}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  ) : (
+                                    <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#1C1A16]">
+                                      {pr.evidence}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                              {(pr.planDetails || pr.priceRange) && (
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                  {pr.planDetails && (
+                                    <div className="rounded-lg bg-white/75 p-2.5">
+                                      <p className="text-[11px] font-extrabold text-[#1C1A16]">プラン内容</p>
+                                      <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#474239]">
+                                        {pr.planDetails}
+                                      </p>
+                                    </div>
+                                  )}
+                                  {pr.priceRange && (
+                                    <div className="rounded-lg bg-white/75 p-2.5">
+                                      <p className="text-[11px] font-extrabold text-[#1D4ED8]">価格帯・料金目安</p>
+                                      <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#1C1A16]">
+                                        {pr.priceRange}
+                                      </p>
+                                    </div>
+                                  )}
                                 </div>
                               )}
                               {pr.storeBenefit && (
                                 <div>
                                   <p className="text-[11px] font-extrabold text-emerald-900">お店のメリット</p>
-                                  <p className="mt-0.5 font-bold leading-relaxed text-[#1C1A16]">
+                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#1C1A16]">
                                     {pr.storeBenefit}
                                   </p>
                                 </div>
                               )}
+                              {pr.cautions && (
+                                <div className="rounded-lg border border-red-200 bg-red-50/70 p-2.5">
+                                  <p className="text-[11px] font-extrabold text-red-900">注意点・確認事項</p>
+                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-red-950">
+                                    {pr.cautions}
+                                  </p>
+                                </div>
+                              )}
                               {pr.missingInfo && (
-                                <div className="rounded-lg bg-white/80 p-2">
+                                <div className="rounded-lg bg-white/80 p-2.5">
                                   <p className="text-[11px] font-extrabold text-amber-900">追加で確認したい情報</p>
-                                  <p className="mt-0.5 font-bold leading-relaxed text-[#474239]">
+                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#474239]">
                                     {pr.missingInfo}
                                   </p>
                                 </div>
@@ -1416,7 +1491,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
                           <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
                             <Lightbulb className="h-3.5 w-3.5" />
-                            <span>改善のポイント（{selectedDetail.feedback.improvements.length}件）</span>
+                            <span>悪かった点・改善点（{selectedDetail.feedback.improvements.length}件）</span>
                           </p>
                           <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-amber-950">
                             {selectedDetail.feedback.improvements.map((imp, i) => (
@@ -1473,21 +1548,26 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   )}
 
                   {filteredTurns.length > 0 ? (
-                    <div className="mt-3 max-h-[540px] overflow-y-auto pr-1">
+                    <div className="mt-3 max-h-[580px] space-y-3 overflow-y-auto pr-1">
                       {filteredTurns.map((turn, idx) => {
-                        const prevSpeaker = idx > 0 ? filteredTurns[idx - 1].speaker : turn.speaker;
-                        const speakerChanged = idx > 0 && prevSpeaker !== turn.speaker;
                         const isStaff = /担当|営業|スタッフ/.test(turn.speaker);
                         const hasHighlight = turn.tags.length > 0;
+                        const isSummaryMatch =
+                          activeSummaryIdx !== null && turn.summaryIndex === activeSummaryIdx;
+                        const quote = turn.evidenceQuote?.trim();
+                        const quoteIdx = quote ? turn.text.indexOf(quote) : -1;
                         return (
                           <div
                             key={idx}
-                            className={`${speakerChanged ? "mt-4" : idx > 0 ? "mt-2" : ""} rounded-xl border-2 p-2.5 text-xs ${
-                              hasHighlight
-                                ? "border-[#D94E2B]/50 bg-[#FFF5F2]"
+                            ref={(el) => {
+                              turnRefs.current[idx] = el;
+                            }}
+                            className={`rounded-2xl border-2 p-3.5 text-xs transition ${
+                              isSummaryMatch
+                                ? "border-[#2563EB] bg-blue-50/80 ring-2 ring-[#2563EB]/40"
                                 : isStaff
-                                ? "border-[#D5CEC0] bg-[#FBF9F4]"
-                                : "border-amber-200 bg-amber-50/40"
+                                ? "border-[#D5CEC0] border-l-4 border-l-[#1C1A16] bg-[#FBF9F4]"
+                                : "border-amber-200 border-l-4 border-l-[#D94E2B] bg-[#FFF9F5]"
                             }`}
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -1511,11 +1591,25 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                                 </span>
                               ))}
                             </div>
-                            <p className="mt-1.5 font-medium leading-relaxed text-[#1C1A16]">
-                              {turn.text}
+                            <p className="mt-2 whitespace-pre-line font-medium leading-relaxed text-[#1C1A16]">
+                              {quoteIdx >= 0 && quote ? (
+                                <>
+                                  {turn.text.slice(0, quoteIdx)}
+                                  <span className="rounded bg-blue-100/80 px-1 py-0.5 font-extrabold text-[#1E3A8A] underline decoration-[#2563EB] decoration-2 underline-offset-4">
+                                    {quote}
+                                  </span>
+                                  {turn.text.slice(quoteIdx + quote.length)}
+                                </>
+                              ) : hasHighlight ? (
+                                <span className="underline decoration-[#D94E2B]/60 decoration-2 underline-offset-4">
+                                  {turn.text}
+                                </span>
+                              ) : (
+                                turn.text
+                              )}
                             </p>
                             {turn.highlightReason && (
-                              <p className="mt-1 text-[10px] font-extrabold text-[#9A3412]">
+                              <p className="mt-1.5 rounded-lg bg-white/80 px-2 py-1 text-[10px] font-extrabold text-[#9A3412]">
                                 → {turn.highlightReason}
                               </p>
                             )}

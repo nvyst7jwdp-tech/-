@@ -25,6 +25,8 @@ export interface TranscriptTurn {
   text: string;
   tags: TranscriptTag[];
   highlightReason?: string;
+  summaryIndex?: number;
+  evidenceQuote?: string;
 }
 
 export interface BundleSuggestion {
@@ -58,6 +60,10 @@ export interface RecordingFeedback {
 export interface ProductProposalItem {
   productName: string;
   evidence: string;
+  evidences?: string[];
+  planDetails?: string;
+  priceRange?: string;
+  cautions?: string;
   storeBenefit: string;
   missingInfo: string;
 }
@@ -179,6 +185,8 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
             text: String(x.text ?? ""),
             tags: Array.isArray(x.tags) ? (x.tags.map(String) as TranscriptTag[]) : [],
             highlightReason: typeof x.highlightReason === "string" ? x.highlightReason : "",
+            summaryIndex: typeof x.summaryIndex === "number" ? x.summaryIndex : undefined,
+            evidenceQuote: typeof x.evidenceQuote === "string" ? x.evidenceQuote : undefined,
           }))
           .filter((x) => Boolean(x.text))
       : [],
@@ -210,6 +218,10 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
               return {
                 productName: String(obj.productName ?? ""),
                 evidence: String(obj.evidence ?? ""),
+                evidences: Array.isArray(obj.evidences) ? obj.evidences.map(String).filter(Boolean) : undefined,
+                planDetails: typeof obj.planDetails === "string" ? obj.planDetails : undefined,
+                priceRange: typeof obj.priceRange === "string" ? obj.priceRange : undefined,
+                cautions: typeof obj.cautions === "string" ? obj.cautions : undefined,
                 storeBenefit: String(obj.storeBenefit ?? ""),
                 missingInfo: String(obj.missingInfo ?? ""),
               };
@@ -291,7 +303,8 @@ interface AnalysisApiResponse {
 }
 
 const REQUIRED_TASKS = [
-  "オーナー様への感謝メッセージを伝える",
+  "オーナー様への感謝挨拶・お礼メッセージを伝える",
+  "撮影した写真・素材をオーナー様へ提供する",
   "商材を獲得した場合、各商材に必要な準備物のご案内をする",
 ];
 
@@ -301,7 +314,11 @@ function ensureRequiredTasks(tasks: unknown): string[] {
   for (let i = REQUIRED_TASKS.length - 1; i >= 0; i--) {
     const req = REQUIRED_TASKS[i];
     const hasSimilar = result.some((item) =>
-      i === 0 ? /感謝|お礼/.test(item) : /準備物|必要書類|必要物/.test(item)
+      i === 0
+        ? /感謝|お礼/.test(item)
+        : i === 1
+        ? /撮影|素材|写真/.test(item)
+        : /準備物|必要書類|必要物/.test(item)
     );
     if (!hasSimilar) {
       result.unshift(req);
@@ -319,48 +336,41 @@ export function computeFallbackScoreCard(params: {
   const contracts = params.contractProducts?.length ?? 0;
   const proposals = params.proposalCount ?? 0;
   const outcome = params.outcome;
+  const isListingOnly = outcome === "掲載のみ";
+  const maxScore = isListingOnly ? 90 : 100;
 
-  const s1 =
-    outcome === "契約済み"
-      ? Math.min(40, 28 + contracts * 6)
-      : outcome === "再対応"
-      ? 18
-      : 10;
-  const s2 =
-    contracts >= 2
-      ? Math.min(25, 16 + contracts * 3)
-      : proposals >= 5
-      ? 18
-      : proposals >= 2
-      ? 13
-      : 8;
-  const s3 =
-    outcome === "契約済み"
-      ? 18
-      : outcome === "再対応"
-      ? 16
-      : proposals >= 3
-      ? 13
-      : 9;
-  const s4 = (params.durationSec ?? 0) >= 300 ? 13 : 10;
-  const totalScore = Math.min(100, s1 + s2 + s3 + s4);
+  const s1 = (params.durationSec ?? 0) >= 300 ? 10 : 7; // アイスブレイク・関係構築 (15)
+  const s2 = proposals >= 4 ? 11 : proposals >= 2 ? 8 : 5; // 課題・ニーズ深掘り (15)
+  const s3 = outcome === "契約済み" ? 12 : outcome === "再対応" ? 10 : 9; // ぐるポ価値伝達 (15)
+  const s4 = proposals >= 5 ? 11 : proposals >= 3 ? 8 : 4; // 商材提案・クロスセル (15)
+  const closingMax = isListingOnly ? 5 : 15;
+  const s5 = outcome === "契約済み" ? Math.min(15, 9 + contracts * 2) : isListingOnly ? 2 : outcome === "再対応" ? 6 : 3; // クロージング (5 or 15)
+  const s6 = outcome === "契約済み" ? 7 : outcome === "再対応" ? 6 : 4; // 切り返し・懸念対応 (10)
+  const s7 = outcome === "再対応" ? 11 : outcome === "契約済み" ? 12 : 6; // 次回導線設計 (15)
+
+  const totalScore = Math.min(maxScore, s1 + s2 + s3 + s4 + s5 + s6 + s7);
+  const ratio = totalScore / maxScore;
   const rank: "S" | "A" | "B" | "C" =
-    totalScore >= 85 ? "S" : totalScore >= 70 ? "A" : totalScore >= 50 ? "B" : "C";
+    ratio >= 0.85 ? "S" : ratio >= 0.7 ? "A" : ratio >= 0.5 ? "B" : "C";
 
   return {
     totalScore,
-    maxScore: 100,
+    maxScore,
     rank,
     breakdown: [
-      { label: "商材獲得・クロージング", score: s1, max: 40, comment: outcome === "契約済み" ? `${contracts}商材を獲得` : "次回以降の獲得余地あり" },
-      { label: "クロスセル・複数提案", score: s2, max: 25, comment: `${proposals}件の商材提案機会を抽出` },
-      { label: "次回つながり・関係構築", score: s3, max: 20, comment: outcome === "再対応" ? "再対応のアポで継続接続" : "店舗ニーズを把握" },
-      { label: "ヒアリング・説明品質", score: s4, max: 15, comment: "丁寧なヒアリングと流れの共有" },
+      { label: "アイスブレイク・関係構築", score: s1, max: 15, comment: "雰囲気づくりと導入の丁寧さ" },
+      { label: "課題・ニーズのヒアリング深掘り", score: s2, max: 15, comment: `${proposals}件の提案につながる課題聴取` },
+      { label: "ぐるポ価値・掲載メリット伝達", score: s3, max: 15, comment: "掲載の意義と集客イメージ共有" },
+      { label: "商材提案の的確さ・クロスセル", score: s4, max: 15, comment: "複数商材・セット提案の踏み込み" },
+      { label: "クロージング・商材獲得力", score: s5, max: closingMax, comment: outcome === "契約済み" ? `${contracts}商材を獲得` : isListingOnly ? "掲載のみ（上限90点評価）" : "獲得までの一押しが課題" },
+      { label: "切り返し・懸念（アウト）対応", score: s6, max: 10, comment: "オーナーの不安や断りへの対処" },
+      { label: "次回アポ・今後の導線設計", score: s7, max: 15, comment: outcome === "再対応" ? "再対応アポを設定" : "次回アクションの具体化" },
     ],
-    summaryComment:
-      rank === "S" || rank === "A"
-        ? "商材提案と関係構築がしっかりできています。"
-        : "ニーズの深掘りとセット提案でさらにスコアを伸ばせます。",
+    summaryComment: isListingOnly
+      ? "掲載のみの取材として評価（90点満点）。商材提案の踏み込みと課題深掘りに改善余地があります。"
+      : rank === "S" || rank === "A"
+      ? "厳しい基準でも高水準のヒアリングと提案ができています。"
+      : "お世辞抜きで見ると、課題の深掘りとクロージングの詰めがまだ甘い状態です。",
   };
 }
 
@@ -445,12 +455,24 @@ async function analyzeDirectlyWithGeminiClient(params: {
 - 種別: ${typeLabel}
 
 【出力ルール】
-1. transcriptTurns: 音声を「取材担当」と「オーナー」の話者ごとに発言単位で分割し、{ speaker, text, tags, highlightReason } の配列で出力してください（tagsには該当する場合 "要点", "商材提案", "アウト", "フィードバック" を付与）。
+1. transcriptTurns: 音声を高精度に丁寧に文字起こしし、「取材担当」と「オーナー」の話者ごとに発言単位で分割して { speaker, text, tags, highlightReason, summaryIndex, evidenceQuote } の配列で出力してください。
+   - text は適度に改行（\n）を入れ、読みやすく整えてください。
+   - tags には該当する場合のみ "要点", "商材提案", "アウト", "フィードバック" を付与してください（※「タスク」は文字起こしに反映不要なのでタグ付けしないでください）。
+   - summaryIndex: tags に "要点" を含む場合、対応する summaryPoints の0始まりインデックス（0, 1, 2...）を入れてください。
+   - evidenceQuote: 要点や商材提案の根拠となった発言内の具体的なフレーズ（10〜40字程度）を入れてください（UIで下線・囲み強調します）。
 2. transcript: transcriptTurns を「【取材担当】...\n\n【オーナー】...」の形式でまとめた全文文字列。
-3. summaryPoints（3〜10個）: 5点に固定せず最大10点程度まで要点を抽出。
+3. summaryPoints（最低5個以上・上限なし）: 大切な内容を最低5個、上限なしで漏れなく抽出してください。
 4. productProposals（上限なし・可能な限り多く抽出、ただし「ぐるポ掲載」は除外）:
    - ※重要：「ぐるポ掲載」は提案から必ず除外してください。
-   - 以下の【商材マスタ（ぐるポ掲載除く）】から該当する可能性がある商材をすべて（10個以上でも）抽出し、productName / evidence / storeBenefit / missingInfo を出力。
+   - 以下の【商材マスタ（ぐるポ掲載除く）】から該当する可能性がある商材をすべて抽出し、以下を必ず出力してください:
+     - productName: 商材マスタの正確な商材名
+     - evidences: 明確な選択根拠の配列（最低3つ以上！会話内の発言・課題・店舗状況など）
+     - evidence: evidences を1文にまとめた要約
+     - planDetails: プラン内容の具体的な説明
+     - priceRange: 想定される価格帯・料金体系（初期費用・月額目安など）
+     - cautions: 提案・導入時の注意点（契約条件・違約金・確認事項など）
+     - storeBenefit: お店にとっての具体的なメリット
+     - missingInfo: 追加で確認したい情報
    - bundleSuggestions: 2つ以上でセット割等になるお得プランがあれば { title, products, merit } の配列で出力。
    【商材マスタ（ぐるポ掲載除く）】
    - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
@@ -463,10 +485,22 @@ async function analyzeDirectlyWithGeminiClient(params: {
    - 法人携帯: Sb法人携帯
    - その他: Lenovo Pro 法人会員登録, スマモニ, プレミアムウォーター, ポケットリサーチ
    ※ recommendedProducts には productProposals で提案した商材名（「ぐるポ掲載」除く）をすべて配列で入れてください。
-5. tasks: 必須タスク「オーナー様への感謝メッセージを伝える」「商材を獲得した場合、各商材に必要な準備物のご案内をする」を必ず含め、会話由来のタスクも抽出。
-6. outPoints（上限なし）: 懸念点・注意点をあるだけすべて抽出（20個でも可）。
-7. feedback: goodPoints / improvements / nextAdvices をそれぞれ最低3〜4個以上（音声3分あたり1つ目安）＋ nextAdvice。
-8. scoreCard: 100点満点（商材獲得40点・クロスセル25点・次回つながり20点・ヒアリング説明品質15点）で採点し totalScore, rank(S/A/B/C), breakdown, summaryComment を出力。
+5. tasks: 以下の必須3タスクを必ず含め、会話由来のタスクも抽出（文字起こしへの反映は不要）:
+   ・「オーナー様への感謝挨拶・お礼メッセージを伝える」
+   ・「撮影した写真・素材をオーナー様へ提供する」
+   ・「商材を獲得した場合、各商材に必要な準備物のご案内をする」
+6. outPoints（最低8〜15個以上・上限なし）: 完璧な取材は少ない前提で、小さな懸念点・断り文句・説明不足・確認漏れ・失注リスクを多めに抽出してください。
+7. feedback: 良かった点（goodPoints）・悪かった点/改善点（improvements）・次回提案（nextAdvices）をそれぞれ最低5個以上出力＋ nextAdvice。
+8. scoreCard: お世辞抜きで厳しめに採点してください。
+   - 掲載のみ（商材契約なし）の場合は maxScore: 90（90点満点）とし、クロージング項目をmax: 5で採点。契約済み等は maxScore: 100。
+   - 項目を7つに細かく分け、できている項目・できていない項目で点数に明確なバラつきを出してください:
+     1) アイスブレイク・関係構築 (max: 15)
+     2) 課題・ニーズのヒアリング深掘り (max: 15)
+     3) ぐるポ価値・掲載メリット伝達 (max: 15)
+     4) 商材提案の的確さ・クロスセル (max: 15)
+     5) クロージング・商材獲得力 (max: 15 ※掲載のみは max: 5)
+     6) 切り返し・懸念（アウト）対応 (max: 10)
+     7) 次回アポ・今後の導線設計 (max: 15)
 
 必ずJSON形式のみで出力してください:
 {
@@ -516,7 +550,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 16384,
+            maxOutputTokens: 32768,
             responseMimeType: "application/json",
             thinkingConfig: { thinkingBudget: 0 },
           },
@@ -625,14 +659,9 @@ export async function runBackgroundServerAnalysis(params: {
     let data: AnalysisApiResponse | null = null;
 
     if (clientKey) {
-      // 直接Gemini API（バイナリFiles API優先）でVercel 10秒タイムアウトと4.5MB制限を回避
-      if (parts.length === 0 && params.rawBlobs && params.rawBlobs.length > 0) {
-        for (const b of params.rawBlobs) {
-          const du = await blobToDataUrl(b);
-          const idx = du.indexOf(",");
-          const b64 = idx >= 0 ? du.slice(idx + 1) : "";
-          if (b64) parts.push({ base64Audio: b64, mimeType: b.type || params.mimeType });
-        }
+      // 直接Gemini API（バイナリFiles API優先）で90分超の音声も高速アップロード＆解析
+      if (parts.length === 0 && (!params.rawBlobs || params.rawBlobs.length === 0)) {
+        throw new Error("音声データが見つかりませんでした。");
       }
       data = await analyzeDirectlyWithGeminiClient({
         audioParts: parts,
@@ -691,6 +720,10 @@ export async function runBackgroundServerAnalysis(params: {
               : {
                   productName: String(p.productName ?? "").trim(),
                   evidence: String(p.evidence ?? "").trim(),
+                  ...(Array.isArray(p.evidences) ? { evidences: p.evidences.map(String).filter(Boolean) } : {}),
+                  ...(p.planDetails ? { planDetails: String(p.planDetails).trim() } : {}),
+                  ...(p.priceRange ? { priceRange: String(p.priceRange).trim() } : {}),
+                  ...(p.cautions ? { cautions: String(p.cautions).trim() } : {}),
                   storeBenefit: String(p.storeBenefit ?? "").trim(),
                   missingInfo: String(p.missingInfo ?? "").trim(),
                 }
@@ -710,6 +743,8 @@ export async function runBackgroundServerAnalysis(params: {
             text: String(x.text || "").trim(),
             tags: Array.isArray(x.tags) ? (x.tags.map(String) as TranscriptTag[]) : [],
             highlightReason: String(x.highlightReason || "").trim(),
+            ...(typeof x.summaryIndex === "number" ? { summaryIndex: x.summaryIndex } : {}),
+            ...(x.evidenceQuote ? { evidenceQuote: String(x.evidenceQuote).trim() } : {}),
           }))
       : [];
 
@@ -721,7 +756,7 @@ export async function runBackgroundServerAnalysis(params: {
       status: "completed",
       transcript: fallbackTranscript,
       transcriptTurns: turns,
-      summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.slice(0, 10) : [],
+      summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints : [],
       ...(cleanRecommended.length > 0 ? { selectedProducts: cleanRecommended } : {}),
       productProposals: cleanProposals,
       bundleSuggestions: Array.isArray(data.bundleSuggestions) ? data.bundleSuggestions : [],
