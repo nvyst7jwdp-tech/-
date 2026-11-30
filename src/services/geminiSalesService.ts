@@ -255,7 +255,10 @@ ${salesRepName || "ぐるポ営業担当"}
   }
 
   const strengths = Array.isArray(parsed.strengths)
-    ? parsed.strengths.map((s) => String(s).trim()).filter(Boolean).slice(0, 5)
+    ? parsed.strengths.map((s) => String(s).trim()).filter(Boolean)
+    : [];
+  const challenges = Array.isArray(parsed.challenges)
+    ? parsed.challenges.map((c) => String(c).trim()).filter(Boolean)
     : [];
 
   if (
@@ -270,6 +273,7 @@ ${salesRepName || "ぐるポ営業担当"}
 
   return {
     strengths,
+    challenges,
     instagramDm: String(parsed.instagramDm).trim(),
     emailSubject: String(parsed.emailSubject).trim(),
     emailBody: String(parsed.emailBody).trim(),
