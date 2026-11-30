@@ -242,8 +242,6 @@ export function StoreRichMediaSection({
           </div>
         )}
       </div>
-
-      </div>
       )}
 
       {/* 写真1枚ずつ拡大ライトボックス */}
