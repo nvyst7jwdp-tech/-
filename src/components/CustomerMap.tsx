@@ -74,6 +74,7 @@ export interface PlaceCandidatePin {
   rating?: number;
   distanceMeters?: number;
   genre?: string;
+  previewPhotos?: string[];
 }
 
 const STATUS_STYLE: Record<
