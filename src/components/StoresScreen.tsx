@@ -62,16 +62,21 @@ function formatDistanceLabel(meters?: number): string {
 export function StoresScreen({
   profile,
   onNavigateTab,
+  fixedSection,
 }: {
   profile: UserProfile;
   onNavigateTab: (tab: AppTab) => void;
+  fixedSection?: "customers" | "prospects";
 }) {
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "";
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "";
   const isLeader = profile.role === "manager" || profile.role === "admin";
 
   // 「顧客（登録済み）」と「店舗（周辺検索の未登録候補）」を明確に分離
-  const [sectionTab, setSectionTab] = useState<"customers" | "prospects">("customers");
+  const [sectionTab, setSectionTab] = useState<"customers" | "prospects">(fixedSection ?? "customers");
+  useEffect(() => {
+    if (fixedSection) setSectionTab(fixedSection);
+  }, [fixedSection]);
 
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMemberOption[]>(() => [
@@ -131,8 +136,9 @@ export function StoresScreen({
     nonce: number;
   } | null>(null);
   const [expandedCandidateIds, setExpandedCandidateIds] = useState<Record<string, boolean>>({});
-  const [statusExpandedIds, setStatusExpandedIds] = useState<Record<string, boolean>>({});
-  const [sheetDragOffset, setSheetDragOffset] = useState<number>(0);
+  const [detailTabMap, setDetailTabMap] = useState<Record<string, "status" | "sales" | "photos" | "reviews">>({});
+  const [liveSheetHeight, setLiveSheetHeight] = useState<number | null>(null);
+  const [sheetDragStartHeight, setSheetDragStartHeight] = useState<number>(64);
   const [candidateStatusMap, setCandidateStatusMap] = useState<
     Record<string, CustomerStatus>
   >({});
@@ -680,10 +686,13 @@ export function StoresScreen({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold text-[#1C1A16]">顧客・店舗</h1>
+        <h1 className="text-xl font-extrabold text-[#1C1A16]">
+          {fixedSection === "customers" ? "顧客管理" : fixedSection === "prospects" ? "店舗検索" : "顧客・店舗"}
+        </h1>
       </div>
 
-      {/* 「顧客（登録済み）」と「店舗（未登録候補）」の分離タブ */}
+      {/* 「顧客（登録済み）」と「店舗（未登録候補）」の分離タブ（単独タブ時は非表示） */}
+      {!fixedSection && (
       <div
         role="tablist"
         aria-label="顧客と店舗の切り替え"
@@ -716,6 +725,7 @@ export function StoresScreen({
           店舗検索（{unregisteredCandidates.length}）
         </button>
       </div>
+      )}
 
       {toast && (
         <div
@@ -1165,52 +1175,69 @@ export function StoresScreen({
 
             <section
               aria-label="周辺検索候補リスト"
-              style={
-                sheetDragOffset !== 0
-                  ? { transform: `translateY(${sheetDragOffset}px)`, transition: "none" }
-                  : undefined
-              }
-              className={
-                prospectSheetLevel === 2
-                  ? "fixed inset-x-0 bottom-16 top-2 z-30 mx-auto flex max-w-md flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
-                  : prospectSheetLevel === 1
-                  ? "relative -mt-3 flex h-[50dvh] min-h-[340px] flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  : "relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              }
+              style={{
+                height:
+                  liveSheetHeight !== null
+                    ? `${liveSheetHeight}px`
+                    : prospectSheetLevel === 2
+                    ? "86dvh"
+                    : prospectSheetLevel === 1
+                    ? "48dvh"
+                    : "64px",
+                transition:
+                  liveSheetHeight !== null
+                    ? "none"
+                    : "height 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+              className="fixed inset-x-0 bottom-16 z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 pt-2.5 pb-2 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
             >
               <div
                 onTouchStart={(e) => {
+                  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+                  const baseH =
+                    prospectSheetLevel === 2
+                      ? Math.round(vh * 0.86)
+                      : prospectSheetLevel === 1
+                      ? Math.round(vh * 0.48)
+                      : 64;
                   setSheetTouchStartY(e.touches[0]?.clientY ?? null);
                   setSheetTouchStartTime(Date.now());
-                  setSheetDragOffset(0);
+                  setSheetDragStartHeight(baseH);
+                  setLiveSheetHeight(baseH);
                 }}
                 onTouchMove={(e) => {
                   if (sheetTouchStartY === null) return;
+                  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
                   const curY = e.touches[0]?.clientY ?? sheetTouchStartY;
-                  const delta = Math.max(-140, Math.min(140, curY - sheetTouchStartY));
-                  setSheetDragOffset(delta);
+                  const dy = sheetTouchStartY - curY;
+                  const nextH = Math.max(64, Math.min(Math.round(vh * 0.9), sheetDragStartHeight + dy));
+                  setLiveSheetHeight(nextH);
                 }}
                 onTouchEnd={(e) => {
-                  setSheetDragOffset(0);
-                  if (sheetTouchStartY === null) return;
-                  const endY = e.changedTouches[0]?.clientY ?? sheetTouchStartY;
-                  const dy = sheetTouchStartY - endY;
+                  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+                  const h0 = 64;
+                  const h1 = Math.round(vh * 0.48);
+                  const h2 = Math.round(vh * 0.86);
+                  const endY = e.changedTouches[0]?.clientY ?? sheetTouchStartY ?? 0;
+                  const dy = (sheetTouchStartY ?? endY) - endY;
                   const dt = Math.max(1, Date.now() - sheetTouchStartTime);
                   const velocity = Math.abs(dy) / dt;
-                  if (dy > 20) {
-                    const isStrong = dy >= 110 || velocity >= 0.45;
-                    setProspectSheetLevel((lv) => {
-                      if (lv === 0) return isStrong ? 2 : 1;
-                      return 2;
-                    });
-                  } else if (dy < -20) {
-                    const isStrong = Math.abs(dy) >= 120 || velocity >= 0.5;
-                    setProspectSheetLevel((lv) => {
-                      if (lv === 2) return isStrong ? 0 : 1;
-                      return 0;
-                    });
-                  }
+                  const finalH = liveSheetHeight ?? sheetDragStartHeight;
+                  setLiveSheetHeight(null);
                   setSheetTouchStartY(null);
+
+                  if (dy > 20 && velocity >= 0.55) {
+                    setProspectSheetLevel((lv) => (lv === 0 ? 1 : 2));
+                  } else if (dy < -20 && velocity >= 0.55) {
+                    setProspectSheetLevel((lv) => (lv === 2 ? 1 : 0));
+                  } else {
+                    const d0 = Math.abs(finalH - h0);
+                    const d1 = Math.abs(finalH - h1);
+                    const d2 = Math.abs(finalH - h2);
+                    if (d0 <= d1 && d0 <= d2) setProspectSheetLevel(0);
+                    else if (d1 <= d2) setProspectSheetLevel(1);
+                    else setProspectSheetLevel(2);
+                  }
                 }}
                 onPointerDown={(e) => {
                   if (e.pointerType === "mouse") {
@@ -1221,19 +1248,12 @@ export function StoresScreen({
                 onPointerUp={(e) => {
                   if (e.pointerType === "mouse" && sheetTouchStartY !== null) {
                     const dy = sheetTouchStartY - e.clientY;
-                    const dt = Math.max(1, Date.now() - sheetTouchStartTime);
-                    const velocity = Math.abs(dy) / dt;
-                    if (dy > 20) {
-                      const isStrong = dy >= 110 || velocity >= 0.45;
-                      setProspectSheetLevel((lv) => (lv === 0 ? (isStrong ? 2 : 1) : 2));
-                    } else if (dy < -20) {
-                      const isStrong = Math.abs(dy) >= 120 || velocity >= 0.5;
-                      setProspectSheetLevel((lv) => (lv === 2 ? (isStrong ? 0 : 1) : 0));
-                    }
+                    if (dy > 20) setProspectSheetLevel((lv) => (lv === 0 ? 1 : 2));
+                    else if (dy < -20) setProspectSheetLevel((lv) => (lv === 2 ? 1 : 0));
                     setSheetTouchStartY(null);
                   }
                 }}
-                className="flex w-full cursor-grab flex-col items-center gap-1.5 pb-1 select-none"
+                className="flex w-full shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 select-none touch-none"
               >
                 <div className="h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
                 <div className="flex w-full items-center justify-between gap-2 text-xs font-extrabold text-[#1C1A16]">
@@ -1258,8 +1278,8 @@ export function StoresScreen({
                 </div>
               </div>
 
-              {prospectSheetLevel > 0 && (
-                <>
+              {(prospectSheetLevel > 0 || (liveSheetHeight !== null && liveSheetHeight > 84)) && (
+                <div className="flex min-h-0 flex-1 flex-col">
                   <div className="mb-2 mt-1">
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#575249]" />
@@ -1285,13 +1305,13 @@ export function StoresScreen({
                           void loadMoreCandidates();
                         }
                       }}
-                      className="flex-1 space-y-2.5 overflow-y-auto pr-0.5"
+                      className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-4 pr-0.5"
                     >
                       {(prospectSheetLevel === 1 && activeCandidateId
                         ? unregisteredCandidates.filter((c) => c.placeId === activeCandidateId)
                         : unregisteredCandidates.slice(0, visibleCandidateCount)
                       ).map((cand, idx) => {
-                    const isStatusOpen = Boolean(statusExpandedIds[cand.placeId]);
+                    const activeDetailTab = detailTabMap[cand.placeId] ?? "status";
                     const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
                     const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
                     const candErr = candidateErrorMap[cand.placeId] ?? "";
@@ -1341,42 +1361,61 @@ export function StoresScreen({
                           </p>
                         </button>
 
-                        {/* セクション1：ステータス（▼ボタンでステータス選択画面を開く） */}
-                        <div className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-2.5">
-                          <button
-                            type="button"
-                            aria-expanded={isStatusOpen}
-                            onClick={() =>
-                              setStatusExpandedIds((prev) => ({
-                                ...prev,
-                                [cand.placeId]: !prev[cand.placeId],
-                              }))
-                            }
-                            className="flex w-full items-center justify-between text-xs font-extrabold text-[#1C1A16]"
-                          >
-                            <span>ステータス：{chosenStatus}</span>
-                            <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] border border-[#D5CEC0]">
-                              {isStatusOpen ? "▲ 閉じる" : "▼ 選択"}
-                            </span>
-                          </button>
-                        </div>
+                        {/* ▼詳細ボタン：押すと左から ステータス / 営業情報パネル / 写真 / 口コミ の4タブを展開 */}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() => {
+                            const next = !isExpanded;
+                            setExpandedCandidateIds((prev) => ({
+                              ...prev,
+                              [cand.placeId]: next,
+                            }));
+                            if (next) ensureCandidateRichDetails(cand);
+                          }}
+                          className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] text-xs font-extrabold text-[#1C1A16] active:scale-[0.98]"
+                        >
+                          <span>{isExpanded ? "▲ 閉じる" : "▼ 詳細"}</span>
+                        </button>
 
-                        {!isExpanded && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setExpandedCandidateIds((prev) => ({ ...prev, [cand.placeId]: true }));
-                              ensureCandidateRichDetails(cand);
-                            }}
-                            className="flex min-h-[32px] w-full items-center justify-center rounded-xl border border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
-                          >
-                            ▼ 営業情報・写真・口コミを見る
-                          </button>
-                        )}
+                        {isExpanded && (
+                          <div className="space-y-3 pt-1">
+                            {/* 左から 1.ステータス / 2.営業情報パネル / 3.写真 / 4.口コミ の独立タブ */}
+                            <div
+                              role="tablist"
+                              className="grid grid-cols-4 gap-1 rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-1"
+                            >
+                              {([
+                                { id: "status", label: "ステータス" },
+                                { id: "sales", label: "営業情報パネル" },
+                                { id: "photos", label: "写真" },
+                                { id: "reviews", label: "口コミ" },
+                              ] as const).map((t) => (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={activeDetailTab === t.id}
+                                  onClick={() => {
+                                    setDetailTabMap((prev) => ({ ...prev, [cand.placeId]: t.id }));
+                                    if (t.id === "photos" || t.id === "reviews") {
+                                      ensureCandidateRichDetails(cand);
+                                    }
+                                  }}
+                                  className={`min-h-[30px] truncate rounded-lg px-1 text-[10px] font-extrabold transition ${
+                                    activeDetailTab === t.id
+                                      ? "bg-[#1C1A16] text-white"
+                                      : "text-[#474239] hover:bg-white/60"
+                                  }`}
+                                >
+                                  {t.label}
+                                </button>
+                              ))}
+                            </div>
 
-                        {isStatusOpen && (
-                          <div className="rounded-xl border border-[#D5CEC0] bg-white p-2.5">
-                        {/* ステータス選択画面 */}
+                            {activeDetailTab === "status" && (
+                              <div className="rounded-xl border border-[#D5CEC0] bg-white p-2.5">
+{/* ステータス選択画面 */}
                         <div className="space-y-1.5">
                           <div className="grid grid-cols-3 gap-1">
                             {REGISTRATION_STATUS_LIST.map((st) => (
@@ -1566,57 +1605,59 @@ export function StoresScreen({
                         </div>
 
 
-                          </div>
-                        )}
 
-                        {isExpanded && (
-                          <div className="space-y-3 pt-1">
-                            {/* セクション2：営業情報 */}
-                            <SalesInsightPanel
-                              key={`cand-list-${cand.placeId}`}
-                              target={{
-                                id: cand.placeId,
-                                name: cand.name,
-                                address: cand.address,
-                                placeId: cand.placeId,
-                              }}
-                              mapsApiKey={mapsApiKey}
-                              geminiApiKey={geminiApiKey}
-                              salesRepName={profile.name}
-                            />
+                              </div>
+                            )}
 
-                            {/* セクション3：写真（独立セクション） */}
-                            <StoreRichMediaSection
-                              mode="photos"
-                              photos={candidateRichMap[cand.placeId]?.photos ?? []}
-                              reviewSources={[]}
-                              loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
-                            />
+                            {activeDetailTab === "sales" && (
+                              <SalesInsightPanel
+                                key={`cand-list-${cand.placeId}`}
+                                target={{
+                                  id: cand.placeId,
+                                  name: cand.name,
+                                  address: cand.address,
+                                  placeId: cand.placeId,
+                                }}
+                                mapsApiKey={mapsApiKey}
+                                geminiApiKey={geminiApiKey}
+                                salesRepName={profile.name}
+                              />
+                            )}
 
-                            {/* セクション4：口コミ（独立セクション） */}
-                            <StoreRichMediaSection
-                              mode="reviews"
-                              photos={[]}
-                              reviewSources={candidateRichMap[cand.placeId]?.reviewSources ?? []}
-                              loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
-                            />
+                            {activeDetailTab === "photos" && (
+                              <StoreRichMediaSection
+                                mode="photos"
+                                photos={candidateRichMap[cand.placeId]?.photos ?? []}
+                                reviewSources={[]}
+                                loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
+                              />
+                            )}
+
+                            {activeDetailTab === "reviews" && (
+                              <StoreRichMediaSection
+                                mode="reviews"
+                                photos={[]}
+                                reviewSources={candidateRichMap[cand.placeId]?.reviewSources ?? []}
+                                loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
+                              />
+                            )}
                           </div>
                         )}
                       </article>
                     );
                   })}
-                      {visibleCandidateCount < 100 && unregisteredCandidates.length >= 50 && (
+                      {visibleCandidateCount < unregisteredCandidates.length && (
                         <button
                           type="button"
                           onClick={() => void loadMoreCandidates()}
                           className="min-h-[40px] w-full rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#1C1A16]"
                         >
-                          {loadingMoreCandidates ? "読み込み中..." : "51〜100件目を追加読み込み"}
+                          {loadingMoreCandidates ? "読み込み中..." : "さらに読み込む"}
                         </button>
                       )}
                     </div>
                   )}
-                </>
+                </div>
               )}
             </section>
           </div>

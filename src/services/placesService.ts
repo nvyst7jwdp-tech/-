@@ -483,6 +483,43 @@ export async function searchRestaurantsNearby(
     }
   }
 
+  // 指定エリア内でGoogleマップ同様の精度を出すため、特定ジャンル検索時はtextSearchもエリア内限定で補完
+  if (genres[0] !== "すべて") {
+    const svcText = service as unknown as {
+      textSearch?: (
+        req: { query: string; location: { lat: number; lng: number }; radius: number },
+        cb: (results: unknown[] | null, status: string) => void
+      ) => void;
+    };
+    if (typeof svcText.textSearch === "function") {
+      await Promise.all(
+        genres.map(
+          (g) =>
+            new Promise<void>((resolve) => {
+              svcText.textSearch!(
+                { query: g, location: { lat, lng }, radius: bounds ? Math.max(800, cellRadius * 2) : baseRadius },
+                (results, status) => {
+                  if (status === "OK" && results) {
+                    for (const item of mapPlacesResults(results, g, { lat, lng })) {
+                      if (bounds) {
+                        if (item.lat > bounds.north || item.lat < bounds.south || item.lng > bounds.east || item.lng < bounds.west) {
+                          continue;
+                        }
+                      } else if (options?.strictArea && typeof item.distanceMeters === "number" && item.distanceMeters > baseRadius) {
+                        continue;
+                      }
+                      if (!map.has(item.placeId)) map.set(item.placeId, item);
+                    }
+                  }
+                  resolve();
+                }
+              );
+            })
+        )
+      );
+    }
+  }
+
   const finalResults = Array.from(map.values()).sort(
     (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
   );
@@ -817,22 +854,16 @@ export interface StoreRichDetailsResult {
 
 function classifyPhotoFromHint(
   hintText: string,
-  idx: number
+  _idx: number
 ): CategorizedStorePhoto["category"] {
   const s = hintText.toLowerCase();
-  if (/menu|メニュー|お品書き|価格|drink|ドリンク/.test(s)) return "メニュー";
-  if (/exterior|外観|入口|看板|facade|street/.test(s)) return "外観";
-  if (/interior|内装|店内|席|カウンター|個室|table|seat/.test(s)) return "内装";
-  if (/food|dish|料理|ラーメン|寿司|肉|ランチ|ディナー|スイーツ|ケーキ|coffee/.test(s))
+  if (/menu|メニュー|お品書き|価格表|券売機|drink.?list/.test(s)) return "メニュー";
+  if (/exterior|外観|入口|看板|facade|street.?view|storefront/.test(s)) return "外観";
+  if (/interior|内装|店内|客席|カウンター席|個室|seating|dining.?room/.test(s)) return "内装";
+  if (/food|dish|meal|cuisine|plate|bowl|ramen|sushi|cake|coffee|latte|料理|ラーメン|寿司|肉|ランチ|ディナー|スイーツ|ケーキ|パスタ/.test(s))
     return "料理";
-  const cycle: CategorizedStorePhoto["category"][] = [
-    "料理",
-    "メニュー",
-    "外観",
-    "内装",
-    "その他",
-  ];
-  return cycle[idx % cycle.length];
+  // Google Places写真の多くは料理写真であり、明確な手がかりがない場合に「内装」へ誤分類しない
+  return "料理";
 }
 
 export async function fetchStoreRichDetails(params: {

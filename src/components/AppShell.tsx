@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Home, Store, CalendarDays, Mic, BookOpen, Menu, CheckCircle2 } from "lucide-react";
+import { Home, Users, Store, CalendarDays, Mic, BookOpen, Menu, CheckCircle2 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
   confirmResumeInterview,
@@ -10,6 +10,7 @@ import {
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "today", label: "ホーム", icon: Home },
+  { id: "customers", label: "顧客", icon: Users },
   { id: "stores", label: "店舗", icon: Store },
   { id: "visit", label: "予定", icon: CalendarDays },
   { id: "recording", label: "取材", icon: Mic },
@@ -120,7 +121,7 @@ export function AppShell({
           aria-label="下部ナビゲーション"
           className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 border-[#D5CEC0] bg-[#FBF9F4]/98 px-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
         >
-          <div className="grid grid-cols-6 gap-0.5">
+          <div className="grid grid-cols-7 gap-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;

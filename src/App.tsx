@@ -105,8 +105,10 @@ export default function App() {
           onNavigateTab={setActiveTab}
           animateCards={shouldAnimateToday}
         />
+      ) : activeTab === "customers" ? (
+        <StoresScreen profile={profile} onNavigateTab={setActiveTab} fixedSection="customers" />
       ) : activeTab === "stores" ? (
-        <StoresScreen profile={profile} onNavigateTab={setActiveTab} />
+        <StoresScreen profile={profile} onNavigateTab={setActiveTab} fixedSection="prospects" />
       ) : activeTab === "visit" ? (
         <VisitScreen profile={profile} />
       ) : activeTab === "recording" ? (

@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ candidates: [] });
     }
 
-    const prompt = `「${queryText}」に該当する日本の店舗・飲食店・ショップの候補を、Webサイト（Google / Yahoo / 食べログ / ホットペッパー / ぐるなび / 公式HP）、SNS（Instagram / TikTok）、マップ（Google Maps / Yahoo!マップ）から検索して最大8件まで見つけてください。
+    const prompt = `「${queryText}」に該当する日本の店舗・飲食店・ショップの候補を、Webサイト（Google / Yahoo / 食べログ / ホットペッパー / ぐるなび / 公式HP）、SNS（Instagram / TikTok）、マップ（Googleマップ / Yahoo!マップ / Appleマップ）から検索して最大8件まで見つけてください。
 
 必ず以下のJSON配列のみを出力してください（説明文やコードブロック記号は不要）:
 [
@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     "name": "店舗名",
     "address": "都道府県・市区町村を含む住所（不明なら空文字）",
     "sourceType": "web または sns または map",
-    "sourceLabel": "Google / Yahoo / Instagram / TikTok / Google Maps / Yahoo!マップ など",
+    "sourceLabel": "Google / Yahoo / Instagram / TikTok / Googleマップ / Yahoo!マップ / Appleマップ / 食べログ / Instagram など",
     "url": "確認できたURL（不明なら空文字）"
   }
 ]`;
