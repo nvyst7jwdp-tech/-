@@ -131,6 +131,8 @@ export function StoresScreen({
     nonce: number;
   } | null>(null);
   const [expandedCandidateIds, setExpandedCandidateIds] = useState<Record<string, boolean>>({});
+  const [statusExpandedIds, setStatusExpandedIds] = useState<Record<string, boolean>>({});
+  const [sheetDragOffset, setSheetDragOffset] = useState<number>(0);
   const [candidateStatusMap, setCandidateStatusMap] = useState<
     Record<string, CustomerStatus>
   >({});
@@ -1154,6 +1156,7 @@ export function StoresScreen({
               onSearchThisArea={(c, b) => void handleSearchMapCenter(c, b)}
               recenterUserTick={recenterUserTick}
               onSelectCandidateOnMap={handleSelectCandidateOnMap}
+              hideSelectedCard
               searchingArea={searchingPlaces}
               apiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
@@ -1162,20 +1165,33 @@ export function StoresScreen({
 
             <section
               aria-label="周辺検索候補リスト"
+              style={
+                sheetDragOffset !== 0
+                  ? { transform: `translateY(${sheetDragOffset}px)`, transition: "none" }
+                  : undefined
+              }
               className={
                 prospectSheetLevel === 2
-                  ? "fixed inset-x-0 bottom-16 top-2 z-30 mx-auto flex max-w-md flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+                  ? "fixed inset-x-0 bottom-16 top-2 z-30 mx-auto flex max-w-md flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
                   : prospectSheetLevel === 1
-                  ? "relative -mt-3 flex h-[50dvh] min-h-[340px] flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-xl"
-                  : "relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg"
+                  ? "relative -mt-3 flex h-[50dvh] min-h-[340px] flex-col rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : "relative -mt-3 rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-3 shadow-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
               }
             >
               <div
                 onTouchStart={(e) => {
                   setSheetTouchStartY(e.touches[0]?.clientY ?? null);
                   setSheetTouchStartTime(Date.now());
+                  setSheetDragOffset(0);
+                }}
+                onTouchMove={(e) => {
+                  if (sheetTouchStartY === null) return;
+                  const curY = e.touches[0]?.clientY ?? sheetTouchStartY;
+                  const delta = Math.max(-140, Math.min(140, curY - sheetTouchStartY));
+                  setSheetDragOffset(delta);
                 }}
                 onTouchEnd={(e) => {
+                  setSheetDragOffset(0);
                   if (sheetTouchStartY === null) return;
                   const endY = e.changedTouches[0]?.clientY ?? sheetTouchStartY;
                   const dy = sheetTouchStartY - endY;
@@ -1217,7 +1233,7 @@ export function StoresScreen({
                     setSheetTouchStartY(null);
                   }
                 }}
-                className="flex w-full cursor-grab flex-col items-center gap-1 pb-1 select-none"
+                className="flex w-full cursor-grab flex-col items-center gap-1.5 pb-1 select-none"
               >
                 <div className="h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
                 <div className="flex w-full items-center justify-between gap-2 text-xs font-extrabold text-[#1C1A16]">
@@ -1230,35 +1246,15 @@ export function StoresScreen({
                   >
                     周辺候補 {Math.min(unregisteredCandidates.length, visibleCandidateCount)} / {unregisteredCandidates.length}件
                   </button>
-                  <div className="flex items-center gap-1">
-                    {prospectSheetLevel !== 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setProspectSheetLevel(1)}
-                        className="rounded-lg border border-[#D5CEC0] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#1C1A16]"
-                      >
-                        半分
-                      </button>
-                    )}
-                    {prospectSheetLevel !== 2 && (
-                      <button
-                        type="button"
-                        onClick={() => setProspectSheetLevel(2)}
-                        className="rounded-lg border border-[#D5CEC0] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#B93818]"
-                      >
-                        全画面
-                      </button>
-                    )}
-                    {prospectSheetLevel > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setProspectSheetLevel(0)}
-                        className="rounded-lg border border-[#D5CEC0] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#575249]"
-                      >
-                        閉じる
-                      </button>
-                    )}
-                  </div>
+                  {activeCandidateId && prospectSheetLevel > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveCandidateId(null)}
+                      className="rounded-lg border border-[#D5CEC0] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#474239]"
+                    >
+                      ← 一覧へ
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1291,7 +1287,11 @@ export function StoresScreen({
                       }}
                       className="flex-1 space-y-2.5 overflow-y-auto pr-0.5"
                     >
-                      {unregisteredCandidates.slice(0, visibleCandidateCount).map((cand, idx) => {
+                      {(prospectSheetLevel === 1 && activeCandidateId
+                        ? unregisteredCandidates.filter((c) => c.placeId === activeCandidateId)
+                        : unregisteredCandidates.slice(0, visibleCandidateCount)
+                      ).map((cand, idx) => {
+                    const isStatusOpen = Boolean(statusExpandedIds[cand.placeId]);
                     const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
                     const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
                     const candErr = candidateErrorMap[cand.placeId] ?? "";
@@ -1302,7 +1302,7 @@ export function StoresScreen({
                     return (
                       <article
                         key={cand.placeId}
-                        className={`space-y-2 rounded-2xl border-2 bg-white p-3 transition-colors ${
+                        className={`space-y-2 border-b-2 border-[#E5DFD3] bg-white p-3 transition-colors ${prospectSheetLevel === 2 ? "rounded-none" : "rounded-2xl border-2"} ${
                           isActive ? "border-[#D94E2B] bg-[#FFFDFC]" : "border-[#D5CEC0]"
                         }`}
                       >
@@ -1341,26 +1341,42 @@ export function StoresScreen({
                           </p>
                         </button>
 
-                        {/* ▼ ボタン：押すとステータス・営業情報・写真・口コミを展開 */}
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          onClick={() => {
-                            const next = !isExpanded;
-                            setExpandedCandidateIds((prev) => ({
-                              ...prev,
-                              [cand.placeId]: next,
-                            }));
-                            if (next) ensureCandidateRichDetails(cand);
-                          }}
-                          className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] text-xs font-extrabold text-[#1C1A16] active:scale-[0.98]"
-                        >
-                          <span>{isExpanded ? "▲ 閉じる" : "▼ ステータス・営業情報・写真・口コミ"}</span>
-                        </button>
+                        {/* セクション1：ステータス（▼ボタンでステータス選択画面を開く） */}
+                        <div className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-2.5">
+                          <button
+                            type="button"
+                            aria-expanded={isStatusOpen}
+                            onClick={() =>
+                              setStatusExpandedIds((prev) => ({
+                                ...prev,
+                                [cand.placeId]: !prev[cand.placeId],
+                              }))
+                            }
+                            className="flex w-full items-center justify-between text-xs font-extrabold text-[#1C1A16]"
+                          >
+                            <span>ステータス：{chosenStatus}</span>
+                            <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] border border-[#D5CEC0]">
+                              {isStatusOpen ? "▲ 閉じる" : "▼ 選択"}
+                            </span>
+                          </button>
+                        </div>
 
-                        {isExpanded && (
-                          <div className="space-y-3 pt-1">
-                        {/* 4ステータス選択＋アポ獲得時日時必須 */}
+                        {!isExpanded && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExpandedCandidateIds((prev) => ({ ...prev, [cand.placeId]: true }));
+                              ensureCandidateRichDetails(cand);
+                            }}
+                            className="flex min-h-[32px] w-full items-center justify-center rounded-xl border border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
+                          >
+                            ▼ 営業情報・写真・口コミを見る
+                          </button>
+                        )}
+
+                        {isStatusOpen && (
+                          <div className="rounded-xl border border-[#D5CEC0] bg-white p-2.5">
+                        {/* ステータス選択画面 */}
                         <div className="space-y-1.5">
                           <div className="grid grid-cols-3 gap-1">
                             {REGISTRATION_STATUS_LIST.map((st) => (
@@ -1550,6 +1566,12 @@ export function StoresScreen({
                         </div>
 
 
+                          </div>
+                        )}
+
+                        {isExpanded && (
+                          <div className="space-y-3 pt-1">
+                            {/* セクション2：営業情報 */}
                             <SalesInsightPanel
                               key={`cand-list-${cand.placeId}`}
                               target={{
@@ -1562,8 +1584,19 @@ export function StoresScreen({
                               geminiApiKey={geminiApiKey}
                               salesRepName={profile.name}
                             />
+
+                            {/* セクション3：写真（独立セクション） */}
                             <StoreRichMediaSection
+                              mode="photos"
                               photos={candidateRichMap[cand.placeId]?.photos ?? []}
+                              reviewSources={[]}
+                              loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
+                            />
+
+                            {/* セクション4：口コミ（独立セクション） */}
+                            <StoreRichMediaSection
+                              mode="reviews"
+                              photos={[]}
                               reviewSources={candidateRichMap[cand.placeId]?.reviewSources ?? []}
                               loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
                             />

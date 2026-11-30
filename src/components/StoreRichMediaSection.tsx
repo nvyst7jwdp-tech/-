@@ -25,10 +25,12 @@ export function StoreRichMediaSection({
   photos,
   reviewSources,
   loading,
+  mode = "all",
 }: {
   photos: CategorizedStorePhoto[];
   reviewSources: ExternalReviewSource[];
   loading: boolean;
+  mode?: "all" | "photos" | "reviews";
 }) {
   const [photoCatFilter, setPhotoCatFilter] = useState<PhotoCatFilter>("すべて");
   const [starFilter, setStarFilter] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
@@ -81,13 +83,17 @@ export function StoreRichMediaSection({
     <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
       <div className="flex items-center justify-between">
         <p className="text-xs font-extrabold text-[#1C1A16]">
-          店舗写真（最大100枚：{Math.min(100, photos.length)}枚）＆ 口コミ詳細
+          {mode === "photos"
+            ? `写真（最大100枚：${Math.min(100, photos.length)}枚）`
+            : mode === "reviews"
+            ? `口コミ（全${flattenedReviews.length}件）`
+            : `店舗写真（最大100枚：${Math.min(100, photos.length)}枚）＆ 口コミ詳細`}
         </p>
         {loading && <span className="text-[10px] font-bold text-[#575249]">取得中...</span>}
       </div>
 
       {/* 写真セクション（細く潰れない 4:3 カード＆タップ拡大） */}
-      {photos.length > 0 ? (
+      {mode !== "reviews" && (photos.length > 0 ? (
         <div className="space-y-2">
           <div className="flex gap-1 overflow-x-auto pb-0.5">
             {PHOTO_CATEGORIES.map((cat) => {
@@ -148,10 +154,11 @@ export function StoreRichMediaSection({
             写真はまだ取得されていません
           </p>
         )
-      )}
+      ))}
 
       {/* 口コミセクション（1件ずつ分離・星＆要点に下線・★5〜1絞り込み） */}
-      <div className="space-y-2.5 border-t border-[#EFEAE0] pt-3">
+      {mode !== "photos" && (
+      <div className={mode === "reviews" ? "space-y-2.5" : "space-y-2.5 border-t border-[#EFEAE0] pt-3"}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] font-extrabold text-[#1C1A16]">
             口コミ詳細（全{flattenedReviews.length}件）
@@ -235,6 +242,9 @@ export function StoreRichMediaSection({
           </div>
         )}
       </div>
+
+      </div>
+      )}
 
       {/* 写真1枚ずつ拡大ライトボックス */}
       {lightboxIndex !== null && visiblePhotos[lightboxIndex] && (

@@ -236,24 +236,14 @@ function createPinIcon(
 }
 
 function createCandidateIcon(google: GoogleMapsApi, selected: boolean) {
-  if (selected) {
-    return {
-      path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
-      fillColor: "#0F766E",
-      fillOpacity: 1,
-      strokeColor: "#1C1A16",
-      strokeWeight: 2.5,
-      scale: 1.7,
-      anchor: new google.maps.Point(12, 22),
-    };
-  }
   return {
-    path: google.maps.SymbolPath.CIRCLE,
-    fillColor: "#0F766E",
-    fillOpacity: 0.88,
-    strokeColor: "#FFFFFF",
-    strokeWeight: 1.8,
-    scale: 6.5,
+    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+    fillColor: "#EA4335",
+    fillOpacity: selected ? 1 : 0.9,
+    strokeColor: selected ? "#1C1A16" : "#FFFFFF",
+    strokeWeight: selected ? 2.5 : 1.4,
+    scale: selected ? 1.75 : 1.1,
+    anchor: new google.maps.Point(12, 22),
   };
 }
 
@@ -284,6 +274,7 @@ export function CustomerMap({
   recenterUserTick = 0,
   onRecenterUser,
   onSelectCandidateOnMap,
+  hideSelectedCard = false,
 }: {
   customers: CustomerPin[];
   candidates?: PlaceCandidatePin[];
@@ -320,6 +311,7 @@ export function CustomerMap({
   recenterUserTick?: number;
   onRecenterUser?: () => void;
   onSelectCandidateOnMap?: (candidate: PlaceCandidatePin) => void;
+  hideSelectedCard?: boolean;
 }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
@@ -454,7 +446,7 @@ export function CustomerMap({
         if (!mapInstanceRef.current) {
           const map = new google.maps.Map(mapContainerRef.current, {
             center: defaultCenter,
-            zoom: 15,
+            zoom: 16,
             mapTypeControl: false,
             streetViewControl: false,
             fullscreenControl: false,
@@ -499,6 +491,8 @@ export function CustomerMap({
                   lng,
                   rating: typeof res.rating === "number" ? res.rating : undefined,
                 };
+                map.panTo({ lat, lng });
+                map.setZoom(17);
                 setCandError("");
                 setSelectedKey({ kind: "candidate", id: pin.placeId });
                 setDetailExpanded(true);
@@ -623,6 +617,8 @@ export function CustomerMap({
         icon: createCandidateIcon(google, isSelected),
       });
       marker.addListener("click", () => {
+        map.panTo({ lat: cand.lat, lng: cand.lng });
+        map.setZoom(17);
         setCandError("");
         setSelectedKey({ kind: "candidate", id: cand.placeId });
         setDetailExpanded(true);
@@ -642,11 +638,12 @@ export function CustomerMap({
     ].join("|");
     if (sig !== lastFitSignatureRef.current) {
       lastFitSignatureRef.current = sig;
-      if (totalCount === 1) {
-        const only = customers[0] ?? candidates[0];
-        map.setCenter({ lat: only.lat, lng: only.lng });
-      } else {
-        map.fitBounds(bounds);
+      if (customers.length > 0) {
+        if (customers.length === 1) {
+          map.setCenter({ lat: customers[0].lat, lng: customers[0].lng });
+        } else {
+          map.fitBounds(bounds);
+        }
       }
     }
   }, [customers, candidates, registeredPlaceIds, mapReady]);
@@ -906,7 +903,7 @@ export function CustomerMap({
         />
       )}
 
-      {selectedCandidate && (
+      {!hideSelectedCard && selectedCandidate && (
         <article className="gurupo-toast-pop rounded-2xl border-2 border-[#D94E2B] bg-[#FFF8F6] p-4 shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -1091,7 +1088,7 @@ export function CustomerMap({
         </article>
       )}
 
-      {(selectedCustomer || (selectedCandidate && detailExpanded)) && (
+      {(selectedCustomer || (!hideSelectedCard && selectedCandidate && detailExpanded)) && (
         <StoreRichMediaSection
           photos={richPhotos}
           reviewSources={richReviews}
@@ -1099,7 +1096,7 @@ export function CustomerMap({
         />
       )}
 
-      {selectedCandidate && detailExpanded && (
+      {!hideSelectedCard && selectedCandidate && detailExpanded && (
         <SalesInsightPanel
           key={`cand-${selectedCandidate.placeId}`}
           target={{

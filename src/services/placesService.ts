@@ -113,8 +113,8 @@ function writeDailyCache(cacheKey: string, items: PlaceCandidatePin[]): void {
 
 function getPlacesParamsForGenre(genre: RestaurantGenre): { type?: string; keyword?: string } {
   if (genre === "すべて") return { type: "restaurant" };
-  if (genre === "カフェ") return { type: "cafe" };
-  if (genre === "バー") return { type: "bar" };
+  if (genre === "カフェ") return { type: "cafe", keyword: "カフェ" };
+  if (genre === "バー") return { type: "bar", keyword: "バー" };
   if (genre === "パン" || genre === "ベーカリー") return { type: "bakery", keyword: genre };
   return { type: "restaurant", keyword: genre };
 }
@@ -430,6 +430,10 @@ export async function searchRestaurantsNearby(
     } else {
       const gp = getPlacesParamsForGenre(g);
       querySpecs.push({ genre: g, type: gp.type, keyword: gp.keyword });
+      if (gp.type === "cafe" || gp.type === "bar" || gp.type === "bakery") {
+        // Googleマップ検索に近づけるためrestaurant+キーワード側も補完取得
+        querySpecs.push({ genre: g, type: "restaurant", keyword: g });
+      }
     }
   }
 
