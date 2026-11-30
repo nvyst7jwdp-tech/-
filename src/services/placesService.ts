@@ -419,8 +419,21 @@ export async function searchRestaurantsNearby(
 
   const map = new Map<string, PlaceCandidatePin>();
 
+  const querySpecs: { genre: RestaurantGenre; type?: string; keyword?: string }[] = [];
   for (const g of genres) {
-    const gp = getPlacesParamsForGenre(g);
+    if (g === "すべて") {
+      // Googleマップ同様にカフェ・ベーカリー・バーも漏れなく取得
+      querySpecs.push({ genre: "すべて", type: "restaurant" });
+      querySpecs.push({ genre: "カフェ", type: "cafe" });
+      querySpecs.push({ genre: "ベーカリー", type: "bakery" });
+      querySpecs.push({ genre: "バー", type: "bar" });
+    } else {
+      const gp = getPlacesParamsForGenre(g);
+      querySpecs.push({ genre: g, type: gp.type, keyword: gp.keyword });
+    }
+  }
+
+  for (const spec of querySpecs) {
     const batches = await Promise.all(
       gridPoints.map((pt) => {
         const req: {
@@ -431,11 +444,11 @@ export async function searchRestaurantsNearby(
         } = {
           location: pt,
           radius: cellRadius,
-          type: gp.type,
+          type: spec.type,
         };
-        if (gp.keyword) req.keyword = gp.keyword;
-        // 網羅性を高めるため各グリッドで最大2ページ（最大40件/点）を取得
-        return runNearbyWithPagination(service, req, g, { lat, lng }, 2);
+        if (spec.keyword) req.keyword = spec.keyword;
+        // 網羅性を高めるため各グリッドで最大3ページ（最大60件/点）を取得
+        return runNearbyWithPagination(service, req, spec.genre, { lat, lng }, 3);
       })
     );
 

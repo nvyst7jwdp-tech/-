@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MapPin, Phone, Navigation, X, AlertCircle, AlertTriangle, UserPlus, Check, Trash2, Calendar, ChevronDown, ChevronUp, LocateFixed } from "lucide-react";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import type { StoreRecord } from "../services/storesService";
-import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewSource, type MapAreaBounds } from "../services/placesService";
+import { fetchStoreRichDetails, isGenuineFoodEstablishment, type CategorizedStorePhoto, type ExternalReviewSource, type MapAreaBounds } from "../services/placesService";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 
@@ -123,6 +123,7 @@ export type GoogleMapsApi = {
         streetViewControl?: boolean;
         fullscreenControl?: boolean;
         gestureHandling?: string;
+        styles?: unknown[];
       }
     ) => {
       setCenter: (pos: { lat: number; lng: number }) => void;
@@ -131,7 +132,7 @@ export type GoogleMapsApi = {
       getBounds?: () => { getNorthEast: () => { lat: () => number; lng: () => number }; getSouthWest: () => { lat: () => number; lng: () => number } } | undefined;
       setZoom: (zoom: number) => void;
       fitBounds: (bounds: unknown) => void;
-      addListener: (event: string, handler: () => void) => { remove?: () => void };
+      addListener: (event: string, handler: (ev?: { placeId?: string; stop?: () => void }) => void) => { remove?: () => void };
     };
     Marker: new (opts: {
       position: { lat: number; lng: number };
@@ -235,14 +236,24 @@ function createPinIcon(
 }
 
 function createCandidateIcon(google: GoogleMapsApi, selected: boolean) {
+  if (selected) {
+    return {
+      path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+      fillColor: "#0F766E",
+      fillOpacity: 1,
+      strokeColor: "#1C1A16",
+      strokeWeight: 2.5,
+      scale: 1.7,
+      anchor: new google.maps.Point(12, 22),
+    };
+  }
   return {
-    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+    path: google.maps.SymbolPath.CIRCLE,
     fillColor: "#0F766E",
-    fillOpacity: 0.95,
-    strokeColor: selected ? "#1C1A16" : "#FFFFFF",
-    strokeWeight: selected ? 2.5 : 1.5,
-    scale: selected ? 1.75 : 1.35,
-    anchor: new google.maps.Point(12, 22),
+    fillOpacity: 0.88,
+    strokeColor: "#FFFFFF",
+    strokeWeight: 1.8,
+    scale: 6.5,
   };
 }
 
@@ -272,6 +283,7 @@ export function CustomerMap({
   searchingArea = false,
   recenterUserTick = 0,
   onRecenterUser,
+  onSelectCandidateOnMap,
 }: {
   customers: CustomerPin[];
   candidates?: PlaceCandidatePin[];
@@ -307,12 +319,15 @@ export function CustomerMap({
   searchingArea?: boolean;
   recenterUserTick?: number;
   onRecenterUser?: () => void;
+  onSelectCandidateOnMap?: (candidate: PlaceCandidatePin) => void;
 }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
   const userMarkerRef = useRef<InstanceType<GoogleMapsApi["maps"]["Marker"]> | null>(null);
   const hasInitialCenterRef = useRef(false);
   const lastFitSignatureRef = useRef("");
+  const onSelectCandidateRef = useRef(onSelectCandidateOnMap);
+  onSelectCandidateRef.current = onSelectCandidateOnMap;
   const markersRef = useRef<
     Map<
       string,
@@ -439,11 +454,57 @@ export function CustomerMap({
         if (!mapInstanceRef.current) {
           const map = new google.maps.Map(mapContainerRef.current, {
             center: defaultCenter,
-            zoom: 14,
+            zoom: 15,
             mapTypeControl: false,
             streetViewControl: false,
             fullscreenControl: false,
             gestureHandling: "greedy",
+            styles: [
+              { featureType: "poi.business", stylers: [{ visibility: "on" }] },
+              { featureType: "poi.medical", stylers: [{ visibility: "off" }] },
+              { featureType: "poi.school", stylers: [{ visibility: "off" }] },
+              { featureType: "poi.government", stylers: [{ visibility: "off" }] },
+            ],
+          });
+          map.addListener("click", (ev) => {
+            if (!ev?.placeId || !google.maps.places) return;
+            ev.stop?.();
+            const pId = ev.placeId;
+            const svc = new google.maps.places.PlacesService(document.createElement("div")) as unknown as {
+              getDetails: (
+                req: { placeId: string; fields: string[] },
+                cb: (res: {
+                  place_id?: string;
+                  name?: string;
+                  formatted_address?: string;
+                  rating?: number;
+                  types?: string[];
+                  geometry?: { location?: { lat: () => number; lng: () => number } };
+                } | null, status: string) => void
+              ) => void;
+            };
+            svc.getDetails(
+              { placeId: pId, fields: ["place_id", "name", "formatted_address", "rating", "types", "geometry"] },
+              (res, status) => {
+                if (status !== "OK" || !res || !res.name) return;
+                if (!isGenuineFoodEstablishment(res.name, res.types)) return;
+                const lat = res.geometry?.location?.lat?.();
+                const lng = res.geometry?.location?.lng?.();
+                if (typeof lat !== "number" || typeof lng !== "number") return;
+                const pin: PlaceCandidatePin = {
+                  placeId: res.place_id || pId,
+                  name: res.name,
+                  address: res.formatted_address || "",
+                  lat,
+                  lng,
+                  rating: typeof res.rating === "number" ? res.rating : undefined,
+                };
+                setCandError("");
+                setSelectedKey({ kind: "candidate", id: pin.placeId });
+                setDetailExpanded(true);
+                onSelectCandidateRef.current?.(pin);
+              }
+            );
           });
           map.addListener("dragend", () => {
             const c = map.getCenter();
@@ -564,6 +625,8 @@ export function CustomerMap({
       marker.addListener("click", () => {
         setCandError("");
         setSelectedKey({ kind: "candidate", id: cand.placeId });
+        setDetailExpanded(true);
+        onSelectCandidateRef.current?.(cand);
       });
       markersRef.current.set(`candidate:${cand.placeId}`, {
         kind: "candidate",

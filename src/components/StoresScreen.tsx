@@ -344,14 +344,20 @@ export function StoresScreen({
   // 未登録の店舗候補（距離優先順を維持して絞り込み）
   const unregisteredCandidates = useMemo(() => {
     const q = prospectFilterText.trim().toLowerCase();
-    return candidates.filter((c) => {
+    const list = candidates.filter((c) => {
       if (registeredPlaceIds.has(c.placeId)) return false;
       if (!q) return true;
       return (
-        c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q)
+        c.name.toLowerCase().includes(q) ||
+        c.address.toLowerCase().includes(q) ||
+        (c.genre ?? "").toLowerCase().includes(q)
       );
     });
-  }, [candidates, registeredPlaceIds, prospectFilterText]);
+    if (!activeCandidateId) return list;
+    const idx = list.findIndex((c) => c.placeId === activeCandidateId);
+    if (idx <= 0) return list;
+    return [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
+  }, [candidates, registeredPlaceIds, prospectFilterText, activeCandidateId]);
 
   const handleFocusOnMap = (store: StoreRecord) => {
     if (store.lat === null || store.lng === null) {
@@ -370,12 +376,25 @@ export function StoresScreen({
 
   const handleSelectCandidateOnList = (cand: PlaceCandidatePin) => {
     setActiveCandidateId(cand.placeId);
+    setProspectSheetLevel((lv) => (lv === 0 ? 1 : lv));
+    setExpandedCandidateIds((prev) => ({ ...prev, [cand.placeId]: true }));
+    ensureCandidateRichDetails(cand);
     setFocusCandidateTarget({
       placeId: cand.placeId,
       lat: cand.lat,
       lng: cand.lng,
       nonce: Date.now(),
     });
+  };
+
+  const handleSelectCandidateOnMap = (cand: PlaceCandidatePin) => {
+    setCandidates((prev) =>
+      prev.some((c) => c.placeId === cand.placeId) ? prev : [cand, ...prev]
+    );
+    setActiveCandidateId(cand.placeId);
+    setProspectSheetLevel((lv) => (lv === 0 ? 1 : lv));
+    setExpandedCandidateIds((prev) => ({ ...prev, [cand.placeId]: true }));
+    ensureCandidateRichDetails(cand);
   };
 
   const activeGenreLabel =
@@ -1134,6 +1153,7 @@ export function StoresScreen({
               onCenterChanged={(c) => setMapCenter(c)}
               onSearchThisArea={(c, b) => void handleSearchMapCenter(c, b)}
               recenterUserTick={recenterUserTick}
+              onSelectCandidateOnMap={handleSelectCandidateOnMap}
               searchingArea={searchingPlaces}
               apiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
