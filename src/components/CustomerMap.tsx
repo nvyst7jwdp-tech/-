@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import React, { useEffect, useRef, useState } from "react";
-import { MapPin, Phone, Navigation, X, AlertCircle, AlertTriangle, UserPlus, Check, Trash2, Calendar } from "lucide-react";
+import { MapPin, Phone, Navigation, X, AlertCircle, AlertTriangle, UserPlus, Check, Trash2, Calendar, ChevronDown, ChevronUp, LocateFixed } from "lucide-react";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import type { StoreRecord } from "../services/storesService";
-import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewSource } from "../services/placesService";
+import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewSource, type MapAreaBounds } from "../services/placesService";
+import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 
 export const REGISTRATION_STATUS_LIST = [
@@ -125,6 +126,7 @@ export type GoogleMapsApi = {
       }
     ) => {
       setCenter: (pos: { lat: number; lng: number }) => void;
+      panTo: (pos: { lat: number; lng: number }) => void;
       getCenter: () => { lat: () => number; lng: () => number } | undefined;
       getBounds?: () => { getNorthEast: () => { lat: () => number; lng: () => number }; getSouthWest: () => { lat: () => number; lng: () => number } } | undefined;
       setZoom: (zoom: number) => void;
@@ -363,7 +365,6 @@ export function CustomerMap({
     }
     let cancelled = false;
     setLoadingRich(true);
-    setPhotoCatFilter("すべて");
     void fetchStoreRichDetails({
       name: target.name,
       address: target.address,
