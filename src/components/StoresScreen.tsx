@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Search,
   MapPin,
+  Navigation,
+  Phone,
   X,
   CheckCircle2,
   AlertCircle,
@@ -127,7 +129,7 @@ export function StoresScreen({
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
   const [sheetTouchStartTime, setSheetTouchStartTime] = useState<number>(0);
   const [recenterUserTick, setRecenterUserTick] = useState<number>(0);
-  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; loading: boolean }>>({});
+  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; loading: boolean }>>({});
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
     placeId: string;
@@ -451,7 +453,7 @@ export function StoresScreen({
       .then((res) => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, loading: false },
+          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, loading: false },
         }));
       })
       .catch(() => {
@@ -1180,16 +1182,16 @@ export function StoresScreen({
                   liveSheetHeight !== null
                     ? `${liveSheetHeight}px`
                     : prospectSheetLevel === 2
-                    ? "86dvh"
+                    ? "calc(100dvh - 64px - env(safe-area-inset-bottom))"
                     : prospectSheetLevel === 1
                     ? "48dvh"
-                    : "64px",
+                    : "60px",
                 transition:
                   liveSheetHeight !== null
                     ? "none"
                     : "height 300ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="fixed inset-x-0 bottom-16 z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 pt-2.5 pb-2 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+              className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 pt-2 pb-1 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
             >
               <div
                 onTouchStart={(e) => {
@@ -1226,10 +1228,18 @@ export function StoresScreen({
                   setLiveSheetHeight(null);
                   setSheetTouchStartY(null);
 
-                  if (dy > 20 && velocity >= 0.55) {
-                    setProspectSheetLevel((lv) => (lv === 0 ? 1 : 2));
-                  } else if (dy < -20 && velocity >= 0.55) {
-                    setProspectSheetLevel((lv) => (lv === 2 ? 1 : 0));
+                  if (dy > 20) {
+                    setProspectSheetLevel((lv) => {
+                      if (lv === 1) return 2;
+                      if (lv === 0) return finalH >= h1 + (h2 - h1) * 0.45 || velocity >= 0.75 ? 2 : 1;
+                      return 2;
+                    });
+                  } else if (dy < -20) {
+                    setProspectSheetLevel((lv) => {
+                      if (lv === 1) return 0;
+                      if (lv === 2) return finalH <= h0 + (h1 - h0) * 0.45 || velocity >= 0.75 ? 0 : 1;
+                      return 0;
+                    });
                   } else {
                     const d0 = Math.abs(finalH - h0);
                     const d1 = Math.abs(finalH - h1);
@@ -1355,11 +1365,32 @@ export function StoresScreen({
                           <h2 className="mt-1 text-sm font-extrabold text-[#1C1A16]">
                             {cand.name}
                           </h2>
-                          <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#575249]">
-                            <MapPin className="h-3 w-3 shrink-0 text-[#D94E2B]" />
-                            <span className="truncate">{cand.address}</span>
-                          </p>
+                          <div className="mt-1 flex items-center justify-between gap-2">
+                            <p className="flex min-w-0 items-center gap-1 text-xs font-medium text-[#575249]">
+                              <MapPin className="h-3 w-3 shrink-0 text-[#D94E2B]" />
+                              <span className="truncate">{cand.address}</span>
+                            </p>
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${cand.lat},${cand.lng}&destination_place_id=${encodeURIComponent(cand.placeId)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1C1A16] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#1C1A16] active:scale-[0.96]"
+                            >
+                              <Navigation className="h-3 w-3 text-[#D94E2B]" />
+                              <span>経路</span>
+                            </a>
+                          </div>
                         </button>
+                        {(cand.phone || candidateRichMap[cand.placeId]?.phone) && (
+                          <a
+                            href={`tel:${cand.phone || candidateRichMap[cand.placeId]?.phone}`}
+                            className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1C1A16] underline"
+                          >
+                            <Phone className="h-3 w-3 text-[#D94E2B]" />
+                            <span>{cand.phone || candidateRichMap[cand.placeId]?.phone}</span>
+                          </a>
+                        )}
 
                         {/* ▼詳細ボタン：押すと左から ステータス / 営業情報パネル / 写真 / 口コミ の4タブを展開 */}
                         <button

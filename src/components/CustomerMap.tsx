@@ -923,10 +923,30 @@ export function CustomerMap({
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-[#474239]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D94E2B]" />
-            <span>{selectedCandidate.address}</span>
-          </p>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#474239]">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D94E2B]" />
+              <span className="truncate">{selectedCandidate.address}</span>
+            </p>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${selectedCandidate.lat},${selectedCandidate.lng}&destination_place_id=${encodeURIComponent(selectedCandidate.placeId)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1C1A16] bg-white px-2 py-1 text-[11px] font-extrabold text-[#1C1A16]"
+            >
+              <Navigation className="h-3 w-3 text-[#D94E2B]" />
+              <span>経路</span>
+            </a>
+          </div>
+          {selectedCandidate.phone && (
+            <a
+              href={`tel:${selectedCandidate.phone}`}
+              className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-[#1C1A16] underline"
+            >
+              <Phone className="h-3 w-3 text-[#D94E2B]" />
+              <span>{selectedCandidate.phone}</span>
+            </a>
+          )}
           <button
             type="button"
             aria-expanded={detailExpanded}

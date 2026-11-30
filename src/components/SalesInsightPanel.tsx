@@ -247,7 +247,7 @@ export function SalesInsightPanel({
               {/* 強み一覧 */}
               <div className="rounded-xl border border-[#EAE3D5] bg-white p-3">
                 <p className="text-xs font-extrabold text-[#1C1A16]">
-                  抽出された店舗の強み
+                  抽出された店舗の強み（{insight.strengths.length}件・上限なし）
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {insight.strengths.map((s, idx) => (
@@ -261,6 +261,26 @@ export function SalesInsightPanel({
                   ))}
                 </ul>
               </div>
+
+              {/* 課題点・改善余地 */}
+              {Array.isArray(insight.challenges) && insight.challenges.length > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-3">
+                  <p className="text-xs font-extrabold text-amber-950">
+                    店舗の課題点・改善ポイント（{insight.challenges.length}件）
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {insight.challenges.map((c, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 text-xs font-medium text-amber-950"
+                      >
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
+                        <span>{c}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* 3種スクリプト切替タブ */}
               <div className="space-y-2 rounded-xl border border-[#EAE3D5] bg-white p-3">

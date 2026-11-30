@@ -850,6 +850,7 @@ export interface ExternalReviewSource {
 export interface StoreRichDetailsResult {
   photos: CategorizedStorePhoto[];
   reviewSources: ExternalReviewSource[];
+  phone?: string;
 }
 
 function classifyPhotoFromHint(
@@ -878,6 +879,7 @@ export async function fetchStoreRichDetails(params: {
   const placesPromise: Promise<{
     photos: CategorizedStorePhoto[];
     googleSource: ExternalReviewSource | null;
+    phone?: string;
   }> = (async () => {
     if (!key || !placeId || placeId.startsWith("ext-")) {
       return { photos: [], googleSource: null };
@@ -891,7 +893,7 @@ export async function fetchStoreRichDetails(params: {
         service.getDetails(
           {
             placeId,
-            fields: ["photos", "reviews", "rating", "user_ratings_total"],
+            fields: ["photos", "reviews", "rating", "user_ratings_total", "formatted_phone_number"],
           },
           (res, status) => {
             if (status !== "OK" || !res) {
@@ -899,6 +901,7 @@ export async function fetchStoreRichDetails(params: {
               return;
             }
             const raw = res as {
+              formatted_phone_number?: string;
               rating?: number;
               user_ratings_total?: number;
               photos?: {
@@ -948,7 +951,7 @@ export async function fetchStoreRichDetails(params: {
                   }
                 : null;
 
-            resolve({ photos, googleSource });
+            resolve({ photos, googleSource, phone: raw.formatted_phone_number });
           }
         );
       });
@@ -996,5 +999,5 @@ export async function fetchStoreRichDetails(params: {
     }
   }
 
-  return { photos: allPhotos, reviewSources: sources };
+  return { photos: allPhotos, reviewSources: sources, phone: placesData.phone };
 }
