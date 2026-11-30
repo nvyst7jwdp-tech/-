@@ -126,6 +126,7 @@ type PlacesResultRaw = {
   vicinity?: string;
   rating?: number;
   types?: string[];
+  photos?: { getUrl?: (opts: { maxWidth: number }) => string }[];
   geometry?: {
     location?: {
       lat: () => number;
@@ -250,6 +251,12 @@ function mapPlacesResults(
     if (!isGenuineFoodEstablishment(r.name, r.types)) {
       continue;
     }
+    const previewPhotos = Array.isArray(r.photos)
+      ? r.photos
+          .slice(0, 4)
+          .map((p) => (typeof p?.getUrl === "function" ? p.getUrl({ maxWidth: 400 }) : ""))
+          .filter(Boolean)
+      : [];
     rawList.push({
       placeId: r.place_id,
       name: r.name,
@@ -258,6 +265,7 @@ function mapPlacesResults(
       lng,
       rating: typeof r.rating === "number" ? r.rating : undefined,
       genre: inferGenreFromRaw(selectedGenre, r.name, r.types),
+      previewPhotos,
     });
   }
 
@@ -384,11 +392,11 @@ export async function searchRestaurantsNearby(
   if (bounds) {
     const latSpan = Math.max(0.002, bounds.north - bounds.south);
     const lngSpan = Math.max(0.002, bounds.east - bounds.west);
-    const latSteps = [-0.32, 0, 0.32];
-    const lngSteps = [-0.32, 0, 0.32];
+    const latSteps = [-0.28, 0.28];
+    const lngSteps = [-0.28, 0.28];
     const centerLat = (bounds.north + bounds.south) / 2;
     const centerLng = (bounds.east + bounds.west) / 2;
-    gridPoints = [];
+    gridPoints = [{ lat: centerLat, lng: centerLng }];
     for (const dLatRatio of latSteps) {
       for (const dLngRatio of lngSteps) {
         gridPoints.push({
@@ -452,7 +460,7 @@ export async function searchRestaurantsNearby(
         };
         if (spec.keyword) req.keyword = spec.keyword;
         // 網羅性を高めるため各グリッドで最大3ページ（最大60件/点）を取得
-        return runNearbyWithPagination(service, req, spec.genre, { lat, lng }, 3);
+        return runNearbyWithPagination(service, req, spec.genre, { lat, lng }, 1);
       })
     );
 

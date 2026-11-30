@@ -250,9 +250,8 @@ export function subscribeRecordings(
     return () => {};
   }
   const isLeader = profile.role === "manager" || profile.role === "admin";
-  const q = isLeader
-    ? query(collection(db, "recordings"))
-    : query(collection(db, "recordings"), where("ownerUid", "==", profile.uid));
+  // メンバー全員が他メンバーの取材も閲覧可能
+  const q = query(collection(db, "recordings"));
 
   return onSnapshot(
     q,
@@ -519,6 +518,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
             temperature: 0.3,
             maxOutputTokens: 16384,
             responseMimeType: "application/json",
+            thinkingConfig: { thinkingBudget: 0 },
           },
         }),
       }

@@ -60,7 +60,9 @@ export function TodayScreen({
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [data, setData] = useState<HomeData>(EMPTY_HOME_DATA);
   const [loading, setLoading] = useState(true);
-  const [chartGranularity, setChartGranularity] = useState<"weekly" | "monthly">("weekly");
+  const [selectedPeriodTab, setSelectedPeriodTab] = useState<"today" | "week" | "month">("today");
+  const [periodDropdownOpen, setPeriodDropdownOpen] = useState(false);
+  const activeChartGranularity: "weekly" | "monthly" = selectedPeriodTab === "month" ? "monthly" : "weekly";
   const [showAnnouncementList, setShowAnnouncementList] = useState(false);
   const [newAnnTitle, setNewAnnTitle] = useState("");
   const [newAnnBody, setNewAnnBody] = useState("");
@@ -138,7 +140,7 @@ export function TodayScreen({
 
   const isTodaySelected = selectedDate === todayStr;
   const chartPoints =
-    chartGranularity === "weekly" ? data.weeklyTrend : data.monthlyTrend;
+    activeChartGranularity === "weekly" ? data.weeklyTrend : data.monthlyTrend;
 
   return (
     <div className="space-y-5">
@@ -219,10 +221,40 @@ export function TodayScreen({
                     {isLeader ? "チーム全体" : "あなた"}）
                   </span>
                 </h2>
-                <span className="rounded-md bg-[#D94E2B] px-2 py-0.5 text-[11px] font-extrabold">
-                  当日
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setPeriodDropdownOpen((o) => !o)}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#D94E2B] px-2.5 py-1 text-[11px] font-extrabold text-white"
+                >
+                  <span>{selectedPeriodTab === "today" ? "当日" : selectedPeriodTab === "week" ? "週間" : "月間"}</span>
+                  <span>{periodDropdownOpen ? "▲" : "▼"}</span>
+                </button>
               </div>
+              {periodDropdownOpen && (
+                <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-white/10 p-1">
+                  {([
+                    { id: "today", label: "今日の実績" },
+                    { id: "week", label: "週間" },
+                    { id: "month", label: "月間" },
+                  ] as const).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPeriodTab(t.id);
+                        setPeriodDropdownOpen(false);
+                      }}
+                      className={`min-h-[30px] rounded-lg text-[11px] font-extrabold transition ${
+                        selectedPeriodTab === t.id
+                          ? "bg-white text-[#1C1A16]"
+                          : "text-stone-200 hover:bg-white/15"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                 <div className="rounded-xl bg-white/10 px-1.5 py-2.5">
@@ -252,7 +284,9 @@ export function TodayScreen({
               </div>
             </div>
 
-            {/* 週間トータル & 月間トータル（別枠で表示） */}
+            {/* 週間・月間独立表示＆折れ線グラフ（週間/月間選択時のみ表示） */}
+            {(selectedPeriodTab === "week" || selectedPeriodTab === "month") && (
+              <>
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
                 <div className="flex items-center justify-between gap-1">
@@ -312,41 +346,14 @@ export function TodayScreen({
             {/* KPI推移折れ線グラフ（1週間おき / 1ヶ月おき切替） */}
             <KpiTrendChart
               points={chartPoints}
-              granularity={chartGranularity}
-              onChangeGranularity={setChartGranularity}
+              granularity={activeChartGranularity}
+              onChangeGranularity={(g) => {
+                setSelectedPeriodTab(g === "weekly" ? "week" : "month");
+              }}
             />
+              </>
+            )}
           </section>
-
-          {/* お知らせカード */}
-          <button
-            type="button"
-            onClick={() => setShowAnnouncementList(true)}
-            style={cardAnim(0).style}
-            className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 text-left transition-transform duration-100 active:scale-[0.98] ${cardAnim(0).className}`}
-          >
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Bell className="h-4 w-4 text-[#D94E2B]" />
-                <span className="text-xs font-extrabold text-[#1C1A16]">お知らせ</span>
-                {hasImportantUnread && (
-                  <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                    重要
-                  </span>
-                )}
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    unreadCount > 0 ? "bg-amber-100 text-amber-950" : "bg-stone-200 text-stone-700"
-                  }`}
-                >
-                  {unreadCount > 0 ? `未読 ${unreadCount}件` : "未読 0件"}
-                </span>
-              </div>
-              <p className="mt-1 truncate text-xs font-bold text-[#474239]">
-                {latestAnnouncement ? latestAnnouncement.title : "お知らせはまだありません"}
-              </p>
-            </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-[#575249]" />
-          </button>
 
           {/* 同期待ちの件数 */}
           <div
@@ -422,7 +429,7 @@ export function TodayScreen({
             <section aria-labelledby="today-actions-heading" className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 id="today-actions-heading" className="text-base font-extrabold text-[#1C1A16]">
-                  今日やるべきフォロー
+                  今日のやること
                 </h2>
                 <button
                   type="button"
@@ -476,6 +483,59 @@ export function TodayScreen({
               </div>
             </section>
           )}
+
+
+          {/* 期限切れのやること警告（常時表示） */}
+          <section aria-label="期限切れのやること警告" className="rounded-2xl border-2 border-red-400 bg-red-50 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-red-900">
+                期限切れのやること（要確認）
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("stores")}
+                className="text-[11px] font-extrabold text-red-800 underline"
+              >
+                店舗で確認
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] font-bold text-red-800">
+              {data.kickFollowUps.length > 0
+                ? `未完了のキック後フォロー等が ${data.kickFollowUps.length}件 あります。`
+                : "期限切れの未完了タスクはありません。"}
+            </p>
+          </section>
+
+          {/* お知らせカード */}
+          <button
+            type="button"
+            onClick={() => setShowAnnouncementList(true)}
+            style={cardAnim(0).style}
+            className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 text-left transition-transform duration-100 active:scale-[0.98] ${cardAnim(0).className}`}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Bell className="h-4 w-4 text-[#D94E2B]" />
+                <span className="text-xs font-extrabold text-[#1C1A16]">お知らせ</span>
+                {hasImportantUnread && (
+                  <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                    重要
+                  </span>
+                )}
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    unreadCount > 0 ? "bg-amber-100 text-amber-950" : "bg-stone-200 text-stone-700"
+                  }`}
+                >
+                  {unreadCount > 0 ? `未読 ${unreadCount}件` : "未読 0件"}
+                </span>
+              </div>
+              <p className="mt-1 truncate text-xs font-bold text-[#474239]">
+                {latestAnnouncement ? latestAnnouncement.title : "お知らせはまだありません"}
+              </p>
+            </div>
+            <ChevronRight className="h-5 w-5 shrink-0 text-[#575249]" />
+          </button>
 
           {data.upcomingFollowUps.length > 0 && (
             <section aria-labelledby="upcoming-followups-heading" className="space-y-2.5">

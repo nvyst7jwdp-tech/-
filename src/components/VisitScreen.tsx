@@ -46,19 +46,6 @@ function addDays(str: string, delta: number): string {
   return fmtDate(dt);
 }
 
-function getWeekDates(anchorStr: string): string[] {
-  const dt = parseDate(anchorStr);
-  const day = dt.getDay();
-  const diffToMon = day === 0 ? -6 : 1 - day;
-  const mon = new Date(dt);
-  mon.setDate(dt.getDate() + diffToMon);
-  return Array.from({ length: 7 }, (_, i) => {
-    const x = new Date(mon);
-    x.setDate(mon.getDate() + i);
-    return fmtDate(x);
-  });
-}
-
 function getMonthGridDates(anchorStr: string): { date: string; inMonth: boolean }[] {
   const dt = parseDate(anchorStr);
   const year = dt.getFullYear();
@@ -85,7 +72,6 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
 
   const [events, setEvents] = useState<CalendarVisitEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [scope, setScope] = useState<"mine" | "team">(isLeader ? "team" : "mine");
   const effectiveScope: "mine" | "team" = scope;
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -147,7 +133,6 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
   const tomorrowEvents = eventsByDate.get(tomorrowStr) ?? [];
 
-  const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
   const monthGrid = useMemo(() => getMonthGridDates(selectedDate), [selectedDate]);
 
   const selectedMonthLabel = useMemo(() => {
@@ -156,13 +141,9 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   }, [selectedDate]);
 
   const handleShiftPeriod = (dir: -1 | 1) => {
-    if (viewMode === "week") {
-      setSelectedDate((d) => addDays(d, dir * 7));
-    } else {
-      const dt = parseDate(selectedDate);
-      dt.setMonth(dt.getMonth() + dir);
-      setSelectedDate(fmtDate(dt));
-    }
+    const dt = parseDate(selectedDate);
+    dt.setMonth(dt.getMonth() + dir);
+    setSelectedDate(fmtDate(dt));
   };
 
   const handleToggleGcal = () => {
@@ -411,26 +392,9 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 今日
               </button>
             )}
-            <div className="inline-flex rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-0.5 text-[11px] font-extrabold">
-              <button
-                type="button"
-                onClick={() => setViewMode("week")}
-                className={`min-h-[28px] rounded-lg px-2.5 ${
-                  viewMode === "week" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
-                }`}
-              >
-                週
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("month")}
-                className={`min-h-[28px] rounded-lg px-2.5 ${
-                  viewMode === "month" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
-                }`}
-              >
-                月
-              </button>
-            </div>
+            <span className="rounded-lg border border-[#D5CEC0] bg-[#EFEAE0] px-2.5 py-1 text-[11px] font-extrabold text-[#1C1A16]">
+              月表示
+            </span>
           </div>
         </div>
 
@@ -440,77 +404,39 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           ))}
         </div>
 
-        {viewMode === "week" ? (
-          <div className="grid grid-cols-7 gap-1">
-            {weekDates.map((d) => {
-              const dt = parseDate(d);
-              const count = eventsByDate.get(d)?.length ?? 0;
-              const isSelected = d === selectedDate;
-              const isToday = d === todayStr;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setSelectedDate(d)}
-                  className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border-2 text-xs font-extrabold ${
-                    isSelected
-                      ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                      : isToday
-                      ? "border-[#D94E2B] bg-[#FFF5F2] text-[#B93818]"
-                      : "border-[#EAE3D5] bg-[#FBF9F4] text-[#1C1A16]"
-                  }`}
-                >
-                  <span>{dt.getDate()}</span>
-                  {count > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 text-[9px] font-extrabold ${
-                        isSelected
-                          ? "bg-[#D94E2B] text-white"
-                          : "bg-[#2563EB] text-white"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="grid grid-cols-7 gap-1">
-            {monthGrid.map((cell) => {
-              const dt = parseDate(cell.date);
-              const count = eventsByDate.get(cell.date)?.length ?? 0;
-              const isSelected = cell.date === selectedDate;
-              const isToday = cell.date === todayStr;
-              return (
-                <button
-                  key={cell.date}
-                  type="button"
-                  onClick={() => setSelectedDate(cell.date)}
-                  className={`flex min-h-[42px] flex-col items-center justify-center rounded-lg border text-[11px] font-extrabold ${
-                    isSelected
-                      ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                      : isToday
-                      ? "border-[#D94E2B] bg-[#FFF5F2] text-[#B93818]"
-                      : cell.inMonth
-                      ? "border-[#EAE3D5] bg-[#FBF9F4] text-[#1C1A16]"
-                      : "border-transparent bg-transparent text-[#A8A196]"
-                  }`}
-                >
-                  <span>{dt.getDate()}</span>
-                  {count > 0 && (
-                    <span
-                      className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
-                        isSelected ? "bg-[#F27D52]" : "bg-[#2563EB]"
-                      }`}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="grid grid-cols-7 gap-1">
+          {monthGrid.map((cell) => {
+            const dt = parseDate(cell.date);
+            const count = eventsByDate.get(cell.date)?.length ?? 0;
+            const isSelected = cell.date === selectedDate;
+            const isToday = cell.date === todayStr;
+            return (
+              <button
+                key={cell.date}
+                type="button"
+                onClick={() => setSelectedDate(cell.date)}
+                className={`flex min-h-[42px] flex-col items-center justify-center rounded-lg border text-[11px] font-extrabold ${
+                  isSelected
+                    ? "border-[#1C1A16] bg-[#1C1A16] text-white"
+                    : isToday
+                    ? "border-[#D94E2B] bg-[#FFF5F2] text-[#B93818]"
+                    : cell.inMonth
+                    ? "border-[#EAE3D5] bg-[#FBF9F4] text-[#1C1A16]"
+                    : "border-transparent bg-transparent text-[#A8A196]"
+                }`}
+              >
+                <span>{dt.getDate()}</span>
+                {count > 0 && (
+                  <span
+                    className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
+                      isSelected ? "bg-[#F27D52]" : "bg-[#2563EB]"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* 選択日の予定一覧 */}

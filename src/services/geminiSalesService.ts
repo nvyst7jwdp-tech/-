@@ -149,6 +149,7 @@ ${salesRepName || "ぐるポ営業担当"}
           generationConfig: {
             temperature: 0.4,
             responseMimeType: "application/json",
+            thinkingConfig: { thinkingBudget: 0 },
           },
         }),
       }

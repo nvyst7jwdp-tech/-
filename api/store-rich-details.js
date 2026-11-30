@@ -25,7 +25,7 @@ export default async function handler(req, res) {
    - "内装": 客席・カウンター・個室・店内の空間のみが主役の写真
    - "その他": 上記に当てはまらない写真
    - url: 画像直リンクURL（https://...）
-2. reviewSources: Googleマップ、Yahoo!マップ、Appleマップ、食べログ、ホットペッパー等の口コミ件数・総合評価・実際の口コミを可能な限り多く（合計最大30件程度まで）取得する。
+2. reviewSources: Googleマップ、Yahoo!マップ、Appleマップ、食べログ、ホットペッパー等の口コミ件数・総合評価・実際の口コミを可能な限り多く（最低20件以上（可能なら25〜35件））取得する。
    - 星5の高評価だけでなく、星4・星3・星2・星1の批判的・改善点の口コミも含めて幅広く取得する。
    - 1件ごとに必ず author / rating（1〜5の数値文字列）/ keyPoint（口コミの要点を20文字以内で要約）/ text（口コミ本文）を分離して出力する。
 
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.1 },
+            generationConfig: { temperature: 0.1, thinkingConfig: { thinkingBudget: 0 } },
           }),
         }
       );

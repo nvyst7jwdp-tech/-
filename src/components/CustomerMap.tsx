@@ -139,6 +139,7 @@ export type GoogleMapsApi = {
       map: unknown;
       title?: string;
       icon?: unknown;
+      label?: { text: string; color?: string; fontSize?: string; fontWeight?: string };
     }) => {
       setMap: (map: unknown) => void;
       setIcon: (icon: unknown) => void;
@@ -235,25 +236,38 @@ function createPinIcon(
   };
 }
 
-function createCandidateIcon(google: GoogleMapsApi, selected: boolean) {
+function getGenrePinColor(genre?: string): string {
+  const g = genre || "";
+  if (g.includes("カフェ") || g.includes("スイーツ") || g.includes("パン") || g.includes("ベーカリー")) return "#D97706";
+  if (g.includes("居酒屋") || g.includes("バー") || g.includes("焼き鳥")) return "#E11D48";
+  if (g.includes("ラーメン") || g.includes("うどん") || g.includes("そば")) return "#EA580C";
+  if (g.includes("焼肉") || g.includes("ステーキ")) return "#DC2626";
+  if (g.includes("和食") || g.includes("寿司") || g.includes("海鮮") || g.includes("天ぷら")) return "#4F46E5";
+  if (g.includes("イタリアン") || g.includes("フレンチ") || g.includes("ピザ")) return "#059669";
+  return "#0F766E";
+}
+
+function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: string) {
+  const fillColor = getGenrePinColor(genre);
   if (selected) {
     return {
       path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
-      fillColor: "#EA4335",
+      fillColor,
       fillOpacity: 1,
       strokeColor: "#1C1A16",
       strokeWeight: 2.5,
-      scale: 1.75,
+      scale: 1.8,
       anchor: new google.maps.Point(12, 22),
     };
   }
   return {
-    path: google.maps.SymbolPath.CIRCLE,
-    fillColor: "#EA4335",
-    fillOpacity: 0.9,
+    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+    fillColor,
+    fillOpacity: 0.92,
     strokeColor: "#FFFFFF",
-    strokeWeight: 1.6,
-    scale: 5.5,
+    strokeWeight: 1.5,
+    scale: 1.15,
+    anchor: new google.maps.Point(12, 22),
   };
 }
 
@@ -619,13 +633,20 @@ export function CustomerMap({
     candidates.forEach((cand) => {
       if (registeredPlaceIds?.has(cand.placeId)) return;
       const isSelected = selectedKey?.kind === "candidate" && selectedKey.id === cand.placeId;
-      // Googleマップ上の店舗表示を邪魔しないよう、未選択の候補ピン・丸ドットは描画せず、選択中の1件のみ表示
-      if (!isSelected) return;
+      const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
       const marker = new google.maps.Marker({
         position: { lat: cand.lat, lng: cand.lng },
         map,
-        title: cand.name,
-        icon: createCandidateIcon(google, true),
+        title: `${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
+        icon: createCandidateIcon(google, isSelected, cand.genre),
+        label: isSelected || ratingStr
+          ? {
+              text: isSelected ? `${cand.name} ${ratingStr}`.trim() : ratingStr,
+              color: "#1C1A16",
+              fontSize: "10px",
+              fontWeight: "700",
+            }
+          : undefined,
       });
       marker.addListener("click", () => {
         map.panTo({ lat: cand.lat, lng: cand.lng });

@@ -115,6 +115,8 @@ export function StoresScreen({
   const [searchingPlaces, setSearchingPlaces] = useState(false);
   const [placeError, setPlaceError] = useState("");
   const [candidates, setCandidates] = useState<PlaceCandidatePin[]>([]);
+  const [allAreaCandidates, setAllAreaCandidates] = useState<PlaceCandidatePin[]>([]);
+  const [customerSheetLevel, setCustomerSheetLevel] = useState<0 | 1>(0);
   const [prospectFilterText, setProspectFilterText] = useState("");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [prospectSheetLevel, setProspectSheetLevel] = useState<0 | 1 | 2>(0);
@@ -421,6 +423,16 @@ export function StoresScreen({
     }
     setSelectedGenres(nextGenres);
     if (closeDrawer) setGenreDrawerOpen(false);
+    if (allAreaCandidates.length > 0) {
+      if (nextGenres.length === 0) {
+        setCandidates(allAreaCandidates);
+      } else {
+        const instant = allAreaCandidates.filter((c) =>
+          nextGenres.some((ng) => (c.genre || "").includes(ng) || c.name.includes(ng))
+        );
+        if (instant.length > 0) setCandidates(instant);
+      }
+    }
     const center = mapCenter ?? userLocation;
     if (center && mapsApiKey.trim()) {
       setSearchingPlaces(true);
@@ -430,6 +442,7 @@ export function StoresScreen({
       })
         .then((list) => {
           setCandidates(list);
+          if (selectedGenres.length === 0) setAllAreaCandidates(list);
           setVisibleCandidateCount(50);
         })
         .catch(() => {})
@@ -485,6 +498,7 @@ export function StoresScreen({
             { strictArea: true, radiusMeters: 1000 }
           );
           setCandidates(list);
+          if (selectedGenres.length === 0) setAllAreaCandidates(list);
           setVisibleCandidateCount(50);
           setActiveCandidateId(list[0]?.placeId ?? null);
           setSectionTab("prospects");
@@ -520,6 +534,7 @@ export function StoresScreen({
         { bounds, strictArea: true, radiusMeters: 1000, forceRefresh }
       );
       setCandidates(list);
+      if (selectedGenres.length === 0) setAllAreaCandidates(list);
       setVisibleCandidateCount(50);
       setActiveCandidateId(list[0]?.placeId ?? null);
       showToast(`指定エリア内の${activeGenreLabel}を${list.length}件見つけました`);
@@ -868,22 +883,69 @@ export function StoresScreen({
               顧客データを読み込み中...
             </p>
           ) : customerViewMode === "map" ? (
-            <CustomerMap
-              customers={customerMapPins}
-              userLocation={userLocation}
-              defaultCenter={defaultMapCenter}
-              focusTarget={focusTarget}
-              canDeleteCustomer={(pin) =>
-                isLeader ||
-                stores.some((s) => s.id === pin.id && s.ownerUid === profile.uid)
-              }
-              onRequestDelete={(pin) =>
-                setDeletingStore({ id: pin.id, name: pin.name })
-              }
-              apiKey={mapsApiKey}
-              geminiApiKey={geminiApiKey}
-              salesRepName={profile.name}
-            />
+            <div className="space-y-0">
+              <CustomerMap
+                customers={customerMapPins}
+                userLocation={userLocation}
+                defaultCenter={defaultMapCenter}
+                focusTarget={focusTarget}
+                mapHeightClass="h-[calc(100dvh-250px-max(env(safe-area-inset-bottom),8px))] min-h-[420px]"
+                recenterUserTick={recenterUserTick}
+                canDeleteCustomer={(pin) =>
+                  isLeader ||
+                  stores.some((s) => s.id === pin.id && s.ownerUid === profile.uid)
+                }
+                onRequestDelete={(pin) =>
+                  setDeletingStore({ id: pin.id, name: pin.name })
+                }
+                apiKey={mapsApiKey}
+                geminiApiKey={geminiApiKey}
+                salesRepName={profile.name}
+              />
+              <section
+                aria-label="顧客一覧シート"
+                style={{
+                  height: customerSheetLevel === 1 ? "48dvh" : "60px",
+                  transition: "height 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+                className="fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 pt-2 pb-1 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCustomerSheetLevel((lv) => (lv === 0 ? 1 : 0))}
+                  className="flex w-full shrink-0 flex-col items-center gap-1 pb-1"
+                >
+                  <div className="h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
+                  <span className="w-full text-left text-xs font-extrabold text-[#1C1A16]">
+                    登録顧客 {filteredCustomers.length}件（タップで開閉）
+                  </span>
+                </button>
+                {customerSheetLevel === 1 && (
+                  <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">
+                    {filteredCustomers.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => {
+                          handleFocusOnMap(st);
+                          setCustomerSheetLevel(0);
+                        }}
+                        className="flex w-full items-center justify-between rounded-xl border border-[#D5CEC0] bg-white p-2.5 text-left"
+                      >
+                        <div className="min-w-0">
+                          <span className="rounded bg-[#EFEAE0] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1C1A16]">
+                            {st.status}
+                          </span>
+                          <p className="mt-1 truncate text-xs font-extrabold text-[#1C1A16]">{st.name}</p>
+                          <p className="truncate text-[11px] text-[#575249]">{st.address}</p>
+                        </div>
+                        <span className="shrink-0 text-[11px] font-extrabold text-[#D94E2B]">地図へ</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
           ) : filteredCustomers.length === 0 ? (
             <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-5 text-center text-xs font-bold text-[#575249]">
               該当する顧客がありません。「店舗」タブの周辺検索から登録できます。
@@ -1384,6 +1446,19 @@ export function StoresScreen({
                             <Phone className="h-3 w-3 text-[#D94E2B]" />
                             <span>{cand.phone || candidateRichMap[cand.placeId]?.phone}</span>
                           </a>
+                        )}
+                        {cand.previewPhotos && cand.previewPhotos.length > 0 && (
+                          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                            {cand.previewPhotos.slice(0, 4).map((url, pIdx) => (
+                              <img
+                                key={pIdx}
+                                src={url}
+                                alt={`${cand.name} 写真${pIdx + 1}`}
+                                loading="lazy"
+                                className="h-20 w-28 shrink-0 rounded-xl border border-[#D5CEC0] object-cover"
+                              />
+                            ))}
+                          </div>
                         )}
 
                         {/* ▼詳細ボタン：押すと左から ステータス / 営業情報パネル / 写真 / 口コミ の4タブを展開 */}
