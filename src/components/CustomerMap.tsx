@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MapPin, Phone, Navigation, X, AlertCircle, AlertTriangle, UserPlus, Check, Trash2, Calendar, ChevronDown, ChevronUp, LocateFixed } from "lucide-react";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import type { StoreRecord } from "../services/storesService";
-import { fetchStoreRichDetails, isGenuineFoodEstablishment, type CategorizedStorePhoto, type ExternalReviewSource, type MapAreaBounds } from "../services/placesService";
+import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewSource, type MapAreaBounds } from "../services/placesService";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 
@@ -236,14 +236,24 @@ function createPinIcon(
 }
 
 function createCandidateIcon(google: GoogleMapsApi, selected: boolean) {
+  if (selected) {
+    return {
+      path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+      fillColor: "#EA4335",
+      fillOpacity: 1,
+      strokeColor: "#1C1A16",
+      strokeWeight: 2.5,
+      scale: 1.75,
+      anchor: new google.maps.Point(12, 22),
+    };
+  }
   return {
-    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+    path: google.maps.SymbolPath.CIRCLE,
     fillColor: "#EA4335",
-    fillOpacity: selected ? 1 : 0.9,
-    strokeColor: selected ? "#1C1A16" : "#FFFFFF",
-    strokeWeight: selected ? 2.5 : 1.4,
-    scale: selected ? 1.75 : 1.1,
-    anchor: new google.maps.Point(12, 22),
+    fillOpacity: 0.9,
+    strokeColor: "#FFFFFF",
+    strokeWeight: 1.6,
+    scale: 5.5,
   };
 }
 
@@ -479,7 +489,6 @@ export function CustomerMap({
               { placeId: pId, fields: ["place_id", "name", "formatted_address", "rating", "types", "geometry"] },
               (res, status) => {
                 if (status !== "OK" || !res || !res.name) return;
-                if (!isGenuineFoodEstablishment(res.name, res.types)) return;
                 const lat = res.geometry?.location?.lat?.();
                 const lng = res.geometry?.location?.lng?.();
                 if (typeof lat !== "number" || typeof lng !== "number") return;
@@ -610,11 +619,13 @@ export function CustomerMap({
     candidates.forEach((cand) => {
       if (registeredPlaceIds?.has(cand.placeId)) return;
       const isSelected = selectedKey?.kind === "candidate" && selectedKey.id === cand.placeId;
+      // Googleマップ上の店舗表示を邪魔しないよう、未選択の候補ピン・丸ドットは描画せず、選択中の1件のみ表示
+      if (!isSelected) return;
       const marker = new google.maps.Marker({
         position: { lat: cand.lat, lng: cand.lng },
         map,
-        title: `${cand.name}（新規候補）`,
-        icon: createCandidateIcon(google, isSelected),
+        title: cand.name,
+        icon: createCandidateIcon(google, true),
       });
       marker.addListener("click", () => {
         map.panTo({ lat: cand.lat, lng: cand.lng });
@@ -646,7 +657,7 @@ export function CustomerMap({
         }
       }
     }
-  }, [customers, candidates, registeredPlaceIds, mapReady]);
+  }, [customers, candidates, registeredPlaceIds, mapReady, selectedKey]);
 
   useEffect(() => {
     const google = window.google;

@@ -1155,13 +1155,7 @@ export function StoresScreen({
               registeringPlaceId={registeringPlaceId}
               showLegend={false}
               showEmptyHint={false}
-              mapHeightClass={
-                prospectSheetLevel === 0
-                  ? "h-[64dvh] min-h-[420px]"
-                  : prospectSheetLevel === 1
-                  ? "h-[40dvh] min-h-[240px]"
-                  : "h-[20dvh] min-h-[120px]"
-              }
+              mapHeightClass="h-[calc(100dvh-250px-max(env(safe-area-inset-bottom),8px))] min-h-[420px]"
               userLocation={userLocation}
               defaultCenter={defaultMapCenter}
               onCenterChanged={(c) => setMapCenter(c)}
@@ -1182,7 +1176,7 @@ export function StoresScreen({
                   liveSheetHeight !== null
                     ? `${liveSheetHeight}px`
                     : prospectSheetLevel === 2
-                    ? "calc(100dvh - 64px - env(safe-area-inset-bottom))"
+                    ? "calc(100dvh - 68px - max(env(safe-area-inset-bottom),8px))"
                     : prospectSheetLevel === 1
                     ? "48dvh"
                     : "60px",
@@ -1191,7 +1185,7 @@ export function StoresScreen({
                     ? "none"
                     : "height 300ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 pt-2 pb-1 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+              className="fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 pt-2 pb-1 shadow-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
             >
               <div
                 onTouchStart={(e) => {
