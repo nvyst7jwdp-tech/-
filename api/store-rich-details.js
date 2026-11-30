@@ -18,14 +18,12 @@ export default async function handler(req, res) {
 
     const prompt = `飲食店「${name}」（住所: ${address || "日本"}）について、Google検索・Yahoo!・食べログ・ホットペッパー・公式HP・Instagram・TikTokなどから以下の2点を調査し、JSONのみで出力してください。
 
-1. photos: この店舗の実際の写真URL（https://...）を可能な限り多く（料理・メニュー・外観・内装）抽出し、カテゴリ分類する。
+1. photos: この店舗の実際の写真URL（https://...）を可能な限り多く（最大100枚まで、ある分だけ）抽出し、必ず以下の5カテゴリのいずれかに正確に分類する。
    - category: "料理" | "メニュー" | "外観" | "内装" | "その他"
-   - url: 画像URLまたは掲載ページURL
-2. reviewSources: Google、食べログ、ホットペッパー、Yahoo!マップ等の口コミ件数・評価・実際の口コミ抜粋をまとめる。
-   - source: "Google" | "食べログ" | "ホットペッパー" | "Yahoo!"
-   - rating: 評価（例: "3.54" や "4.2"）
-   - count: 口コミ件数（例: "128件"）
-   - reviews: [{ "author": "投稿者名", "text": "実際の口コミ内容", "rating": "評価" }]
+   - url: 画像直リンクURL（https://...）
+2. reviewSources: Google、食べログ、ホットペッパー、Yahoo!マップ等の口コミ件数・総合評価・実際の口コミ抜粋をまとめる。
+   - 星5の高評価だけでなく、星4・星3・星2・星1の批判的・改善点の口コミも含めて幅広く取得する。
+   - 1件ごとに必ず author / rating（1〜5の数値文字列）/ keyPoint（口コミの要点を20文字以内で要約）/ text（口コミ本文）を分離して出力する。
 
 必ず以下のJSON形式のみで出力してください:
 {
@@ -38,7 +36,8 @@ export default async function handler(req, res) {
       "rating": "3.52",
       "count": "85件",
       "reviews": [
-        { "author": "ユーザー", "text": "口コミ本文", "rating": "3.5" }
+        { "author": "ユーザー", "rating": "5", "keyPoint": "看板メニューが絶品", "text": "口コミ本文..." },
+        { "author": "ユーザー2", "rating": "2", "keyPoint": "提供時間がやや遅め", "text": "口コミ本文..." }
       ]
     }
   ]
@@ -88,6 +87,7 @@ export default async function handler(req, res) {
     const photos = Array.isArray(parsed.photos)
       ? parsed.photos
           .filter((p) => p && typeof p === "object" && /^https?:\/\//i.test(String(p.url || "")))
+          .slice(0, 100)
           .map((p) => ({
             category: ["料理", "メニュー", "外観", "内装"].includes(String(p.category || ""))
               ? String(p.category)
@@ -110,6 +110,7 @@ export default async function handler(req, res) {
                     author: String(rv.author || "投稿者").trim(),
                     text: String(rv.text || "").trim(),
                     rating: String(rv.rating || "").trim(),
+                    keyPoint: String(rv.keyPoint || "").trim(),
                   }))
               : [],
           }))

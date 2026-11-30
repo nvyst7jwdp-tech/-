@@ -88,7 +88,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [scope, setScope] = useState<"mine" | "team">(isLeader ? "team" : "mine");
-  const effectiveScope: "mine" | "team" = isLeader ? scope : "mine";
+  const effectiveScope: "mine" | "team" = scope;
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [toast, setToast] = useState("");
 
@@ -326,19 +326,14 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           </button>
           <button
             type="button"
-            disabled={!isLeader}
-            onClick={() => {
-              if (isLeader) setScope("team");
-            }}
+            onClick={() => setScope("team")}
             className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl text-xs font-extrabold ${
-              !isLeader
-                ? "cursor-not-allowed text-[#8A8377] opacity-65"
-                : effectiveScope === "team"
+              effectiveScope === "team"
                 ? "bg-[#1C1A16] text-white"
                 : "text-[#474239]"
             }`}
           >
-            {!isLeader && <Lock className="h-3.5 w-3.5 shrink-0" />}
+            
             <span>チーム予定</span>
           </button>
         </div>

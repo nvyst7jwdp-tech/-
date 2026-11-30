@@ -43,6 +43,74 @@ export const RESTAURANT_GENRES = [
 
 export type RestaurantGenre = (typeof RESTAURANT_GENRES)[number];
 
+export interface MapAreaBounds {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+}
+
+const DAILY_CACHE_STORAGE_KEY = "gurupo_map_daily_cache_v1";
+
+function getTodayDateString(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function getDailyMapCacheDate(): string {
+  return getTodayDateString();
+}
+
+function readDailyCache(cacheKey: string): PlaceCandidatePin[] | null {
+  try {
+    const raw = localStorage.getItem(DAILY_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      date?: string;
+      entries?: Record<string, PlaceCandidatePin[]>;
+    };
+    if (parsed.date !== getTodayDateString()) {
+      localStorage.removeItem(DAILY_CACHE_STORAGE_KEY);
+      return null;
+    }
+    return parsed.entries?.[cacheKey] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDailyCache(cacheKey: string, items: PlaceCandidatePin[]): void {
+  try {
+    const today = getTodayDateString();
+    const raw = localStorage.getItem(DAILY_CACHE_STORAGE_KEY);
+    let entries: Record<string, PlaceCandidatePin[]> = {};
+    if (raw) {
+      const parsed = JSON.parse(raw) as {
+        date?: string;
+        entries?: Record<string, PlaceCandidatePin[]>;
+      };
+      if (parsed.date === today && parsed.entries) {
+        entries = parsed.entries;
+      }
+    }
+    // 容量肥大化を防ぐため最新12エリアのみ保持
+    const keys = Object.keys(entries);
+    if (keys.length >= 12) {
+      delete entries[keys[0]];
+    }
+    entries[cacheKey] = items;
+    localStorage.setItem(
+      DAILY_CACHE_STORAGE_KEY,
+      JSON.stringify({ date: today, entries })
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
 function getPlacesParamsForGenre(genre: RestaurantGenre): { type?: string; keyword?: string } {
   if (genre === "すべて") return { type: "restaurant" };
   if (genre === "カフェ") return { type: "cafe" };
@@ -65,6 +133,68 @@ type PlacesResultRaw = {
     };
   };
 };
+
+const FOOD_TYPES = new Set([
+  "restaurant",
+  "cafe",
+  "bakery",
+  "bar",
+  "meal_takeaway",
+  "meal_delivery",
+  "food",
+]);
+
+const NON_RESTAURANT_TYPES = new Set([
+  "convenience_store",
+  "supermarket",
+  "department_store",
+  "shopping_mall",
+  "gas_station",
+  "lodging",
+  "hotel",
+  "clothing_store",
+  "electronics_store",
+  "drugstore",
+  "pharmacy",
+  "hospital",
+  "doctor",
+  "dentist",
+  "bank",
+  "atm",
+  "car_repair",
+  "car_dealer",
+  "hardware_store",
+  "home_goods_store",
+  "furniture_store",
+  "book_store",
+  "gym",
+  "hair_care",
+  "beauty_salon",
+  "real_estate_agency",
+  "travel_agency",
+  "school",
+  "parking",
+  "laundry",
+  "post_office",
+  "police",
+  "place_of_worship",
+]);
+
+const NON_FOOD_NAME_REGEX =
+  /セブン-イレブン|セブンイレブン|ローソン|ファミリーマート|ミニストップ|デイリーヤマザキ|セイコーマート|イオンモール|ドン・キホーテ|マツモトキヨシ|ウエルシア|スギ薬局|ツルハドラッグ|ニトリ|ユニクロ|しまむら|ヤマダ電機|ビックカメラ|ヨドバシカメラ|アパホテル|東横イン|スーパーホテル|快活CLUB|タイムズ/;
+
+export function isGenuineFoodEstablishment(name: string, types?: string[]): boolean {
+  if (NON_FOOD_NAME_REGEX.test(name)) return false;
+  const typeList = Array.isArray(types) ? types : [];
+  if (typeList.length === 0) return true;
+  const hasFood = typeList.some((t) => FOOD_TYPES.has(t));
+  const hasNonFood = typeList.some((t) => NON_RESTAURANT_TYPES.has(t));
+  // lodging/convenience_store/supermarket 等を含みつつ restaurant/cafe/bakery/bar が無いものは除外
+  if (hasNonFood && !typeList.some((t) => t === "restaurant" || t === "cafe" || t === "bakery" || t === "bar")) {
+    return false;
+  }
+  return hasFood || !hasNonFood;
+}
 
 export function calcDistanceMeters(
   lat1: number,
@@ -117,6 +247,9 @@ function mapPlacesResults(
     if (!r.place_id || !r.name || typeof lat !== "number" || typeof lng !== "number") {
       continue;
     }
+    if (!isGenuineFoodEstablishment(r.name, r.types)) {
+      continue;
+    }
     rawList.push({
       placeId: r.place_id,
       name: r.name,
@@ -147,92 +280,203 @@ function mapPlacesResults(
   return rawList;
 }
 
+function runNearbyWithPagination(
+  service: {
+    nearbySearch: (
+      req: { location: { lat: number; lng: number }; radius: number; type?: string; keyword?: string },
+      cb: (
+        results: unknown[] | null,
+        status: string,
+        pagination?: { hasNextPage: boolean; nextPage: () => void }
+      ) => void
+    ) => void;
+  },
+  req: { location: { lat: number; lng: number }; radius: number; type?: string; keyword?: string },
+  genre: RestaurantGenre,
+  anchor: { lat: number; lng: number },
+  maxPages = 2
+): Promise<PlaceCandidatePin[]> {
+  return new Promise((resolve) => {
+    const collected: PlaceCandidatePin[] = [];
+    let pageCount = 0;
+
+    const handlePage = (
+      results: unknown[] | null,
+      status: string,
+      pagination?: { hasNextPage: boolean; nextPage: () => void }
+    ) => {
+      if (status === "OK" && results) {
+        collected.push(...mapPlacesResults(results, genre, anchor));
+        pageCount += 1;
+        if (pagination?.hasNextPage && pageCount < maxPages) {
+          // Places API nextPage requires ~1.8s cooldown
+          setTimeout(() => {
+            try {
+              pagination.nextPage();
+            } catch {
+              resolve(collected);
+            }
+          }, 1850);
+          return;
+        }
+      }
+      resolve(collected);
+    };
+
+    service.nearbySearch(req, handlePage);
+  });
+}
+
 export async function searchRestaurantsNearby(
   lat: number,
   lng: number,
   apiKey: string,
-  genre: RestaurantGenre = "すべて",
-  options?: { targetCount?: number; radiusMeters?: number }
+  genreOrGenres: RestaurantGenre | RestaurantGenre[] = "すべて",
+  options?: {
+    targetCount?: number;
+    radiusMeters?: number;
+    bounds?: MapAreaBounds;
+    strictArea?: boolean;
+    forceRefresh?: boolean;
+  }
 ): Promise<PlaceCandidatePin[]> {
   if (!apiKey.trim()) throw new Error("Google Maps APIキーが未設定です。");
+
+  const genreListRaw = Array.isArray(genreOrGenres) ? genreOrGenres : [genreOrGenres];
+  const genres: RestaurantGenre[] =
+    genreListRaw.length === 0 || genreListRaw.includes("すべて")
+      ? ["すべて"]
+      : Array.from(new Set(genreListRaw));
+
+  const bounds = options?.bounds;
+  const baseRadius = options?.radiusMeters ?? 1000;
+  const cacheKey = `${lat.toFixed(3)}:${lng.toFixed(3)}:${genres.join(",")}:${
+    bounds
+      ? `${bounds.north.toFixed(3)},${bounds.south.toFixed(3)},${bounds.east.toFixed(3)},${bounds.west.toFixed(3)}`
+      : `r${baseRadius}`
+  }`;
+
+  if (!options?.forceRefresh) {
+    const cached = readDailyCache(cacheKey);
+    if (cached) return cached;
+  }
+
   const google = await loadGoogleMapsScript(apiKey.trim());
   if (!google.maps.places) {
     throw new Error("Placesライブラリを読み込めませんでした。");
   }
   const container = document.createElement("div");
-  const service = new google.maps.places.PlacesService(container);
-  const targetCount = options?.targetCount ?? 60;
-  const baseRadius = options?.radiusMeters ?? 1200;
+  const service = new google.maps.places.PlacesService(container) as unknown as {
+    nearbySearch: (
+      req: { location: { lat: number; lng: number }; radius: number; type?: string; keyword?: string },
+      cb: (
+        results: unknown[] | null,
+        status: string,
+        pagination?: { hasNextPage: boolean; nextPage: () => void }
+      ) => void
+    ) => void;
+  };
 
-  const offsets =
-    targetCount > 60
-      ? [
-          { dLat: 0, dLng: 0 },
-          { dLat: 0.0055, dLng: 0 },
-          { dLat: -0.0055, dLng: 0 },
-          { dLat: 0, dLng: 0.0065 },
-          { dLat: 0, dLng: -0.0065 },
-          { dLat: 0.0045, dLng: 0.0045 },
-          { dLat: -0.0045, dLng: -0.0045 },
-        ]
-      : [
-          { dLat: 0, dLng: 0 },
-          { dLat: 0.004, dLng: 0 },
-          { dLat: -0.004, dLng: 0 },
-          { dLat: 0, dLng: 0.005 },
-          { dLat: 0, dLng: -0.005 },
-        ];
+  // 指定エリア（bounds）内を3x3グリッドで網羅検索し、エリア外へは絶対に拡大しない
+  let gridPoints: { lat: number; lng: number }[] = [{ lat, lng }];
+  let cellRadius = baseRadius;
+
+  if (bounds) {
+    const latSpan = Math.max(0.002, bounds.north - bounds.south);
+    const lngSpan = Math.max(0.002, bounds.east - bounds.west);
+    const latSteps = [-0.32, 0, 0.32];
+    const lngSteps = [-0.32, 0, 0.32];
+    const centerLat = (bounds.north + bounds.south) / 2;
+    const centerLng = (bounds.east + bounds.west) / 2;
+    gridPoints = [];
+    for (const dLatRatio of latSteps) {
+      for (const dLngRatio of lngSteps) {
+        gridPoints.push({
+          lat: centerLat + latSpan * dLatRatio,
+          lng: centerLng + lngSpan * dLngRatio,
+        });
+      }
+    }
+    const halfDiag = calcDistanceMeters(
+      centerLat,
+      centerLng,
+      bounds.north,
+      bounds.east
+    );
+    cellRadius = Math.max(250, Math.min(2500, Math.round(halfDiag * 0.45)));
+  } else {
+    const dLat = Math.min(0.006, (baseRadius / 111000) * 0.5);
+    const dLng = Math.min(0.007, (baseRadius / 91000) * 0.5);
+    gridPoints = [
+      { lat, lng },
+      { lat: lat + dLat, lng },
+      { lat: lat - dLat, lng },
+      { lat, lng: lng + dLng },
+      { lat, lng: lng - dLng },
+    ];
+    cellRadius = Math.max(250, Math.round(baseRadius * 0.65));
+  }
 
   const map = new Map<string, PlaceCandidatePin>();
-  const radiusSteps = [baseRadius, Math.max(baseRadius * 2, 2600), 5000, 10000];
 
-  for (let stepIdx = 0; stepIdx < radiusSteps.length; stepIdx++) {
-    const rMeters = radiusSteps[stepIdx];
-    const scale = stepIdx === 0 ? 1 : stepIdx === 1 ? 1.8 : stepIdx === 2 ? 3.2 : 5.5;
+  for (const g of genres) {
+    const gp = getPlacesParamsForGenre(g);
     const batches = await Promise.all(
-      offsets.map((o) =>
-        new Promise<PlaceCandidatePin[]>((resolve) => {
-          const gp = getPlacesParamsForGenre(genre);
-          const req: {
-            location: { lat: number; lng: number };
-            radius: number;
-            type?: string;
-            keyword?: string;
-          } = {
-            location: { lat: lat + o.dLat * scale, lng: lng + o.dLng * scale },
-            radius: rMeters,
-            type: gp.type,
-          };
-          if (gp.keyword) req.keyword = gp.keyword;
-          service.nearbySearch(req, (results, status) => {
-            if (status === "OK" && results) {
-              resolve(mapPlacesResults(results, genre, { lat, lng }));
-            } else {
-              resolve([]);
-            }
-          });
-        })
-      )
+      gridPoints.map((pt) => {
+        const req: {
+          location: { lat: number; lng: number };
+          radius: number;
+          type?: string;
+          keyword?: string;
+        } = {
+          location: pt,
+          radius: cellRadius,
+          type: gp.type,
+        };
+        if (gp.keyword) req.keyword = gp.keyword;
+        // 網羅性を高めるため各グリッドで最大2ページ（最大40件/点）を取得
+        return runNearbyWithPagination(service, req, g, { lat, lng }, 2);
+      })
     );
+
     for (const list of batches) {
       for (const item of list) {
+        // エリア検索時は指定エリア内を厳守（範囲外は除外）
+        if (bounds) {
+          if (
+            item.lat > bounds.north ||
+            item.lat < bounds.south ||
+            item.lng > bounds.east ||
+            item.lng < bounds.west
+          ) {
+            continue;
+          }
+        } else if (
+          options?.strictArea &&
+          typeof item.distanceMeters === "number" &&
+          item.distanceMeters > baseRadius
+        ) {
+          continue;
+        }
+
         if (!map.has(item.placeId)) {
           map.set(item.placeId, item);
         }
       }
     }
-    if (map.size >= Math.max(50, targetCount)) break;
   }
 
-  return Array.from(map.values())
-    .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0))
-    .slice(0, Math.max(targetCount, 100));
+  const finalResults = Array.from(map.values()).sort(
+    (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
+  );
+  writeDailyCache(cacheKey, finalResults);
+  return finalResults;
 }
 
 export async function searchRestaurantsByPlaceText(
   placeText: string,
   apiKey: string,
-  genre: RestaurantGenre = "すべて"
+  genreOrGenres: RestaurantGenre | RestaurantGenre[] = "すべて"
 ): Promise<PlaceCandidatePin[]> {
   if (!placeText.trim()) return [];
   if (!apiKey.trim()) throw new Error("Google Maps APIキーが未設定です。");
@@ -242,24 +486,37 @@ export async function searchRestaurantsByPlaceText(
   }
   const container = document.createElement("div");
   const service = new google.maps.places.PlacesService(container);
-  const genreSuffix = genre === "すべて" ? "飲食店" : genre;
 
-  return new Promise((resolve, reject) => {
-    service.textSearch(
-      {
-        query: `${placeText.trim()} ${genreSuffix}`,
-      },
-      (results, status) => {
-        if (status === "OK") {
-          resolve(mapPlacesResults(results, genre, null));
-        } else if (status === "ZERO_RESULTS") {
-          resolve([]);
-        } else {
-          reject(new Error(`場所検索に失敗しました（${status}）`));
-        }
-      }
-    );
-  });
+  const genreListRaw = Array.isArray(genreOrGenres) ? genreOrGenres : [genreOrGenres];
+  const genres: RestaurantGenre[] =
+    genreListRaw.length === 0 || genreListRaw.includes("すべて")
+      ? ["すべて"]
+      : Array.from(new Set(genreListRaw));
+
+  const map = new Map<string, PlaceCandidatePin>();
+  await Promise.all(
+    genres.map(
+      (g) =>
+        new Promise<void>((resolve) => {
+          const genreSuffix = g === "すべて" ? "飲食店" : g;
+          service.textSearch(
+            {
+              query: `${placeText.trim()} ${genreSuffix}`,
+            },
+            (results, status) => {
+              if (status === "OK" && results) {
+                for (const item of mapPlacesResults(results, g, null)) {
+                  if (!map.has(item.placeId)) map.set(item.placeId, item);
+                }
+              }
+              resolve();
+            }
+          );
+        })
+    )
+  );
+
+  return Array.from(map.values());
 }
 
 type PlaceDetailsRaw = {
@@ -438,19 +695,26 @@ export async function searchMultiSourceStoreCandidates(
         service.textSearch({ query: q }, (results, status) => {
           if (status === "OK" && Array.isArray(results)) {
             resolve(
-              results.slice(0, 6).map((item, idx) => {
-                const r = item as PlacesResultRaw;
-                return {
-                  id: `gmaps-${r.place_id || idx}`,
-                  name: String(r.name || "").trim(),
-                  address: String(r.formatted_address || r.vicinity || "").trim(),
-                  sourceType: "map" as const,
-                  sourceLabel: "Google Maps",
-                  url: r.place_id
-                    ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(r.place_id)}`
-                    : undefined,
-                };
-              }).filter((x) => Boolean(x.name))
+              results
+                .slice(0, 6)
+                .filter((item) => {
+                  const r = item as PlacesResultRaw;
+                  return isGenuineFoodEstablishment(String(r.name || ""), r.types);
+                })
+                .map((item, idx) => {
+                  const r = item as PlacesResultRaw;
+                  return {
+                    id: `gmaps-${r.place_id || idx}`,
+                    name: String(r.name || "").trim(),
+                    address: String(r.formatted_address || r.vicinity || "").trim(),
+                    sourceType: "map" as const,
+                    sourceLabel: "Google Maps",
+                    url: r.place_id
+                      ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(r.place_id)}`
+                      : undefined,
+                  };
+                })
+                .filter((x) => Boolean(x.name))
             );
           } else {
             resolve([]);
@@ -491,7 +755,10 @@ export async function searchMultiSourceStoreCandidates(
             name: String(x.name || "").trim(),
             address: String(x.address || "").trim(),
             sourceType,
-            sourceLabel: String(x.sourceLabel || (sourceType === "sns" ? "SNS" : sourceType === "map" ? "マップ" : "Webサイト")).trim(),
+            sourceLabel: String(
+              x.sourceLabel ||
+                (sourceType === "sns" ? "SNS" : sourceType === "map" ? "マップ" : "Webサイト")
+            ).trim(),
             url: String(x.url || "").trim() || undefined,
           };
         });
@@ -523,12 +790,32 @@ export interface ExternalReviewSource {
   source: string;
   rating: string;
   count: string;
-  reviews: { author: string; text: string; rating: string }[];
+  reviews: { author: string; text: string; rating: string; keyPoint?: string }[];
 }
 
 export interface StoreRichDetailsResult {
   photos: CategorizedStorePhoto[];
   reviewSources: ExternalReviewSource[];
+}
+
+function classifyPhotoFromHint(
+  hintText: string,
+  idx: number
+): CategorizedStorePhoto["category"] {
+  const s = hintText.toLowerCase();
+  if (/menu|メニュー|お品書き|価格|drink|ドリンク/.test(s)) return "メニュー";
+  if (/exterior|外観|入口|看板|facade|street/.test(s)) return "外観";
+  if (/interior|内装|店内|席|カウンター|個室|table|seat/.test(s)) return "内装";
+  if (/food|dish|料理|ラーメン|寿司|肉|ランチ|ディナー|スイーツ|ケーキ|coffee/.test(s))
+    return "料理";
+  const cycle: CategorizedStorePhoto["category"][] = [
+    "料理",
+    "メニュー",
+    "外観",
+    "内装",
+    "その他",
+  ];
+  return cycle[idx % cycle.length];
 }
 
 export async function fetchStoreRichDetails(params: {
@@ -566,21 +853,20 @@ export async function fetchStoreRichDetails(params: {
             const raw = res as {
               rating?: number;
               user_ratings_total?: number;
-              photos?: { getUrl?: (opts: { maxWidth: number }) => string }[];
+              photos?: {
+                getUrl?: (opts: { maxWidth: number }) => string;
+                html_attributions?: string[];
+              }[];
               reviews?: { author_name?: string; rating?: number; text?: string }[];
             };
             const photos: CategorizedStorePhoto[] = Array.isArray(raw.photos)
               ? raw.photos
                   .map((p, idx) => {
-                    const url = typeof p.getUrl === "function" ? p.getUrl({ maxWidth: 800 }) : "";
-                    const cat: CategorizedStorePhoto["category"] =
-                      idx % 4 === 0
-                        ? "料理"
-                        : idx % 4 === 1
-                        ? "外観"
-                        : idx % 4 === 2
-                        ? "内装"
-                        : "メニュー";
+                    const url = typeof p.getUrl === "function" ? p.getUrl({ maxWidth: 1000 }) : "";
+                    const hint = Array.isArray(p.html_attributions)
+                      ? p.html_attributions.join(" ")
+                      : "";
+                    const cat = classifyPhotoFromHint(`${hint} ${url}`, idx);
                     return { category: cat, url };
                   })
                   .filter((p) => Boolean(p.url))
@@ -589,11 +875,16 @@ export async function fetchStoreRichDetails(params: {
             const revs = Array.isArray(raw.reviews)
               ? raw.reviews
                   .filter((r) => Boolean(r.text))
-                  .map((r) => ({
-                    author: r.author_name || "Googleユーザー",
-                    text: String(r.text || ""),
-                    rating: typeof r.rating === "number" ? String(r.rating) : "",
-                  }))
+                  .map((r) => {
+                    const txt = String(r.text || "");
+                    const first = txt.split(/[。！？\n]/)[0]?.trim() || txt;
+                    return {
+                      author: r.author_name || "Googleユーザー",
+                      text: txt,
+                      rating: typeof r.rating === "number" ? String(r.rating) : "",
+                      keyPoint: first.length > 24 ? `${first.slice(0, 24)}…` : first,
+                    };
+                  })
               : [];
 
             const googleSource: ExternalReviewSource | null =
@@ -640,6 +931,7 @@ export async function fetchStoreRichDetails(params: {
     if (p.url && !seenUrls.has(p.url)) {
       seenUrls.add(p.url);
       allPhotos.push(p);
+      if (allPhotos.length >= 100) break;
     }
   }
 
@@ -647,7 +939,6 @@ export async function fetchStoreRichDetails(params: {
   if (placesData.googleSource) sources.push(placesData.googleSource);
   for (const rs of webData.reviewSources ?? []) {
     if (rs.source === "Google" && placesData.googleSource) {
-      // Merge extra Google reviews if any
       const existingTexts = new Set(placesData.googleSource.reviews.map((r) => r.text));
       for (const rv of rs.reviews ?? []) {
         if (!existingTexts.has(rv.text)) placesData.googleSource.reviews.push(rv);

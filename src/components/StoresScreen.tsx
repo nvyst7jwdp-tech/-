@@ -37,8 +37,14 @@ import {
   type StoreRecord,
   type TeamMemberOption,
 } from "../services/storesService";
+import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import {
   RESTAURANT_GENRES,
+  fetchStoreRichDetails,
+  getDailyMapCacheDate,
+  type CategorizedStorePhoto,
+  type ExternalReviewSource,
+  type MapAreaBounds,
   searchRestaurantsByPlaceText,
   searchRestaurantsNearby,
   type RestaurantGenre,
@@ -98,7 +104,7 @@ export function StoresScreen({
 
   // 店舗（周辺検索候補）セクション状態：地図と候補リストを同一画面に統合
   const [placeQuery, setPlaceQuery] = useState("");
-  const [selectedGenre, setSelectedGenre] = useState<RestaurantGenre>("すべて");
+  const [selectedGenres, setSelectedGenres] = useState<RestaurantGenre[]>([]);
   const [searchingPlaces, setSearchingPlaces] = useState(false);
   const [placeError, setPlaceError] = useState("");
   const [candidates, setCandidates] = useState<PlaceCandidatePin[]>([]);
@@ -114,6 +120,9 @@ export function StoresScreen({
   const [visibleCandidateCount, setVisibleCandidateCount] = useState(50);
   const [loadingMoreCandidates, setLoadingMoreCandidates] = useState(false);
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
+  const [sheetTouchStartTime, setSheetTouchStartTime] = useState<number>(0);
+  const [recenterUserTick, setRecenterUserTick] = useState<number>(0);
+  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; loading: boolean }>>({});
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
     placeId: string;
@@ -369,6 +378,63 @@ export function StoresScreen({
     });
   };
 
+  const activeGenreLabel =
+    selectedGenres.length === 0 ? "飲食店" : selectedGenres.join("・");
+
+  const toggleGenreAndSearch = (genre: RestaurantGenre, closeDrawer = false) => {
+    let nextGenres: RestaurantGenre[];
+    if (genre === "すべて") {
+      nextGenres = [];
+    } else if (selectedGenres.includes(genre)) {
+      nextGenres = selectedGenres.filter((g) => g !== genre);
+    } else {
+      nextGenres = [...selectedGenres, genre];
+    }
+    setSelectedGenres(nextGenres);
+    if (closeDrawer) setGenreDrawerOpen(false);
+    const center = mapCenter ?? userLocation;
+    if (center && mapsApiKey.trim()) {
+      setSearchingPlaces(true);
+      void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, nextGenres, {
+        strictArea: true,
+        radiusMeters: 1000,
+      })
+        .then((list) => {
+          setCandidates(list);
+          setVisibleCandidateCount(50);
+        })
+        .catch(() => {})
+        .finally(() => setSearchingPlaces(false));
+    }
+  };
+
+  const ensureCandidateRichDetails = (cand: PlaceCandidatePin) => {
+    const cur = candidateRichMap[cand.placeId];
+    if (cur && (cur.loading || cur.photos.length > 0 || cur.reviewSources.length > 0)) return;
+    setCandidateRichMap((prev) => ({
+      ...prev,
+      [cand.placeId]: { photos: [], reviewSources: [], loading: true },
+    }));
+    void fetchStoreRichDetails({
+      name: cand.name,
+      address: cand.address,
+      placeId: cand.placeId,
+      apiKey: mapsApiKey,
+    })
+      .then((res) => {
+        setCandidateRichMap((prev) => ({
+          ...prev,
+          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, loading: false },
+        }));
+      })
+      .catch(() => {
+        setCandidateRichMap((prev) => ({
+          ...prev,
+          [cand.placeId]: { photos: [], reviewSources: [], loading: false },
+        }));
+      });
+  };
+
   const handleSearchCurrentLocation = () => {
     if (!navigator.geolocation) {
       setPlaceError("お使いの端末では現在地を取得できません。場所名で検索してください。");
@@ -381,19 +447,19 @@ export function StoresScreen({
         try {
           const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setUserLocation(loc);
+          setRecenterUserTick((t) => t + 1);
           const list = await searchRestaurantsNearby(
             loc.lat,
             loc.lng,
             mapsApiKey,
-            selectedGenre,
-            { targetCount: 60 }
+            selectedGenres,
+            { strictArea: true, radiusMeters: 1000 }
           );
           setCandidates(list);
           setVisibleCandidateCount(50);
           setActiveCandidateId(list[0]?.placeId ?? null);
           setSectionTab("prospects");
-          const genreLabel = selectedGenre === "すべて" ? "飲食店" : selectedGenre;
-          showToast(`周辺の${genreLabel}を${list.length}件見つけました`);
+          showToast(`周辺の${activeGenreLabel}を${list.length}件見つけました`);
         } catch (err) {
           setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
         } finally {
@@ -408,7 +474,11 @@ export function StoresScreen({
     );
   };
 
-  const handleSearchMapCenter = async (center: { lat: number; lng: number }) => {
+  const handleSearchMapCenter = async (
+    center: { lat: number; lng: number },
+    bounds?: MapAreaBounds,
+    forceRefresh = false
+  ) => {
     setPlaceError("");
     setSearchingPlaces(true);
     setMapCenter(center);
@@ -417,14 +487,13 @@ export function StoresScreen({
         center.lat,
         center.lng,
         mapsApiKey,
-        selectedGenre,
-        { targetCount: 60 }
+        selectedGenres,
+        { bounds, strictArea: true, radiusMeters: 1000, forceRefresh }
       );
       setCandidates(list);
       setVisibleCandidateCount(50);
       setActiveCandidateId(list[0]?.placeId ?? null);
-      const genreLabel = selectedGenre === "すべて" ? "飲食店" : selectedGenre;
-      showToast(`このエリアの${genreLabel}を${list.length}件見つけました`);
+      showToast(`指定エリア内の${activeGenreLabel}を${list.length}件見つけました`);
     } catch (err) {
       setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
     } finally {
@@ -441,13 +510,12 @@ export function StoresScreen({
       const list = await searchRestaurantsByPlaceText(
         placeQuery,
         mapsApiKey,
-        selectedGenre
+        selectedGenres
       );
       setCandidates(list);
       setActiveCandidateId(list[0]?.placeId ?? null);
       setSectionTab("prospects");
-      const genreLabel = selectedGenre === "すべて" ? "飲食店" : selectedGenre;
-      showToast(`「${placeQuery.trim()}」周辺の${genreLabel}を${list.length}件見つけました`);
+      showToast(`「${placeQuery.trim()}」周辺の${activeGenreLabel}を${list.length}件見つけました`);
     } catch (err) {
       setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
     } finally {
@@ -456,25 +524,8 @@ export function StoresScreen({
   };
 
   const loadMoreCandidates = async () => {
-    if (loadingMoreCandidates || visibleCandidateCount >= 100) return;
-    setVisibleCandidateCount(100);
-    if (candidates.length < 80 && userLocation && mapsApiKey.trim()) {
-      setLoadingMoreCandidates(true);
-      try {
-        const wider = await searchRestaurantsNearby(
-          userLocation.lat,
-          userLocation.lng,
-          mapsApiKey,
-          selectedGenre,
-          { targetCount: 100, radiusMeters: 2400 }
-        );
-        setCandidates(wider);
-      } catch {
-        // ignore
-      } finally {
-        setLoadingMoreCandidates(false);
-      }
-    }
+    if (loadingMoreCandidates) return;
+    setVisibleCandidateCount((c) => c + 50);
   };
 
   const handleRegisterCandidate = async (
@@ -499,7 +550,7 @@ export function StoresScreen({
     setRegisteringPlaceId(candidate.placeId);
     try {
       const resolvedGenre =
-        candidate.genre || (selectedGenre !== "すべて" ? selectedGenre : "その他");
+        candidate.genre || (selectedGenres.length > 0 ? selectedGenres[0] : "その他");
       const created = await createStore(
         profile,
         {
@@ -949,7 +1000,17 @@ export function StoresScreen({
       {sectionTab === "prospects" && (
         <div className="space-y-3.5">
           <div className="space-y-1.5">
-            {/* ジャンル絞り込み（37ジャンル対応：横スクロール＋全ジャンル一覧開閉） */}
+            {/* ジャンル絞り込み（複数同時選択対応＋毎日自動更新ステータス） */}
+            <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#575249]">
+              <span>
+                {selectedGenres.length === 0
+                  ? "ジャンル：すべて（複数選択可）"
+                  : `選択中(${selectedGenres.length})：${selectedGenres.join("・")}`}
+              </span>
+              <span className="rounded bg-[#EFEAE0] px-1.5 py-0.5 text-[10px] font-extrabold text-[#474239]">
+                毎日自動更新：{getDailyMapCacheDate()}
+              </span>
+            </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -963,70 +1024,51 @@ export function StoresScreen({
                 {genreDrawerOpen ? "ジャンル閉じる" : `全ジャンル(${RESTAURANT_GENRES.length})`}
               </button>
               <div className="flex flex-1 gap-1 overflow-x-auto pb-0.5">
-                {RESTAURANT_GENRES.map((genre) => (
-                  <button
-                    key={genre}
-                    type="button"
-                    onClick={() => {
-                      setSelectedGenre(genre);
-                      const center = mapCenter ?? userLocation;
-                      if (center && mapsApiKey.trim()) {
-                        setSearchingPlaces(true);
-                        void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, genre, {
-                          targetCount: 60,
-                        })
-                          .then((list) => {
-                            setCandidates(list);
-                            setVisibleCandidateCount(50);
-                          })
-                          .catch(() => {})
-                          .finally(() => setSearchingPlaces(false));
-                      }
-                    }}
-                    className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
-                      selectedGenre === genre
-                        ? "border-[#D94E2B] bg-[#D94E2B] text-white"
-                        : "border-[#D5CEC0] bg-white text-[#3D3932]"
-                    }`}
-                  >
-                    {genre}
-                  </button>
-                ))}
+                {RESTAURANT_GENRES.map((genre) => {
+                  const active =
+                    genre === "すべて"
+                      ? selectedGenres.length === 0
+                      : selectedGenres.includes(genre);
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      onClick={() => toggleGenreAndSearch(genre)}
+                      className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-transform duration-100 active:scale-[0.97] ${
+                        active
+                          ? "border-[#D94E2B] bg-[#D94E2B] text-white"
+                          : "border-[#D5CEC0] bg-white text-[#3D3932]"
+                      }`}
+                    >
+                      {genre}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {genreDrawerOpen && (
               <div className="grid max-h-48 grid-cols-3 gap-1.5 overflow-y-auto rounded-2xl border-2 border-[#D5CEC0] bg-white p-2.5 sm:grid-cols-5">
-                {RESTAURANT_GENRES.map((genre) => (
-                  <button
-                    key={genre}
-                    type="button"
-                    onClick={() => {
-                      setSelectedGenre(genre);
-                      setGenreDrawerOpen(false);
-                      const center = mapCenter ?? userLocation;
-                      if (center && mapsApiKey.trim()) {
-                        setSearchingPlaces(true);
-                        void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, genre, {
-                          targetCount: 60,
-                        })
-                          .then((list) => {
-                            setCandidates(list);
-                            setVisibleCandidateCount(50);
-                          })
-                          .catch(() => {})
-                          .finally(() => setSearchingPlaces(false));
-                      }
-                    }}
-                    className={`min-h-[32px] truncate rounded-xl border px-2 text-[11px] font-extrabold ${
-                      selectedGenre === genre
-                        ? "border-[#D94E2B] bg-[#D94E2B] text-white"
-                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#3D3932]"
-                    }`}
-                  >
-                    {genre}
-                  </button>
-                ))}
+                {RESTAURANT_GENRES.map((genre) => {
+                  const active =
+                    genre === "すべて"
+                      ? selectedGenres.length === 0
+                      : selectedGenres.includes(genre);
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      onClick={() => toggleGenreAndSearch(genre)}
+                      className={`min-h-[32px] truncate rounded-xl border px-2 text-[11px] font-extrabold ${
+                        active
+                          ? "border-[#D94E2B] bg-[#D94E2B] text-white"
+                          : "border-[#D5CEC0] bg-[#FBF9F4] text-[#3D3932]"
+                      }`}
+                    >
+                      {genre}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -1090,7 +1132,8 @@ export function StoresScreen({
               userLocation={userLocation}
               defaultCenter={defaultMapCenter}
               onCenterChanged={(c) => setMapCenter(c)}
-              onSearchThisArea={(c) => void handleSearchMapCenter(c)}
+              onSearchThisArea={(c, b) => void handleSearchMapCenter(c, b)}
+              recenterUserTick={recenterUserTick}
               searchingArea={searchingPlaces}
               apiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
@@ -1108,18 +1151,53 @@ export function StoresScreen({
               }
             >
               <div
-                onTouchStart={(e) => setSheetTouchStartY(e.touches[0]?.clientY ?? null)}
+                onTouchStart={(e) => {
+                  setSheetTouchStartY(e.touches[0]?.clientY ?? null);
+                  setSheetTouchStartTime(Date.now());
+                }}
                 onTouchEnd={(e) => {
                   if (sheetTouchStartY === null) return;
                   const endY = e.changedTouches[0]?.clientY ?? sheetTouchStartY;
-                  if (sheetTouchStartY - endY > 25) {
-                    setProspectSheetLevel((lv) => (lv === 0 ? 1 : 2));
-                  } else if (endY - sheetTouchStartY > 25) {
-                    setProspectSheetLevel((lv) => (lv === 2 ? 1 : 0));
+                  const dy = sheetTouchStartY - endY;
+                  const dt = Math.max(1, Date.now() - sheetTouchStartTime);
+                  const velocity = Math.abs(dy) / dt;
+                  if (dy > 20) {
+                    const isStrong = dy >= 110 || velocity >= 0.45;
+                    setProspectSheetLevel((lv) => {
+                      if (lv === 0) return isStrong ? 2 : 1;
+                      return 2;
+                    });
+                  } else if (dy < -20) {
+                    const isStrong = Math.abs(dy) >= 120 || velocity >= 0.5;
+                    setProspectSheetLevel((lv) => {
+                      if (lv === 2) return isStrong ? 0 : 1;
+                      return 0;
+                    });
                   }
                   setSheetTouchStartY(null);
                 }}
-                className="flex w-full flex-col items-center gap-1 pb-1"
+                onPointerDown={(e) => {
+                  if (e.pointerType === "mouse") {
+                    setSheetTouchStartY(e.clientY);
+                    setSheetTouchStartTime(Date.now());
+                  }
+                }}
+                onPointerUp={(e) => {
+                  if (e.pointerType === "mouse" && sheetTouchStartY !== null) {
+                    const dy = sheetTouchStartY - e.clientY;
+                    const dt = Math.max(1, Date.now() - sheetTouchStartTime);
+                    const velocity = Math.abs(dy) / dt;
+                    if (dy > 20) {
+                      const isStrong = dy >= 110 || velocity >= 0.45;
+                      setProspectSheetLevel((lv) => (lv === 0 ? (isStrong ? 2 : 1) : 2));
+                    } else if (dy < -20) {
+                      const isStrong = Math.abs(dy) >= 120 || velocity >= 0.5;
+                      setProspectSheetLevel((lv) => (lv === 2 ? (isStrong ? 0 : 1) : 0));
+                    }
+                    setSheetTouchStartY(null);
+                  }
+                }}
+                className="flex w-full cursor-grab flex-col items-center gap-1 pb-1 select-none"
               >
                 <div className="h-1.5 w-12 rounded-full bg-[#C7BFB0]" />
                 <div className="flex w-full items-center justify-between gap-2 text-xs font-extrabold text-[#1C1A16]">
@@ -1243,6 +1321,25 @@ export function StoresScreen({
                           </p>
                         </button>
 
+                        {/* ▼ ボタン：押すとステータス・営業情報・写真・口コミを展開 */}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() => {
+                            const next = !isExpanded;
+                            setExpandedCandidateIds((prev) => ({
+                              ...prev,
+                              [cand.placeId]: next,
+                            }));
+                            if (next) ensureCandidateRichDetails(cand);
+                          }}
+                          className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] text-xs font-extrabold text-[#1C1A16] active:scale-[0.98]"
+                        >
+                          <span>{isExpanded ? "▲ 閉じる" : "▼ ステータス・営業情報・写真・口コミ"}</span>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="space-y-3 pt-1">
                         {/* 4ステータス選択＋アポ獲得時日時必須 */}
                         <div className="space-y-1.5">
                           <div className="grid grid-cols-3 gap-1">
@@ -1432,39 +1529,25 @@ export function StoresScreen({
                           </button>
                         </div>
 
-                        {/* ∨ アイコンでその場に営業情報パネルを展開表示 */}
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          onClick={() =>
-                            setExpandedCandidateIds((prev) => ({
-                              ...prev,
-                              [cand.placeId]: !prev[cand.placeId],
-                            }))
-                          }
-                          className="flex min-h-[32px] w-full items-center justify-center gap-1 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] text-xs font-extrabold text-[#474239] active:scale-[0.98]"
-                        >
-                          <span>{isExpanded ? "閉じる" : "営業情報・スクリプト"}</span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </button>
 
-                        {isExpanded && (
-                          <SalesInsightPanel
-                            key={`cand-list-${cand.placeId}`}
-                            target={{
-                              id: cand.placeId,
-                              name: cand.name,
-                              address: cand.address,
-                              placeId: cand.placeId,
-                            }}
-                            mapsApiKey={mapsApiKey}
-                            geminiApiKey={geminiApiKey}
-                            salesRepName={profile.name}
-                          />
+                            <SalesInsightPanel
+                              key={`cand-list-${cand.placeId}`}
+                              target={{
+                                id: cand.placeId,
+                                name: cand.name,
+                                address: cand.address,
+                                placeId: cand.placeId,
+                              }}
+                              mapsApiKey={mapsApiKey}
+                              geminiApiKey={geminiApiKey}
+                              salesRepName={profile.name}
+                            />
+                            <StoreRichMediaSection
+                              photos={candidateRichMap[cand.placeId]?.photos ?? []}
+                              reviewSources={candidateRichMap[cand.placeId]?.reviewSources ?? []}
+                              loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
+                            />
+                          </div>
                         )}
                       </article>
                     );

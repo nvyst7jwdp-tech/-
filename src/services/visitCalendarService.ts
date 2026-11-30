@@ -31,7 +31,8 @@ export async function fetchVisitCalendarEvents(
   profile: UserProfile
 ): Promise<CalendarVisitEvent[]> {
   if (!db) return [];
-  const isLeader = profile.role === "manager" || profile.role === "admin";
+  // member / manager / admin 全員がチーム予定カレンダーを閲覧可能
+  const isLeader = true;
 
   const schedulesQ = isLeader
     ? query(collection(db, "schedules"))
