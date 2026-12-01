@@ -125,7 +125,6 @@ ${salesRepName || "ぐるポ営業担当"}
     }[];
   };
 
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   function isTransientError(status: number, message?: string): boolean {
     if (status === 429 || status === 503 || status === 500) return true;
@@ -152,7 +151,7 @@ ${salesRepName || "ぐるポ営業担当"}
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: buildModelGenerationConfig(clean, {
+          generationConfig: buildModelGenerationConfig(cleanModel, {
             temperature: 0.4,
             responseMimeType: "application/json",
           }),
