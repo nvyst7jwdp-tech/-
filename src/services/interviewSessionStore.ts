@@ -148,12 +148,86 @@ let currentProfile: UserProfile | null = null;
 let stopResolver: ((res: { blob: Blob; durationSec: number } | null) => void) | null = null;
 let wakeLockSentinel: { release: () => Promise<void> } | null = null;
 let lifecycleBound = false;
+let segmentStartedAtMs = 0;
+let baseElapsedSec = 0;
+let keepaliveAudioEl: HTMLAudioElement | null = null;
+let keepaliveAudioUrl: string | null = null;
 
-// 前半（インタビュー）と後半（ぐるポの説明〜今後について手前）の音声を保持
-let interviewAudioBlob: Blob | null = null;
+// 前半（インタビュー）と後半（ぐるポの説明〜今後について手前）の音声を配列で累積保持（ロック中断時も上書きしない）
+let interviewAudioBlobs: Blob[] = [];
 let interviewDurationSec = initialDraft?.interviewDurationSec ?? 0;
-let closingAudioBlob: Blob | null = null;
+let closingAudioBlobs: Blob[] = [];
 let closingDurationSec = initialDraft?.closingDurationSec ?? 0;
+
+function createSilentWavUrl(): string {
+  const sampleRate = 8000;
+  const numSamples = sampleRate;
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, numSamples * 2, true);
+  return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+}
+
+function startSilentAudioKeepalive(storeName?: string): void {
+  if (typeof window === "undefined" || typeof Audio === "undefined") return;
+  try {
+    if (!keepaliveAudioEl) {
+      keepaliveAudioUrl = createSilentWavUrl();
+      const audio = new Audio(keepaliveAudioUrl);
+      audio.loop = true;
+      audio.volume = 0.01;
+      audio.setAttribute("playsinline", "true");
+      keepaliveAudioEl = audio;
+    }
+    void keepaliveAudioEl.play().catch(() => {});
+
+    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      const ms = navigator.mediaSession;
+      if (typeof MediaMetadata !== "undefined") {
+        ms.metadata = new MediaMetadata({
+          title: storeName ? `${storeName} 取材録音中` : "ぐるポ 取材録音中",
+          artist: "ぐるポ 営業ポータル",
+        });
+      }
+      ms.playbackState = "playing";
+    }
+  } catch {
+    // ignore keepalive errors on unsupported browsers
+  }
+}
+
+function stopSilentAudioKeepalive(): void {
+  if (keepaliveAudioEl) {
+    try {
+      keepaliveAudioEl.pause();
+      keepaliveAudioEl.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  }
+  if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.playbackState = "none";
+    } catch {
+      // ignore
+    }
+  }
+}
 
 function persistSessionToStorage() {
   if (typeof window === "undefined") return;
@@ -230,13 +304,36 @@ function ensureLifecycleListeners(): void {
     persistSessionToStorage();
   };
 
+  const tryResumeOnReturn = () => {
+    if (state.isRecording) {
+      void acquireWakeLock();
+      startSilentAudioKeepalive(state.sessionStore?.name);
+      if (segmentStartedAtMs > 0) {
+        const nowElapsed = baseElapsedSec + Math.max(0, Math.floor((Date.now() - segmentStartedAtMs) / 1000));
+        if (nowElapsed !== state.elapsedSec) {
+          setState({ elapsedSec: nowElapsed });
+        }
+      }
+      return;
+    }
+    if (
+      state.isSessionActive &&
+      (state.activeStep === 3 || state.activeStep === 4 || state.activeStep === 5) &&
+      state.wasInterrupted &&
+      currentProfile
+    ) {
+      void startSessionRecording(currentProfile, state.recordingSegment, true);
+    }
+  };
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       flushRecorder();
-    } else if (document.visibilityState === "visible" && state.isRecording) {
-      void acquireWakeLock();
+    } else if (document.visibilityState === "visible") {
+      tryResumeOnReturn();
     }
   });
+  window.addEventListener("focus", tryResumeOnReturn);
   window.addEventListener("pagehide", flushRecorder);
   window.addEventListener("beforeunload", flushRecorder);
 }
@@ -296,11 +393,11 @@ export function confirmResumeInterview(profile: UserProfile): void {
       getActiveSegmentBlob("interview"),
       getActiveSegmentBlob("closing"),
     ]);
-    if (recInterview && !interviewAudioBlob) {
-      interviewAudioBlob = recInterview.blob;
+    if (recInterview && interviewAudioBlobs.length === 0) {
+      interviewAudioBlobs = [recInterview.blob];
     }
-    if (recClosing && !closingAudioBlob) {
-      closingAudioBlob = recClosing.blob;
+    if (recClosing && closingAudioBlobs.length === 0) {
+      closingAudioBlobs = [recClosing.blob];
     }
     if (draft.activeStep === 3 && !state.isRecording) {
       await startSessionRecording(profile, "interview");
@@ -318,9 +415,9 @@ export function discardResumeInterview(): void {
       // ignore
     }
   }
-  interviewAudioBlob = null;
+  interviewAudioBlobs = [];
   interviewDurationSec = 0;
-  closingAudioBlob = null;
+  closingAudioBlobs = [];
   closingDurationSec = 0;
   void clearActiveChunks();
   setState({
@@ -353,12 +450,19 @@ function pickSupportedMimeType(): string {
 
 export async function startSessionRecording(
   profile: UserProfile,
-  segment: RecordingSegment = "interview"
+  segment: RecordingSegment = "interview",
+  isResume = false
 ): Promise<void> {
   currentProfile = profile;
   if (state.isRecording) return;
   ensureLifecycleListeners();
-  setState({ errorMsg: "", recordingSegment: segment, wasInterrupted: false });
+  const initialElapsed = isResume ? state.elapsedSec : 0;
+  setState({
+    errorMsg: "",
+    recordingSegment: segment,
+    wasInterrupted: false,
+    ...(isResume ? { statusMsg: "録音を自動再開しました。" } : {}),
+  });
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
     setState({
@@ -393,10 +497,22 @@ export async function startSessionRecording(
     recorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) {
         chunks.push(e.data);
-        // 3秒ごとにIndexedDBへ逐次保存（アプリ終了・ロック耐性）
+        // 1秒ごとにIndexedDBへ逐次保存（アプリ終了・ロック耐性）
         void appendActiveChunk(segment, e.data, actualMime);
       }
     };
+
+    stream.getAudioTracks().forEach((track) => {
+      track.onended = () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          try {
+            mediaRecorder.stop();
+          } catch {
+            // ignore
+          }
+        }
+      };
+    });
 
     recorder.onstop = () => {
       if (timerId !== null) {
@@ -404,46 +520,55 @@ export async function startSessionRecording(
         timerId = null;
       }
       releaseWakeLock();
+      stopSilentAudioKeepalive();
       stream.getTracks().forEach((t) => t.stop());
       mediaStream = null;
-      const recordedDuration = Math.max(1, state.elapsedSec);
+      const elapsedForRun =
+        segmentStartedAtMs > 0
+          ? Math.max(1, Math.floor((Date.now() - segmentStartedAtMs) / 1000))
+          : Math.max(1, state.elapsedSec - baseElapsedSec);
+      const totalSegmentDur = Math.max(1, baseElapsedSec + elapsedForRun);
       const currentBlob = new Blob(chunks, { type: actualMime });
       const resolve = stopResolver;
       stopResolver = null;
 
       if (resolve) {
         setState({ isRecording: false, wasInterrupted: false });
-        resolve(currentBlob.size > 0 ? { blob: currentBlob, durationSec: recordedDuration } : null);
+        resolve(currentBlob.size > 0 ? { blob: currentBlob, durationSec: totalSegmentDur } : null);
       } else {
-        // 端末ロックやOS制御などによる予期せぬ中断：これまで録音した音声を保持する
+        // 端末ロックやOS制御などによる予期せぬ中断：これまでの音声に累積追加し、復帰時に自動再開する
         if (currentBlob.size > 0) {
           if (segment === "interview") {
-            interviewAudioBlob = currentBlob;
-            interviewDurationSec += recordedDuration;
+            interviewAudioBlobs.push(currentBlob);
+            interviewDurationSec += elapsedForRun;
           } else {
-            closingAudioBlob = currentBlob;
-            closingDurationSec += recordedDuration;
+            closingAudioBlobs.push(currentBlob);
+            closingDurationSec += elapsedForRun;
           }
         }
         setState({
           isRecording: false,
           wasInterrupted: true,
-          statusMsg: "画面ロック等により録音が中断されましたが、それまでの音声は端末に保護されています。",
+          statusMsg: "画面ロック等により一時停止しましたが、音声は保護されており画面復帰時に自動再開します。",
         });
       }
     };
 
     mediaRecorder = recorder;
-    recorder.start(3000);
+    baseElapsedSec = initialElapsed;
+    segmentStartedAtMs = Date.now();
+    recorder.start(1000);
     void acquireWakeLock();
+    startSilentAudioKeepalive(state.sessionStore?.name);
     setState({
       isRecording: true,
-      elapsedSec: 0,
+      elapsedSec: initialElapsed,
       recordingSegment: segment,
       closingStopped: segment === "closing" ? false : state.closingStopped,
     });
     timerId = window.setInterval(() => {
-      setState({ elapsedSec: state.elapsedSec + 1 });
+      const elapsed = baseElapsedSec + Math.max(0, Math.floor((Date.now() - segmentStartedAtMs) / 1000));
+      setState({ elapsedSec: elapsed });
     }, 1000);
   } catch (err) {
     setState({
@@ -584,9 +709,9 @@ export function beginInterviewSessionState(
   store: ScheduledInterviewStore | null
 ): void {
   currentProfile = profile;
-  interviewAudioBlob = null;
+  interviewAudioBlobs = [];
   interviewDurationSec = 0;
-  closingAudioBlob = null;
+  closingAudioBlobs = [];
   closingDurationSec = 0;
   void clearActiveChunks();
   setState({
@@ -616,7 +741,7 @@ export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep)
   const prevStep = state.activeStep;
 
   // ステップ3（インタビュー）開始で前半録音を自動開始
-  if (nextStep === 3 && prevStep < 3 && !state.isRecording && !interviewAudioBlob) {
+  if (nextStep === 3 && prevStep < 3 && !state.isRecording && interviewAudioBlobs.length === 0) {
     setState({ activeStep: nextStep });
     void startSessionRecording(profile, "interview");
     return;
@@ -626,7 +751,7 @@ export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep)
   // 録音は止めず、ステップ5完了（取材終了）まで1本の音声として継続する
   if (nextStep === 4 || nextStep === 5) {
     setState({ activeStep: nextStep, closingStopped: false });
-    if (!state.isRecording && !interviewAudioBlob && !closingAudioBlob) {
+    if (!state.isRecording && interviewAudioBlobs.length === 0 && closingAudioBlobs.length === 0) {
       void startSessionRecording(profile, "interview");
     }
     return;
@@ -644,13 +769,14 @@ export function cancelInterviewSessionState(): void {
     stopSessionRecording();
   }
   releaseWakeLock();
+  stopSilentAudioKeepalive();
   if (mediaStream) {
     mediaStream.getTracks().forEach((t) => t.stop());
     mediaStream = null;
   }
-  interviewAudioBlob = null;
+  interviewAudioBlobs = [];
   interviewDurationSec = 0;
-  closingAudioBlob = null;
+  closingAudioBlobs = [];
   closingDurationSec = 0;
   void clearActiveChunks();
   setState({
@@ -671,9 +797,9 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
   const chosenContract = state.contractProducts;
   const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;
   const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
-  const prevInterviewBlob = interviewAudioBlob;
+  const prevInterviewBlobs = [...interviewAudioBlobs];
   const prevInterviewDur = interviewDurationSec;
-  const prevClosingBlob = closingAudioBlob;
+  const prevClosingBlobs = [...closingAudioBlobs];
   const prevClosingDur = closingDurationSec;
 
   const stopPromise = state.isRecording ? stopRecordingAsync() : Promise.resolve(null);
@@ -683,11 +809,12 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     : `取材結果（${chosenOutcome}）を保存しました`;
 
   // 即座に画面を解放
-  interviewAudioBlob = null;
+  interviewAudioBlobs = [];
   interviewDurationSec = 0;
-  closingAudioBlob = null;
+  closingAudioBlobs = [];
   closingDurationSec = 0;
   releaseWakeLock();
+  stopSilentAudioKeepalive();
   setState({
     isSessionActive: false,
     pendingResume: null,
@@ -722,12 +849,14 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
       getActiveSegmentBlob("closing"),
     ]);
 
-    const finalInterview = prevInterviewBlob ?? recInterview?.blob ?? null;
-    const finalClosing = activeRes?.blob ?? prevClosingBlob ?? recClosing?.blob ?? null;
-
-    const blobs: Blob[] = [];
-    if (finalInterview) blobs.push(finalInterview);
-    if (finalClosing) blobs.push(finalClosing);
+    const blobs: Blob[] = [...prevInterviewBlobs, ...prevClosingBlobs];
+    if (activeRes?.blob) {
+      blobs.push(activeRes.blob);
+    }
+    if (blobs.length === 0) {
+      if (recInterview?.blob) blobs.push(recInterview.blob);
+      if (recClosing?.blob) blobs.push(recClosing.blob);
+    }
 
     void clearActiveChunks();
 

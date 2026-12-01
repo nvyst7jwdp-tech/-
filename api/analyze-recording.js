@@ -184,8 +184,18 @@ async function analyzeBufferWithGemini({
   }
 }`;
 
+  const MODEL_POOL = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-3-flash",
+    "gemini-2.5-pro",
+  ];
+
   async function callModel(modelName) {
     const clean = modelName.replace(/^models\//, "");
+    const is25Or3 = /gemini-2\.5|gemini-3/i.test(clean);
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         clean
@@ -204,9 +214,9 @@ async function analyzeBufferWithGemini({
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: /gemini-2\.5|gemini-3/i.test(clean) ? 32768 : 8192,
+            maxOutputTokens: is25Or3 ? 32768 : 8192,
             responseMimeType: "application/json",
-            ...(/gemini-2\.5|gemini-3/i.test(clean) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
       }
@@ -219,16 +229,23 @@ async function analyzeBufferWithGemini({
   let succeeded = false;
   let lastMsg = "";
 
-  for (const delay of [0, 1000, 2000]) {
-    if (delay > 0) await sleep(delay);
-    const attempt = await callModel("gemini-2.5-flash");
+  for (const m of MODEL_POOL) {
+    const attempt = await callModel(m);
     if (attempt.ok) {
       json = attempt.data;
       succeeded = true;
       break;
     }
     lastMsg = attempt.data?.error?.message || "Gemini API呼び出し失敗";
-    if (!isTransient(attempt.status, lastMsg)) break;
+    if (attempt.status === 503) {
+      await sleep(700);
+      const retrySame = await callModel(m);
+      if (retrySame.ok) {
+        json = retrySame.data;
+        succeeded = true;
+        break;
+      }
+    }
   }
 
   if (!succeeded) {
@@ -238,27 +255,20 @@ async function analyzeBufferWithGemini({
       );
       if (listRes.ok) {
         const listJson = await listRes.json();
+        const poolSet = new Set(MODEL_POOL);
         const fallbacks = (listJson.models || [])
           .filter(
             (m) =>
               m.name &&
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes("generateContent") &&
-              /flash/i.test(m.name) &&
-              !/gemini-2\.5-flash$/i.test(m.name)
+              /(flash|pro)/i.test(m.name) &&
+              !/(embedding|imagen|veo|tts|aqa|vision)/i.test(m.name)
           )
-          .map((m) => m.name);
+          .map((m) => m.name.replace(/^models\//, ""))
+          .filter((m) => !poolSet.has(m));
 
-        const preferredOrder = [
-          "models/gemini-2.5-flash-lite",
-          "models/gemini-2.0-flash",
-          "models/gemini-2.0-flash-lite",
-        ];
-        const orderedFallbacks = [
-          ...preferredOrder.filter((p) => fallbacks.includes(p)),
-          ...fallbacks.filter((m) => !preferredOrder.includes(m)),
-        ];
-        for (const m of orderedFallbacks.slice(0, 6)) {
+        for (const m of fallbacks.slice(0, 8)) {
           const retry = await callModel(m);
           if (retry.ok) {
             json = retry.data;

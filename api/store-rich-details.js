@@ -47,8 +47,17 @@ export default async function handler(req, res) {
   ]
 }`;
 
+    const MODEL_POOL = [
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.0-flash",
+      "gemini-2.0-flash-lite",
+      "gemini-3-flash",
+      "gemini-2.5-pro",
+    ];
     const callModel = async (modelName) => {
       const clean = modelName.replace(/^models\//, "");
+      const is25Or3 = /gemini-2\.5|gemini-3/i.test(clean);
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
         {
@@ -57,7 +66,10 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.1, thinkingConfig: { thinkingBudget: 0 } },
+            generationConfig: {
+              temperature: 0.1,
+              ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            },
           }),
         }
       );
@@ -65,9 +77,10 @@ export default async function handler(req, res) {
       return { ok: r.ok, data };
     };
 
-    let resp = await callModel("gemini-2.5-flash");
-    if (!resp.ok) {
-      resp = await callModel("gemini-2.0-flash");
+    let resp = { ok: false, data: {} };
+    for (const m of MODEL_POOL) {
+      resp = await callModel(m);
+      if (resp.ok) break;
     }
     if (!resp.ok) {
       return res.status(200).json({ photos: [], reviewSources: [] });

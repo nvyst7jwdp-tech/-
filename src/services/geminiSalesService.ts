@@ -1,3 +1,9 @@
+import {
+  buildModelGenerationConfig,
+  getPrioritizedGeminiModels,
+  isQuotaOrRateLimit,
+  markModelQuotaExhausted,
+} from "../lib/geminiFailover";
 export interface PlaceSalesDetails {
   placeId?: string;
   name: string;
@@ -146,11 +152,10 @@ ${salesRepName || "ぐるポ営業担当"}
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
+          generationConfig: buildModelGenerationConfig(clean, {
             temperature: 0.4,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingBudget: 0 },
-          },
+          }),
         }),
       }
     );
@@ -174,23 +179,22 @@ ${salesRepName || "ぐるポ営業担当"}
   let sawTransient = false;
   const errors: string[] = [];
 
-  const retryDelays = [0, 1000, 2000];
-  for (const delay of retryDelays) {
-    if (delay > 0) await sleep(delay);
-    const attempt = await callGenerateContent("gemini-3.8-flash");
+  const poolModels = getPrioritizedGeminiModels();
+  for (const m of poolModels) {
+    const attempt = await callGenerateContent(m);
     if (attempt.ok) {
       json = attempt.data;
       succeeded = true;
       break;
     }
     const msg = attempt.data.error?.message || "失敗";
+    if (isQuotaOrRateLimit(attempt.status, msg)) {
+      markModelQuotaExhausted(m);
+    }
     if (isTransientError(attempt.status, msg)) {
       sawTransient = true;
-      errors.push(`gemini-3.8-flash: ${msg}`);
-      continue;
     }
-    errors.push(`gemini-3.8-flash: ${msg}`);
-    break;
+    errors.push(`${m}: ${msg}`);
   }
 
   if (!succeeded) {

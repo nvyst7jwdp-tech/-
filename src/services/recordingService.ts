@@ -11,8 +11,15 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { prepareAnalysisAudioParts } from "../lib/audioMerge";
 import { deleteLocalAudio, getLocalAudio, saveLocalAudio } from "../lib/localAudioCache";
 import type { UserProfile } from "../types/gurupo";
+import {
+  buildModelGenerationConfig,
+  getPrioritizedGeminiModels,
+  isQuotaOrRateLimit,
+  markModelQuotaExhausted,
+} from "../lib/geminiFailover";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
@@ -423,6 +430,168 @@ async function uploadBlobToGeminiFilesApi(
   }
 }
 
+function dedupeStrings(arr: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of arr) {
+    const s = String(item ?? "").trim();
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+  }
+  return out;
+}
+
+function mergeMultiPartAnalysisResults(parts: AnalysisApiResponse[]): AnalysisApiResponse {
+  if (parts.length === 1) return parts[0];
+
+  const allTurns: TranscriptTurn[] = [];
+  const allSummaries: string[] = [];
+  const allOutPoints: string[] = [];
+  const allTasks: string[] = [];
+  const allGood: string[] = [];
+  const allImp: string[] = [];
+  const allNext: string[] = [];
+  const allRecommended: string[] = [];
+  const proposalMap = new Map<string, ProductProposalItem>();
+  const bundleMap = new Map<string, BundleSuggestion>();
+
+  for (const part of parts) {
+    const summaryOffset = allSummaries.length;
+    const partSummaries = Array.isArray(part.summaryPoints)
+      ? part.summaryPoints.map((x) => String(x).trim()).filter(Boolean)
+      : [];
+    allSummaries.push(...partSummaries);
+
+    if (Array.isArray(part.transcriptTurns)) {
+      for (const tr of part.transcriptTurns) {
+        if (!tr || !String(tr.text ?? "").trim()) continue;
+        allTurns.push({
+          ...tr,
+          summaryIndex:
+            typeof tr.summaryIndex === "number" ? summaryOffset + tr.summaryIndex : undefined,
+        });
+      }
+    }
+
+    if (Array.isArray(part.outPoints)) {
+      allOutPoints.push(...part.outPoints.map(String));
+    }
+    if (Array.isArray(part.tasks)) {
+      allTasks.push(...part.tasks.map(String));
+    }
+    if (part.feedback) {
+      if (Array.isArray(part.feedback.goodPoints)) allGood.push(...part.feedback.goodPoints.map(String));
+      if (Array.isArray(part.feedback.improvements)) allImp.push(...part.feedback.improvements.map(String));
+      if (Array.isArray(part.feedback.nextAdvices)) allNext.push(...part.feedback.nextAdvices.map(String));
+    }
+    if (Array.isArray(part.recommendedProducts)) {
+      allRecommended.push(...part.recommendedProducts.map(String));
+    }
+    if (Array.isArray(part.productProposals)) {
+      for (const raw of part.productProposals) {
+        const item: ProductProposalItem =
+          typeof raw === "string"
+            ? { productName: "商材提案", evidence: "", storeBenefit: raw, missingInfo: "" }
+            : raw;
+        const name = String(item.productName ?? "").trim();
+        if (!name || name === "ぐるポ掲載" || name === "ぐるポ") continue;
+        const existing = proposalMap.get(name);
+        const evList = dedupeStrings([
+          ...(Array.isArray(item.evidences) ? item.evidences : []),
+          ...(item.evidence ? [item.evidence] : []),
+        ]);
+        if (!existing) {
+          proposalMap.set(name, {
+            ...item,
+            productName: name,
+            evidences: evList,
+            evidence: item.evidence || evList[0] || "",
+          });
+        } else {
+          const mergedEv = dedupeStrings([...(existing.evidences ?? []), ...evList]);
+          proposalMap.set(name, {
+            ...existing,
+            evidences: mergedEv,
+            evidence: existing.evidence || item.evidence || mergedEv[0] || "",
+            planDetails: existing.planDetails || item.planDetails,
+            priceRange: existing.priceRange || item.priceRange,
+            cautions: existing.cautions || item.cautions,
+            storeBenefit: existing.storeBenefit || item.storeBenefit,
+            missingInfo: existing.missingInfo || item.missingInfo,
+          });
+        }
+      }
+    }
+    if (Array.isArray(part.bundleSuggestions)) {
+      for (const b of part.bundleSuggestions) {
+        if (!b?.title) continue;
+        if (!bundleMap.has(b.title)) {
+          bundleMap.set(b.title, b);
+        }
+      }
+    }
+  }
+
+  // スコアカードの統合（各パートの7観点を平均統合）
+  const validScores = parts.map((p) => p.scoreCard).filter((s): s is InterviewScoreCard => Boolean(s));
+  let mergedScoreCard: InterviewScoreCard | null = null;
+  if (validScores.length > 0) {
+    const maxScore = validScores[0].maxScore || 100;
+    const baseBreakdown = validScores[0].breakdown ?? [];
+    const breakdown: ScoreBreakdownItem[] = baseBreakdown.map((item, idx) => {
+      const matching = validScores
+        .map((sc) => sc.breakdown?.[idx])
+        .filter((b): b is ScoreBreakdownItem => Boolean(b));
+      const avg = Math.round(
+        matching.reduce((acc, b) => acc + (b.score ?? 0), 0) / Math.max(1, matching.length)
+      );
+      return {
+        label: item.label,
+        max: item.max,
+        score: Math.min(item.max, Math.max(0, avg)),
+        comment: matching.map((m) => m.comment).filter(Boolean).slice(0, 2).join(" / "),
+      };
+    });
+    const totalScore = Math.min(
+      maxScore,
+      breakdown.reduce((acc, b) => acc + b.score, 0)
+    );
+    const ratio = totalScore / Math.max(1, maxScore);
+    const rank: "S" | "A" | "B" | "C" =
+      ratio >= 0.85 ? "S" : ratio >= 0.7 ? "A" : ratio >= 0.5 ? "B" : "C";
+    mergedScoreCard = {
+      totalScore,
+      maxScore,
+      rank,
+      breakdown,
+      summaryComment: validScores.map((s) => s.summaryComment).filter(Boolean).join(" "),
+    };
+  }
+
+  const dedupedNext = dedupeStrings(allNext);
+  return {
+    transcriptTurns: allTurns,
+    transcript: allTurns.map((tr) => `【${tr.speaker}】${tr.text}`).join("\n\n"),
+    summaryPoints: dedupeStrings(allSummaries),
+    recommendedProducts: dedupeStrings(allRecommended),
+    productProposals: Array.from(proposalMap.values()),
+    bundleSuggestions: Array.from(bundleMap.values()),
+    tasks: dedupeStrings(allTasks),
+    outPoints: dedupeStrings(allOutPoints),
+    feedback: {
+      goodPoints: dedupeStrings(allGood),
+      improvements: dedupeStrings(allImp),
+      nextAdvices: dedupedNext,
+      nextAdvice:
+        dedupedNext[0] ||
+        parts.map((p) => p.feedback?.nextAdvice).filter(Boolean)[0] ||
+        "次回は課題の深掘りと商材提案をさらに強化しましょう。",
+    },
+    scoreCard: mergedScoreCard,
+  };
+}
+
 async function analyzeDirectlyWithGeminiClient(params: {
   audioParts: { base64Audio: string; mimeType: string }[];
   rawBlobs?: Blob[];
@@ -551,94 +720,139 @@ async function analyzeDirectlyWithGeminiClient(params: {
   }
 }`;
 
-  const callModel = async (modelName: string) => {
-    const clean = modelName.replace(/^models\//, "");
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                ...mediaParts,
-                { text: prompt },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: /gemini-2\.5|gemini-3/i.test(clean) ? 32768 : 8192,
-            responseMimeType: "application/json",
-            ...(/gemini-2\.5|gemini-3/i.test(clean) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-          },
-        }),
+  const analyzeSingleGroup = async (
+    groupParts: (
+      | { fileData: { mimeType: string; fileUri: string } }
+      | { inlineData: { mimeType: string; data: string } }
+    )[],
+    partHeader: string
+  ): Promise<AnalysisApiResponse> => {
+    const callModel = async (modelName: string) => {
+      const clean = modelName.replace(/^models\//, "");
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  ...groupParts,
+                  { text: partHeader ? `${partHeader}\n\n${prompt}` : prompt },
+                ],
+              },
+            ],
+            generationConfig: buildModelGenerationConfig(clean, {
+              temperature: 0.3,
+              responseMimeType: "application/json",
+              maxTokens25: 32768,
+            }),
+          }),
+        }
+      );
+      const txtResp = await res.text();
+      let parsedResp: { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] } = {};
+      try {
+        parsedResp = JSON.parse(txtResp);
+      } catch {
+        return { ok: false, status: res.status, msg: txtResp.slice(0, 140), data: parsedResp };
       }
-    );
-    const txt = await res.text();
-    let parsedResp: { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] } = {};
-    try {
-      parsedResp = JSON.parse(txt);
-    } catch {
-      return { ok: false, status: res.status, msg: txt.slice(0, 140), data: parsedResp };
+      return { ok: res.ok, status: res.status, msg: parsedResp.error?.message || "", data: parsedResp };
+    };
+
+    let attempt: { ok: boolean; status: number; msg: string; data: { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] } } = {
+      ok: false,
+      status: 500,
+      msg: "",
+      data: {},
+    };
+
+    const poolModels = getPrioritizedGeminiModels();
+    for (const m of poolModels) {
+      const resAttempt = await callModel(m);
+      attempt = resAttempt;
+      if (resAttempt.ok) break;
+      if (isQuotaOrRateLimit(resAttempt.status, resAttempt.msg)) {
+        markModelQuotaExhausted(m);
+      }
     }
-    return { ok: res.ok, status: res.status, msg: parsedResp.error?.message || "", data: parsedResp };
+
+    if (!attempt.ok) {
+      try {
+        const listRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+        );
+        if (listRes.ok) {
+          const listJson = (await listRes.json()) as {
+            models?: { name?: string; supportedGenerationMethods?: string[] }[];
+          };
+          const discovered = (listJson.models ?? [])
+            .filter(
+              (m) =>
+                m.name &&
+                m.supportedGenerationMethods?.includes("generateContent") &&
+                /(flash|pro)/i.test(m.name) &&
+                !/(embedding|imagen|veo|tts|aqa|vision)/i.test(m.name)
+            )
+            .map((m) => (m.name as string).replace(/^models\//, ""));
+          const poolSet = new Set(poolModels);
+          const extra = getPrioritizedGeminiModels(discovered).filter((m) => !poolSet.has(m));
+          for (const m of extra.slice(0, 8)) {
+            const retry = await callModel(m);
+            attempt = retry;
+            if (retry.ok) break;
+            if (isQuotaOrRateLimit(retry.status, retry.msg)) {
+              markModelQuotaExhausted(m);
+            }
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!attempt.ok) {
+      throw new Error(attempt.msg || "Gemini APIでの解析に失敗しました。");
+    }
+
+    const rawText = attempt.data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    const cleaned = rawText
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```\s*$/i, "")
+      .trim();
+    return JSON.parse(cleaned) as AnalysisApiResponse;
   };
 
-  let attempt = await callModel("gemini-2.5-flash");
-  if (!attempt.ok) {
-    try {
-      const listRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
-      );
-      if (listRes.ok) {
-        const listJson = (await listRes.json()) as {
-          models?: { name?: string; supportedGenerationMethods?: string[] }[];
-        };
-        const fallbacks = (listJson.models ?? [])
-          .filter(
-            (m) =>
-              m.name &&
-              m.supportedGenerationMethods?.includes("generateContent") &&
-              /flash/i.test(m.name) &&
-              !/gemini-2\.5-flash$/i.test(m.name)
-          )
-          .map((m) => m.name as string);
-        const preferredOrder = [
-          "models/gemini-2.5-flash-lite",
-          "models/gemini-2.0-flash",
-          "models/gemini-2.0-flash-lite",
-        ];
-        const orderedFallbacks = [
-          ...preferredOrder.filter((p) => fallbacks.includes(p)),
-          ...fallbacks.filter((m) => !preferredOrder.includes(m)),
-        ];
-        for (const m of orderedFallbacks.slice(0, 6)) {
-          const retry = await callModel(m);
-          if (retry.ok) {
-            attempt = retry;
-            break;
-          }
-          attempt = retry;
-        }
-      }
-    } catch {
-      // ignore
-    }
+  if (mediaParts.length <= 1) {
+    return analyzeSingleGroup(mediaParts, "");
   }
 
-  if (!attempt.ok) {
-    throw new Error(attempt.msg || "Gemini APIでの解析に失敗しました。");
+  // 長時間音声（2〜3パート分割済み）を並列解析し、最後に1つの取材結果へ統合
+  const settled = await Promise.allSettled(
+    mediaParts.map((part, idx) =>
+      analyzeSingleGroup(
+        [part],
+        `【パート ${idx + 1} / ${mediaParts.length}】これは長時間取材音声の第${idx + 1}パートです。このパートの内容を漏れなく文字起こし・分析してください。`
+      )
+    )
+  );
+
+  const succeededParts = settled
+    .filter((r): r is PromiseFulfilledResult<AnalysisApiResponse> => r.status === "fulfilled")
+    .map((r) => r.value);
+
+  if (succeededParts.length === 0) {
+    const firstErr = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    throw new Error(
+      firstErr?.reason instanceof Error
+        ? firstErr.reason.message
+        : "分割音声のAI解析に失敗しました。"
+    );
   }
 
-  const rawText = attempt.data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-  const cleaned = rawText
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-  return JSON.parse(cleaned) as AnalysisApiResponse;
+  return mergeMultiPartAnalysisResults(succeededParts);
 }
 
 export async function runBackgroundServerAnalysis(params: {
@@ -678,13 +892,17 @@ export async function runBackgroundServerAnalysis(params: {
     let data: AnalysisApiResponse | null = null;
 
     if (clientKey) {
-      // 直接Gemini API（バイナリFiles API優先）で90分超の音声も高速アップロード＆解析
-      if (parts.length === 0 && (!params.rawBlobs || params.rawBlobs.length === 0)) {
+      // 直接Gemini API（バイナリFiles API優先）で90分超の音声も最適分割（最大3パート）＆並列解析
+      let preparedBlobs = params.rawBlobs;
+      if (preparedBlobs && preparedBlobs.length > 0) {
+        preparedBlobs = await prepareAnalysisAudioParts(preparedBlobs);
+      }
+      if (parts.length === 0 && (!preparedBlobs || preparedBlobs.length === 0)) {
         throw new Error("音声データが見つかりませんでした。");
       }
       data = await analyzeDirectlyWithGeminiClient({
         audioParts: parts,
-        rawBlobs: params.rawBlobs,
+        rawBlobs: preparedBlobs,
         title: params.title,
         storeName: params.storeName,
         speakerName: params.speakerName,

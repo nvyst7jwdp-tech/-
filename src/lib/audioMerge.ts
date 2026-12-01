@@ -117,3 +117,83 @@ export async function mergeAudioBlobsToWav(
     };
   }
 }
+
+
+/**
+ * 長時間音声（90分など）を安定して分析するための最適分割。
+ * - API回数上限を避けるため、最大3パート（目安30〜45分単位）までに抑える。
+ * - 短い音声（約40分未満 / 12MB未満）は分割せず1パートのまま返す。
+ */
+export async function prepareAnalysisAudioParts(
+  blobs: Blob[],
+  maxPartDurationSec = 2400, // 40分
+  maxParts = 3,
+  targetSampleRate = 8000
+): Promise<Blob[]> {
+  const valid = blobs.filter((b) => b && b.size > 0);
+  if (valid.length === 0) return [];
+
+  // 1本でサイズが小さい（~12MB以下 ≒ 40分未満）場合はそのまま1回で解析（分割不要）
+  if (valid.length === 1 && valid[0].size <= 12 * 1024 * 1024) {
+    return valid;
+  }
+
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) {
+      return valid.slice(0, maxParts);
+    }
+
+    const ctx = new AudioCtx();
+    const decodedParts: Float32Array[] = [];
+    let totalLen = 0;
+
+    try {
+      for (const b of valid) {
+        const arr = await b.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arr);
+        const down = downsampleBuffer(decoded, targetSampleRate);
+        decodedParts.push(down);
+        totalLen += down.length;
+      }
+    } finally {
+      void ctx.close();
+    }
+
+    if (totalLen === 0) return valid.slice(0, maxParts);
+
+    const totalDurationSec = totalLen / targetSampleRate;
+    const partCount =
+      totalDurationSec <= maxPartDurationSec
+        ? 1
+        : Math.min(maxParts, Math.max(2, Math.ceil(totalDurationSec / maxPartDurationSec)));
+
+    const merged = new Float32Array(totalLen);
+    let pos = 0;
+    for (const part of decodedParts) {
+      merged.set(part, pos);
+      pos += part.length;
+    }
+
+    if (partCount === 1) {
+      return [encodeWavFromFloat32(merged, targetSampleRate)];
+    }
+
+    const samplesPerPart = Math.ceil(totalLen / partCount);
+    const result: Blob[] = [];
+    for (let i = 0; i < partCount; i += 1) {
+      const start = i * samplesPerPart;
+      const end = Math.min(totalLen, (i + 1) * samplesPerPart);
+      if (end > start) {
+        result.push(encodeWavFromFloat32(merged.subarray(start, end), targetSampleRate));
+      }
+    }
+    return result.length > 0 ? result : valid.slice(0, maxParts);
+  } catch {
+    // デコード失敗時は既存Blobを最大3パート以内に束ねて安全に返す
+    return valid.slice(0, maxParts);
+  }
+}
