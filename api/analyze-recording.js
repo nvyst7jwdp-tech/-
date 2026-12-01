@@ -204,7 +204,7 @@ async function analyzeBufferWithGemini({
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 32768,
+            maxOutputTokens: /gemini-2\.5|gemini-3/i.test(clean) ? 32768 : 8192,
             responseMimeType: "application/json",
             ...(/gemini-2\.5|gemini-3/i.test(clean) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },

@@ -261,22 +261,41 @@ export function subscribeRecordings(
     onChange([]);
     return () => {};
   }
-  const isLeader = profile.role === "manager" || profile.role === "admin";
-  // メンバー全員が他メンバーの取材も閲覧可能
-  const q = query(collection(db, "recordings"));
+  const firestore = db;
+  let activeUnsub: Unsubscribe = () => {};
+  let disposed = false;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs
-        .map((d) => mapRecordingDoc(d.id, d.data() as Record<string, unknown>))
-        .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
-      onChange(list);
-    },
-    (err) => {
-      onError(err instanceof Error ? err : new Error("取材一覧の取得に失敗しました。"));
-    }
-  );
+  const subscribeWithQuery = (q: ReturnType<typeof query>, allowFallback: boolean) => {
+    activeUnsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapRecordingDoc(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+        onChange(list);
+      },
+      (err) => {
+        const msg = err instanceof Error ? err.message : "";
+        if (allowFallback && /permission|insufficient/i.test(msg) && !disposed) {
+          // Firestoreルール未反映時は自分の録音のみに自動フォールバック
+          subscribeWithQuery(
+            query(collection(firestore, "recordings"), where("ownerUid", "==", profile.uid)),
+            false
+          );
+          return;
+        }
+        onError(err instanceof Error ? err : new Error("取材一覧の取得に失敗しました。"));
+      }
+    );
+  };
+
+  // メンバー全員が他メンバーの取材も閲覧可能
+  subscribeWithQuery(query(collection(firestore, "recordings")), true);
+
+  return () => {
+    disposed = true;
+    activeUnsub();
+  };
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -550,9 +569,9 @@ async function analyzeDirectlyWithGeminiClient(params: {
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 32768,
+            maxOutputTokens: /gemini-2\.5|gemini-3/i.test(clean) ? 32768 : 8192,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingBudget: 0 },
+            ...(/gemini-2\.5|gemini-3/i.test(clean) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
       }
