@@ -221,20 +221,34 @@ export function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
 
 function createPinIcon(
   google: GoogleMapsApi,
-  color: string,
+  _color: string,
   selected: boolean,
   isMine = true
 ) {
   return {
     path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z",
-    fillColor: color,
+    fillColor: isMine ? "#D94E2B" : "#C2B9AA",
     fillOpacity: isMine ? 1 : 0.45,
-    strokeColor: selected ? "#1C1A16" : "#FFFFFF",
+    strokeColor: selected ? "#1C1A16" : isMine ? "#1C1A16" : "#FFFFFF",
     strokeOpacity: isMine || selected ? 1 : 0.75,
-    strokeWeight: selected ? (isMine ? 2.5 : 2.2) : isMine ? 1.75 : 1.2,
-    scale: selected ? (isMine ? 1.85 : 1.45) : isMine ? 1.5 : 1.1,
+    strokeWeight: selected ? 3 : isMine ? 2 : 1.4,
+    scale: selected ? (isMine ? 1.9 : 1.45) : isMine ? 1.55 : 1.05,
     anchor: new google.maps.Point(12, 22),
   };
+}
+
+function getGenreMark(genre?: string): string {
+  const g = genre || "";
+  if (g.includes("カフェ") || g.includes("スイーツ") || g.includes("パン") || g.includes("ベーカリー") || g.includes("アイスクリーム")) return "☕";
+  if (g.includes("居酒屋") || g.includes("バー") || g.includes("ダイニングバー") || g.includes("焼き鳥")) return "🍺";
+  if (g.includes("ラーメン") || g.includes("うどん") || g.includes("そば")) return "🍜";
+  if (g.includes("焼肉") || g.includes("ステーキ")) return "🥩";
+  if (g.includes("和食") || g.includes("寿司") || g.includes("海鮮") || g.includes("天ぷら") || g.includes("とんかつ") || g.includes("丼") || g.includes("定食")) return "🍣";
+  if (g.includes("イタリアン") || g.includes("フレンチ") || g.includes("ピザ")) return "🍝";
+  if (g.includes("中華") || g.includes("韓国") || g.includes("タイ") || g.includes("アジア")) return "🥟";
+  if (g.includes("カレー")) return "🍛";
+  if (g.includes("ハンバーガー") || g.includes("ファストフード")) return "🍔";
+  return "🍽";
 }
 
 function getGenrePinColor(genre?: string): string {
@@ -353,6 +367,7 @@ export function CustomerMap({
         marker: InstanceType<GoogleMapsApi["maps"]["Marker"]>;
         status?: CustomerStatus;
         isMine?: boolean;
+        genre?: string;
       }
     >
   >(new Map());
@@ -634,20 +649,22 @@ export function CustomerMap({
     candidates.forEach((cand) => {
       if (registeredPlaceIds?.has(cand.placeId)) return;
       const isSelected = selectedKey?.kind === "candidate" && selectedKey.id === cand.placeId;
+      const mark = getGenreMark(cand.genre);
       const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
+      const labelText = isSelected
+        ? `${mark} ${cand.name} ${ratingStr}`.trim()
+        : `${mark}${ratingStr ? ` ${ratingStr}` : ""}`;
       const marker = new google.maps.Marker({
         position: { lat: cand.lat, lng: cand.lng },
         map,
-        title: `${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
+        title: `${mark} ${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
         icon: createCandidateIcon(google, isSelected, cand.genre),
-        label: isSelected || ratingStr
-          ? {
-              text: isSelected ? `${cand.name} ${ratingStr}`.trim() : ratingStr,
-              color: "#1C1A16",
-              fontSize: "10px",
-              fontWeight: "700",
-            }
-          : undefined,
+        label: {
+          text: labelText,
+          color: "#1C1A16",
+          fontSize: "11px",
+          fontWeight: "800",
+        },
       });
       marker.addListener("click", () => {
         map.panTo({ lat: cand.lat, lng: cand.lng });
@@ -660,6 +677,7 @@ export function CustomerMap({
       markersRef.current.set(`candidate:${cand.placeId}`, {
         kind: "candidate",
         marker,
+        genre: cand.genre,
       });
       bounds.extend({ lat: cand.lat, lng: cand.lng });
     });
@@ -693,7 +711,7 @@ export function CustomerMap({
           createPinIcon(google, style.pinColor, isSelected, entry.isMine !== false)
         );
       } else {
-        entry.marker.setIcon(createCandidateIcon(google, isSelected));
+        entry.marker.setIcon(createCandidateIcon(google, isSelected, entry.genre));
       }
     });
   }, [selectedKey, mapReady]);

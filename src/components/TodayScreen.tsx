@@ -23,6 +23,8 @@ import {
   type HomeData,
 } from "../services/homeDataService";
 import { KpiTrendChart } from "./KpiTrendChart";
+import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
+import { fetchStores, type StoreRecord } from "../services/storesService";
 
 const EMPTY_HOME_DATA: HomeData = {
   selectedDate: getTodayDateString(),
@@ -69,10 +71,13 @@ export function TodayScreen({
   const [newAnnImportant, setNewAnnImportant] = useState(false);
   const [savingAnn, setSavingAnn] = useState(false);
   const [notice, setNotice] = useState("");
+  const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
+  const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<{ storeName: string; storeId?: string } | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    void fetchStores(profile).then((s) => { if (active) setStoresCache(s); }).catch(() => {});
     fetchHomeData(profile, selectedDate)
       .then((res) => {
         if (active) setData(res);
@@ -400,25 +405,32 @@ export function TodayScreen({
                 {data.schedules.map((item, idx) => {
                   const anim = cardAnim(idx + 2);
                   return (
-                    <div
+                    <button
                       key={item.id}
+                      type="button"
+                      onClick={() => setSelectedScheduleDetail({ storeName: item.storeName, storeId: (item as { storeId?: string }).storeId })}
                       style={anim.style}
-                      className={`flex items-center gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 ${anim.className}`}
+                      className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left transition active:scale-[0.99] ${anim.className}`}
                     >
-                      <span className="rounded-lg bg-[#1C1A16] px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
-                        {item.time}
-                      </span>
-                      <div>
-                        <p className="text-sm font-extrabold text-[#1C1A16]">
-                          {item.storeName} {item.purpose}
-                        </p>
-                        {item.ownerName && (
-                          <p className="mt-0.5 text-[11px] font-bold text-[#575249]">
-                            担当：{item.ownerName}
+                      <div className="flex items-center gap-3">
+                        <span className="rounded-lg bg-[#1C1A16] px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
+                          {item.time}
+                        </span>
+                        <div>
+                          <p className="text-sm font-extrabold text-[#1C1A16]">
+                            {item.storeName} {item.purpose}
                           </p>
-                        )}
+                          {item.ownerName && (
+                            <p className="mt-0.5 text-[11px] font-bold text-[#575249]">
+                              担当：{item.ownerName}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                      <span className="shrink-0 rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-1 text-[10px] font-extrabold text-[#1C1A16]">
+                        詳細
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -720,6 +732,21 @@ export function TodayScreen({
         </div>
       )}
 
+
+      {selectedScheduleDetail && (
+        <ScheduleStoreDetailModal
+          storeName={selectedScheduleDetail.storeName}
+          storeRecord={
+            storesCache.find(
+              (s) =>
+                (selectedScheduleDetail.storeId && s.id === selectedScheduleDetail.storeId) ||
+                s.name === selectedScheduleDetail.storeName
+            ) ?? null
+          }
+          salesRepName={profile.name}
+          onClose={() => setSelectedScheduleDetail(null)}
+        />
+      )}
     </div>
   );
 }

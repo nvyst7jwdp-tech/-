@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   LocateFixed,
   UserPlus,
-  Lock,
   Sparkles,
   Trash2,
   ChevronDown,
@@ -46,6 +45,7 @@ import {
   getDailyMapCacheDate,
   type CategorizedStorePhoto,
   type ExternalReviewSource,
+  type StoreLinkItem,
   type MapAreaBounds,
   searchRestaurantsByPlaceText,
   searchRestaurantsNearby,
@@ -55,10 +55,13 @@ import { SalesInsightPanel } from "./SalesInsightPanel";
 import { PRODUCT_MASTER } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 
-function formatDistanceLabel(meters?: number): string {
+function formatTravelTimeLabel(minutes?: number, meters?: number): string {
+  if (typeof minutes === "number" && Number.isFinite(minutes)) {
+    return minutes <= 12 ? `徒歩約${minutes}分` : `移動約${minutes}分`;
+  }
   if (typeof meters !== "number" || !Number.isFinite(meters)) return "";
-  if (meters < 1000) return `${meters}m`;
-  return `${(meters / 1000).toFixed(1)}km`;
+  const estMin = Math.max(1, Math.round((meters / 1000 / 4.5) * 60));
+  return estMin <= 15 ? `徒歩約${estMin}分` : `移動約${Math.max(5, Math.round((meters / 1000 / 20) * 60))}分`;
 }
 
 export function StoresScreen({
@@ -95,7 +98,7 @@ export function StoresScreen({
   const [scopeFilter, setScopeFilter] = useState<"mine" | "team">(
     isLeader ? "team" : "mine"
   );
-  const effectiveScope: "mine" | "team" = isLeader ? scopeFilter : "mine";
+  const effectiveScope: "mine" | "team" = scopeFilter;
   const [customerViewMode, setCustomerViewMode] = useState<"map" | "list">("map");
   const [statusFilter, setStatusFilter] = useState<"すべて" | CustomerStatus>("すべて");
   const [searchText, setSearchText] = useState("");
@@ -131,7 +134,8 @@ export function StoresScreen({
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
   const [sheetTouchStartTime, setSheetTouchStartTime] = useState<number>(0);
   const [recenterUserTick, setRecenterUserTick] = useState<number>(0);
-  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; loading: boolean }>>({});
+  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; loading: boolean }>>({});
+  const [candidateTravelMap, setCandidateTravelMap] = useState<Record<string, number>>({});
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
     placeId: string;
@@ -450,6 +454,32 @@ export function StoresScreen({
     }
   };
 
+  useEffect(() => {
+    const origin = userLocation ?? mapCenter;
+    if (!origin || visibleCandidates.length === 0) return;
+    let cancelled = false;
+    const targets = visibleCandidates.filter((c) => candidateTravelMap[c.placeId] === undefined).slice(0, 12);
+    if (targets.length === 0) return;
+    void Promise.all(
+      targets.map(async (c) => {
+        const mins = await estimateTravelMinutes(origin, { lat: c.lat, lng: c.lng }, mapsApiKey);
+        return { id: c.placeId, mins };
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      setCandidateTravelMap((prev) => {
+        const next = { ...prev };
+        results.forEach(({ id, mins }) => {
+          next[id] = mins;
+        });
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [visibleCandidates, userLocation, mapCenter, mapsApiKey, candidateTravelMap]);
+
   const ensureCandidateRichDetails = (cand: PlaceCandidatePin) => {
     const cur = candidateRichMap[cand.placeId];
     if (cur && (cur.loading || cur.photos.length > 0 || cur.reviewSources.length > 0)) return;
@@ -466,7 +496,7 @@ export function StoresScreen({
       .then((res) => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, loading: false },
+          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, loading: false },
         }));
       })
       .catch(() => {
@@ -776,20 +806,13 @@ export function StoresScreen({
             </button>
             <button
               type="button"
-              disabled={!isLeader}
-              onClick={() => {
-                if (isLeader) setScopeFilter("team");
-              }}
-              title={!isLeader ? "チーム全体の表示はマネージャー・管理者のみ利用できます" : undefined}
-              className={`flex min-h-[40px] items-center justify-center gap-1 rounded-xl text-xs font-extrabold transition-transform duration-100 ${
-                !isLeader
-                  ? "cursor-not-allowed text-[#8A8377] opacity-65"
-                  : effectiveScope === "team"
-                  ? "bg-[#1C1A16] text-white active:scale-[0.97]"
-                  : "text-[#474239] active:scale-[0.97]"
+              onClick={() => setScopeFilter("team")}
+              className={`flex min-h-[40px] items-center justify-center gap-1 rounded-xl text-xs font-extrabold transition-transform duration-100 active:scale-[0.97] ${
+                effectiveScope === "team"
+                  ? "bg-[#1C1A16] text-white"
+                  : "text-[#474239]"
               }`}
             >
-              {!isLeader && <Lock className="h-3.5 w-3.5 shrink-0" />}
               <span>チーム全体</span>
             </button>
           </div>
@@ -1383,7 +1406,7 @@ export function StoresScreen({
                     const candErr = candidateErrorMap[cand.placeId] ?? "";
                     const isExpanded = Boolean(expandedCandidateIds[cand.placeId]);
                     const isActive = activeCandidateId === cand.placeId;
-                    const distLabel = formatDistanceLabel(cand.distanceMeters);
+                    const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
 
                     return (
                       <article
@@ -1447,19 +1470,34 @@ export function StoresScreen({
                             <span>{cand.phone || candidateRichMap[cand.placeId]?.phone}</span>
                           </a>
                         )}
-                        {cand.previewPhotos && cand.previewPhotos.length > 0 && (
-                          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                            {cand.previewPhotos.slice(0, 4).map((url, pIdx) => (
-                              <img
-                                key={pIdx}
-                                src={url}
-                                alt={`${cand.name} 写真${pIdx + 1}`}
-                                loading="lazy"
-                                className="h-20 w-28 shrink-0 rounded-xl border border-[#D5CEC0] object-cover"
-                              />
-                            ))}
-                          </div>
-                        )}
+                        {(() => {
+                          const richPhotos = candidateRichMap[cand.placeId]?.photos ?? [];
+                          const picked: string[] = [];
+                          const addUnique = (u?: string) => {
+                            if (u && !picked.includes(u) && picked.length < 5) picked.push(u);
+                          };
+                          if (richPhotos.length > 0) {
+                            addUnique(richPhotos.find((rp) => rp.category === "料理")?.url);
+                            addUnique(richPhotos.find((rp) => rp.category === "内装")?.url);
+                            addUnique(richPhotos.find((rp) => rp.category === "外観")?.url);
+                            for (const rp of richPhotos) addUnique(rp.url);
+                          }
+                          for (const u of cand.previewPhotos ?? []) addUnique(u);
+                          if (picked.length === 0) return null;
+                          return (
+                            <div className="grid grid-cols-5 gap-1">
+                              {picked.map((url, pIdx) => (
+                                <img
+                                  key={pIdx}
+                                  src={url}
+                                  alt={`${cand.name} 写真${pIdx + 1}`}
+                                  loading="lazy"
+                                  className="aspect-[4/3] w-full rounded-lg border border-[#D5CEC0] object-cover"
+                                />
+                              ))}
+                            </div>
+                          );
+                        })()}
 
                         {/* ▼詳細ボタン：押すと左から ステータス / 営業情報パネル / 写真 / 口コミ の4タブを展開 */}
                         <button
@@ -1480,6 +1518,75 @@ export function StoresScreen({
 
                         {isExpanded && (
                           <div className="space-y-3 pt-1">
+                            {/* リンク3分類：ウェブサイト / グルメサイト / 公式SNS */}
+                            {(() => {
+                              const rich = candidateRichMap[cand.placeId];
+                              const websiteUrl = rich?.websiteUrl;
+                              const gourmetLinks = rich?.gourmetLinks ?? [];
+                              const snsLinks = rich?.snsLinks ?? [];
+                              const hasAny = Boolean(websiteUrl || gourmetLinks.length > 0 || snsLinks.length > 0);
+                              if (!hasAny && !rich?.loading) return null;
+                              return (
+                                <div className="space-y-1.5 rounded-xl border border-[#D5CEC0] bg-white p-2.5 text-[11px]">
+                                  {rich?.loading && !hasAny ? (
+                                    <p className="font-bold text-[#575249]">リンク情報を取得中...</p>
+                                  ) : (
+                                    <>
+                                      {websiteUrl && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="font-extrabold text-[#575249]">ウェブサイト:</span>
+                                          <a
+                                            href={websiteUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-0.5 font-extrabold text-[#1C1A16] underline"
+                                          >
+                                            公式サイト
+                                          </a>
+                                        </div>
+                                      )}
+                                      {gourmetLinks.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="font-extrabold text-[#575249]">グルメサイト:</span>
+                                          {gourmetLinks.map((gl, gi) => (
+                                            <a
+                                              key={gi}
+                                              href={gl.url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-extrabold text-amber-950 underline"
+                                            >
+                                              {gl.label}
+                                            </a>
+                                          ))}
+                                        </div>
+                                      )}
+                                      {snsLinks.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="font-extrabold text-[#575249]">公式SNS:</span>
+                                          {snsLinks.map((sl, si) => (
+                                            <a
+                                              key={si}
+                                              href={sl.url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className={`rounded-lg border px-2 py-0.5 font-extrabold underline ${
+                                                /instagram/i.test(sl.label) || /instagram\.com/i.test(sl.url)
+                                                  ? "border-pink-300 bg-pink-50 text-pink-950"
+                                                  : "border-blue-200 bg-blue-50 text-blue-950"
+                                              }`}
+                                            >
+                                              {sl.label}
+                                            </a>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              );
+                            })()}
+
                             {/* 左から 1.ステータス / 2.営業情報パネル / 3.写真 / 4.口コミ の独立タブ */}
                             <div
                               role="tablist"
@@ -1769,11 +1876,11 @@ export function StoresScreen({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
           <form
             onSubmit={handleSaveStatus}
-            className="gurupo-toast-pop w-full max-w-md space-y-3 rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-2xl"
+            className="gurupo-toast-pop max-h-[88dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold">{editingStore.name}</h2>

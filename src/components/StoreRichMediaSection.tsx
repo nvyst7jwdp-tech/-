@@ -44,9 +44,9 @@ export function StoreRichMediaSection({
     [photos, photoCatFilter]
   );
 
-  // 全サイト口コミを1件ずつフラット化し、星フィルタに対応
+  // 全サイト口コミを1件ずつフラット化し、星1〜5がバランスよく分散するよう最大50件まで整形
   const flattenedReviews = useMemo(() => {
-    const list: {
+    type ReviewItem = {
       source: string;
       sourceRating: string;
       sourceCount: string;
@@ -55,11 +55,13 @@ export function StoreRichMediaSection({
       starBucket: number | null;
       keyPoint: string;
       text: string;
-    }[] = [];
+    };
+    const buckets: Record<number, ReviewItem[]> = { 5: [], 4: [], 3: [], 2: [], 1: [] };
+    const others: ReviewItem[] = [];
     for (const rs of reviewSources) {
       for (const rv of rs.reviews) {
         const bucket = parseStarBucket(rv.rating);
-        list.push({
+        const item: ReviewItem = {
           source: rs.source,
           sourceRating: rs.rating,
           sourceCount: rs.count,
@@ -68,10 +70,31 @@ export function StoreRichMediaSection({
           starBucket: bucket,
           keyPoint: deriveKeyPoint(rv.text, rv.keyPoint),
           text: rv.text,
-        });
+        };
+        if (bucket && buckets[bucket]) {
+          buckets[bucket].push(item);
+        } else {
+          others.push(item);
+        }
       }
     }
-    return list;
+    const dispersed: ReviewItem[] = [];
+    let added = true;
+    while (dispersed.length < 50 && added) {
+      added = false;
+      for (const star of [5, 4, 3, 2, 1]) {
+        const next = buckets[star].shift();
+        if (next && dispersed.length < 50) {
+          dispersed.push(next);
+          added = true;
+        }
+      }
+    }
+    for (const o of others) {
+      if (dispersed.length >= 50) break;
+      dispersed.push(o);
+    }
+    return dispersed;
   }, [reviewSources]);
 
   const filteredReviews = useMemo(() => {

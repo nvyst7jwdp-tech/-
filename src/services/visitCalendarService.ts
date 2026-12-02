@@ -5,6 +5,7 @@ import {
   doc,
   getDocs,
   query,
+  updateDoc,
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -160,4 +161,25 @@ export async function deleteManualVisitSchedule(eventId: string): Promise<void> 
   if (!db) throw new Error("データベースに接続できません。");
   const docId = eventId.replace(/^sch-/, "");
   await deleteDoc(doc(db, "schedules", docId));
+}
+
+export async function updateVisitScheduleEvent(
+  event: CalendarVisitEvent,
+  updates: { date: string; time: string; purpose?: string }
+): Promise<void> {
+  if (!db) throw new Error("データベースに接続できません。");
+  if (event.source === "store_appt" && event.storeId) {
+    await updateDoc(doc(db, "stores", event.storeId), {
+      appointmentDate: updates.date,
+      appointmentTime: updates.time,
+      updatedAt: new Date().toISOString(),
+    });
+    return;
+  }
+  const docId = event.id.replace(/^sch-/, "");
+  await updateDoc(doc(db, "schedules", docId), {
+    date: updates.date,
+    time: updates.time,
+    ...(updates.purpose !== undefined ? { purpose: updates.purpose.trim() || "訪問" } : {}),
+  });
 }

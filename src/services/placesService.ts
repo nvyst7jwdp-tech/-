@@ -253,7 +253,7 @@ function mapPlacesResults(
     }
     const previewPhotos = Array.isArray(r.photos)
       ? r.photos
-          .slice(0, 4)
+          .slice(0, 5)
           .map((p) => (typeof p?.getUrl === "function" ? p.getUrl({ maxWidth: 400 }) : ""))
           .filter(Boolean)
       : [];
@@ -855,10 +855,18 @@ export interface ExternalReviewSource {
   reviews: { author: string; text: string; rating: string; keyPoint?: string }[];
 }
 
+export interface StoreLinkItem {
+  label: string;
+  url: string;
+}
+
 export interface StoreRichDetailsResult {
   photos: CategorizedStorePhoto[];
   reviewSources: ExternalReviewSource[];
   phone?: string;
+  websiteUrl?: string;
+  gourmetLinks?: StoreLinkItem[];
+  snsLinks?: StoreLinkItem[];
 }
 
 function classifyPhotoFromHint(
@@ -888,6 +896,7 @@ export async function fetchStoreRichDetails(params: {
     photos: CategorizedStorePhoto[];
     googleSource: ExternalReviewSource | null;
     phone?: string;
+    website?: string;
   }> = (async () => {
     if (!key || !placeId || placeId.startsWith("ext-")) {
       return { photos: [], googleSource: null };
@@ -901,7 +910,7 @@ export async function fetchStoreRichDetails(params: {
         service.getDetails(
           {
             placeId,
-            fields: ["photos", "reviews", "rating", "user_ratings_total", "formatted_phone_number"],
+            fields: ["photos", "reviews", "rating", "user_ratings_total", "formatted_phone_number", "website"],
           },
           (res, status) => {
             if (status !== "OK" || !res) {
@@ -910,6 +919,7 @@ export async function fetchStoreRichDetails(params: {
             }
             const raw = res as {
               formatted_phone_number?: string;
+              website?: string;
               rating?: number;
               user_ratings_total?: number;
               photos?: {
@@ -959,7 +969,7 @@ export async function fetchStoreRichDetails(params: {
                   }
                 : null;
 
-            resolve({ photos, googleSource, phone: raw.formatted_phone_number });
+            resolve({ photos, googleSource, phone: raw.formatted_phone_number, website: raw.website });
           }
         );
       });
@@ -986,7 +996,17 @@ export async function fetchStoreRichDetails(params: {
 
   const seenUrls = new Set<string>();
   const allPhotos: CategorizedStorePhoto[] = [];
-  for (const p of [...placesData.photos, ...(webData.photos ?? [])]) {
+  const webPhotos = Array.isArray(webData.photos) ? webData.photos : [];
+  // 先にwebDataの「メニュー」「外観」「内装」を各1枚以上確保し、次に「料理」を多めに追加
+  for (const targetCat of ["外観", "内装", "メニュー"] as const) {
+    for (const p of webPhotos) {
+      if (p.category === targetCat && p.url && !seenUrls.has(p.url)) {
+        seenUrls.add(p.url);
+        allPhotos.push(p);
+      }
+    }
+  }
+  for (const p of [...webPhotos, ...placesData.photos]) {
     if (p.url && !seenUrls.has(p.url)) {
       seenUrls.add(p.url);
       allPhotos.push(p);
@@ -1007,5 +1027,24 @@ export async function fetchStoreRichDetails(params: {
     }
   }
 
-  return { photos: allPhotos, reviewSources: sources, phone: placesData.phone };
+  const rawSite = webData.websiteUrl || placesData.website || "";
+  const isGourmetOrSns = /(tabelog|hotpepper|retty|gnavi|instagram|twitter|x\.com|facebook|tiktok|line\.me)/i.test(rawSite);
+  const websiteUrl = rawSite && !isGourmetOrSns ? rawSite : webData.websiteUrl || "";
+  const gourmetLinks = Array.isArray(webData.gourmetLinks) ? [...webData.gourmetLinks] : [];
+  const snsLinks = Array.isArray(webData.snsLinks) ? [...webData.snsLinks] : [];
+  if (rawSite && isGourmetOrSns) {
+    if (/(instagram|twitter|x\.com|facebook|tiktok|line\.me)/i.test(rawSite) && !snsLinks.some((l) => l.url === rawSite)) {
+      snsLinks.unshift({ label: /instagram/i.test(rawSite) ? "Instagram" : "公式SNS", url: rawSite });
+    } else if (/(tabelog|hotpepper|retty|gnavi)/i.test(rawSite) && !gourmetLinks.some((l) => l.url === rawSite)) {
+      gourmetLinks.unshift({ label: /tabelog/i.test(rawSite) ? "食べログ" : /hotpepper/i.test(rawSite) ? "ホットペッパー" : "グルメサイト", url: rawSite });
+    }
+  }
+  return {
+    photos: allPhotos,
+    reviewSources: sources,
+    phone: placesData.phone,
+    websiteUrl: websiteUrl || undefined,
+    gourmetLinks,
+    snsLinks,
+  };
 }

@@ -116,12 +116,12 @@ export async function geocodeAddress(
 
 export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> {
   if (!db) return [];
-  const isLeader = profile.role === "manager" || profile.role === "admin";
   let docsList;
-  if (isLeader) {
+  try {
+    // メンバーもチーム全体の顧客を閲覧可能
     const snap = await getDocs(query(collection(db, "stores")));
     docsList = snap.docs;
-  } else {
+  } catch {
     const [ownSnap, intSnap] = await Promise.all([
       getDocs(query(collection(db, "stores"), where("ownerUid", "==", profile.uid))),
       getDocs(query(collection(db, "stores"), where("interviewerUid", "==", profile.uid))),

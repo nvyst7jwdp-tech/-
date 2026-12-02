@@ -11,14 +11,19 @@ import {
   MapPin,
   ExternalLink,
   RefreshCw,
+  Pencil,
+  Store,
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
 import {
   createManualVisitSchedule,
   deleteManualVisitSchedule,
   fetchVisitCalendarEvents,
+  updateVisitScheduleEvent,
   type CalendarVisitEvent,
 } from "../services/visitCalendarService";
+import { fetchStores, type StoreRecord } from "../services/storesService";
+import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import {
   buildGoogleCalendarTemplateUrl,
   createGoogleCalendarEvent,
@@ -71,6 +76,13 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   const tomorrowStr = addDays(todayStr, 1);
 
   const [events, setEvents] = useState<CalendarVisitEvent[]>([]);
+  const [storesMap, setStoresMap] = useState<Record<string, StoreRecord>>({});
+  const [detailEvent, setDetailEvent] = useState<CalendarVisitEvent | null>(null);
+  const [editingEvent, setEditingEvent] = useState<CalendarVisitEvent | null>(null);
+  const [editEvDate, setEditEvDate] = useState("");
+  const [editEvTime, setEditEvTime] = useState("");
+  const [editEvPurpose, setEditEvPurpose] = useState("");
+  const [savingEditEv, setSavingEditEv] = useState(false);
   const [loading, setLoading] = useState(true);
   const [scope, setScope] = useState<"mine" | "team">(isLeader ? "team" : "mine");
   const effectiveScope: "mine" | "team" = scope;
@@ -104,9 +116,50 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
 
   const loadEvents = () => {
     setLoading(true);
-    fetchVisitCalendarEvents(profile)
-      .then((list) => setEvents(list))
+    Promise.all([fetchVisitCalendarEvents(profile), fetchStores(profile)])
+      .then(([list, stores]) => {
+        setEvents(list);
+        const map: Record<string, StoreRecord> = {};
+        stores.forEach((s) => {
+          map[s.id] = s;
+          if (s.name) map[`name:${s.name}`] = s;
+        });
+        setStoresMap(map);
+      })
       .finally(() => setLoading(false));
+  };
+
+  const handleSaveEditEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEvent || !editEvDate || !editEvTime) return;
+    setSavingEditEv(true);
+    try {
+      await updateVisitScheduleEvent(editingEvent, {
+        date: editEvDate,
+        time: editEvTime,
+        purpose: editingEvent.source === "schedule" ? editEvPurpose : undefined,
+      });
+      setEvents((prev) =>
+        prev.map((item) =>
+          item.id === editingEvent.id
+            ? {
+                ...item,
+                date: editEvDate,
+                time: editEvTime,
+                purpose: editingEvent.source === "schedule" ? editEvPurpose.trim() || item.purpose : item.purpose,
+                title:
+                  editingEvent.source === "schedule"
+                    ? `${item.storeName}（${editEvPurpose.trim() || item.purpose}）`
+                    : item.title,
+              }
+            : item
+        )
+      );
+      setEditingEvent(null);
+      showToast("予定を変更しました");
+    } finally {
+      setSavingEditEv(false);
+    }
   };
 
   useEffect(() => {
@@ -518,17 +571,44 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                   </p>
                 )}
 
-                {gcalEnabled && (
-                  <a
-                    href={gcalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2.5 text-[11px] font-extrabold text-[#1C1A16]"
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setDetailEvent(ev)}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#1C1A16] bg-[#1C1A16] px-2.5 text-[11px] font-extrabold text-white active:scale-[0.97]"
                   >
-                    <ExternalLink className="h-3 w-3 text-[#D94E2B]" />
-                    <span>Googleカレンダーで開く</span>
-                  </a>
-                )}
+                    <Store className="h-3 w-3" />
+                    <span>店舗詳細を見る</span>
+                  </button>
+
+                  {(ev.ownerUid === profile.uid || ev.interviewerUid === profile.uid || isLeader) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingEvent(ev);
+                        setEditEvDate(ev.date);
+                        setEditEvTime(ev.time);
+                        setEditEvPurpose(ev.purpose);
+                      }}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2.5 text-[11px] font-extrabold text-[#1C1A16] active:scale-[0.97]"
+                    >
+                      <Pencil className="h-3 w-3 text-[#D94E2B]" />
+                      <span>日時変更</span>
+                    </button>
+                  )}
+
+                  {gcalEnabled && (
+                    <a
+                      href={gcalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2.5 text-[11px] font-extrabold text-[#1C1A16]"
+                    >
+                      <ExternalLink className="h-3 w-3 text-[#D94E2B]" />
+                      <span>Googleカレンダーで開く</span>
+                    </a>
+                  )}
+                </div>
               </article>
             );
           })
@@ -540,7 +620,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
           <form
             onSubmit={handleCreateSchedule}
@@ -596,6 +676,78 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             </button>
           </form>
         </div>
+      )}
+
+      {/* 予定日時変更モーダル */}
+      {editingEvent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <form
+            onSubmit={handleSaveEditEvent}
+            className="gurupo-toast-pop w-full max-w-md space-y-3 rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold">{editingEvent.storeName} の予定変更</h2>
+              <button
+                type="button"
+                onClick={() => setEditingEvent(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFEAE0]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {editingEvent.source === "schedule" && (
+              <input
+                type="text"
+                value={editEvPurpose}
+                onChange={(e) => setEditEvPurpose(e.target.value)}
+                placeholder="内容（例：取材、打ち合わせ）"
+                className="min-h-[44px] w-full rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-sm font-bold"
+              />
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="date"
+                required
+                value={editEvDate}
+                onChange={(e) => setEditEvDate(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border-2 border-[#D5CEC0] bg-white px-2 text-sm font-bold"
+              />
+              <input
+                type="time"
+                required
+                value={editEvTime}
+                onChange={(e) => setEditEvTime(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border-2 border-[#D5CEC0] bg-white px-2 text-sm font-bold"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={savingEditEv}
+              className="min-h-[46px] w-full rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white disabled:opacity-60"
+            >
+              {savingEditEv ? "保存中..." : "変更を保存"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* 店舗詳細モーダル（ステータス・営業情報パネル・写真・口コミ） */}
+      {detailEvent && (
+        <ScheduleStoreDetailModal
+          storeName={detailEvent.storeName}
+          address={detailEvent.address}
+          storeRecord={
+            (detailEvent.storeId && storesMap[detailEvent.storeId]) ||
+            storesMap[`name:${detailEvent.storeName}`] ||
+            null
+          }
+          salesRepName={profile.name}
+          onClose={() => setDetailEvent(null)}
+        />
       )}
     </div>
   );

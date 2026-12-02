@@ -16,21 +16,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ photos: [], reviewSources: [] });
     }
 
-    const prompt = `飲食店「${name}」（住所: ${address || "日本"}）について、Google検索・Yahoo!・食べログ・ホットペッパー・公式HP・Instagram・TikTokなどから以下の2点を調査し、JSONのみで出力してください。
+    const prompt = `飲食店「${name}」（住所: ${address || "日本"}）について、Google検索・Yahoo!・食べログ・ホットペッパー・公式HP・Instagram・TikTokなどから以下の3点を調査し、JSONのみで出力してください。
 
-1. photos: この店舗の実際の写真URL（https://...）を可能な限り多く（最大100枚まで、ある分だけ）抽出し、被写体を見て以下の5カテゴリに正確に分類する。
-   - "料理": 料理・ドリンク・スイーツ・盛り付けが写っている写真（料理写真を絶対に「内装」に分類しないこと）
-   - "メニュー": メニュー表・お品書き・価格表・券売機など
-   - "外観": 店舗の外観・入口・ファサード・外看板
-   - "内装": 客席・カウンター・個室・店内の空間のみが主役の写真
+1. links: 店舗の公式・関連リンクを3種類に分類して実際のURL（https://...）を抽出する（存在しない場合は空文字・空配列）。
+   - websiteUrl: 公式ホームページ・公式サイトのURL（食べログやInstagramではない店舗独自サイト）
+   - gourmetLinks: 食べログ・ホットペッパーグルメ・Retty・ぐるなび等のグルメサイトURL配列（{ "label": "食べログ", "url": "https://..." }）
+   - snsLinks: 公式Instagram（https://www.instagram.com/... のアカウント直URLを最優先）・X(Twitter)・Facebook・TikTok等の公式SNS URL配列（{ "label": "Instagram", "url": "https://www.instagram.com/..." }）
+2. photos: この店舗の実際の写真URL（https://...）を最大100枚まで抽出し、被写体を見て以下の5カテゴリに正確に分類する。
+   - "料理": 料理・ドリンク・スイーツ・盛り付けが写っている写真（料理写真を絶対に「内装」に分類しないこと。**料理は最低10〜20枚以上と多めに取得**）
+   - "メニュー": メニュー表・お品書き・価格表・券売機など（最低1枚以上）
+   - "外観": 店舗の外観・入口・ファサード・外看板（最低1枚以上）
+   - "内装": 客席・カウンター・個室・店内の空間のみが主役の写真（最低1枚以上）
    - "その他": 上記に当てはまらない写真
    - url: 画像直リンクURL（https://...）
-2. reviewSources: Googleマップ、Yahoo!マップ、Appleマップ、食べログ、ホットペッパー等の口コミ件数・総合評価・実際の口コミを可能な限り多く（最低20件以上（可能なら25〜35件））取得する。
-   - 星5の高評価だけでなく、星4・星3・星2・星1の批判的・改善点の口コミも含めて幅広く取得する。
+3. reviewSources: Googleマップ、Yahoo!マップ、Appleマップ、食べログ、ホットペッパー等の口コミ件数・総合評価・実際の口コミを、実際の件数に合わせて**最大50件まで**取得する。
+   - 星5だけでなく、星4・星3・星2・星1まで均等に分散させて取得する。
    - 1件ごとに必ず author / rating（1〜5の数値文字列）/ keyPoint（口コミの要点を20文字以内で要約）/ text（口コミ本文）を分離して出力する。
 
 必ず以下のJSON形式のみで出力してください:
 {
+  "websiteUrl": "https://...",
+  "gourmetLinks": [{ "label": "食べログ", "url": "https://tabelog.com/..." }],
+  "snsLinks": [{ "label": "Instagram", "url": "https://www.instagram.com/..." }],
   "photos": [
     { "category": "料理", "url": "https://..." }
   ],
@@ -133,7 +140,21 @@ export default async function handler(req, res) {
           }))
       : [];
 
-    return res.status(200).json({ photos, reviewSources });
+    const websiteUrl = /^https?:\/\//i.test(String(parsed.websiteUrl || ""))
+      ? String(parsed.websiteUrl).trim()
+      : "";
+    const gourmetLinks = Array.isArray(parsed.gourmetLinks)
+      ? parsed.gourmetLinks
+          .filter((l) => l && /^https?:\/\//i.test(String(l.url || "")))
+          .map((l) => ({ label: String(l.label || "グルメサイト").trim(), url: String(l.url).trim() }))
+      : [];
+    const snsLinks = Array.isArray(parsed.snsLinks)
+      ? parsed.snsLinks
+          .filter((l) => l && /^https?:\/\//i.test(String(l.url || "")))
+          .map((l) => ({ label: String(l.label || "公式SNS").trim(), url: String(l.url).trim() }))
+      : [];
+
+    return res.status(200).json({ websiteUrl, gourmetLinks, snsLinks, photos, reviewSources });
   } catch {
     return res.status(200).json({ photos: [], reviewSources: [] });
   }
