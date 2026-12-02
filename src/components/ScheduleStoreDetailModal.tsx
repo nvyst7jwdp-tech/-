@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { MapPin, Navigation, Phone, X } from "lucide-react";
 import {
   fetchStoreRichDetails,
@@ -224,11 +224,11 @@ export function ScheduleStoreDetailModal({
                   </span>
                 </div>
               )}
-              {storeRecord?.note && (
+              {storeRecord?.situation && (
                 <div className="rounded-xl bg-[#FBF9F4] p-2.5">
                   <p className="text-[11px] font-extrabold text-[#575249]">備考・メモ</p>
                   <p className="mt-1 whitespace-pre-line font-bold text-[#1C1A16]">
-                    {storeRecord.note}
+                    {storeRecord.situation}
                   </p>
                 </div>
               )}

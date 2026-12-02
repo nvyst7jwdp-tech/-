@@ -456,9 +456,9 @@ export function StoresScreen({
 
   useEffect(() => {
     const origin = userLocation ?? mapCenter;
-    if (!origin || visibleCandidates.length === 0) return;
+    if (!origin || unregisteredCandidates.length === 0) return;
     let cancelled = false;
-    const targets = visibleCandidates.filter((c) => candidateTravelMap[c.placeId] === undefined).slice(0, 12);
+    const targets = unregisteredCandidates.filter((c) => candidateTravelMap[c.placeId] === undefined).slice(0, 12);
     if (targets.length === 0) return;
     void Promise.all(
       targets.map(async (c) => {
@@ -478,7 +478,7 @@ export function StoresScreen({
     return () => {
       cancelled = true;
     };
-  }, [visibleCandidates, userLocation, mapCenter, mapsApiKey, candidateTravelMap]);
+  }, [unregisteredCandidates, userLocation, mapCenter, mapsApiKey, candidateTravelMap]);
 
   const ensureCandidateRichDetails = (cand: PlaceCandidatePin) => {
     const cur = candidateRichMap[cand.placeId];
