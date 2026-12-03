@@ -48,6 +48,8 @@ export function AppShell({
     };
   }, []);
 
+  const navActiveIndex = NAV_ITEMS.findIndex((item) => item.id === activeTab);
+
   return (
     <div className="flex h-full flex-col overflow-hidden bg-canvas text-ink">
       <Toast message={session.toastMsg} />
@@ -120,7 +122,7 @@ export function AppShell({
           aria-label="下部ナビゲーション"
           className="z-30 w-full shrink-0 touch-none border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
         >
-          <div className="grid grid-cols-7 gap-0">
+          <div className="relative grid grid-cols-7 gap-0">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -131,16 +133,10 @@ export function AppShell({
                   type="button"
                   onClick={() => onTabChange(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-control transition-all duration-200 active:opacity-80 ${
-                    active ? "bg-main-soft text-main-text" : "text-sub hover:bg-surface-2"
+                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-control transition-colors duration-200 active:opacity-80 ${
+                    active ? "text-main-text" : "text-sub hover:bg-surface-2"
                   }`}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-2.5 top-0 h-[3px] rounded-full bg-main"
-                    />
-                  )}
                   {showRecDot && (
                     <span
                       aria-hidden="true"
@@ -156,6 +152,17 @@ export function AppShell({
                 </button>
               );
             })}
+            {/* 選択中タブの印は1本のバー。left（と幅）だけを動かす。transform は使わない。7列なので1列＝100%÷7 */}
+            {navActiveIndex >= 0 && (
+              <span
+                aria-hidden="true"
+                className="gurupo-nav-bar pointer-events-none absolute top-0 h-[3px] rounded-full bg-main"
+                style={{
+                  left: `calc(${navActiveIndex} * (100% / ${NAV_ITEMS.length}) + 10px)`,
+                  width: `calc(100% / ${NAV_ITEMS.length} - 20px)`,
+                }}
+              />
+            )}
           </div>
         </nav>
       </div>

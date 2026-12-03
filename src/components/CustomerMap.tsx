@@ -195,6 +195,10 @@ export function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
   return googleMapsLoader;
 }
 
+// 地図のピン（しずく型）の path。ピン本体と凡例の両方がこの定数を使うので、形は必ず一致する。
+const STORE_PIN_PATH = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z";
+const CANDIDATE_PIN_PATH = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z";
+
 function createPinIcon(
   google: GoogleMapsApi,
   _color: string,
@@ -202,7 +206,7 @@ function createPinIcon(
   isMine = true
 ) {
   return {
-    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z",
+    path: STORE_PIN_PATH,
     fillColor: isMine ? "#B0431D" : "#CDBDA6",
     fillOpacity: isMine ? 1 : 0.45,
     strokeColor: selected ? "#2A1F17" : isMine ? "#2A1F17" : "#FFFFFF",
@@ -245,7 +249,7 @@ function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: s
   const fillColor = getGenrePinColor(genre);
   if (selected) {
     return {
-      path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+      path: CANDIDATE_PIN_PATH,
       fillColor,
       fillOpacity: 1,
       strokeColor: "#2A1F17",
@@ -255,7 +259,7 @@ function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: s
     };
   }
   return {
-    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z",
+    path: CANDIDATE_PIN_PATH,
     fillColor,
     fillOpacity: 0.92,
     strokeColor: "#FFFFFF",
@@ -263,6 +267,38 @@ function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: s
     scale: 1.15,
     anchor: new google.maps.Point(12, 22),
   };
+}
+
+/** 凡例用のしずく型ピン。地図のピンと同じ path を使い、生成り背景の上でもふちが見えるようにふち色を指定する。 */
+function LegendPin({
+  path,
+  fill,
+  fillOpacity = 1,
+  stroke,
+  strokeWidth = 1.2,
+}: {
+  path: string;
+  fill: string;
+  fillOpacity?: number;
+  stroke: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="3 0.5 18 22.5"
+      className="gurupo-legend-pin h-5 w-4 shrink-0"
+    >
+      <path
+        d={path}
+        fill={fill}
+        fillOpacity={fillOpacity}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export function CustomerMap({
@@ -730,25 +766,23 @@ export function CustomerMap({
       {showLegend && (
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5 text-xs font-extrabold">
           <span className="inline-flex items-center gap-1.5 text-ink">
-            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-main" />
+            <LegendPin path={STORE_PIN_PATH} fill="#B0431D" stroke="#2A1F17" />
             <span>自分の店舗</span>
           </span>
           <span className="inline-flex items-center gap-1.5 text-ink">
-            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-[#CDBDA6]/45 ring-1 ring-line-strong/40" />
+            <LegendPin path={STORE_PIN_PATH} fill="#CDBDA6" fillOpacity={0.45} stroke="#8E7B66" />
             <span>ほかの人の店舗</span>
           </span>
           {candidates.length > 0 && (
             <span className="inline-flex items-center gap-1.5 text-ink">
               <span aria-hidden="true" className="inline-flex items-center">
                 {CANDIDATE_LEGEND_DOTS.map((color, i) => (
-                  <span
-                    key={color}
-                    className={`h-3 w-3 rounded-full border-2 border-white ${i > 0 ? "-ml-1" : ""}`}
-                    style={{ backgroundColor: color }}
-                  />
+                  <span key={color} className={i > 0 ? "-ml-1.5" : ""}>
+                    <LegendPin path={CANDIDATE_PIN_PATH} fill={color} stroke="#FFFCF6" strokeWidth={1.5} />
+                  </span>
                 ))}
               </span>
-              <span>店舗候補（ジャンル別の色）</span>
+              <span>店舗候補（ジャンルで色が変わる）</span>
             </span>
           )}
           <span className="ml-auto text-sub">

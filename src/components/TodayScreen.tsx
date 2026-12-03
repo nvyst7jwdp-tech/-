@@ -12,6 +12,7 @@ import {
   Navigation,
   Phone,
   Mic,
+  AlertTriangle,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
@@ -196,6 +197,24 @@ export function TodayScreen({
     ? data.schedules.filter((x) => x.id !== heroSchedule.id)
     : data.schedules;
   const heroStoreId = heroSchedule?.id.startsWith("appt-") ? heroSchedule.id.slice(5) : undefined;
+
+  // 要注意（赤系を出すのはここだけ）：時刻を過ぎたのに店舗がまだ「アポ獲得」のままの予定、時刻を過ぎた再対応。
+  // 既に画面に出ているデータ（schedules / todayFollowUps）から数えるだけで、見える範囲は変えない。
+  const minutesOfTime = (t: string): number | null => {
+    const m = /(\d{1,2}):(\d{2})/.exec(t);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  const overdueApptCount = isTodaySelected
+    ? data.schedules.filter((x) => {
+        if (!x.id.startsWith("appt-")) return false;
+        const mins = minutesOfTime(x.time);
+        return mins !== null && mins < nowMin;
+      }).length
+    : 0;
+  const lateFollowUpCount = data.todayFollowUps.filter((x) => {
+    const mins = minutesOfTime(x.appointmentTime);
+    return mins !== null && mins < nowMin;
+  }).length;
   // 店舗の特定は id 一致を優先。店名一致は、同じ名前の店舗がちょうど1件のときだけ使う。
   const heroStore = (() => {
     if (!heroSchedule) return null;
@@ -411,29 +430,29 @@ export function TodayScreen({
                   </button>
                 </div>
                 <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 text-center">
-                  <div className="rounded-control bg-kick-soft px-0.5 py-0.5">
+                  <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
                       {data.dayKpi.kick}
                     </p>
-                    <p className="text-[11px] font-extrabold leading-tight text-kick-text">▶ キック</p>
+                    <p className="text-[11px] font-bold leading-tight text-sub">▶ キック</p>
                   </div>
-                  <div className="rounded-control bg-appo-soft px-0.5 py-0.5">
+                  <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
                       {data.dayKpi.appointment}
                     </p>
-                    <p className="text-[11px] font-extrabold leading-tight text-appo-text">◆ アポ</p>
+                    <p className="text-[11px] font-bold leading-tight text-sub">◆ アポ</p>
                   </div>
-                  <div className="rounded-control bg-listing-soft px-0.5 py-0.5">
+                  <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
                       {data.dayKpi.listingOnly}
                     </p>
-                    <p className="text-[11px] font-extrabold leading-tight text-listing-text">■ 掲載</p>
+                    <p className="text-[11px] font-bold leading-tight text-sub">■ 掲載</p>
                   </div>
-                  <div className="rounded-control bg-contract-soft px-0.5 py-0.5">
+                  <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
                       {data.dayKpi.contract}
                     </p>
-                    <p className="text-[11px] font-extrabold leading-tight text-contract-text">✓ 契約</p>
+                    <p className="text-[11px] font-bold leading-tight text-sub">✓ 契約</p>
                   </div>
                 </div>
               </div>
@@ -462,6 +481,19 @@ export function TodayScreen({
                   ))}
                 </div>
               )}
+              {(overdueApptCount > 0 || lateFollowUpCount > 0) && (
+                <div
+                  role="status"
+                  className="gurupo-kpi-alert mt-2 flex items-start gap-1.5 rounded-control border border-error/40 bg-error-soft px-2.5 py-2 text-xs font-extrabold text-error-text"
+                >
+                  <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p className="leading-snug">
+                    {overdueApptCount > 0 && `時間を過ぎたアポが ${overdueApptCount}件 あります。`}
+                    {overdueApptCount > 0 && lateFollowUpCount > 0 && " "}
+                    {lateFollowUpCount > 0 && `再対応が ${lateFollowUpCount}件 遅れています。`}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* 週間・月間独立表示＆折れ線グラフ（週間/月間選択時のみ表示） */}
@@ -482,13 +514,13 @@ export function TodayScreen({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">アポ獲得</span>
-                    <span className="font-extrabold text-appo-text">
+                    <span className="font-extrabold text-ink">
                       {data.weekKpi.appointment}件
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">掲載 / 契約</span>
-                    <span className="font-extrabold text-success-text">
+                    <span className="font-extrabold text-ink">
                       {data.weekKpi.listingOnly} / {data.weekKpi.contract}件
                     </span>
                   </div>
@@ -509,13 +541,13 @@ export function TodayScreen({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">アポ獲得</span>
-                    <span className="font-extrabold text-appo-text">
+                    <span className="font-extrabold text-ink">
                       {data.monthKpi.appointment}件
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">掲載 / 契約</span>
-                    <span className="font-extrabold text-success-text">
+                    <span className="font-extrabold text-ink">
                       {data.monthKpi.listingOnly} / {data.monthKpi.contract}件
                     </span>
                   </div>

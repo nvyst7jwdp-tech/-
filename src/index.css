@@ -133,6 +133,11 @@ html.gurupo-app-lock #root {
   animation: gurupoFadeIn 160ms ease-out backwards;
 }
 
+/* 下部ナビの選択バー：left と width だけを動かす（動きを減らす設定では下の * 指定で 0ms になる） */
+.gurupo-nav-bar {
+  transition: left var(--dur-m) var(--ease-standard), width var(--dur-m) var(--ease-standard);
+}
+
 /* 保存完了の通知（Toast）：出る時はフェードイン、消える時は opacity の transition */
 .gurupo-toast {
   opacity: 1;

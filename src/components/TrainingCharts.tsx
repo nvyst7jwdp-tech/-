@@ -1,13 +1,9 @@
 import React from "react";
 import type { DifferentiationPoint, TrainingMetric } from "../data/trainingTypes";
 
-const COLOR_MAP: Record<TrainingMetric["color"], { bar: string; bg: string; text: string }> = {
-  indigo: { bar: "#4f46e5", bg: "#eef2ff", text: "#3730a3" },
-  emerald: { bar: "#10b981", bg: "#ecfdf5", text: "#065f46" },
-  amber: { bar: "#f59e0b", bg: "#fffbeb", text: "#92400e" },
-  rose: { bar: "#f43f5e", bg: "#fff1f2", text: "#9f1239" },
-  sky: { bar: "#0ea5e9", bg: "#f0f9ff", text: "#075985" },
-};
+// 特性バーは色で意味を分けない（項目名と点数を文字で出す）。1色（B案の茶）にそろえる。
+// バー #5B3A29 は白地で 10.1:1、点数バッジの文字 #5B3A29 on #EFE4DA は 8.1:1。
+const METRIC_PALETTE = { bar: "#5B3A29", bg: "#EFE4DA", text: "#5B3A29" };
 
 export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
   return (
@@ -22,7 +18,7 @@ export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
       </div>
       <div className="space-y-3">
         {metrics.map((m) => {
-          const palette = COLOR_MAP[m.color] || COLOR_MAP.indigo;
+          const palette = METRIC_PALETTE;
           const widthPct = Math.max(8, Math.min(100, m.score));
           return (
             <div key={m.label}>
@@ -37,7 +33,7 @@ export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-surface-2">
                 <div
-                  className="h-full rounded-full transition-all duration-500"
+                  className="h-full rounded-full transition-[width] duration-500"
                   style={{ width: `${widthPct}%`, backgroundColor: palette.bar }}
                 />
               </div>
@@ -58,17 +54,17 @@ export function DifferentiationChart({
   items: DifferentiationPoint[];
 }) {
   return (
-    <div className="rounded-card border border-main/40 bg-gradient-to-br from-main-soft/70 to-white p-4 shadow-xs">
+    <div className="rounded-card border border-line bg-surface-2 p-4 shadow-xs">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-xs font-extrabold text-main-text">
+          <span className="text-xs font-extrabold text-ink">
             同ジャンル他サービスとの違い・差別化ポイント
           </span>
-          <p className="text-[11px] text-main-text">
+          <p className="text-[11px] text-sub">
             「{productName}」を他社と比べてどう使い分けるか一目で比較
           </p>
         </div>
-        <span className="rounded-full bg-main px-2.5 py-0.5 text-[11px] font-bold text-white">
+        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-white">
           競合比較
         </span>
       </div>
@@ -76,7 +72,7 @@ export function DifferentiationChart({
         {items.map((item, idx) => (
           <div
             key={idx}
-            className="rounded-control border border-main-soft bg-surface p-3 shadow-2xs"
+            className="rounded-control border border-line bg-surface p-3 shadow-2xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-sub">
@@ -96,6 +92,8 @@ export function DifferentiationChart({
   );
 }
 
+const GAUGE_ARC = "M40 8 a32 32 0 1 1 0 64 a32 32 0 1 1 0 -64";
+
 export function ReadinessGauge({
   metrics,
   reqCount,
@@ -108,23 +106,20 @@ export function ReadinessGauge({
   const avg = Math.round(
     metrics.reduce((acc, m) => acc + m.score, 0) / Math.max(1, metrics.length)
   );
-  const radius = 32;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (avg / 100) * circumference;
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-3.5 shadow-2xs">
-        <svg className="h-20 w-20 shrink-0 -rotate-90" viewBox="0 0 80 80">
-          <circle cx="40" cy="40" r={radius} stroke="#e2e8f0" strokeWidth="8" fill="none" />
-          <circle
-            cx="40"
-            cy="40"
-            r={radius}
-            stroke="#4f46e5"
+        <svg className="h-20 w-20 shrink-0" viewBox="0 0 80 80" role="img" aria-label={`総合おすすめ度 ${avg}点`}>
+          {/* 真上から時計回りに描く円（path）。回転ではなく始点を上にして、transform を使わない */}
+          <path d={GAUGE_ARC} stroke="#E3D5C0" strokeWidth="8" fill="none" />
+          <path
+            d={GAUGE_ARC}
+            pathLength={100}
+            stroke="#B0431D"
             strokeWidth="8"
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
+            strokeDasharray={100}
+            strokeDashoffset={100 - Math.max(0, Math.min(100, avg))}
             strokeLinecap="round"
             fill="none"
           />
@@ -136,16 +131,16 @@ export function ReadinessGauge({
         </div>
       </div>
 
-      <div className="flex flex-col justify-center rounded-card border border-success/40 bg-success-soft/70 p-3.5">
-        <div className="text-[11px] font-bold text-success-text">事前準備アイテム</div>
-        <div className="mt-0.5 text-xl font-extrabold text-success-text">{reqCount}項目</div>
-        <div className="text-[11px] text-success-text">商談前に確認・回収</div>
+      <div className="flex flex-col justify-center rounded-card border border-line bg-surface-2 p-3.5">
+        <div className="text-[11px] font-bold text-sub">事前準備アイテム</div>
+        <div className="mt-0.5 text-xl font-extrabold text-ink">{reqCount}項目</div>
+        <div className="text-[11px] text-sub">商談前に確認・回収</div>
       </div>
 
-      <div className="flex flex-col justify-center rounded-card border border-sky-200 bg-sky-50/70 p-3.5">
-        <div className="text-[11px] font-bold text-sky-700">導入完了までの手順</div>
-        <div className="mt-0.5 text-xl font-extrabold text-sky-900">{stepCount}ステップ</div>
-        <div className="text-[11px] text-sky-700">申込〜利用開始まで</div>
+      <div className="flex flex-col justify-center rounded-card border border-line bg-surface-2 p-3.5">
+        <div className="text-[11px] font-bold text-sub">導入完了までの手順</div>
+        <div className="mt-0.5 text-xl font-extrabold text-ink">{stepCount}ステップ</div>
+        <div className="text-[11px] text-sub">申込〜利用開始まで</div>
       </div>
     </div>
   );
@@ -159,7 +154,7 @@ export function BeforeAfterVisual({
   caseStudies: string[];
 }) {
   return (
-    <div className="rounded-card border border-line bg-gradient-to-r from-error-soft/60 via-white to-success-soft/60 p-4">
+    <div className="rounded-card border border-line bg-surface-2 p-4">
       <div className="mb-2.5 text-xs font-extrabold text-sub">
         導入イメージ図解（Before 課題 → After 導入効果）
       </div>
@@ -190,105 +185,76 @@ export function BeforeAfterVisual({
   );
 }
 
-export function GenreVisualIllustration({ genre }: { genre: string }) {
+type GenreDiagram = { left: string[]; mid: string[]; right: string[] };
+
+const GENRE_DIAGRAM_DEFAULT: GenreDiagram = {
+  left: ["課題ヒアリング", "ニーズ確認"],
+  mid: ["条件マッチング", "適正案内・比較"],
+  right: ["成約", "満足度"],
+};
+
+function pickGenreDiagram(genre: string): GenreDiagram {
   if (genre === "デリバリー") {
-    return (
-      <svg viewBox="0 0 320 120" className="h-28 w-full rounded-control bg-gradient-to-r from-warning-soft to-warning-soft p-2">
-        <rect x="14" y="28" width="76" height="64" rx="10" fill="#fff" stroke="#fb923c" strokeWidth="2" />
-        <text x="52" y="56" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#c2410c">飲食店</text>
-        <text x="52" y="74" textAnchor="middle" fontSize="11" fill="#C2410C">調理・梱包</text>
-        <path d="M96 60 L124 60" stroke="#f97316" strokeWidth="3" strokeDasharray="4 3" />
-        <polygon points="124,55 134,60 124,65" fill="#f97316" />
-        <rect x="138" y="22" width="84" height="76" rx="12" fill="#ffedd5" stroke="#f97316" strokeWidth="2" />
-        <circle cx="180" cy="48" r="14" fill="#f97316" />
-        <path d="M173 48 L178 53 L188 43" stroke="#fff" strokeWidth="2.5" fill="none" />
-        <text x="180" y="78" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#9a3412">アプリ集客</text>
-        <text x="180" y="90" textAnchor="middle" fontSize="11" fill="#C2410C">配達網活用</text>
-        <path d="M226 60 L248 60" stroke="#f97316" strokeWidth="3" strokeDasharray="4 3" />
-        <polygon points="248,55 258,60 248,65" fill="#f97316" />
-        <rect x="260" y="28" width="48" height="64" rx="10" fill="#fff" stroke="#fb923c" strokeWidth="2" />
-        <text x="284" y="56" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#c2410c">顧客</text>
-        <text x="284" y="74" textAnchor="middle" fontSize="11" fill="#C2410C">新規売上</text>
-      </svg>
-    );
+    return { left: ["飲食店", "調理・梱包"], mid: ["アプリ集客", "配達網活用"], right: ["顧客", "新規売上"] };
   }
   if (genre === "ぐるポ" || genre === "USEN関連") {
-    return (
-      <svg viewBox="0 0 320 120" className="h-28 w-full rounded-control bg-gradient-to-r from-main-soft to-sky-50 p-2">
-        <circle cx="62" cy="60" r="34" fill="#e0e7ff" stroke="#4f46e5" strokeWidth="2" />
-        <text x="62" y="56" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#3730a3">店舗運営</text>
-        <text x="62" y="71" textAnchor="middle" fontSize="9" fill="#4f46e5">インフラ</text>
-        <path d="M102 60 L126 60" stroke="#4f46e5" strokeWidth="3" />
-        <polygon points="126,55 136,60 126,65" fill="#4f46e5" />
-        <rect x="140" y="20" width="90" height="80" rx="12" fill="#fff" stroke="#4f46e5" strokeWidth="2" />
-        <text x="185" y="45" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#312e81">集客・決済</text>
-        <text x="185" y="62" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#312e81">BGM・光・電気</text>
-        <rect x="154" y="72" width="62" height="16" rx="8" fill="#4f46e5" />
-        <text x="185" y="83" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#fff">一括最適化</text>
-        <path d="M234 60 L254 60" stroke="#10b981" strokeWidth="3" />
-        <polygon points="254,55 264,60 254,65" fill="#10b981" />
-        <circle cx="286" cy="60" r="24" fill="#d1fae5" stroke="#10b981" strokeWidth="2" />
-        <text x="286" y="57" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#065f46">利益</text>
-        <text x="286" y="71" textAnchor="middle" fontSize="9" fill="#047857">UP</text>
-      </svg>
-    );
+    return { left: ["店舗運営", "インフラ"], mid: ["集客・決済", "BGM・光・電気", "一括最適化"], right: ["利益", "UP"] };
   }
   if (genre === "光回線・インターネット" || genre === "法人携帯") {
-    return (
-      <svg viewBox="0 0 320 120" className="h-28 w-full rounded-control bg-gradient-to-r from-cyan-50 to-appo-soft p-2">
-        <rect x="16" y="24" width="84" height="72" rx="10" fill="#fff" stroke="#0284c7" strokeWidth="2" />
-        <text x="58" y="52" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#0369a1">現行回線</text>
-        <text x="58" y="70" textAnchor="middle" fontSize="11" fill="#0369A1">料金・速度確認</text>
-        <path d="M106 60 L130 60" stroke="#0284c7" strokeWidth="3" />
-        <polygon points="130,55 140,60 130,65" fill="#0284c7" />
-        <rect x="144" y="18" width="88" height="84" rx="12" fill="#e0f2fe" stroke="#0284c7" strokeWidth="2" />
-        <text x="188" y="44" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#0c4a6e">新規 / 転用</text>
-        <text x="188" y="60" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#0c4a6e">事業者変更</text>
-        <text x="188" y="78" textAnchor="middle" fontSize="9" fill="#0369a1">セット割・高速化</text>
-        <path d="M236 60 L256 60" stroke="#10b981" strokeWidth="3" />
-        <polygon points="256,55 266,60 256,65" fill="#10b981" />
-        <rect x="268" y="24" width="40" height="72" rx="10" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
-        <text x="288" y="56" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#065f46">通信</text>
-        <text x="288" y="72" textAnchor="middle" fontSize="9" fill="#047857">快適</text>
-      </svg>
-    );
+    return { left: ["現行回線", "料金・速度確認"], mid: ["新規 / 転用", "事業者変更", "セット割・高速化"], right: ["通信", "快適"] };
   }
   if (genre === "エアコン" || genre === "電気") {
-    return (
-      <svg viewBox="0 0 320 120" className="h-28 w-full rounded-control bg-gradient-to-r from-success-soft to-teal-50 p-2">
-        <rect x="16" y="24" width="84" height="72" rx="10" fill="#fff" stroke="#059669" strokeWidth="2" />
-        <text x="58" y="52" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#065f46">現在の設備</text>
-        <text x="58" y="70" textAnchor="middle" fontSize="11" fill="#047857">電気代・年式</text>
-        <path d="M106 60 L130 60" stroke="#059669" strokeWidth="3" />
-        <polygon points="130,55 140,60 130,65" fill="#059669" />
-        <rect x="144" y="20" width="88" height="80" rx="12" fill="#d1fae5" stroke="#059669" strokeWidth="2" />
-        <text x="188" y="48" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#064e3b">省エネ更新</text>
-        <text x="188" y="64" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#064e3b">単価・プラン見直し</text>
-        <text x="188" y="82" textAnchor="middle" fontSize="9" fill="#047857">明細で試算</text>
-        <path d="M236 60 L256 60" stroke="#059669" strokeWidth="3" />
-        <polygon points="256,55 266,60 256,65" fill="#059669" />
-        <circle cx="288" cy="60" r="22" fill="#fff" stroke="#059669" strokeWidth="2" />
-        <text x="288" y="57" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#065f46">固定費</text>
-        <text x="288" y="71" textAnchor="middle" fontSize="11" fill="#047857">削減</text>
-      </svg>
-    );
+    return { left: ["現在の設備", "電気代・年式"], mid: ["省エネ更新", "単価・プラン", "見直し", "明細で試算"], right: ["固定費", "削減"] };
   }
+  return GENRE_DIAGRAM_DEFAULT;
+}
+
+/** 文字を中央に縦並びで置く（1行目だけ太字・濃色、以降は sub 色）。文字は 11px 以上。 */
+function DiagramLines({ lines, cx, cy }: { lines: string[]; cx: number; cy: number }) {
+  const lineHeight = 16;
+  const top = cy - ((lines.length - 1) * lineHeight) / 2;
   return (
-    <svg viewBox="0 0 320 120" className="h-28 w-full rounded-control bg-gradient-to-r from-violet-50 to-fuchsia-50 p-2">
-      <rect x="16" y="24" width="84" height="72" rx="10" fill="#fff" stroke="#7c3aed" strokeWidth="2" />
-      <text x="58" y="54" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#5b21b6">課題ヒアリング</text>
-      <text x="58" y="72" textAnchor="middle" fontSize="9" fill="#7c3aed">ニーズ確認</text>
-      <path d="M106 60 L130 60" stroke="#7c3aed" strokeWidth="3" />
-      <polygon points="130,55 140,60 130,65" fill="#7c3aed" />
-      <rect x="144" y="20" width="88" height="80" rx="12" fill="#ede9fe" stroke="#7c3aed" strokeWidth="2" />
-      <text x="188" y="52" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#4c1d95">条件マッチング</text>
-      <text x="188" y="70" textAnchor="middle" fontSize="9" fill="#6d28d9">適正案内・比較</text>
-      <path d="M236 60 L256 60" stroke="#7c3aed" strokeWidth="3" />
-      <polygon points="256,55 266,60 256,65" fill="#7c3aed" />
-      <circle cx="288" cy="60" r="22" fill="#fff" stroke="#7c3aed" strokeWidth="2" />
-      <text x="288" y="57" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#5b21b6">成約</text>
-      <text x="288" y="71" textAnchor="middle" fontSize="9" fill="#7c3aed">満足度</text>
-    </svg>
+    <>
+      {lines.map((line, i) => (
+        <text
+          key={`${i}-${line}`}
+          x={cx}
+          y={top + i * lineHeight + 4}
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight={i === 0 ? "bold" : "normal"}
+          fill={i === 0 ? "#2A1F17" : "#66574A"}
+        >
+          {line}
+        </text>
+      ))}
+    </>
+  );
+}
+
+/**
+ * ジャンルごとの流れ図。色でジャンルを分けず、ジャンル名と流れの言葉を文字で出す（中立色＋主色の矢印だけ）。
+ * 文字 #2A1F17 / #66574A は #FFFCF6 上で 15.7:1 / 6.8:1、薄い朱の箱 #FBE9E1 上でも 13.7:1 / 5.9:1、枠 #8E7B66 は 3.96:1、矢印・主色 #B0431D は 5.59:1。
+ */
+export function GenreVisualIllustration({ genre }: { genre: string }) {
+  const d = pickGenreDiagram(genre);
+  const label = `${genre}の流れ：${d.left.join(" ")} → ${d.mid.join(" ")} → ${d.right.join(" ")}`;
+  return (
+    <div className="gurupo-genre-diagram rounded-control border border-line bg-surface-2 p-2">
+      <p className="mb-1 px-1 text-xs font-extrabold text-ink">ジャンル：{genre}</p>
+      <svg viewBox="0 0 320 120" role="img" aria-label={label} className="h-28 w-full">
+        <rect x="12" y="24" width="84" height="72" rx="10" fill="#FFFCF6" stroke="#8E7B66" strokeWidth="2" />
+        <DiagramLines lines={d.left} cx={54} cy={60} />
+        <path d="M100 60 L124 60" stroke="#B0431D" strokeWidth="3" />
+        <polygon points="124,55 134,60 124,65" fill="#B0431D" />
+        <rect x="138" y="16" width="100" height="88" rx="12" fill="#FBE9E1" stroke="#B0431D" strokeWidth="2" />
+        <DiagramLines lines={d.mid} cx={188} cy={60} />
+        <path d="M242 60 L252 60" stroke="#B0431D" strokeWidth="3" />
+        <polygon points="252,55 262,60 252,65" fill="#B0431D" />
+        <rect x="264" y="24" width="48" height="72" rx="10" fill="#FFFCF6" stroke="#8E7B66" strokeWidth="2" />
+        <DiagramLines lines={d.right} cx={288} cy={60} />
+      </svg>
+    </div>
   );
 }
 

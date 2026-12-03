@@ -66,14 +66,16 @@ const PRACTICE_TABS: {
   { id: "refs", label: "参照情報・出典リンク", icon: ExternalLink },
 ];
 
+// 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
+const PLATFORM_NEUTRAL = "bg-surface-2 text-ink border-line-strong";
 const PLATFORM_STYLE: Record<ReferencePlatform, string> = {
   公式サイト: "bg-main-soft text-main-text border-main/40",
-  YouTube: "bg-error-soft text-error-text border-error/40",
-  Google: "bg-sky-100 text-sky-800 border-sky-200",
-  "Yahoo!": "bg-error-soft text-error-text border-error/40",
-  Instagram: "bg-pink-100 text-pink-800 border-pink-200",
-  TikTok: "bg-ink text-white border-ink",
-  "比較・解説": "bg-success-soft text-success-text border-success/40",
+  YouTube: PLATFORM_NEUTRAL,
+  Google: PLATFORM_NEUTRAL,
+  "Yahoo!": PLATFORM_NEUTRAL,
+  Instagram: PLATFORM_NEUTRAL,
+  TikTok: PLATFORM_NEUTRAL,
+  "比較・解説": PLATFORM_NEUTRAL,
 };
 
 // 旧版は端末に1つだけ保存していた（共用端末で他の人の記録が混ざる）。
@@ -586,7 +588,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
             <>
               {/* ===== パートA：概要・図解スライド（5枚） ===== */}
               <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-                <div className="border-b border-line bg-gradient-to-r from-ink to-main p-4 text-white">
+                <div className="border-b border-line bg-accent p-4 text-white">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -666,9 +668,9 @@ export function TrainingScreen({ uid }: { uid: string }) {
                           </ul>
                         </div>
 
-                        <div className="rounded-card border border-sky-200 bg-sky-50/60 p-4">
-                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
-                            <Users className="h-4 w-4 text-sky-600" />
+                        <div className="rounded-card border border-line bg-surface-2 p-4">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                            <Users className="h-4 w-4 text-sub" />
                             <span>利用者数・市場規模・実績感</span>
                           </div>
                           <p className="text-xs leading-relaxed text-sub">
@@ -702,15 +704,15 @@ export function TrainingScreen({ uid }: { uid: string }) {
                           </ul>
                         </div>
 
-                        <div className="rounded-card border border-teal-200 bg-teal-50/40 p-4">
-                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-teal-900">
-                            <Briefcase className="h-4 w-4 text-teal-600" />
+                        <div className="rounded-card border border-line bg-surface-2 p-4">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                            <Briefcase className="h-4 w-4 text-sub" />
                             <span>利便性・運用メリット</span>
                           </div>
                           <ul className="space-y-1.5 text-xs text-sub">
                             {material.convenience.map((c, idx) => (
                               <li key={idx} className="flex items-start gap-1.5">
-                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" />
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sub" />
                                 <span>{c}</span>
                               </li>
                             ))}
