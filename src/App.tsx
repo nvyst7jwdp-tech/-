@@ -71,6 +71,7 @@ export default function App() {
   // 取材タブへ店舗付きで移動するための一時的な引き継ぎ（取材タブから離れたら消す）
   const [recordingPresetStoreId, setRecordingPresetStoreId] = useState<string | undefined>(undefined);
   const [recordingStartNotice, setRecordingStartNotice] = useState("");
+  const [recordingOpenDetailId, setRecordingOpenDetailId] = useState<string | null>(null);
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
 
   const reloadProfile = async (uid: string) => {
@@ -172,6 +173,13 @@ export default function App() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       onLogout={() => void logoutUser()}
+      onOpenRecording={(recordingId) => {
+        // 完了バナーの「結果を見る」：絞り込みを外して取材タブへ、その録音の詳細を開く
+        setRecordingStoreFilter(null);
+        setRecordingPresetStoreId(undefined);
+        setRecordingOpenDetailId(recordingId);
+        setActiveTab("recording");
+      }}
     >
       <LazyScreenErrorBoundary resetKey={activeTab}>
       {activeTab === "today" ? (
@@ -216,6 +224,8 @@ export default function App() {
           onClearStoreFilter={() => setRecordingStoreFilter(null)}
           startNotice={recordingStartNotice}
           onStartNoticeShown={() => setRecordingStartNotice("")}
+          openDetailId={recordingOpenDetailId}
+          onOpenDetailHandled={() => setRecordingOpenDetailId(null)}
         />
       ) : activeTab === "training" ? (
         <Suspense fallback={<ScreenFallback />}>

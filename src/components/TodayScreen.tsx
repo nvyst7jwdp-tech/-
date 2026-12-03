@@ -207,6 +207,8 @@ export function TodayScreen({
   const overdueApptCount = isTodaySelected
     ? data.schedules.filter((x) => {
         if (!x.id.startsWith("appt-")) return false;
+        // 再対応のアポは下の lateFollowUpCount で数えるので、ここでは数えない（二重に数えない）
+        if (x.purpose === "再対応") return false;
         const mins = minutesOfTime(x.time);
         return mins !== null && mins < nowMin;
       }).length

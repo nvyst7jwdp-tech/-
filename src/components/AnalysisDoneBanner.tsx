@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 /**
  * 取材の解析が終わった時に出す完了バナー。
  * - 最初は解析中と同じ黄色で出て、すぐ緑に変わる（背景色の transition）。チェックが描かれる。
- * - 「結果を見る」はバナーの中、画面の上に貼り付いた位置に出る（紙吹雪・音はなし）。
+ * - 「結果を見る」はバナーの中に出る。バナーは AppShell の、スクロールする領域の上に置く（絞り込みバーなどと重ならない）。紙吹雪・音はなし。
  */
 export function AnalysisDoneBanner({
   title,
@@ -33,7 +33,7 @@ export function AnalysisDoneBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`gurupo-done-banner sticky top-2 z-20 flex items-center gap-2.5 rounded-card border p-2.5 text-xs font-bold ${
+      className={`gurupo-done-banner flex items-center gap-2.5 rounded-card border p-2.5 text-xs font-bold ${
         done
           ? "border-success/40 bg-success-soft text-success-text"
           : "border-warning/40 bg-warning-soft text-warning-text"

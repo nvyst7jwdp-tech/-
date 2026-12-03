@@ -778,7 +778,7 @@ export function CustomerMap({
               <span aria-hidden="true" className="inline-flex items-center">
                 {CANDIDATE_LEGEND_DOTS.map((color, i) => (
                   <span key={color} className={i > 0 ? "-ml-1.5" : ""}>
-                    <LegendPin path={CANDIDATE_PIN_PATH} fill={color} stroke="#FFFCF6" strokeWidth={1.5} />
+                    <LegendPin path={CANDIDATE_PIN_PATH} fill={color} stroke="#8E7B66" strokeWidth={1.2} />
                   </span>
                 ))}
               </span>

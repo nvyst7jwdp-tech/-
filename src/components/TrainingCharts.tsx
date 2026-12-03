@@ -209,31 +209,29 @@ function pickGenreDiagram(genre: string): GenreDiagram {
   return GENRE_DIAGRAM_DEFAULT;
 }
 
-/** 文字を中央に縦並びで置く（1行目だけ太字・濃色、以降は sub 色）。文字は 11px 以上。 */
-function DiagramLines({ lines, cx, cy }: { lines: string[]; cx: number; cy: number }) {
-  const lineHeight = 16;
-  const top = cy - ((lines.length - 1) * lineHeight) / 2;
+function DiagramBox({ lines, accent = false }: { lines: string[]; accent?: boolean }) {
   return (
-    <>
+    <div
+      className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border-2 px-2 py-3 text-center ${
+        accent ? "border-main bg-main-soft" : "border-line-strong bg-surface"
+      }`}
+    >
       {lines.map((line, i) => (
-        <text
+        <span
           key={`${i}-${line}`}
-          x={cx}
-          y={top + i * lineHeight + 4}
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight={i === 0 ? "bold" : "normal"}
-          fill={i === 0 ? "#2A1F17" : "#66574A"}
+          className={`text-xs leading-snug ${i === 0 ? "font-bold text-ink" : "font-medium text-sub"}`}
         >
           {line}
-        </text>
+        </span>
       ))}
-    </>
+    </div>
   );
 }
 
 /**
  * ジャンルごとの流れ図。色でジャンルを分けず、ジャンル名と流れの言葉を文字で出す（中立色＋主色の矢印だけ）。
+ * 図は SVG ではなく HTML で組む。SVG だと幅に合わせて文字ごと縮み、iPhone SE の幅で 8px 台になるため。
+ * 文字は常に 12px（実効 11px 以上）。幅が狭いとき（420px 未満）は縦に積み、広いときは横に並べる。
  * 文字 #2A1F17 / #66574A は #FFFCF6 上で 15.7:1 / 6.8:1、薄い朱の箱 #FBE9E1 上でも 13.7:1 / 5.9:1、枠 #8E7B66 は 3.96:1、矢印・主色 #B0431D は 5.59:1。
  */
 export function GenreVisualIllustration({ genre }: { genre: string }) {
@@ -241,19 +239,24 @@ export function GenreVisualIllustration({ genre }: { genre: string }) {
   const label = `${genre}の流れ：${d.left.join(" ")} → ${d.mid.join(" ")} → ${d.right.join(" ")}`;
   return (
     <div className="gurupo-genre-diagram rounded-control border border-line bg-surface-2 p-2">
-      <p className="mb-1 px-1 text-xs font-extrabold text-ink">ジャンル：{genre}</p>
-      <svg viewBox="0 0 320 120" role="img" aria-label={label} className="h-28 w-full">
-        <rect x="12" y="24" width="84" height="72" rx="10" fill="#FFFCF6" stroke="#8E7B66" strokeWidth="2" />
-        <DiagramLines lines={d.left} cx={54} cy={60} />
-        <path d="M100 60 L124 60" stroke="#B0431D" strokeWidth="3" />
-        <polygon points="124,55 134,60 124,65" fill="#B0431D" />
-        <rect x="138" y="16" width="100" height="88" rx="12" fill="#FBE9E1" stroke="#B0431D" strokeWidth="2" />
-        <DiagramLines lines={d.mid} cx={188} cy={60} />
-        <path d="M242 60 L252 60" stroke="#B0431D" strokeWidth="3" />
-        <polygon points="252,55 262,60 252,65" fill="#B0431D" />
-        <rect x="264" y="24" width="48" height="72" rx="10" fill="#FFFCF6" stroke="#8E7B66" strokeWidth="2" />
-        <DiagramLines lines={d.right} cx={288} cy={60} />
-      </svg>
+      <p className="mb-2 px-1 text-xs font-extrabold text-ink">ジャンル：{genre}</p>
+      <div
+        role="img"
+        aria-label={label}
+        className="flex flex-col items-stretch gap-1 min-[420px]:grid min-[420px]:grid-cols-[1fr_auto_1.3fr_auto_0.8fr] min-[420px]:items-stretch min-[420px]:gap-1.5"
+      >
+        <DiagramBox lines={d.left} />
+        <span aria-hidden="true" className="flex items-center justify-center text-sm font-extrabold text-main">
+          <span className="min-[420px]:hidden">↓</span>
+          <span className="hidden min-[420px]:inline">→</span>
+        </span>
+        <DiagramBox lines={d.mid} accent />
+        <span aria-hidden="true" className="flex items-center justify-center text-sm font-extrabold text-main">
+          <span className="min-[420px]:hidden">↓</span>
+          <span className="hidden min-[420px]:inline">→</span>
+        </span>
+        <DiagramBox lines={d.right} />
+      </div>
     </div>
   );
 }

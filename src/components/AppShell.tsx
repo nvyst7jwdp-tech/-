@@ -8,6 +8,8 @@ import {
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
 import { Toast } from "./Toast";
+import { AnalysisDoneBanner } from "./AnalysisDoneBanner";
+import { useAnalysisDone } from "../lib/useAnalysisDone";
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "today", label: "ホーム", icon: Home },
@@ -24,12 +26,15 @@ export function AppShell({
   activeTab,
   onTabChange,
   onLogout: _onLogout,
+  onOpenRecording,
   children,
 }: {
   profile: UserProfile;
   activeTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   onLogout: () => void;
+  /** 完了バナーの「結果を見る」：取材タブを開き、その録音の詳細へ進む */
+  onOpenRecording?: (recordingId: string) => void;
   children: React.ReactNode;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
@@ -47,6 +52,8 @@ export function AppShell({
       root.classList.remove("gurupo-app-lock");
     };
   }, []);
+
+  const { notice: doneNotice, dismiss: dismissDone } = useAnalysisDone(profile.uid);
 
   const navActiveIndex = NAV_ITEMS.findIndex((item) => item.id === activeTab);
 
@@ -76,6 +83,20 @@ export function AppShell({
             <span className="underline">取材画面に戻る</span>
           </button>
         </header>
+        )}
+
+        {doneNotice && (
+          <div className="gurupo-done-slot shrink-0 px-3 pt-[max(env(safe-area-inset-top),0.5rem)]">
+            <AnalysisDoneBanner
+              title={doneNotice.title}
+              onView={() => {
+                const id = doneNotice.id;
+                dismissDone();
+                onOpenRecording?.(id);
+              }}
+              onClose={dismissDone}
+            />
+          </div>
         )}
 
         <main className="gurupo-app-scroll relative min-h-0 flex-1 px-3 pb-4 pt-2">

@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
 import { dedupeStoresForDisplay, isUnnamedStore } from "../lib/storeDedup";
 import { AnalysisProgressNote } from "./AnalysisProgressNote";
-import { AnalysisDoneBanner } from "./AnalysisDoneBanner";
-import { vibrateOnce } from "../lib/haptics";
 import {
   Mic,
   Loader2,
@@ -189,6 +187,8 @@ export function RecordingScreen({
   onClearStoreFilter,
   startNotice,
   onStartNoticeShown,
+  openDetailId,
+  onOpenDetailHandled,
 }: {
   profile: UserProfile;
   /** ホームの「取材を始める」から来たとき、この店舗を選択済みにする（開始前の確認モーダルは従来どおり出る） */
@@ -199,6 +199,9 @@ export function RecordingScreen({
   /** ホームの「取材を始める」で店舗を特定できなかったときの案内（ここで表示して消す） */
   startNotice?: string;
   onStartNoticeShown?: () => void;
+  /** 完了バナーの「結果を見る」から来たとき、この録音の詳細を開く（開いたら onOpenDetailHandled で消す） */
+  openDetailId?: string | null;
+  onOpenDetailHandled?: () => void;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
@@ -269,37 +272,32 @@ export function RecordingScreen({
       cancelled = true;
     };
   }, [pendingIdsKey]);
-  // 解析が終わった（processing → completed）のを見つけたら、完了バナーを出し、短く1回振動する。
-  // 最初の読み込みで既に完了済みのものは対象にしない（前の状態が分かっている録音だけ比べる）。
-  const prevStatusRef = useRef<Map<string, string> | null>(null);
-  const [doneNotice, setDoneNotice] = useState<{ id: string; title: string } | null>(null);
+  // 完了バナーと振動は AppShell（useAnalysisDone）が出す。ここでは「結果を見る」で渡された録音の詳細を開き、採点の位置へ移るだけ。
+  const pendingScrollRef = useRef(false);
   useEffect(() => {
-    const prev = prevStatusRef.current;
-    if (prev) {
-      const finished = recordings.find((r) => prev.get(r.id) === "processing" && r.status === "completed");
-      if (finished) {
-        setDoneNotice({ id: finished.id, title: finished.title });
-        vibrateOnce();
+    if (!openDetailId || loadingList) return;
+    const target = recordings.find((r) => r.id === openDetailId);
+    onOpenDetailHandled?.();
+    if (!target) return;
+    pendingScrollRef.current = true;
+    setSelectedDetailId(target.id);
+  }, [openDetailId, loadingList, recordings, onOpenDetailHandled]);
+  useEffect(() => {
+    if (!selectedDetailId || !pendingScrollRef.current) return;
+    pendingScrollRef.current = false;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      const el = document.getElementById("analysis-result-anchor");
+      if (el || tries >= 15) {
+        window.clearInterval(timer);
+        const reduce =
+          typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
       }
-    }
-    prevStatusRef.current = new Map(recordings.map((r) => [r.id, r.status]));
-  }, [recordings]);
-  const openDoneResult = () => {
-    if (!doneNotice) return;
-    const id = doneNotice.id;
-    setDoneNotice(null);
-    setSelectedDetailId(id);
-    window.setTimeout(() => {
-      const reduce =
-        typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document
-        .getElementById("analysis-result-anchor")
-        ?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-    }, 120);
-  };
-  const doneBanner = doneNotice ? (
-    <AnalysisDoneBanner title={doneNotice.title} onView={openDoneResult} onClose={() => setDoneNotice(null)} />
-  ) : null;
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [selectedDetailId]);
   const isStuck = (rec: RecordingRecord) =>
     isAnalysisStuck(rec, getAnalysisProgress(rec.id) !== undefined, nowTick);
   // 再解析できるか（firestore.rules と同じ：本人またはマネージャー・管理者）と、音声が手元にあるか
@@ -1169,7 +1167,6 @@ export function RecordingScreen({
     return (
       <div className="space-y-4">
         {sessionTopBanner}
-        {doneBanner}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -1910,7 +1907,6 @@ export function RecordingScreen({
   return (
     <div className="space-y-5">
       {sessionTopBanner}
-      {doneBanner}
         {storeFilter && (
           <div className="sticky -top-2 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
             <p className="min-w-0 truncate text-xs font-extrabold text-ink">
