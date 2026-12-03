@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Copy, Plus, Shield, UserCheck, UserX, Ban } from "lucide-react";
+import { Copy, Plus, Shield, UserCheck, UserX, Ban } from "lucide-react";
 import {
   createInvite,
   listAllUsers,
@@ -8,12 +8,13 @@ import {
   updateMemberAccess,
 } from "../services/authService";
 import type { InviteRecord, UserProfile, UserRole } from "../types/gurupo";
+import { Toast, useToast } from "./Toast";
 
 export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [invites, setInvites] = useState<InviteRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState("");
+  const [toast, notify] = useToast(2200);
 
   const loadAll = async () => {
     setLoading(true);
@@ -29,11 +30,6 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   useEffect(() => {
     void loadAll();
   }, []);
-
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2200);
-  };
 
   const handleCreateInvite = async () => {
     const created = await createInvite(currentAdmin, 14, 20);
@@ -83,12 +79,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
 
   return (
     <div className="space-y-4">
-      {toast && (
-        <div className="gurupo-toast-pop flex items-center gap-2 rounded-card border border-success bg-success px-4 py-3 text-xs font-extrabold text-white">
-          <CheckCircle2 className="h-4 w-4 text-success-soft" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <Toast message={toast} />
 
       {/* 招待コード発行 */}
       <section className="rounded-card border border-line bg-surface p-4">

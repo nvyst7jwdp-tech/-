@@ -6,7 +6,6 @@ import {
   Bell,
   Plus,
   X,
-  CheckCircle2,
   Trash2,
   MapPin,
   ExternalLink,
@@ -34,6 +33,7 @@ import {
   requestGoogleCalendarAccessToken,
   setGoogleCalendarSyncEnabled,
 } from "../services/googleCalendarService";
+import { Toast, useToast } from "./Toast";
 
 function fmtDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -88,7 +88,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   const [scope, setScope] = useState<"mine" | "team">(isLeader ? "team" : "mine");
   const effectiveScope: "mine" | "team" = scope;
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
-  const [toast, setToast] = useState("");
+  const [toast, showToast] = useToast(2600);
   const [deletingEvent, setDeletingEvent] = useState<CalendarVisitEvent | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -112,11 +112,6 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   const [newDate, setNewDate] = useState(todayStr);
   const [newTime, setNewTime] = useState("11:00");
   const [savingNew, setSavingNew] = useState(false);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2600);
-  };
 
   const loadEvents = () => {
     setLoading(true);
@@ -336,15 +331,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
         </div>
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          className="gurupo-toast-pop flex items-center gap-2 rounded-card border border-success bg-success px-4 py-2.5 text-xs font-extrabold text-white"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <Toast message={toast} />
 
       {/* 翌日の予定リマインドバナー */}
       {!reminderDismissed && tomorrowEvents.length > 0 && (

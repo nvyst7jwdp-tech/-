@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
 import { dedupeStoresForDisplay, isUnnamedStore } from "../lib/storeDedup";
 import { AnalysisProgressNote } from "./AnalysisProgressNote";
+import { AnalysisDoneBanner } from "./AnalysisDoneBanner";
+import { vibrateOnce } from "../lib/haptics";
 import {
   Mic,
   Loader2,
@@ -267,6 +269,37 @@ export function RecordingScreen({
       cancelled = true;
     };
   }, [pendingIdsKey]);
+  // 解析が終わった（processing → completed）のを見つけたら、完了バナーを出し、短く1回振動する。
+  // 最初の読み込みで既に完了済みのものは対象にしない（前の状態が分かっている録音だけ比べる）。
+  const prevStatusRef = useRef<Map<string, string> | null>(null);
+  const [doneNotice, setDoneNotice] = useState<{ id: string; title: string } | null>(null);
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    if (prev) {
+      const finished = recordings.find((r) => prev.get(r.id) === "processing" && r.status === "completed");
+      if (finished) {
+        setDoneNotice({ id: finished.id, title: finished.title });
+        vibrateOnce();
+      }
+    }
+    prevStatusRef.current = new Map(recordings.map((r) => [r.id, r.status]));
+  }, [recordings]);
+  const openDoneResult = () => {
+    if (!doneNotice) return;
+    const id = doneNotice.id;
+    setDoneNotice(null);
+    setSelectedDetailId(id);
+    window.setTimeout(() => {
+      const reduce =
+        typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document
+        .getElementById("analysis-result-anchor")
+        ?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }, 120);
+  };
+  const doneBanner = doneNotice ? (
+    <AnalysisDoneBanner title={doneNotice.title} onView={openDoneResult} onClose={() => setDoneNotice(null)} />
+  ) : null;
   const isStuck = (rec: RecordingRecord) =>
     isAnalysisStuck(rec, getAnalysisProgress(rec.id) !== undefined, nowTick);
   // 再解析できるか（firestore.rules と同じ：本人またはマネージャー・管理者）と、音声が手元にあるか
@@ -1136,6 +1169,7 @@ export function RecordingScreen({
     return (
       <div className="space-y-4">
         {sessionTopBanner}
+        {doneBanner}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -1337,7 +1371,7 @@ export function RecordingScreen({
                 );
 
           return (
-            <div className="space-y-4">
+            <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
               {/* 取材採点カード */}
               <section className="rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -1876,6 +1910,7 @@ export function RecordingScreen({
   return (
     <div className="space-y-5">
       {sessionTopBanner}
+      {doneBanner}
         {storeFilter && (
           <div className="sticky -top-2 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
             <p className="min-w-0 truncate text-xs font-extrabold text-ink">

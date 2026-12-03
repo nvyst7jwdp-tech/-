@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Home, Users, Store, CalendarDays, Mic, BookOpen, Menu, CheckCircle2 } from "lucide-react";
+import { Home, Users, Store, CalendarDays, Mic, BookOpen, Menu } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
   confirmResumeInterview,
@@ -7,6 +7,7 @@ import {
   getInterviewSessionState,
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
+import { Toast } from "./Toast";
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "today", label: "ホーム", icon: Home },
@@ -49,15 +50,7 @@ export function AppShell({
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-canvas text-ink">
-      {session.toastMsg && (
-        <div
-          role="status"
-          className="fixed inset-x-0 top-4 z-50 mx-auto flex w-[calc(100%-2rem)] max-w-sm items-center gap-2 rounded-card border border-success bg-success px-4 py-3 text-xs font-extrabold text-white shadow-raised"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
-          <span>{session.toastMsg}</span>
-        </div>
-      )}
+      <Toast message={session.toastMsg} />
 
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-hidden bg-canvas shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
         {session.isSessionActive && activeTab !== "recording" && (

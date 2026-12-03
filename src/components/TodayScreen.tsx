@@ -29,6 +29,7 @@ import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { buildStoreRouteHref } from "../lib/storeRoute";
+import { Toast, useToast } from "./Toast";
 
 const EMPTY_HOME_DATA: HomeData = {
   selectedDate: getTodayDateString(),
@@ -79,7 +80,7 @@ export function TodayScreen({
   const [newAnnBody, setNewAnnBody] = useState("");
   const [newAnnImportant, setNewAnnImportant] = useState(false);
   const [savingAnn, setSavingAnn] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, showTempNotice] = useToast(2000);
   const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<{ storeName: string; storeId?: string } | null>(null);
   // 「次の予定」は1分ごとに再評価する（時刻が過ぎた予定をヒーローから外す）
@@ -138,11 +139,6 @@ export function TodayScreen({
           style: { animationDelay: `${Math.min(index * 35, 180)}ms` },
         }
       : { className: "", style: undefined };
-
-  const showTempNotice = (msg: string) => {
-    setNotice(msg);
-    setTimeout(() => setNotice(""), 2000);
-  };
 
   const handleMarkAsRead = async (item: HomeAnnouncement) => {
     await markAnnouncementRead(profile.uid, item.id);
@@ -268,15 +264,7 @@ export function TodayScreen({
         </div>
       </div>
 
-      {notice && (
-        <div
-          role="status"
-          className="gurupo-toast-pop flex items-center gap-2 rounded-card border border-success bg-success px-4 py-2.5 text-xs font-extrabold text-white"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
-          <span>{notice}</span>
-        </div>
-      )}
+      <Toast message={notice} />
 
       {firstLoad ? (
         <div role="status" aria-live="polite" className="space-y-3">

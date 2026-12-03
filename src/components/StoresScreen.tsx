@@ -6,7 +6,6 @@ import {
   Navigation,
   Phone,
   X,
-  CheckCircle2,
   AlertCircle,
   AlertTriangle,
   LocateFixed,
@@ -61,6 +60,7 @@ import { SalesInsightPanel } from "./SalesInsightPanel";
 import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
+import { Toast, useToast } from "./Toast";
 
 function formatTravelTimeLabel(minutes?: number, meters?: number): string {
   if (typeof minutes === "number" && Number.isFinite(minutes)) {
@@ -105,7 +105,7 @@ export function StoresScreen({
     [teamMembers]
   );
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState("");
+  const [toast, showToast] = useToast(2400);
 
   // 顧客セクション状態
   const [scopeFilter, setScopeFilter] = useState<"mine" | "team">(
@@ -188,11 +188,6 @@ export function StoresScreen({
   const [editError, setEditError] = useState("");
   const [editBufferWarning, setEditBufferWarning] = useState<AppointmentConflictWarning | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2400);
-  };
 
   useEffect(() => {
     let active = true;
@@ -848,15 +843,7 @@ export function StoresScreen({
       </div>
       )}
 
-      {toast && (
-        <div
-          role="status"
-          className="gurupo-toast-pop flex items-center gap-2 rounded-card border border-success bg-success px-4 py-2.5 text-xs font-extrabold text-white"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <Toast message={toast} />
 
       {/* ==================== 顧客（登録済み）セクション ==================== */}
       {sectionTab === "customers" && (

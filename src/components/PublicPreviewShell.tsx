@@ -5,7 +5,6 @@ import {
   ClipboardCheck,
   BookOpen,
   Menu,
-  CheckCircle2,
   RefreshCw,
   Calendar,
   MapPin,
@@ -49,6 +48,7 @@ import {
   FileText,
   Search,
 } from "lucide-react";
+import { Toast, useToast } from "./Toast";
 
 const INITIAL_ANNOUNCEMENTS = [
   {
@@ -352,7 +352,7 @@ export function PublicPreviewShell() {
   const [announcements, setAnnouncements] = useState(INITIAL_ANNOUNCEMENTS);
   const [showAnnouncementList, setShowAnnouncementList] = useState(false);
   const [phoneModalStore, setPhoneModalStore] = useState<{ name: string; phone: string } | null>(null);
-  const [toast, setToast] = useState("");
+  const [toast, notify] = useToast(2200);
   const todayAnimatedRef = useRef(false);
 
   // 店舗タブ状態
@@ -410,14 +410,6 @@ export function PublicPreviewShell() {
   const hasImportantUnread = announcements.some((a) => !a.read && a.important);
   const latestAnnouncement = announcements[0];
 
-  const notify = (msg: string) => setToast(msg);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(""), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   useEffect(() => {
     if (!isPreviewRecording) return;
     const iv = setInterval(() => setPreviewRecSec((s) => s + 1), 1000);
@@ -470,15 +462,7 @@ export function PublicPreviewShell() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink font-sans antialiased">
-      {toast && (
-        <div
-          role="status"
-          className="gurupo-toast-pop fixed left-1/2 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-2 rounded-card border border-success bg-success px-4 py-3 text-xs font-extrabold text-white shadow-raised"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <Toast message={toast} />
 
       <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas shadow-raised">
         <header className="sticky top-0 z-30 border-b-2 border-line bg-surface/95 px-4 py-3 backdrop-blur">

@@ -3,6 +3,7 @@ import {
   ANALYSIS_STAGE_LABEL,
   getAnalysisProgress,
   subscribeAnalysisProgress,
+  type AnalysisStage,
 } from "../services/analysisProgress";
 import { ANALYSIS_STUCK_MINUTES } from "../lib/analysisQuality";
 
@@ -15,6 +16,44 @@ function formatElapsed(sec: number): string {
 }
 
 const STALE_MINUTES = 10;
+
+const STEPS: { stage: AnalysisStage; label: string }[] = [
+  { stage: "prepare", label: "準備" },
+  { stage: "upload", label: "送信" },
+  { stage: "analyze", label: "分析" },
+  { stage: "save", label: "保存" },
+];
+
+/**
+ * 解析の4段階（準備・送信・分析・保存）を、点とつなぐ線で見せる。
+ * 動かすのは色と線の幅だけ。いまの段階は文字（ANALYSIS_STAGE_LABEL）でも出ているので、読み上げからは外す。
+ */
+function AnalysisStepper({ stage }: { stage: AnalysisStage }) {
+  const cur = STEPS.findIndex((x) => x.stage === stage);
+  const fillPct = (Math.max(cur, 0) / (STEPS.length - 1)) * 100;
+  return (
+    <span aria-hidden="true" className="relative mt-2.5 grid grid-cols-4 text-center">
+      <span className="absolute inset-x-[12.5%] top-[5px] h-0.5 bg-line">
+        <span className="gurupo-step-fill block h-0.5 bg-success" style={{ width: `${fillPct}%` }} />
+      </span>
+      {STEPS.map((x, i) => (
+        <span key={x.stage} className="relative flex flex-col items-center gap-1 text-[11px] font-bold">
+          <span
+            data-cur={i === cur}
+            className={`gurupo-step-dot h-3 w-3 rounded-full border-2 ${
+              i < cur
+                ? "border-success bg-success"
+                : i === cur
+                ? "border-warning bg-warning"
+                : "border-line-strong bg-surface"
+            }`}
+          />
+          <span className={i === cur ? "text-ink" : "text-sub"}>{x.label}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /**
  * 「解析中」の録音について、この端末で分かる範囲の進み具合を表示する。
@@ -53,7 +92,7 @@ export function AnalysisProgressNote({
         ? `パート ${Math.min(progress.partsDone, progress.partsTotal)}/${progress.partsTotal} 完了`
         : "";
     return (
-      <span className={compact ? "text-[11px] font-bold text-warning-text" : "text-xs font-bold text-warning-text"}>
+      <span className={compact ? "text-[11px] font-bold text-warning-text" : "min-w-0 flex-1 text-xs font-bold text-warning-text"}>
         {ANALYSIS_STAGE_LABEL[progress.stage]}
         {partText ? `（${partText}）` : ""}・経過 {formatElapsed(elapsed)}
         {!compact && (
@@ -63,6 +102,7 @@ export function AnalysisProgressNote({
               "10分以上かかっています。進まない場合は一度アプリを開き直し、「再解析」を押してください。"}
           </span>
         )}
+        {!compact && <AnalysisStepper stage={progress.stage} />}
       </span>
     );
   }

@@ -89,14 +89,33 @@ html.gurupo-app-lock #root {
   }
 }
 
-/* アニメーションは透明度（opacity）のみ。位置や大きさを動かす指定は、終了後も要素に残り、
-   中の position: fixed（ボトムシート）の基準が変わり、iPad/iPhone Safari で浮くため使わない。 */
+/* ===== 動きの共通ルール =====
+   アニメーションは opacity・色・幅・left・SVGの線だけ。transform（translate／scale／rotate）、
+   filter、backdrop-filter、will-change、contain は使わない。位置や大きさを動かす指定は、終了後も要素に残り、
+   中の position: fixed（ボトムシート）の基準が変わり、iPad/iPhone Safari で浮くため。 */
+:root {
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-s: 150ms;
+  --dur-m: 250ms;
+}
+
 @keyframes gurupoFadeIn {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
+  }
+}
+
+/* 押した時の反応：色と不透明度だけ（拡大縮小はしない）。
+   @layer base に入れて、個別の transition-* や active:* のクラスが常に優先されるようにする。 */
+@layer base {
+  button {
+    transition: background-color var(--dur-s) var(--ease-standard), opacity var(--dur-s) var(--ease-standard);
+  }
+  button:not(:disabled):active {
+    opacity: 0.85;
   }
 }
 
@@ -114,12 +133,77 @@ html.gurupo-app-lock #root {
   animation: gurupoFadeIn 160ms ease-out backwards;
 }
 
+/* 保存完了の通知（Toast）：出る時はフェードイン、消える時は opacity の transition */
+.gurupo-toast {
+  opacity: 1;
+}
+.gurupo-toast[data-visible="true"] {
+  animation: gurupoFadeIn var(--dur-s) var(--ease-standard) backwards;
+}
+.gurupo-toast[data-visible="false"] {
+  opacity: 0;
+  transition: opacity var(--dur-s) var(--ease-standard);
+}
+
+/* チェックを描く（SVGの線。transform ではない）。親の svg に .gurupo-check を付ける。 */
+.gurupo-check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: gurupoDraw 240ms var(--ease-standard) 100ms forwards;
+}
+@keyframes gurupoDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 少し遅れて出るボタン（opacity のみ。遅れの間も押せる） */
+.gurupo-fade-in-late {
+  animation: gurupoFadeIn 200ms var(--ease-standard) 120ms backwards;
+}
+
+/* 解析の段階表示（点・線・完了バナー）：色と幅だけを動かす */
+@keyframes gurupoPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.gurupo-step-dot {
+  transition: background-color var(--dur-m) var(--ease-standard), border-color var(--dur-m) var(--ease-standard);
+}
+.gurupo-step-dot[data-cur="true"] {
+  animation: gurupoPulse 1.6s ease-in-out infinite;
+}
+.gurupo-step-fill {
+  transition: width 400ms var(--ease-standard);
+}
+.gurupo-done-banner {
+  transition: background-color 400ms var(--ease-standard), border-color 400ms var(--ease-standard),
+    color 400ms var(--ease-standard);
+}
+
+/* 動きを減らす設定：移動・回転・繰り返しを止める。必要な状態は文字や色で残る（Apple HIG）。 */
 @media (prefers-reduced-motion: reduce) {
   .gurupo-screen-enter,
   .gurupo-card-stagger,
-  .gurupo-toast-pop {
+  .gurupo-toast-pop,
+  .gurupo-toast[data-visible="true"],
+  .gurupo-fade-in-late,
+  .gurupo-step-dot[data-cur="true"] {
     animation: none !important;
     transition: none !important;
+  }
+  .gurupo-check path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  /* Tailwind の回転スピナー・点滅は止める（回転は transform を使うため）。状態は文字で分かる。 */
+  .animate-spin {
+    animation: none;
+    opacity: 0.7;
+  }
+  .animate-pulse {
+    animation: none;
   }
   * {
     transition-duration: 0ms !important;
