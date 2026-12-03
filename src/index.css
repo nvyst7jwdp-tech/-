@@ -1,7 +1,61 @@
 @import "tailwindcss";
 
+@theme {
+  /* ===== B案「飲食らしい温かみ」（朱×焦茶×生成り）=====
+     白文字を載せる塗りは main / accent / 状態色の「塗り」だけ。文字色は *-text を使う（すべて AA 4.5:1 以上）。 */
+  --color-canvas: #FAF4EA;
+  --color-surface: #FFFCF6;
+  --color-surface-2: #F2E8D8;
+  --color-line: #E3D5C0;
+  --color-line-strong: #8E7B66;
+  --color-ink: #2A1F17;
+  --color-sub: #66574A;
+  --color-main: #B0431D;
+  --color-on-main: #FFFFFF;
+  --color-main-soft: #FBE9E1;
+  --color-main-text: #9A3A18;
+  --color-accent: #5B3A29;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #EFE4DA;
+  --color-accent-text: #5B3A29;
+  --color-kick: #6E6259;
+  --color-kick-soft: #EFEBE7;
+  --color-kick-text: #574D45;
+  --color-progress: #2F6E73;
+  --color-progress-soft: #E3F1F1;
+  --color-progress-text: #255A5E;
+  --color-appo: #2D5A8C;
+  --color-appo-soft: #E6EEF7;
+  --color-appo-text: #244A73;
+  --color-listing: #7A4A86;
+  --color-listing-soft: #F2E9F4;
+  --color-listing-text: #643C6E;
+  --color-contract: #3B7034;
+  --color-contract-soft: #E7F2E4;
+  --color-contract-text: #2F5E2C;
+  --color-success: #3B7034;
+  --color-success-soft: #E7F2E4;
+  --color-success-text: #2F5E2C;
+  --color-warning: #9A5B00;
+  --color-warning-soft: #FCEFD5;
+  --color-warning-text: #7D4A00;
+  --color-error: #A3123A;
+  --color-error-soft: #FBE7EC;
+  --color-error-text: #8E1033;
+  --radius-badge: 8px;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-sheet: 22px;
+  /* 影は茶系。box-shadow だけで transform は使わない */
+  --shadow-card: 0 2px 6px rgba(91, 58, 41, 0.1);
+  --shadow-raised: 0 6px 16px rgba(91, 58, 41, 0.16);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+}
+
 html,
 body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   touch-action: manipulation;
   overscroll-behavior-y: contain;
   -webkit-text-size-adjust: 100%;
@@ -15,49 +69,29 @@ body {
   }
 }
 
-@keyframes gurupoFadeSlide {
+/* アニメーションは透明度（opacity）のみ。位置や大きさを動かす指定は、終了後も要素に残り、
+   中の position: fixed（ボトムシート）の基準が変わり、iPad/iPhone Safari で浮くため使わない。 */
+@keyframes gurupoFadeIn {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
-  }
-}
-
-@keyframes gurupoCardStagger {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes gurupoCheckPop {
-  0% {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 
 .gurupo-screen-enter {
   /* fill-mode は backwards。both だと終了後も効果が残り、中の fixed モーダル(z-50)が
      下部ナビ(z-30)より前に出なくなる（stacking context 化）ため。 */
-  animation: gurupoFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: gurupoFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .gurupo-card-stagger {
-  animation: gurupoCardStagger 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gurupoFadeIn 160ms ease-out backwards;
 }
 
 .gurupo-toast-pop {
-  animation: gurupoCheckPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gurupoFadeIn 160ms ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,4 +114,25 @@ body {
   padding-right: 28px;
   scroll-padding-right: 28px;
   -webkit-overflow-scrolling: touch;
+}
+
+/* セクション見出しの頭に付ける朱の縦棒（B案）。位置を動かす指定は使わない。 */
+.gurupo-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gurupo-section-title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background-color: var(--color-main);
+}
+
+/* 入力欄のプレースホルダーは sub 色で不透明（AA 確保） */
+::placeholder {
+  color: var(--color-sub);
+  opacity: 1;
 }

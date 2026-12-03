@@ -28,3 +28,32 @@ export function normalizeEventTime(raw: unknown, fallback = ""): string {
 function formatLocalYmd(dt: Date): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 }
+
+/** 並び替え用。正規化できる時刻は HH:MM、それ以外（空・時間未定など）は後ろへ。 */
+export function timeSortKey(raw: unknown): string {
+  const t = normalizeEventTime(raw);
+  return /^\d{2}:\d{2}$/.test(t) ? t : "99:99";
+}
+
+/**
+ * Firestore の date フィールドがゼロ埋めされていない場合にもヒットさせるための候補。
+ * `in` 句に渡せるよう 10 件以下に抑える。
+ */
+export function dateQueryVariants(raw: unknown): string[] {
+  const canonical = normalizeEventDate(raw);
+  const out = new Set<string>();
+  const rawS = String(raw ?? "").normalize("NFKC").trim();
+  if (rawS) out.add(rawS);
+  if (canonical) out.add(canonical);
+  const m = canonical.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    const y = m[1];
+    const mo = String(Number(m[2]));
+    const d = String(Number(m[3]));
+    out.add(`${y}-${mo}-${d}`);
+    out.add(`${y}/${m[2]}/${m[3]}`);
+    out.add(`${y}/${mo}/${d}`);
+    out.add(`${y}年${mo}月${d}日`);
+  }
+  return [...out];
+}

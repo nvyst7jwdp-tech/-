@@ -5,8 +5,10 @@ import {
   type StoreRichDetailsResult,
 } from "../services/placesService";
 import type { StoreRecord } from "../services/storesService";
+import { buildStoreRouteHref } from "../lib/storeRoute";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
+import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 
 type DetailTab = "status" | "sales" | "photos" | "reviews";
 
@@ -53,12 +55,7 @@ export function ScheduleStoreDetailModal({
     };
   }, [storeName, resolvedAddress, storeRecord?.placeId, mapsApiKey]);
 
-  const routeHref =
-    storeRecord?.lat && storeRecord?.lng
-      ? `https://www.google.com/maps/dir/?api=1&destination=${storeRecord.lat},${storeRecord.lng}${
-          storeRecord.placeId ? `&destination_place_id=${encodeURIComponent(storeRecord.placeId)}` : ""
-        }`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${storeName} ${resolvedAddress}`.trim())}`;
+  const routeHref = buildStoreRouteHref(storeName, resolvedAddress, storeRecord);
 
   return (
     <div
@@ -66,30 +63,30 @@ export function ScheduleStoreDetailModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3"
     >
-      <div className="gurupo-toast-pop flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] shadow-2xl">
-        <div className="flex items-start justify-between gap-2 border-b border-[#D5CEC0] bg-white px-4 py-3.5">
+      <div className="gurupo-toast-pop flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-sheet border border-line bg-surface shadow-raised">
+        <div className="flex items-start justify-between gap-2 border-b border-line bg-surface px-4 py-3.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="text-base font-extrabold text-[#1C1A16]">{storeName}</h2>
+              <h2 className="text-base font-extrabold text-ink">{storeName}</h2>
               {storeRecord?.status && (
-                <span className="rounded-full bg-[#1C1A16] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                  {storeRecord.status}
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${getStatusToken(storeRecord.status).badgeClass}`}>
+                  {statusWithSymbol(storeRecord.status)}
                 </span>
               )}
             </div>
             {resolvedAddress && (
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#575249]">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-sub">
                 <span className="flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D94E2B]" />
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
                   <span>{resolvedAddress}</span>
                 </span>
                 <a
                   href={routeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1C1A16] bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#1C1A16]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-extrabold text-ink"
                 >
-                  <Navigation className="h-3 w-3 text-[#D94E2B]" />
+                  <Navigation className="h-3 w-3 text-main-text" />
                   <span>経路</span>
                 </a>
               </div>
@@ -97,9 +94,9 @@ export function ScheduleStoreDetailModal({
             {resolvedPhone && (
               <a
                 href={`tel:${resolvedPhone}`}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-[#1C1A16] underline"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-ink underline"
               >
-                <Phone className="h-3 w-3 text-[#D94E2B]" />
+                <Phone className="h-3 w-3 text-main-text" />
                 <span>{resolvedPhone}</span>
               </a>
             )}
@@ -108,7 +105,7 @@ export function ScheduleStoreDetailModal({
             type="button"
             onClick={onClose}
             aria-label="閉じる"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EFEAE0]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"
           >
             <X className="h-4 w-4" />
           </button>
@@ -119,15 +116,15 @@ export function ScheduleStoreDetailModal({
           {(rich?.websiteUrl ||
             (rich?.gourmetLinks && rich.gourmetLinks.length > 0) ||
             (rich?.snsLinks && rich.snsLinks.length > 0)) && (
-            <div className="space-y-1.5 rounded-xl border border-[#D5CEC0] bg-white p-2.5 text-[11px]">
+            <div className="space-y-1.5 rounded-control border border-line bg-surface p-2.5 text-[11px]">
               {rich.websiteUrl && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-[#575249]">ウェブサイト:</span>
+                  <span className="font-extrabold text-sub">ウェブサイト:</span>
                   <a
                     href={rich.websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-0.5 font-extrabold text-[#1C1A16] underline"
+                    className="rounded-badge border border-line bg-surface px-2 py-0.5 font-extrabold text-ink underline"
                   >
                     公式サイト
                   </a>
@@ -135,14 +132,14 @@ export function ScheduleStoreDetailModal({
               )}
               {rich.gourmetLinks && rich.gourmetLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-[#575249]">グルメサイト:</span>
+                  <span className="font-extrabold text-sub">グルメサイト:</span>
                   {rich.gourmetLinks.map((gl, idx) => (
                     <a
                       key={idx}
                       href={gl.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-extrabold text-amber-950 underline"
+                      className="rounded-badge border border-warning/40 bg-warning-soft px-2 py-0.5 font-extrabold text-warning-text underline"
                     >
                       {gl.label}
                     </a>
@@ -151,17 +148,17 @@ export function ScheduleStoreDetailModal({
               )}
               {rich.snsLinks && rich.snsLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-[#575249]">公式SNS:</span>
+                  <span className="font-extrabold text-sub">公式SNS:</span>
                   {rich.snsLinks.map((sl, idx) => (
                     <a
                       key={idx}
                       href={sl.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`rounded-lg border px-2 py-0.5 font-extrabold underline ${
+                      className={`rounded-badge border px-2 py-0.5 font-extrabold underline ${
                         /instagram/i.test(sl.label) || /instagram\.com/i.test(sl.url)
-                          ? "border-pink-300 bg-pink-50 text-pink-950"
-                          : "border-blue-200 bg-blue-50 text-blue-950"
+                          ? "border-listing/40 bg-listing-soft text-listing-text"
+                          : "border-appo/40 bg-appo-soft text-appo-text"
                       }`}
                     >
                       {sl.label}
@@ -175,7 +172,7 @@ export function ScheduleStoreDetailModal({
           {/* 4タブ */}
           <div
             role="tablist"
-            className="grid grid-cols-4 gap-1 rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-1"
+            className="grid grid-cols-4 gap-1 rounded-control border border-line bg-surface-2 p-1"
           >
             {(
               [
@@ -191,8 +188,8 @@ export function ScheduleStoreDetailModal({
                 role="tab"
                 aria-selected={activeTab === t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`min-h-[32px] truncate rounded-lg px-1 text-[10px] font-extrabold ${
-                  activeTab === t.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                className={`min-h-[32px] truncate rounded-badge px-1 text-[11px] font-extrabold ${
+                  activeTab === t.id ? "bg-accent text-white" : "text-sub"
                 }`}
               >
                 {t.label}
@@ -201,33 +198,33 @@ export function ScheduleStoreDetailModal({
           </div>
 
           {activeTab === "status" && (
-            <div className="space-y-2 rounded-2xl border border-[#D5CEC0] bg-white p-3.5 text-xs">
+            <div className="space-y-2 rounded-card border border-line bg-surface p-3.5 text-xs">
               <div className="flex justify-between">
-                <span className="font-bold text-[#575249]">ステータス</span>
-                <span className="font-extrabold text-[#1C1A16]">
+                <span className="font-bold text-sub">ステータス</span>
+                <span className="font-extrabold text-ink">
                   {storeRecord?.status || "予定連携"}
                 </span>
               </div>
               {storeRecord?.appointmentDate && (
                 <div className="flex justify-between">
-                  <span className="font-bold text-[#575249]">アポ日時</span>
-                  <span className="font-extrabold text-[#1C1A16]">
+                  <span className="font-bold text-sub">アポ日時</span>
+                  <span className="font-extrabold text-ink">
                     {storeRecord.appointmentDate} {storeRecord.appointmentTime || ""}
                   </span>
                 </div>
               )}
               {(storeRecord?.interviewerName || storeRecord?.ownerName) && (
                 <div className="flex justify-between">
-                  <span className="font-bold text-[#575249]">担当者</span>
-                  <span className="font-extrabold text-[#1C1A16]">
+                  <span className="font-bold text-sub">担当者</span>
+                  <span className="font-extrabold text-ink">
                     {storeRecord.interviewerName || storeRecord.ownerName}
                   </span>
                 </div>
               )}
               {storeRecord?.situation && (
-                <div className="rounded-xl bg-[#FBF9F4] p-2.5">
-                  <p className="text-[11px] font-extrabold text-[#575249]">備考・メモ</p>
-                  <p className="mt-1 whitespace-pre-line font-bold text-[#1C1A16]">
+                <div className="rounded-control bg-surface p-2.5">
+                  <p className="text-[11px] font-extrabold text-sub">備考・メモ</p>
+                  <p className="mt-1 whitespace-pre-line font-bold text-ink">
                     {storeRecord.situation}
                   </p>
                 </div>

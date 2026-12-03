@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
-  Calendar,
+  MapPin,
   RefreshCw,
-  TrendingUp,
   Award,
   X,
   CheckCircle2,
@@ -10,6 +9,9 @@ import {
   ChevronRight,
   ChevronLeft,
   Plus,
+  Navigation,
+  Phone,
+  Mic,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
@@ -25,6 +27,7 @@ import {
 import { KpiTrendChart } from "./KpiTrendChart";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
+import { buildStoreRouteHref } from "../lib/storeRoute";
 
 const EMPTY_HOME_DATA: HomeData = {
   selectedDate: getTodayDateString(),
@@ -52,16 +55,21 @@ export function TodayScreen({
   profile,
   onNavigateTab,
   animateCards = true,
+  onStartInterview,
 }: {
   profile: UserProfile;
   onNavigateTab: (tab: AppTab) => void;
   animateCards?: boolean;
+  /** 「取材を始める」：取材タブへ移動し、その店舗を選択済みにする（開始前の確認モーダルは取材タブ側で出る） */
+  onStartInterview?: (storeId?: string, ambiguousName?: boolean) => void;
 }) {
   const isLeader = profile.role === "manager" || profile.role === "admin";
   const todayStr = getTodayDateString();
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [data, setData] = useState<HomeData>(EMPTY_HOME_DATA);
   const [loading, setLoading] = useState(true);
+  // 初回の読み込みだけ全体を読み込み表示にする。2回目以降（日送りなど）は前のデータを薄く残して表示する。
+  const [firstLoad, setFirstLoad] = useState(true);
   const [selectedPeriodTab, setSelectedPeriodTab] = useState<"today" | "week" | "month">("today");
   const [periodDropdownOpen, setPeriodDropdownOpen] = useState(false);
   const activeChartGranularity: "weekly" | "monthly" = selectedPeriodTab === "month" ? "monthly" : "weekly";
@@ -73,6 +81,28 @@ export function TodayScreen({
   const [notice, setNotice] = useState("");
   const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<{ storeName: string; storeId?: string } | null>(null);
+  // 「次の予定」は1分ごとに再評価する（時刻が過ぎた予定をヒーローから外す）
+  const [nowMin, setNowMin] = useState(() => {
+    const n = new Date();
+    return n.getHours() * 60 + n.getMinutes();
+  });
+
+  useEffect(() => {
+    let intervalId = 0;
+    const tick = () => {
+      const n = new Date();
+      setNowMin(n.getHours() * 60 + n.getMinutes());
+    };
+    const delay = Math.max(60_000 - (Date.now() % 60_000), 0);
+    const timeoutId = window.setTimeout(() => {
+      tick();
+      intervalId = window.setInterval(tick, 60_000);
+    }, delay);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +116,10 @@ export function TodayScreen({
         if (active) setData({ ...EMPTY_HOME_DATA, selectedDate });
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setFirstLoad(false);
+        }
       });
     return () => {
       active = false;
@@ -144,6 +177,44 @@ export function TodayScreen({
   };
 
   const isTodaySelected = selectedDate === todayStr;
+
+  // ホーム最上部の「次の予定」：今日は時刻が過ぎていない最初の予定、未来日はその日の最初の予定、過去日は出さない。
+  // リーダー／管理者は自分の予定を優先し、自分がなければチームの予定にフォールバックする。
+  const isPastDateSelected = selectedDate < todayStr;
+  const pickNextSchedule = (items: typeof data.schedules) => {
+    if (isPastDateSelected) return null;
+    if (!isTodaySelected) return items[0] ?? null;
+    return (
+      items.find((x) => {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(x.time);
+        return m ? Number(m[1]) * 60 + Number(m[2]) >= nowMin : false;
+      }) ?? null
+    );
+  };
+  const mySchedules = data.schedules.filter((x) => x.ownerUid === profile.uid);
+  const heroSchedule = isLeader
+    ? pickNextSchedule(mySchedules) ?? pickNextSchedule(data.schedules)
+    : pickNextSchedule(data.schedules);
+  const otherSchedules = heroSchedule
+    ? data.schedules.filter((x) => x.id !== heroSchedule.id)
+    : data.schedules;
+  const heroStoreId = heroSchedule?.id.startsWith("appt-") ? heroSchedule.id.slice(5) : undefined;
+  // 店舗の特定は id 一致を優先。店名一致は、同じ名前の店舗がちょうど1件のときだけ使う。
+  const heroStore = (() => {
+    if (!heroSchedule) return null;
+    if (heroStoreId) {
+      const byId = storesCache.find((st) => st.id === heroStoreId);
+      if (byId) return byId;
+    }
+    const name = heroSchedule.storeName.trim();
+    if (!name) return null;
+    const byName = storesCache.filter((st) => st.name === heroSchedule.storeName);
+    return byName.length === 1 ? byName[0] : null;
+  })();
+  // 手動登録の「訪問」予定（取材アポではない）には「取材を始める」を出さない
+  const canStartInterview = heroSchedule
+    ? heroSchedule.id.startsWith("appt-") || heroSchedule.purpose.trim() !== "訪問"
+    : false;
   const chartPoints =
     activeChartGranularity === "weekly" ? data.weeklyTrend : data.monthlyTrend;
 
@@ -152,34 +223,34 @@ export function TodayScreen({
       {/* ヘッダー ＋ 日付表示（○月○日）と「◁」「▷」日送り */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-extrabold text-[#1C1A16]">ホーム</h1>
+          <h1 className="text-xl font-extrabold text-ink">ホーム</h1>
           {!isTodaySelected && (
             <button
               type="button"
               onClick={() => setSelectedDate(todayStr)}
-              className="rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2.5 py-1 text-[11px] font-extrabold text-[#B93818]"
+              className="rounded-badge border border-main bg-main-soft px-2.5 py-1 text-[11px] font-extrabold text-main-text"
             >
               今日に戻る
             </button>
           )}
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border-2 border-[#1C1A16] bg-white px-2 py-1.5">
+        <div className="flex items-center justify-between rounded-card border border-line bg-surface px-2 py-1.5">
           <button
             type="button"
             aria-label="前日へ"
             onClick={() => setSelectedDate((d) => shiftDateString(d, -1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFEAE0] text-[#1C1A16] active:scale-[0.95]"
+            className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-2 text-ink active:opacity-80"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
 
           <div className="flex items-center gap-2 text-center">
-            <span className="text-base font-extrabold text-[#1C1A16]">
+            <span className="text-base font-extrabold text-ink">
               {formatMonthDayLabel(selectedDate)}
             </span>
             {isTodaySelected && (
-              <span className="rounded-md bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+              <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
                 今日
               </span>
             )}
@@ -189,7 +260,7 @@ export function TodayScreen({
             type="button"
             aria-label="翌日へ"
             onClick={() => setSelectedDate((d) => shiftDateString(d, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFEAE0] text-[#1C1A16] active:scale-[0.95]"
+            className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-2 text-ink active:opacity-80"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -199,44 +270,186 @@ export function TodayScreen({
       {notice && (
         <div
           role="status"
-          className="gurupo-toast-pop flex items-center gap-2 rounded-2xl border-2 border-emerald-700 bg-emerald-900 px-4 py-2.5 text-xs font-extrabold text-white"
+          className="gurupo-toast-pop flex items-center gap-2 rounded-card border border-success bg-success px-4 py-2.5 text-xs font-extrabold text-white"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
           <span>{notice}</span>
         </div>
       )}
 
-      {loading ? (
-        <p className="py-4 text-center text-xs font-bold text-[#575249]">
-          データを読み込んでいます...
-        </p>
+      {firstLoad ? (
+        <div role="status" aria-live="polite" className="space-y-3">
+          <p className="py-1 text-center text-xs font-bold text-sub">
+            データを読み込んでいます...
+          </p>
+          <div className="h-24 animate-pulse rounded-card bg-surface-2" />
+          <div className="h-32 animate-pulse rounded-card bg-surface-2" />
+          <div className="h-20 animate-pulse rounded-card bg-surface-2" />
+        </div>
       ) : (
-        <>
-          {/* 1. 当日KPI（最優先・目立つ位置） */}
-          <section aria-labelledby="day-kpi-heading" className="space-y-3">
-            <div className="rounded-2xl border-2 border-[#1C1A16] bg-[#1C1A16] p-4 text-white shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  id="day-kpi-heading"
-                  className="flex items-center gap-1.5 text-sm font-extrabold"
+        <div
+          aria-busy={loading}
+          className={`space-y-5 transition-opacity duration-150 ${
+            loading ? "pointer-events-none opacity-60" : ""
+          }`}
+        >
+          {/* 1. 次の予定（最優先）：経路・電話・取材開始へ1タップで行ける */}
+          {heroSchedule && (
+            <section
+              aria-label={isTodaySelected ? "次の予定" : "この日の最初の予定"}
+              className={`overflow-hidden rounded-card border border-line bg-surface shadow-raised ${cardAnim(0).className}`}
+              style={cardAnim(0).style}
+            >
+              <div className="flex items-center justify-between gap-2 bg-accent px-4 py-2 text-on-accent">
+                <span className="text-xs font-extrabold">
+                  {isTodaySelected ? "次の予定" : "この日の最初の予定"}
+                </span>
+                {heroSchedule.ownerName && (
+                  <span className="text-xs font-bold">担当：{heroSchedule.ownerName}</span>
+                )}
+              </div>
+              <div className="space-y-3 p-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedScheduleDetail({ storeName: heroSchedule.storeName, storeId: heroStore?.id })
+                  }
+                  className="block w-full space-y-1.5 text-left"
                 >
-                  <TrendingUp className="h-4 w-4 text-[#F27D52]" />
-                  <span>
+                  <p className="text-xl font-extrabold leading-snug text-ink">
+                    <span className="mr-2 text-2xl tabular-nums">{heroSchedule.time}</span>
+                    <span>{heroSchedule.storeName}</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-sub">
+                    {heroSchedule.purpose && (() => {
+                      const isAppt =
+                        heroSchedule.id.startsWith("appt-") || heroSchedule.purpose === "取材アポ";
+                      const isFollow = heroSchedule.purpose === "再対応";
+                      const chipClass = isAppt
+                        ? "rounded-badge bg-appo-soft px-2 py-0.5 text-[11px] font-extrabold text-appo-text"
+                        : isFollow
+                        ? "rounded-badge bg-warning-soft px-2 py-0.5 text-[11px] font-extrabold text-warning-text"
+                        : "rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-sub";
+                      const symbol = isAppt ? "◆ " : isFollow ? "↻ " : "";
+                      return (
+                        <span className={chipClass}>
+                          {symbol}
+                          {heroSchedule.purpose}
+                        </span>
+                      );
+                    })()}
+                    {heroStore?.address && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
+                        <span>{heroStore.address}</span>
+                      </span>
+                    )}
+                  </div>
+                </button>
+                <div className={`grid gap-2 ${canStartInterview ? "grid-cols-[1fr_1fr_1.6fr]" : "grid-cols-2"}`}>
+                  <a
+                    href={buildStoreRouteHref(heroSchedule.storeName, heroStore?.address ?? "", heroStore)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-sm font-extrabold text-ink active:bg-surface-2"
+                  >
+                    <Navigation className="h-4 w-4 text-main-text" />
+                    <span>経路</span>
+                  </a>
+                  {heroStore?.phone ? (
+                    <a
+                      href={`tel:${heroStore.phone}`}
+                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-sm font-extrabold text-ink active:bg-surface-2"
+                    >
+                      <Phone className="h-4 w-4 text-main-text" />
+                      <span>電話</span>
+                    </a>
+                  ) : (
+                    <span
+                      aria-disabled="true"
+                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line bg-surface-2 text-sm font-extrabold text-sub"
+                    >
+                      <Phone className="h-4 w-4" />
+                      <span>電話なし</span>
+                    </span>
+                  )}
+                  {canStartInterview && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // 店舗が特定できない案内は、遷移先の取材タブ側で表示する（App の recordingStartNotice）
+                        if (onStartInterview) {
+                          const name = heroSchedule.storeName.trim();
+                          const ambiguousName =
+                            !heroStore &&
+                            Boolean(name) &&
+                            storesCache.filter((st) => st.name === heroSchedule.storeName).length > 1;
+                          onStartInterview(heroStore?.id, ambiguousName);
+                        } else onNavigateTab("recording");
+                      }}
+                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control bg-main text-sm font-extrabold text-on-main"
+                    >
+                      <Mic className="h-4 w-4" />
+                      <span>取材を始める</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* 2. 当日KPI：次の予定の下に1ブロック（ラベル行＋数字1行）へ縮小。週・月は「当日▼」で切り替えて詳細を開く */}
+          <section aria-labelledby="day-kpi-heading" className="space-y-3">
+            <div className="rounded-card border border-line bg-surface px-3 py-2 shadow-card">
+              <div className="flex min-h-[40px] items-center gap-2">
+                <div className="shrink-0">
+                  <h2 id="day-kpi-heading" className="text-[11px] font-extrabold leading-none text-ink">
+                    実績
+                  </h2>
+                  <span className="sr-only">
                     {formatMonthDayLabel(selectedDate)} の実績（
                     {isLeader ? "チーム全体" : "あなた"}）
                   </span>
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setPeriodDropdownOpen((o) => !o)}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#D94E2B] px-2.5 py-1 text-[11px] font-extrabold text-white"
-                >
-                  <span>{selectedPeriodTab === "today" ? "当日" : selectedPeriodTab === "week" ? "週間" : "月間"}</span>
-                  <span>{periodDropdownOpen ? "▲" : "▼"}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setPeriodDropdownOpen((o) => !o)}
+                    className="mt-1 inline-flex min-h-[24px] items-center gap-0.5 rounded-badge bg-surface-2 px-1.5 text-[11px] font-extrabold text-ink"
+                    aria-expanded={periodDropdownOpen}
+                    aria-label="実績の期間を切り替える"
+                  >
+                    <span>{selectedPeriodTab === "today" ? "当日" : selectedPeriodTab === "week" ? "週間" : "月間"}</span>
+                    <span>{periodDropdownOpen ? "▲" : "▼"}</span>
+                  </button>
+                </div>
+                <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 text-center">
+                  <div className="rounded-control bg-kick-soft px-0.5 py-0.5">
+                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                      {data.dayKpi.kick}
+                    </p>
+                    <p className="text-[11px] font-extrabold leading-tight text-kick-text">▶ キック</p>
+                  </div>
+                  <div className="rounded-control bg-appo-soft px-0.5 py-0.5">
+                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                      {data.dayKpi.appointment}
+                    </p>
+                    <p className="text-[11px] font-extrabold leading-tight text-appo-text">◆ アポ</p>
+                  </div>
+                  <div className="rounded-control bg-listing-soft px-0.5 py-0.5">
+                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                      {data.dayKpi.listingOnly}
+                    </p>
+                    <p className="text-[11px] font-extrabold leading-tight text-listing-text">■ 掲載</p>
+                  </div>
+                  <div className="rounded-control bg-contract-soft px-0.5 py-0.5">
+                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                      {data.dayKpi.contract}
+                    </p>
+                    <p className="text-[11px] font-extrabold leading-tight text-contract-text">✓ 契約</p>
+                  </div>
+                </div>
               </div>
               {periodDropdownOpen && (
-                <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-white/10 p-1">
+                <div className="mt-2 grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
                   {([
                     { id: "today", label: "今日の実績" },
                     { id: "week", label: "週間" },
@@ -249,10 +462,10 @@ export function TodayScreen({
                         setSelectedPeriodTab(t.id);
                         setPeriodDropdownOpen(false);
                       }}
-                      className={`min-h-[30px] rounded-lg text-[11px] font-extrabold transition ${
+                      className={`min-h-[32px] rounded-badge text-[11px] font-extrabold ${
                         selectedPeriodTab === t.id
-                          ? "bg-white text-[#1C1A16]"
-                          : "text-stone-200 hover:bg-white/15"
+                          ? "bg-main text-on-main"
+                          : "text-sub hover:bg-surface"
                       }`}
                     >
                       {t.label}
@@ -260,87 +473,60 @@ export function TodayScreen({
                   ))}
                 </div>
               )}
-
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-                <div className="rounded-xl bg-white/10 px-1.5 py-2.5">
-                  <p className="text-[10px] font-bold text-stone-300">キック</p>
-                  <p className="mt-0.5 text-xl font-extrabold tabular-nums">
-                    {data.dayKpi.kick}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#2563EB]/35 px-1.5 py-2.5">
-                  <p className="text-[10px] font-bold text-blue-200">アポ獲得</p>
-                  <p className="mt-0.5 text-xl font-extrabold tabular-nums text-white">
-                    {data.dayKpi.appointment}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/10 px-1.5 py-2.5">
-                  <p className="text-[10px] font-bold text-stone-300">掲載のみ</p>
-                  <p className="mt-0.5 text-xl font-extrabold tabular-nums">
-                    {data.dayKpi.listingOnly}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-emerald-600/35 px-1.5 py-2.5">
-                  <p className="text-[10px] font-bold text-emerald-200">契約済み</p>
-                  <p className="mt-0.5 text-xl font-extrabold tabular-nums text-white">
-                    {data.dayKpi.contract}
-                  </p>
-                </div>
-              </div>
             </div>
 
             {/* 週間・月間独立表示＆折れ線グラフ（週間/月間選択時のみ表示） */}
             {(selectedPeriodTab === "week" || selectedPeriodTab === "month") && (
               <>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+              <div className="rounded-card border border-line bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-1">
-                  <p className="text-xs font-extrabold text-[#1C1A16]">週間トータル</p>
-                  <span className="text-[10px] font-bold text-[#575249]">
+                  <p className="text-xs font-extrabold text-ink">週間トータル</p>
+                  <span className="text-[11px] font-bold text-sub">
                     {data.weekRangeLabel}
                   </span>
                 </div>
                 <div className="mt-2 space-y-1 text-xs font-bold tabular-nums">
                   <div className="flex justify-between">
-                    <span className="text-[#575249]">キック</span>
-                    <span className="font-extrabold text-[#1C1A16]">{data.weekKpi.kick}件</span>
+                    <span className="text-sub">キック</span>
+                    <span className="font-extrabold text-ink">{data.weekKpi.kick}件</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#575249]">アポ獲得</span>
-                    <span className="font-extrabold text-[#2563EB]">
+                    <span className="text-sub">アポ獲得</span>
+                    <span className="font-extrabold text-appo-text">
                       {data.weekKpi.appointment}件
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#575249]">掲載 / 契約</span>
-                    <span className="font-extrabold text-[#059669]">
+                    <span className="text-sub">掲載 / 契約</span>
+                    <span className="font-extrabold text-success-text">
                       {data.weekKpi.listingOnly} / {data.weekKpi.contract}件
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+              <div className="rounded-card border border-line bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-1">
-                  <p className="text-xs font-extrabold text-[#1C1A16]">月間トータル</p>
-                  <span className="text-[10px] font-bold text-[#575249]">
+                  <p className="text-xs font-extrabold text-ink">月間トータル</p>
+                  <span className="text-[11px] font-bold text-sub">
                     {data.monthLabel}
                   </span>
                 </div>
                 <div className="mt-2 space-y-1 text-xs font-bold tabular-nums">
                   <div className="flex justify-between">
-                    <span className="text-[#575249]">キック</span>
-                    <span className="font-extrabold text-[#1C1A16]">{data.monthKpi.kick}件</span>
+                    <span className="text-sub">キック</span>
+                    <span className="font-extrabold text-ink">{data.monthKpi.kick}件</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#575249]">アポ獲得</span>
-                    <span className="font-extrabold text-[#2563EB]">
+                    <span className="text-sub">アポ獲得</span>
+                    <span className="font-extrabold text-appo-text">
                       {data.monthKpi.appointment}件
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#575249]">掲載 / 契約</span>
-                    <span className="font-extrabold text-[#059669]">
+                    <span className="text-sub">掲載 / 契約</span>
+                    <span className="font-extrabold text-success-text">
                       {data.monthKpi.listingOnly} / {data.monthKpi.contract}件
                     </span>
                   </div>
@@ -363,22 +549,22 @@ export function TodayScreen({
           {/* 同期待ちの件数（端末に未送信の記録があるときだけ表示） */}
           {data.pendingSyncCount > 0 && (
           <div
-            className={`flex items-center justify-between rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 ${cardAnim(1).className}`}
+            className={`flex items-center justify-between rounded-card border border-line bg-surface px-4 py-3 ${cardAnim(1).className}`}
             style={cardAnim(1).style}
           >
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFEAE0] text-[#1C1A16]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-control bg-surface-2 text-ink">
                 <RefreshCw className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold text-[#575249]">同期待ちの記録</p>
-                <p className="text-sm font-extrabold text-[#1C1A16]">{data.pendingSyncCount} 件</p>
+                <p className="text-xs font-bold text-sub">同期待ちの記録</p>
+                <p className="text-sm font-extrabold text-ink">{data.pendingSyncCount} 件</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => onNavigateTab("visit")}
-              className="min-h-[40px] rounded-xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 text-xs font-extrabold text-[#1C1A16] transition-transform duration-100 active:scale-[0.97]"
+              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-extrabold text-ink transition-opacity duration-100 active:opacity-80"
             >
               予定タブへ
             </button>
@@ -390,21 +576,22 @@ export function TodayScreen({
             <div className="mb-2.5 flex items-center justify-between">
               <h2
                 id="today-schedule-heading"
-                className="flex items-center gap-2 text-base font-extrabold text-[#1C1A16]"
+                className="gurupo-section-title text-base font-extrabold text-ink"
               >
-                <Calendar className="h-5 w-5 text-[#D94E2B]" />
-                <span>{formatMonthDayLabel(selectedDate)} の予定</span>
+                <span>
+                  {heroSchedule ? "ほかの予定" : `${formatMonthDayLabel(selectedDate)} の予定`}
+                </span>
               </h2>
-              <span className="text-xs font-bold text-[#575249]">{data.schedules.length}件</span>
+              <span className="text-xs font-bold text-sub">{otherSchedules.length}件</span>
             </div>
 
-            {data.schedules.length === 0 ? (
-              <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4 text-xs font-bold text-[#575249]">
-                この日の予定はまだ登録されていません。
+            {otherSchedules.length === 0 ? (
+              <div className="rounded-card border border-line bg-surface p-4 text-xs font-bold text-sub">
+                {heroSchedule ? "ほかの予定はありません。" : "この日の予定はまだ登録されていません。"}
               </div>
             ) : (
               <div className="space-y-2">
-                {data.schedules.map((item, idx) => {
+                {otherSchedules.map((item, idx) => {
                   const anim = cardAnim(idx + 2);
                   return (
                     <button
@@ -412,24 +599,24 @@ export function TodayScreen({
                       type="button"
                       onClick={() => setSelectedScheduleDetail({ storeName: item.storeName, storeId: (item as { storeId?: string }).storeId })}
                       style={anim.style}
-                      className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left transition active:scale-[0.99] ${anim.className}`}
+                      className={`flex w-full items-center justify-between gap-3 rounded-card border border-line bg-surface p-3.5 text-left transition active:opacity-80 ${anim.className}`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="rounded-lg bg-[#1C1A16] px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
+                        <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
                           {item.time}
                         </span>
                         <div>
-                          <p className="text-sm font-extrabold text-[#1C1A16]">
+                          <p className="text-sm font-extrabold text-ink">
                             {item.storeName} {item.purpose}
                           </p>
                           {item.ownerName && (
-                            <p className="mt-0.5 text-[11px] font-bold text-[#575249]">
+                            <p className="mt-0.5 text-[11px] font-bold text-sub">
                               担当：{item.ownerName}
                             </p>
                           )}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-1 text-[10px] font-extrabold text-[#1C1A16]">
+                      <span className="shrink-0 rounded-badge border border-line bg-surface px-2 py-1 text-[11px] font-extrabold text-ink">
                         詳細
                       </span>
                     </button>
@@ -442,13 +629,13 @@ export function TodayScreen({
           {(data.todayFollowUps.length > 0 || data.kickFollowUps.length > 0) && (
             <section aria-labelledby="today-actions-heading" className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 id="today-actions-heading" className="text-base font-extrabold text-[#1C1A16]">
+                <h2 id="today-actions-heading" className="gurupo-section-title text-base font-extrabold text-ink">
                   今日のやること
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigateTab("stores")}
-                  className="text-xs font-extrabold text-[#B93818]"
+                  className="text-xs font-extrabold text-main-text"
                 >
                   店舗を見る
                 </button>
@@ -459,20 +646,20 @@ export function TodayScreen({
                     key={st.id}
                     type="button"
                     onClick={() => onNavigateTab("recording")}
-                    className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 text-left"
+                    className="flex w-full items-center justify-between gap-2 rounded-card border border-warning bg-warning-soft p-3.5 text-left"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                          今日の再対応
+                        <span className="rounded bg-warning px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                          ↻ 今日の再対応
                         </span>
-                        <span className="text-xs font-extrabold tabular-nums text-amber-950">
+                        <span className="text-xs font-extrabold tabular-nums text-warning-text">
                           {st.appointmentTime || "時間未定"}
                         </span>
                       </div>
-                      <p className="mt-1 truncate text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                      <p className="mt-1 truncate text-sm font-extrabold text-ink">{st.name}</p>
                     </div>
-                    <span className="shrink-0 text-xs font-extrabold text-[#B93818]">取材へ</span>
+                    <span className="shrink-0 text-xs font-extrabold text-main-text">取材へ</span>
                   </button>
                 ))}
                 {data.kickFollowUps.map((st) => (
@@ -480,18 +667,18 @@ export function TodayScreen({
                     key={st.id}
                     type="button"
                     onClick={() => onNavigateTab("stores")}
-                    className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                    className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
                   >
                     <div className="min-w-0">
-                      <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-900">
+                      <span className="rounded bg-kick-soft px-1.5 py-0.5 text-[11px] font-extrabold text-kick-text">
                         キック後フォロー
                       </span>
-                      <p className="mt-1 truncate text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                      <p className="mt-1 truncate text-sm font-extrabold text-ink">{st.name}</p>
                       {st.situation && (
-                        <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">{st.situation}</p>
+                        <p className="mt-0.5 truncate text-[11px] font-bold text-sub">{st.situation}</p>
                       )}
                     </div>
-                    <span className="shrink-0 text-xs font-extrabold text-[#474239]">店舗へ</span>
+                    <span className="shrink-0 text-xs font-extrabold text-sub">店舗へ</span>
                   </button>
                 ))}
               </div>
@@ -501,30 +688,31 @@ export function TodayScreen({
 
           {/* 期限切れのやること警告：0件のときは赤い警告を出さず、落ち着いた表示にする */}
           {data.kickFollowUps.length > 0 ? (
-            <section aria-label="期限切れのやること警告" className="rounded-2xl border-2 border-red-400 bg-red-50 p-3.5">
+            <section aria-label="期限切れのやること警告" className="rounded-card border border-error bg-error-soft p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-red-900">
+                <p className="text-xs font-extrabold text-error-text">
+                  <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-extrabold text-white">×</span>
                   期限切れのやること（要確認）
                 </p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab("customers")}
-                  className="text-[11px] font-extrabold text-red-800 underline"
+                  className="text-[11px] font-extrabold text-error-text underline"
                 >
                   顧客で確認
                 </button>
               </div>
-              <p className="mt-1 text-[11px] font-bold text-red-800">
+              <p className="mt-1 text-[11px] font-bold text-error-text">
                 {`未完了のキック後フォロー等が ${data.kickFollowUps.length}件 あります。`}
               </p>
             </section>
           ) : (
             <section
               aria-label="期限切れのやること"
-              className="flex items-center gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white px-3.5 py-2.5"
+              className="flex items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <p className="text-[11px] font-bold text-[#575249]">期限切れの未完了タスクはありません。</p>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+              <p className="text-[11px] font-bold text-sub">期限切れの未完了タスクはありません。</p>
             </section>
           )}
 
@@ -533,42 +721,42 @@ export function TodayScreen({
             type="button"
             onClick={() => setShowAnnouncementList(true)}
             style={cardAnim(0).style}
-            className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 text-left transition-transform duration-100 active:scale-[0.98] ${cardAnim(0).className}`}
+            className={`flex w-full items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 text-left transition-opacity duration-100 active:opacity-80 ${cardAnim(0).className}`}
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Bell className="h-4 w-4 text-[#D94E2B]" />
-                <span className="text-xs font-extrabold text-[#1C1A16]">お知らせ</span>
+                <Bell className="h-4 w-4 text-main-text" />
+                <span className="text-xs font-extrabold text-ink">お知らせ</span>
                 {hasImportantUnread && (
-                  <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
                     重要
                   </span>
                 )}
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    unreadCount > 0 ? "bg-amber-100 text-amber-950" : "bg-stone-200 text-stone-700"
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                    unreadCount > 0 ? "bg-warning-soft text-warning-text" : "bg-kick-soft text-kick-text"
                   }`}
                 >
                   {unreadCount > 0 ? `未読 ${unreadCount}件` : "未読 0件"}
                 </span>
               </div>
-              <p className="mt-1 truncate text-xs font-bold text-[#474239]">
+              <p className="mt-1 truncate text-xs font-bold text-sub">
                 {latestAnnouncement ? latestAnnouncement.title : "お知らせはまだありません"}
               </p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-[#575249]" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-sub" />
           </button>
 
           {data.upcomingFollowUps.length > 0 && (
             <section aria-labelledby="upcoming-followups-heading" className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 id="upcoming-followups-heading" className="text-base font-extrabold text-[#1C1A16]">
+                <h2 id="upcoming-followups-heading" className="gurupo-section-title text-base font-extrabold text-ink">
                   近日中の再対応
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigateTab("visit")}
-                  className="text-xs font-extrabold text-[#B93818]"
+                  className="text-xs font-extrabold text-main-text"
                 >
                   予定を見る
                 </button>
@@ -579,18 +767,18 @@ export function TodayScreen({
                     key={st.id}
                     type="button"
                     onClick={() => onNavigateTab("visit")}
-                    className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                    className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                        <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-extrabold text-warning-text">
                           再対応予定
                         </span>
-                        <span className="text-xs font-extrabold tabular-nums text-[#474239]">
+                        <span className="text-xs font-extrabold tabular-nums text-sub">
                           {st.appointmentDate} {st.appointmentTime || ""}
                         </span>
                       </div>
-                      <p className="mt-1 truncate text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                      <p className="mt-1 truncate text-sm font-extrabold text-ink">{st.name}</p>
                     </div>
                   </button>
                 ))}
@@ -600,26 +788,26 @@ export function TodayScreen({
 
           {/* チーム順位（リーダー時のみ） */}
           {isLeader && (
-            <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#1C1A16]">
-                <Award className="h-4 w-4 text-[#D94E2B]" />
+            <div className="rounded-card border border-line bg-surface p-3.5">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                <Award className="h-4 w-4 text-main-text" />
                 <span>チーム順位一覧（{data.monthLabel}・契約件数）</span>
               </p>
               {data.rankedTeam.length === 0 ? (
-                <p className="text-xs font-bold text-[#575249]">
+                <p className="text-xs font-bold text-sub">
                   この月の訪問・契約データはまだありません。
                 </p>
               ) : (
-                <div className="divide-y divide-[#EAE3D5]">
+                <div className="divide-y divide-line">
                   {data.rankedTeam.map((row) => (
                     <div key={row.uid} className="flex items-center justify-between py-2 text-xs">
                       <div className="flex items-center gap-2 font-bold">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1C1A16] text-[11px] text-white">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] text-white">
                           {row.rank}
                         </span>
                         <span>{row.name}</span>
                       </div>
-                      <span className="font-bold tabular-nums text-[#3D3932]">
+                      <span className="font-bold tabular-nums text-sub">
                         契約 {row.contracts}件 ・ 訪問 {row.visits}件
                       </span>
                     </div>
@@ -628,7 +816,7 @@ export function TodayScreen({
               )}
             </div>
           )}
-        </>
+        </div>
       )}
 
       {/* お知らせ一覧・投稿モーダル */}
@@ -639,16 +827,16 @@ export function TodayScreen({
           aria-labelledby="ann-modal-title"
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center"
         >
-          <div className="gurupo-toast-pop max-h-[85vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-xl">
+          <div className="gurupo-toast-pop max-h-[85vh] w-full max-w-md space-y-4 overflow-y-auto rounded-sheet border border-line bg-surface p-5 shadow-raised">
             <div className="flex items-center justify-between">
-              <h3 id="ann-modal-title" className="text-base font-extrabold text-[#1C1A16]">
+              <h3 id="ann-modal-title" className="text-base font-extrabold text-ink">
                 お知らせ一覧
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAnnouncementList(false)}
                 aria-label="閉じる"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFEAE0]"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -657,16 +845,16 @@ export function TodayScreen({
             {isLeader && (
               <form
                 onSubmit={handleCreateAnnouncement}
-                className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5"
+                className="space-y-2 rounded-card border border-line bg-surface p-3.5"
               >
-                <p className="text-xs font-extrabold text-[#1C1A16]">新しいお知らせを投稿</p>
+                <p className="text-xs font-extrabold text-ink">新しいお知らせを投稿</p>
                 <input
                   type="text"
                   required
                   value={newAnnTitle}
                   onChange={(e) => setNewAnnTitle(e.target.value)}
                   placeholder="タイトル"
-                  className="min-h-[40px] w-full rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] px-3 text-xs font-bold"
+                  className="min-h-[40px] w-full rounded-control border border-line-strong bg-surface px-3 text-xs font-bold"
                 />
                 <textarea
                   rows={2}
@@ -674,9 +862,9 @@ export function TodayScreen({
                   value={newAnnBody}
                   onChange={(e) => setNewAnnBody(e.target.value)}
                   placeholder="本文"
-                  className="w-full rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-2.5 text-xs"
+                  className="w-full rounded-control border border-line-strong bg-surface p-2.5 text-xs"
                 />
-                <label className="flex items-center gap-2 text-xs font-bold text-[#3D3932]">
+                <label className="flex items-center gap-2 text-xs font-bold text-sub">
                   <input
                     type="checkbox"
                     checked={newAnnImportant}
@@ -687,7 +875,7 @@ export function TodayScreen({
                 <button
                   type="submit"
                   disabled={savingAnn}
-                  className="flex min-h-[40px] w-full items-center justify-center gap-1 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white disabled:opacity-60"
+                  className="flex min-h-[40px] w-full items-center justify-center gap-1 rounded-control bg-main text-xs font-extrabold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{savingAnn ? "保存中..." : "投稿する"}</span>
@@ -696,7 +884,7 @@ export function TodayScreen({
             )}
 
             {data.announcements.length === 0 ? (
-              <p className="py-4 text-center text-xs font-bold text-[#575249]">
+              <p className="py-4 text-center text-xs font-bold text-sub">
                 お知らせはまだありません。
               </p>
             ) : (
@@ -704,32 +892,32 @@ export function TodayScreen({
                 {data.announcements.map((a) => (
                   <article
                     key={a.id}
-                    className={`rounded-2xl border-2 p-3.5 ${
-                      a.read ? "border-[#D5CEC0] bg-white" : "border-[#D94E2B] bg-[#FFF8F6]"
+                    className={`rounded-card border p-3.5 ${
+                      a.read ? "border-line bg-surface" : "border-main bg-main-soft"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {a.important && (
-                          <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
                             重要
                           </span>
                         )}
-                        <span className="text-xs font-bold text-[#575249]">{a.date}</span>
+                        <span className="text-xs font-bold text-sub">{a.date}</span>
                       </div>
-                      <span className="text-[11px] font-extrabold text-[#474239]">
+                      <span className="text-[11px] font-extrabold text-sub">
                         {a.read ? "既読" : "未読"}
                       </span>
                     </div>
-                    <h4 className="mt-1.5 text-sm font-extrabold text-[#1C1A16]">{a.title}</h4>
-                    <p className="mt-1 text-xs font-medium leading-relaxed text-[#474239]">
+                    <h4 className="mt-1.5 text-sm font-extrabold text-ink">{a.title}</h4>
+                    <p className="mt-1 text-xs font-medium leading-relaxed text-sub">
                       {a.body}
                     </p>
                     {!a.read && (
                       <button
                         type="button"
                         onClick={() => void handleMarkAsRead(a)}
-                        className="mt-2.5 min-h-[40px] w-full rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white transition-transform duration-100 active:scale-[0.97]"
+                        className="mt-2.5 min-h-[40px] w-full rounded-control bg-accent text-xs font-extrabold text-white transition-opacity duration-100 active:opacity-80"
                       >
                         既読にする
                       </button>

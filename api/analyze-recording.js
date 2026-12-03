@@ -1,5 +1,20 @@
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Vercel の関数時間（Fluid compute 既定 300 秒）より前に、自分で打ち切って JSON のエラーを返すための上限。
+const PER_CALL_TIMEOUT_MS = 120 * 1000;
+const TOTAL_DEADLINE_MS = 240 * 1000;
+
+// finishReason が STOP 以外（MAX_TOKENS＝出力が途中で切れた、SAFETY など）の結果は使わず次のモデルへ回す
+function badFinishMessage(data) {
+  const reason = data?.candidates?.[0]?.finishReason;
+  if (reason && reason !== "STOP") {
+    return reason === "MAX_TOKENS"
+      ? "AIの出力が長すぎて途中で切れました。"
+      : `AIの応答が途中で終了しました（${reason}）。`;
+  }
+  return "";
+}
+
 function isTransient(status, msg) {
   if (status === 429 || status === 503 || status === 500) return true;
   const m = String(msg || "").toLowerCase();
@@ -121,9 +136,11 @@ async function analyzeBufferWithGemini({
      5) label: "クロージング・商材獲得力", max: 15（※掲載のみは max: 5）
      6) label: "切り返し・懸念（アウト）対応", max: 10
      7) label: "次回アポ・今後の導線設計", max: 15
+   - 各項目の score は 0〜その項目の max の整数にしてください（max を超えない）。label と max は上記7項目のものをそのまま使い、totalScore は7項目の score の合計にしてください。
    - totalScore: 各項目の合計値
    - rank: 満点比 85%以上="S", 70%以上="A", 50%以上="B", 未満="C"
    - summaryComment: お世辞抜きの率直な総評コメント（1〜2文）
+9. 同じ文・同じフレーズを繰り返して出力しないでください。聞き取れない・同じ発言が続く箇所は「（聞き取れず）」と1回だけ書いて先に進み、音声の最後まで書き切ってください。
 
 必ず以下のJSON形式のみで出力してください:
 {
@@ -175,10 +192,13 @@ async function analyzeBufferWithGemini({
     "maxScore": 100,
     "rank": "A",
     "breakdown": [
-      { "label": "商材獲得・クロージング", "score": 28, "max": 40, "comment": "コメント" },
-      { "label": "クロスセル・複数提案", "score": 18, "max": 25, "comment": "コメント" },
-      { "label": "次回つながり・関係構築", "score": 17, "max": 20, "comment": "コメント" },
-      { "label": "ヒアリング・説明品質", "score": 12, "max": 15, "comment": "コメント" }
+      { "label": "アイスブレイク・関係構築", "score": 12, "max": 15, "comment": "コメント" },
+      { "label": "課題・ニーズのヒアリング深掘り", "score": 11, "max": 15, "comment": "コメント" },
+      { "label": "ぐるポ価値・掲載メリット伝達", "score": 12, "max": 15, "comment": "コメント" },
+      { "label": "商材提案の的確さ・クロスセル", "score": 11, "max": 15, "comment": "コメント" },
+      { "label": "クロージング・商材獲得力", "score": 9, "max": 15, "comment": "コメント（掲載のみは max: 5）" },
+      { "label": "切り返し・懸念（アウト）対応", "score": 7, "max": 10, "comment": "コメント" },
+      { "label": "次回アポ・今後の導線設計", "score": 13, "max": 15, "comment": "コメント" }
     ],
     "summaryComment": "総評コメント"
   }
@@ -193,36 +213,61 @@ async function analyzeBufferWithGemini({
     "gemini-2.5-pro",
   ];
 
+  const deadlineAt = Date.now() + TOTAL_DEADLINE_MS;
+
   async function callModel(modelName) {
     const clean = modelName.replace(/^models\//, "");
     const is25Or3 = /gemini-2\.5|gemini-3/i.test(clean);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        clean
-      )}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                ...cleanParts,
-                { text: prompt },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: is25Or3 ? 32768 : 8192,
-            responseMimeType: "application/json",
-            ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-          },
-        }),
-      }
+    const ctrl = new AbortController();
+    const timer = setTimeout(
+      () => ctrl.abort(),
+      Math.max(1000, Math.min(PER_CALL_TIMEOUT_MS, deadlineAt - Date.now()))
     );
-    const data = await res.json();
-    return { ok: res.ok, status: res.status, data };
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          clean
+        )}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  ...cleanParts,
+                  { text: prompt },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: is25Or3 ? 32768 : 8192,
+              responseMimeType: "application/json",
+              ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            },
+          }),
+        }
+      );
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    } catch (e) {
+      const aborted = e && e.name === "AbortError";
+      return {
+        ok: false,
+        status: aborted ? 408 : 500,
+        data: {
+          error: {
+            message: aborted
+              ? "Gemini APIの応答がタイムアウトしました。"
+              : "Gemini API呼び出しに失敗しました。",
+          },
+        },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   let json = {};
@@ -230,17 +275,26 @@ async function analyzeBufferWithGemini({
   let lastMsg = "";
 
   for (const m of MODEL_POOL) {
-    const attempt = await callModel(m);
-    if (attempt.ok) {
-      json = attempt.data;
-      succeeded = true;
+    if (Date.now() >= deadlineAt) {
+      lastMsg = lastMsg || "AI解析が時間内に終わりませんでした。";
       break;
     }
+    const attempt = await callModel(m);
+    if (attempt.ok) {
+      const bad = badFinishMessage(attempt.data);
+      if (!bad) {
+        json = attempt.data;
+        succeeded = true;
+        break;
+      }
+      lastMsg = bad;
+      continue;
+    }
     lastMsg = attempt.data?.error?.message || "Gemini API呼び出し失敗";
-    if (attempt.status === 503) {
+    if (attempt.status === 503 && Date.now() < deadlineAt) {
       await sleep(700);
       const retrySame = await callModel(m);
-      if (retrySame.ok) {
+      if (retrySame.ok && !badFinishMessage(retrySame.data)) {
         json = retrySame.data;
         succeeded = true;
         break;
@@ -248,7 +302,7 @@ async function analyzeBufferWithGemini({
     }
   }
 
-  if (!succeeded) {
+  if (!succeeded && Date.now() < deadlineAt) {
     try {
       const listRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
@@ -269,13 +323,14 @@ async function analyzeBufferWithGemini({
           .filter((m) => !poolSet.has(m));
 
         for (const m of fallbacks.slice(0, 8)) {
+          if (Date.now() >= deadlineAt) break;
           const retry = await callModel(m);
-          if (retry.ok) {
+          if (retry.ok && !badFinishMessage(retry.data)) {
             json = retry.data;
             succeeded = true;
             break;
           }
-          lastMsg = retry.data?.error?.message || lastMsg;
+          lastMsg = retry.data?.error?.message || badFinishMessage(retry.data) || lastMsg;
         }
       }
     } catch {

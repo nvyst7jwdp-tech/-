@@ -78,29 +78,29 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   };
 
   if (loading) {
-    return <p className="py-6 text-center text-sm font-bold text-[#575249]">読み込み中...</p>;
+    return <p className="py-6 text-center text-sm font-bold text-sub">読み込み中...</p>;
   }
 
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="gurupo-toast-pop flex items-center gap-2 rounded-2xl border-2 border-emerald-700 bg-emerald-900 px-4 py-3 text-xs font-extrabold text-white">
-          <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+        <div className="gurupo-toast-pop flex items-center gap-2 rounded-card border border-success bg-success px-4 py-3 text-xs font-extrabold text-white">
+          <CheckCircle2 className="h-4 w-4 text-success-soft" />
           <span>{toast}</span>
         </div>
       )}
 
       {/* 招待コード発行 */}
-      <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+      <section className="rounded-card border border-line bg-surface p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-[#D94E2B]" />
+            <Shield className="h-5 w-5 text-main-text" />
             <h2 className="text-sm font-extrabold">招待コード・URL発行</h2>
           </div>
           <button
             type="button"
             onClick={handleCreateInvite}
-            className="flex min-h-[40px] items-center gap-1 rounded-xl bg-[#D94E2B] px-3 text-xs font-extrabold text-white active:scale-[0.97]"
+            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-extrabold text-white active:opacity-80"
           >
             <Plus className="h-4 w-4" />
             <span>新規発行</span>
@@ -109,16 +109,16 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
 
         <div className="mt-3 space-y-2">
           {invites.length === 0 ? (
-            <p className="text-xs font-medium text-[#575249]">発行済みの招待コードはありません。</p>
+            <p className="text-xs font-medium text-sub">発行済みの招待コードはありません。</p>
           ) : (
             invites.map((inv) => (
               <div
                 key={inv.code}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3"
+                className="flex items-center justify-between gap-2 rounded-control border border-line bg-surface p-3"
               >
                 <div>
                   <p className="text-sm font-extrabold tracking-wider">{inv.code}</p>
-                  <p className="text-[11px] font-medium text-[#575249]">
+                  <p className="text-[11px] font-medium text-sub">
                     使用 {inv.usedCount}/{inv.maxUses ?? "∞"} ・ {inv.revoked ? "無効" : "有効"}
                   </p>
                 </div>
@@ -127,7 +127,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                     <button
                       type="button"
                       onClick={() => handleCopyInviteUrl(inv.code)}
-                      className="flex min-h-[38px] items-center gap-1 rounded-lg border border-[#1C1A16] bg-white px-2.5 text-xs font-extrabold"
+                      className="flex min-h-[38px] items-center gap-1 rounded-badge border border-line-strong bg-surface px-2.5 text-xs font-extrabold"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>URL</span>
@@ -136,7 +136,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                       type="button"
                       onClick={() => handleRevokeInvite(inv.code)}
                       aria-label="無効化"
-                      className="flex min-h-[38px] items-center rounded-lg border border-red-700 bg-red-50 px-2.5 text-xs font-extrabold text-red-900"
+                      className="flex min-h-[38px] items-center rounded-badge border border-error bg-error-soft px-2.5 text-xs font-extrabold text-error-text"
                     >
                       <Ban className="h-3.5 w-3.5" />
                     </button>
@@ -149,23 +149,23 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
       </section>
 
       {/* メンバー一覧・承認・利用停止 */}
-      <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+      <section className="rounded-card border border-line bg-surface p-4">
         <h2 className="mb-3 text-sm font-extrabold">メンバー管理（{users.length}名）</h2>
         <div className="space-y-2.5">
           {users.map((u) => (
-            <div key={u.uid} className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3">
+            <div key={u.uid} className="rounded-control border border-line bg-surface p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-extrabold">{u.name}</p>
-                  <p className="text-xs font-medium text-[#575249]">{u.email}</p>
+                  <p className="text-xs font-medium text-sub">{u.email}</p>
                 </div>
                 <span
                   className={`rounded px-2 py-0.5 text-[11px] font-extrabold ${
                     !u.active
-                      ? "bg-red-100 text-red-900"
+                      ? "bg-error-soft text-error-text"
                       : u.approved
-                      ? "bg-emerald-100 text-emerald-950"
-                      : "bg-amber-100 text-amber-950"
+                      ? "bg-success-soft text-success-text"
+                      : "bg-warning-soft text-warning-text"
                   }`}
                 >
                   {!u.active ? (u.approved ? "利用停止" : "利用停止・未承認") : u.approved ? "承認済み" : "承認待ち"}
@@ -174,7 +174,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
 
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 {!u.approved && !u.active && (
-                  <p className="w-full text-[11px] font-bold text-[#8A8377]">
+                  <p className="w-full text-[11px] font-bold text-sub">
                     未承認のまま利用停止中です。参加させる場合は「参加を承認」と「再開する」の両方を押してください。
                   </p>
                 )}
@@ -182,7 +182,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                   <button
                     type="button"
                     onClick={() => handleApprove(u.uid)}
-                    className="min-h-[38px] rounded-lg bg-[#D94E2B] px-3 text-xs font-extrabold text-white"
+                    className="min-h-[38px] rounded-badge bg-main px-3 text-xs font-extrabold text-white"
                   >
                     参加を承認
                   </button>
@@ -192,7 +192,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                   value={u.role}
                   disabled={u.uid === currentAdmin.uid}
                   onChange={(e) => handleRoleChange(u.uid, e.target.value as UserRole)}
-                  className="min-h-[38px] rounded-lg border border-[#D5CEC0] bg-white px-2 text-xs font-bold"
+                  className="min-h-[38px] rounded-badge border border-line-strong bg-surface px-2 text-xs font-bold"
                 >
                   <option value="member">メンバー</option>
                   <option value="manager">マネージャー</option>
@@ -203,10 +203,10 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                   <button
                     type="button"
                     onClick={() => handleToggleActive(u)}
-                    className={`flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold ${
+                    className={`flex min-h-[38px] items-center gap-1 rounded-badge border px-2.5 text-xs font-extrabold ${
                       u.active
-                        ? "border-red-700 bg-red-50 text-red-900"
-                        : "border-emerald-700 bg-emerald-50 text-emerald-950"
+                        ? "border-error bg-error-soft text-error-text"
+                        : "border-success bg-success-soft text-success-text"
                     }`}
                   >
                     {u.active ? (

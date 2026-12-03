@@ -15,6 +15,13 @@ import { prepareAnalysisAudioParts } from "../lib/audioMerge";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
 import {
+  ANALYSIS_CALL_TIMEOUT_MS,
+  ANALYSIS_TOTAL_TIMEOUT_MS,
+  AnalysisTimeoutError,
+  fetchTextWithTimeout,
+} from "../lib/fetchWithTimeout";
+import { cleanTranscriptLoops, sanitizeScoreCard } from "../lib/analysisQuality";
+import {
   finishAnalysisProgress,
   startAnalysisProgress,
   updateAnalysisProgress,
@@ -118,6 +125,8 @@ export interface RecordingRecord {
   outPoints: string[];
   feedback: RecordingFeedback | null;
   analysisError?: string;
+  /** 解析を始めた時刻（ISO）。「解析中のまま止まっている」判定の起点。古い録音には無い */
+  analysisStartedAt?: string;
   processedAt?: string;
 }
 
@@ -221,10 +230,11 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
           }))
           .filter((x) => Boolean(x.title))
       : [],
-    scoreCard:
-      data.scoreCard && typeof data.scoreCard === "object"
-        ? (data.scoreCard as InterviewScoreCard)
-        : null,
+    // 読み取り時に正規化（項目ごとに満点で切り、合計・ランクを再計算）。保存データは書き換えない
+    scoreCard: (() => {
+      const sc = sanitizeScoreCard(data.scoreCard);
+      return sc && sc.breakdown.length > 0 ? sc : null;
+    })(),
     productProposals: Array.isArray(data.productProposals)
       ? data.productProposals
           .map((p): ProductProposalItem | null => {
@@ -266,6 +276,10 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
       : null,
     analysisError:
       typeof data.analysisError === "string" && data.analysisError ? data.analysisError : undefined,
+    analysisStartedAt:
+      typeof data.analysisStartedAt === "string" && data.analysisStartedAt
+        ? data.analysisStartedAt
+        : undefined,
     processedAt: typeof data.processedAt === "string" ? data.processedAt : undefined,
   };
 }
@@ -337,6 +351,8 @@ interface AnalysisApiResponse {
   outPoints?: string[];
   feedback?: RecordingFeedback;
   scoreCard?: InterviewScoreCard | null;
+  /** 保存はするが、画面に注意として出す文言（くり返し検出・一部パート欠落など） */
+  analysisWarning?: string;
 }
 
 const REQUIRED_TASKS = [
@@ -414,7 +430,8 @@ export function computeFallbackScoreCard(params: {
 async function uploadBlobToGeminiFilesApi(
   blob: Blob,
   mimeType: string,
-  key: string
+  key: string,
+  signal?: AbortSignal
 ): Promise<{ fileUri: string; mimeType: string } | null> {
   try {
     const cleanMime = (mimeType || blob.type || "audio/webm").split(";")[0].trim();
@@ -423,16 +440,17 @@ async function uploadBlobToGeminiFilesApi(
     const preamble = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${cleanMime}\r\n\r\n`;
     const epilogue = `\r\n--${boundary}--`;
     const body = new Blob([preamble, blob, epilogue]);
-    const res = await fetch(
+    const res = await fetchTextWithTimeout(
       `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=multipart&key=${encodeURIComponent(key)}`,
       {
         method: "POST",
         headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
         body,
-      }
+      },
+      { timeoutMs: ANALYSIS_CALL_TIMEOUT_MS, signal }
     );
     if (!res.ok) return null;
-    const json = (await res.json()) as { file?: { uri?: string; mimeType?: string } };
+    const json = JSON.parse(res.text) as { file?: { uri?: string; mimeType?: string } };
     const uri = json.file?.uri;
     if (!uri) return null;
     return { fileUri: uri, mimeType: json.file?.mimeType || cleanMime };
@@ -545,7 +563,9 @@ function mergeMultiPartAnalysisResults(parts: AnalysisApiResponse[]): AnalysisAp
   }
 
   // スコアカードの統合（各パートの7観点を平均統合）
-  const validScores = parts.map((p) => p.scoreCard).filter((s): s is InterviewScoreCard => Boolean(s));
+  const validScores = parts
+    .map((p) => sanitizeScoreCard(p.scoreCard))
+    .filter((s): s is InterviewScoreCard => Boolean(s) && (s?.breakdown.length ?? 0) > 0);
   let mergedScoreCard: InterviewScoreCard | null = null;
   if (validScores.length > 0) {
     const maxScore = validScores[0].maxScore || 100;
@@ -611,6 +631,8 @@ async function analyzeDirectlyWithGeminiClient(params: {
   speakerName: string;
   recordingType: RecordingType;
   onProgress?: (p: { stage: "upload" | "analyze"; partsTotal: number; partsDone: number }) => void;
+  /** 解析全体の時間切れ（中断）用 */
+  signal?: AbortSignal;
 }): Promise<AnalysisApiResponse> {
   const key = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
   if (!key) {
@@ -625,7 +647,9 @@ async function analyzeDirectlyWithGeminiClient(params: {
   if (params.rawBlobs && params.rawBlobs.length > 0) {
     params.onProgress?.({ stage: "upload", partsTotal: params.rawBlobs.length, partsDone: 0 });
     const uploaded = await Promise.all(
-      params.rawBlobs.map((b) => uploadBlobToGeminiFilesApi(b, b.type || "audio/webm", key))
+      params.rawBlobs.map((b) =>
+        uploadBlobToGeminiFilesApi(b, b.type || "audio/webm", key, params.signal)
+      )
     );
     if (uploaded.every((u) => u !== null)) {
       mediaParts = uploaded.map((u) => ({
@@ -702,6 +726,8 @@ async function analyzeDirectlyWithGeminiClient(params: {
      5) クロージング・商材獲得力 (max: 15 ※掲載のみは max: 5)
      6) 切り返し・懸念（アウト）対応 (max: 10)
      7) 次回アポ・今後の導線設計 (max: 15)
+   - 各項目の score は 0〜その項目の max の整数にしてください（max を超えない）。label と max は上記7項目のものをそのまま使い、totalScore は7項目の score の合計にしてください。
+9. 同じ文・同じフレーズを繰り返して出力しないでください。聞き取れない・同じ発言が続く箇所は「（聞き取れず）」と1回だけ書いて先に進み、音声の最後まで書き切ってください。
 
 必ずJSON形式のみで出力してください:
 {
@@ -724,14 +750,23 @@ async function analyzeDirectlyWithGeminiClient(params: {
     "maxScore": 100,
     "rank": "A",
     "breakdown": [
-      { "label": "商材獲得・クロージング", "score": 28, "max": 40, "comment": "コメント" },
-      { "label": "クロスセル・複数提案", "score": 18, "max": 25, "comment": "コメント" },
-      { "label": "次回つながり・関係構築", "score": 17, "max": 20, "comment": "コメント" },
-      { "label": "ヒアリング・説明品質", "score": 12, "max": 15, "comment": "コメント" }
+      { "label": "アイスブレイク・関係構築", "score": 12, "max": 15, "comment": "コメント" },
+      { "label": "課題・ニーズのヒアリング深掘り", "score": 11, "max": 15, "comment": "コメント" },
+      { "label": "ぐるポ価値・掲載メリット伝達", "score": 12, "max": 15, "comment": "コメント" },
+      { "label": "商材提案の的確さ・クロスセル", "score": 11, "max": 15, "comment": "コメント" },
+      { "label": "クロージング・商材獲得力", "score": 9, "max": 15, "comment": "コメント（掲載のみは max: 5）" },
+      { "label": "切り返し・懸念（アウト）対応", "score": 7, "max": 10, "comment": "コメント" },
+      { "label": "次回アポ・今後の導線設計", "score": 13, "max": 15, "comment": "コメント" }
     ],
     "summaryComment": "総評"
   }
 }`;
+
+  type GeminiResp = {
+    error?: { message?: string };
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+  };
+  type GeminiAttempt = { ok: boolean; status: number; msg: string; data: GeminiResp };
 
   const analyzeSingleGroup = async (
     groupParts: (
@@ -740,64 +775,142 @@ async function analyzeDirectlyWithGeminiClient(params: {
     )[],
     partHeader: string
   ): Promise<AnalysisApiResponse> => {
-    const callModel = async (modelName: string) => {
+    const signal = params.signal;
+    const callModel = async (modelName: string, temperature: number): Promise<GeminiAttempt> => {
       const clean = modelName.replace(/^models\//, "");
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  ...groupParts,
-                  { text: partHeader ? `${partHeader}\n\n${prompt}` : prompt },
-                ],
-              },
-            ],
-            generationConfig: buildModelGenerationConfig(clean, {
-              temperature: 0.3,
-              responseMimeType: "application/json",
-              maxTokens25: 32768,
+      let r;
+      try {
+        r = await fetchTextWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    ...groupParts,
+                    { text: partHeader ? `${partHeader}\n\n${prompt}` : prompt },
+                  ],
+                },
+              ],
+              generationConfig: buildModelGenerationConfig(clean, {
+                temperature,
+                responseMimeType: "application/json",
+                maxTokens25: 32768,
+              }),
             }),
-          }),
+          },
+          { timeoutMs: ANALYSIS_CALL_TIMEOUT_MS, signal }
+        );
+      } catch (err) {
+        // 解析全体の時間切れは上へ。1回の呼び出しの時間切れは次のモデルへ回す
+        if (signal?.aborted) throw err;
+        if (err instanceof AnalysisTimeoutError) {
+          return { ok: false, status: 408, msg: "AIの応答がタイムアウトしました。", data: {} };
         }
-      );
-      const txtResp = await res.text();
-      let parsedResp: { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] } = {};
+        return {
+          ok: false,
+          status: 500,
+          msg: err instanceof Error ? err.message : "Gemini API呼び出しに失敗しました。",
+          data: {},
+        };
+      }
+      let parsedResp: GeminiResp = {};
       try {
-        parsedResp = JSON.parse(txtResp);
+        parsedResp = JSON.parse(r.text) as GeminiResp;
       } catch {
-        return { ok: false, status: res.status, msg: txtResp.slice(0, 140), data: parsedResp };
+        return { ok: false, status: r.status, msg: r.text.slice(0, 140), data: parsedResp };
       }
-      return { ok: res.ok, status: res.status, msg: parsedResp.error?.message || "", data: parsedResp };
+      return { ok: r.ok, status: r.status, msg: parsedResp.error?.message || "", data: parsedResp };
     };
 
-    let attempt: { ok: boolean; status: number; msg: string; data: { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] } } = {
-      ok: false,
-      status: 500,
-      msg: "",
-      data: {},
-    };
+    let lastFailure = "";
+    let sawHttpFailure = false;
+    let heavyAttempts = 0;
+    let loopFallback: { value: AnalysisApiResponse; ratio: number } | null = null;
+    const MAX_LOOP_ATTEMPTS = 3; // くり返しが出たとき、別モデル／温度を上げて試し直す回数（初回を含む）
 
-    const poolModels = getPrioritizedGeminiModels();
-    for (const m of poolModels) {
-      const resAttempt = await callModel(m);
-      attempt = resAttempt;
-      if (resAttempt.ok) break;
-      if (isQuotaOrRateLimit(resAttempt.status, resAttempt.msg)) {
-        markModelQuotaExhausted(m);
+    // 1回ぶんの応答を点検する。使えるなら結果、使えないなら null（理由は lastFailure）
+    const inspect = (data: GeminiResp): AnalysisApiResponse | null => {
+      const cand = data.candidates?.[0];
+      const reason = cand?.finishReason;
+      if (reason && reason !== "STOP") {
+        lastFailure =
+          reason === "MAX_TOKENS"
+            ? "AIの出力が長すぎて途中で切れました。"
+            : `AIの応答が途中で終了しました（${reason}）。`;
+        return null;
       }
-    }
-
-    if (!attempt.ok) {
+      const rawText = cand?.content?.parts?.[0]?.text ?? "";
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/```\s*$/i, "")
+        .trim();
+      if (!cleaned) {
+        lastFailure = "AIの応答が空でした。";
+        return null;
+      }
+      let parsed: AnalysisApiResponse;
       try {
-        const listRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+        parsed = JSON.parse(cleaned) as AnalysisApiResponse;
+      } catch {
+        lastFailure = "AIの応答を読み取れませんでした（JSONが壊れています）。";
+        return null;
+      }
+      // 同じ文のくり返し（ループ）を折りたたむ。ほぼループなら別モデルで試し直す
+      const turnsIn = (Array.isArray(parsed.transcriptTurns) ? parsed.transcriptTurns : []).filter(
+        (t): t is TranscriptTurn => Boolean(t && typeof t === "object")
+      );
+      const cleanedLoop = cleanTranscriptLoops(
+        turnsIn.map((t) => ({ ...t, speaker: String(t.speaker ?? "話者"), text: String(t.text ?? "") })),
+        String(parsed.transcript ?? "")
+      );
+      const value: AnalysisApiResponse = {
+        ...parsed,
+        transcriptTurns: cleanedLoop.turns,
+        transcript: cleanedLoop.transcript,
+      };
+      if (cleanedLoop.heavy) {
+        heavyAttempts += 1;
+        lastFailure = "文字起こしが同じ文のくり返しになりました。";
+        if (!loopFallback || cleanedLoop.removedRatio < loopFallback.ratio) {
+          loopFallback = { value, ratio: cleanedLoop.removedRatio };
+        }
+        return null;
+      }
+      return value;
+    };
+
+    const tryModels = async (models: string[]): Promise<AnalysisApiResponse | null> => {
+      for (const m of models) {
+        if (signal?.aborted) throw new AnalysisTimeoutError();
+        // くり返しが出たあとの試し直しは、温度を上げて同じ出力に陥りにくくする
+        const attempt = await callModel(m, heavyAttempts > 0 ? 0.7 : 0.3);
+        if (!attempt.ok) {
+          sawHttpFailure = true;
+          lastFailure = attempt.msg || lastFailure;
+          if (isQuotaOrRateLimit(attempt.status, attempt.msg)) markModelQuotaExhausted(m);
+          continue;
+        }
+        const good = inspect(attempt.data);
+        if (good) return good;
+        if (heavyAttempts >= MAX_LOOP_ATTEMPTS) break;
+      }
+      return null;
+    };
+
+    let result = await tryModels(getPrioritizedGeminiModels());
+    if (!result && !loopFallback && sawHttpFailure && !signal?.aborted) {
+      try {
+        const listRes = await fetchTextWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+          {},
+          { timeoutMs: 30_000, signal }
         );
         if (listRes.ok) {
-          const listJson = (await listRes.json()) as {
+          const listJson = JSON.parse(listRes.text) as {
             models?: { name?: string; supportedGenerationMethods?: string[] }[];
           };
           const discovered = (listJson.models ?? [])
@@ -809,33 +922,28 @@ async function analyzeDirectlyWithGeminiClient(params: {
                 !/(embedding|imagen|veo|tts|aqa|vision)/i.test(m.name)
             )
             .map((m) => (m.name as string).replace(/^models\//, ""));
-          const poolSet = new Set(poolModels);
+          const poolSet = new Set(getPrioritizedGeminiModels());
           const extra = getPrioritizedGeminiModels(discovered).filter((m) => !poolSet.has(m));
-          for (const m of extra.slice(0, 8)) {
-            const retry = await callModel(m);
-            attempt = retry;
-            if (retry.ok) break;
-            if (isQuotaOrRateLimit(retry.status, retry.msg)) {
-              markModelQuotaExhausted(m);
-            }
-          }
+          result = await tryModels(extra.slice(0, 8));
         }
-      } catch {
-        // ignore
+      } catch (err) {
+        if (signal?.aborted) throw err;
       }
     }
 
-    if (!attempt.ok) {
-      throw new Error(attempt.msg || "Gemini APIでの解析に失敗しました。");
+    if (!result && loopFallback) {
+      // 何度試してもほぼループ：くり返しを省いた結果を残し、注意を付ける（画面から再解析できる）
+      const fb = (loopFallback as { value: AnalysisApiResponse }).value;
+      return {
+        ...fb,
+        analysisWarning:
+          "文字起こしの一部が同じ文のくり返しになったため省略しました。内容が足りない場合は「再解析」を押してください。",
+      };
     }
-
-    const rawText = attempt.data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    const cleaned = rawText
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/```\s*$/i, "")
-      .trim();
-    return JSON.parse(cleaned) as AnalysisApiResponse;
+    if (!result) {
+      throw new Error(lastFailure || "Gemini APIでの解析に失敗しました。");
+    }
+    return result;
   };
 
   if (mediaParts.length <= 1) {
@@ -871,7 +979,21 @@ async function analyzeDirectlyWithGeminiClient(params: {
     );
   }
 
-  return mergeMultiPartAnalysisResults(succeededParts);
+  const merged = mergeMultiPartAnalysisResults(succeededParts);
+  const warnings: string[] = [];
+  const failedCount = mediaParts.length - succeededParts.length;
+  if (failedCount > 0) {
+    warnings.push(
+      `長い音声の${failedCount}パートが解析できず、その部分は結果に含まれていません。「再解析」を押してください。`
+    );
+  }
+  for (const part of succeededParts) {
+    if (part.analysisWarning && !warnings.includes(part.analysisWarning)) {
+      warnings.push(part.analysisWarning);
+    }
+  }
+  if (warnings.length > 0) merged.analysisWarning = warnings.join(" ");
+  return merged;
 }
 
 export async function runBackgroundServerAnalysis(params: {
@@ -889,6 +1011,9 @@ export async function runBackgroundServerAnalysis(params: {
   if (!db) return;
   const docRef = doc(db, "recordings", params.recordingId);
   startAnalysisProgress(params.recordingId);
+  // 解析全体の時間切れ（再試行を含めて約10分）。超えたら中断して error にし、画面の「再解析」へ誘導する
+  const deadline = new AbortController();
+  const deadlineTimer = setTimeout(() => deadline.abort(), ANALYSIS_TOTAL_TIMEOUT_MS);
   try {
     const parts: { base64Audio: string; mimeType: string }[] =
       params.audioParts && params.audioParts.length > 0 ? [...params.audioParts] : [];
@@ -928,6 +1053,7 @@ export async function runBackgroundServerAnalysis(params: {
         speakerName: params.speakerName,
         recordingType: params.recordingType,
         onProgress: (p) => updateAnalysisProgress(params.recordingId, p),
+        signal: deadline.signal,
       });
     } else {
       updateAnalysisProgress(params.recordingId, {
@@ -945,19 +1071,23 @@ export async function runBackgroundServerAnalysis(params: {
           if (b64) parts.push({ base64Audio: b64, mimeType: b.type || params.mimeType });
         }
       }
-      const res = await fetch("/api/analyze-recording", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          audioParts: parts,
-          mimeType: params.mimeType,
-          title: params.title,
-          storeName: params.storeName ?? "",
-          speakerName: params.speakerName,
-          recordingType: params.recordingType,
-        }),
-      });
-      const rawText = await res.text();
+      const res = await fetchTextWithTimeout(
+        "/api/analyze-recording",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            audioParts: parts,
+            mimeType: params.mimeType,
+            title: params.title,
+            storeName: params.storeName ?? "",
+            speakerName: params.speakerName,
+            recordingType: params.recordingType,
+          }),
+        },
+        { timeoutMs: ANALYSIS_TOTAL_TIMEOUT_MS, signal: deadline.signal }
+      );
+      const rawText = res.text;
       let parsed: AnalysisApiResponse = {};
       try {
         parsed = JSON.parse(rawText) as AnalysisApiResponse;
@@ -970,6 +1100,24 @@ export async function runBackgroundServerAnalysis(params: {
         throw new Error(parsed.error || "サーバーでのAI解析に失敗しました。");
       }
     }
+
+    // サーバー経路の結果にも、くり返しの折りたたみと採点の正規化をかける（クライアント経路は適用済み）
+    let analysisWarning = data.analysisWarning ?? "";
+    {
+      const turnsIn = (Array.isArray(data.transcriptTurns) ? data.transcriptTurns : []).filter(
+        (t): t is TranscriptTurn => Boolean(t && typeof t === "object")
+      );
+      const loopClean = cleanTranscriptLoops(
+        turnsIn.map((t) => ({ ...t, speaker: String(t.speaker ?? "話者"), text: String(t.text ?? "") })),
+        String(data.transcript ?? "")
+      );
+      data = { ...data, transcriptTurns: loopClean.turns, transcript: loopClean.transcript };
+      if (loopClean.heavy && !analysisWarning) {
+        analysisWarning =
+          "文字起こしの一部が同じ文のくり返しになったため省略しました。内容が足りない場合は「再解析」を押してください。";
+      }
+    }
+    const safeScoreCard = sanitizeScoreCard(data.scoreCard);
 
     const tasks: RecordingTaskItem[] = ensureRequiredTasks(data.tasks).map((text, idx) => ({
       id: `t-${Date.now()}-${idx}`,
@@ -1030,11 +1178,13 @@ export async function runBackgroundServerAnalysis(params: {
       outPoints: Array.isArray(data.outPoints) ? data.outPoints : [],
       feedback: data.feedback ?? null,
       scoreCard:
-        data.scoreCard ??
-        computeFallbackScoreCard({
-          proposalCount: cleanProposals.length,
-        }),
-      analysisError: "",
+        safeScoreCard && safeScoreCard.breakdown.length > 0
+          ? safeScoreCard
+          : computeFallbackScoreCard({
+              proposalCount: cleanProposals.length,
+            }),
+      // 完了していても、注意（くり返し省略・一部パート欠落）があれば画面に出す
+      analysisError: analysisWarning,
       processedAt: new Date().toISOString(),
     });
   } catch (err) {
@@ -1044,7 +1194,9 @@ export async function runBackgroundServerAnalysis(params: {
       analysisError: msg,
       processedAt: new Date().toISOString(),
     });
+    throw err instanceof Error ? err : new Error(msg);
   } finally {
+    clearTimeout(deadlineTimer);
     finishAnalysisProgress(params.recordingId);
   }
 }
@@ -1060,13 +1212,16 @@ export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
     rawBlobs = [localBlob];
     mimeType = localBlob.type || mimeType;
   } else if (!rec.audioUrl) {
-    throw new Error("音声ファイルが保存されていないため再解析できません（新しく録音をお試しください）。");
+    throw new Error(
+      "この端末には音声が残っていないため再解析できません。録音した端末で開いて再解析するか、録り直してください。"
+    );
   }
 
   const docRef = doc(db, "recordings", rec.id);
   await updateDoc(docRef, {
     status: "processing",
     analysisError: "",
+    analysisStartedAt: new Date().toISOString(),
   });
   await runBackgroundServerAnalysis({
     recordingId: rec.id,
@@ -1137,6 +1292,7 @@ export async function uploadRecordingOnly(params: {
     mimeType,
     recordingType,
     status: "processing" as RecordingStatus,
+    analysisStartedAt: recordedAt,
     storeId: storeId ?? "",
     storeName: storeName ?? "",
     transcript: "",
@@ -1183,6 +1339,8 @@ export async function uploadRecordingOnly(params: {
     storeName,
     speakerName: profile.name,
     recordingType,
+  }).catch(() => {
+    // 失敗は Firestore の status / analysisError に書いてある。ここでは握りつぶして未処理の拒否にしない。
   });
 
   return {

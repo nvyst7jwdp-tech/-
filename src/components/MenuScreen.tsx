@@ -22,44 +22,44 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+      <section className="rounded-card border border-line bg-surface p-4">
         <div className="flex items-center gap-3">
-          <UserCircle2 className="h-10 w-10 shrink-0 text-[#D94E2B]" />
+          <UserCircle2 className="h-10 w-10 shrink-0 text-main-text" />
           <div className="min-w-0">
-            <p className="truncate text-base font-extrabold text-[#1C1A16]">{profile.name}</p>
-            <p className="truncate text-xs font-medium text-[#575249]">{profile.email}</p>
+            <p className="truncate text-base font-extrabold text-ink">{profile.name}</p>
+            <p className="truncate text-xs font-medium text-sub">{profile.email}</p>
           </div>
-          <span className="ml-auto shrink-0 rounded bg-[#EFEAE0] px-2 py-0.5 text-[11px] font-extrabold text-[#1C1A16]">
+          <span className="ml-auto shrink-0 rounded bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-ink">
             {ROLE_LABEL[profile.role]}
           </span>
         </div>
-        <p className="mt-3 text-[11px] font-bold leading-relaxed text-[#575249]">{ROLE_NOTE[profile.role]}</p>
-        <p className="mt-1 text-[11px] font-medium text-[#8A8377]">
+        <p className="mt-3 text-[11px] font-bold leading-relaxed text-sub">{ROLE_NOTE[profile.role]}</p>
+        <p className="mt-1 text-[11px] font-medium text-sub">
           ログイン方法：{profile.loginMethod === "google" ? "Google" : "メールアドレス"}
         </p>
       </section>
 
-      <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+      <section className="rounded-card border border-line bg-surface p-4">
         <h2 className="mb-2 text-sm font-extrabold">設定</h2>
         <div className="space-y-2">
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] px-3 text-left text-xs font-extrabold text-[#1C1A16]"
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-extrabold text-ink"
           >
-            <RefreshCw className="h-4 w-4 text-[#575249]" />
+            <RefreshCw className="h-4 w-4 text-sub" />
             <span>アプリを最新の状態に更新（再読み込み）</span>
           </button>
           <button
             type="button"
             onClick={() => setConfirmLogout(true)}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-red-700 bg-red-50 px-3 text-left text-xs font-extrabold text-red-900"
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-error bg-error-soft px-3 text-left text-xs font-extrabold text-error-text"
           >
             <LogOut className="h-4 w-4" />
             <span>ログアウト</span>
           </button>
         </div>
-        <p className="mt-2 text-[11px] font-medium text-[#8A8377]">
+        <p className="mt-2 text-[11px] font-medium text-sub">
           共有端末を使い終わったら必ずログアウトしてください。
         </p>
       </section>
@@ -75,18 +75,18 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
           onClick={() => setConfirmLogout(false)}
         >
           <div
-            className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-xl"
+            className="w-full max-w-sm space-y-3 rounded-card bg-surface p-5 shadow-raised"
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="text-sm font-extrabold text-[#1C1A16]">ログアウトしますか？</p>
-            <p className="text-[11px] font-bold text-[#575249]">
+            <p className="text-sm font-extrabold text-ink">ログアウトしますか？</p>
+            <p className="text-[11px] font-bold text-sub">
               取材の録音中・解析中の場合は、終わってからログアウトしてください。
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmLogout(false)}
-                className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
+                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold text-sub"
               >
                 キャンセル
               </button>
@@ -96,7 +96,7 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
                   setConfirmLogout(false);
                   onLogout();
                 }}
-                className="min-h-[44px] rounded-xl bg-red-700 text-xs font-extrabold text-white"
+                className="min-h-[44px] rounded-control bg-error text-xs font-extrabold text-white"
               >
                 ログアウト
               </button>

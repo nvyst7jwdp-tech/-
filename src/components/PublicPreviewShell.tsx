@@ -105,10 +105,10 @@ const PREVIEW_STORE_STATUSES = ["キック", "アポ獲得", "掲載のみ", "�
 const PREVIEW_GENRES = ["すべて", "カフェ", "焼肉", "居酒屋", "ラーメン", "イタリアン", "和食"] as const;
 
 const PIN_STYLES: Record<string, { bg: string; badge: string; dot: string }> = {
-  契約済み: { bg: "#059669", badge: "border-emerald-700 bg-emerald-100 text-emerald-950", dot: "bg-emerald-600" },
-  アポ獲得: { bg: "#2563EB", badge: "border-blue-700 bg-blue-100 text-blue-950", dot: "bg-blue-600" },
-  掲載のみ: { bg: "#7C3AED", badge: "border-purple-700 bg-purple-100 text-purple-950", dot: "bg-purple-600" },
-  キック: { bg: "#6B7280", badge: "border-stone-500 bg-stone-200 text-stone-900", dot: "bg-stone-500" },
+  契約済み: { bg: "#3B7034", badge: "border-success bg-success-soft text-success-text", dot: "bg-success" },
+  アポ獲得: { bg: "#2D5A8C", badge: "border-appo bg-appo-soft text-appo-text", dot: "bg-appo" },
+  掲載のみ: { bg: "#7A4A86", badge: "border-listing bg-listing-soft text-listing-text", dot: "bg-listing" },
+  キック: { bg: "#6E6259", badge: "border-kick bg-kick-soft text-kick-text", dot: "bg-kick" },
 };
 
 function parsePreviewAddress(address: string): { prefecture: string; city: string } {
@@ -469,49 +469,36 @@ export function PublicPreviewShell() {
   const shouldAnimateToday = !todayAnimatedRef.current;
 
   return (
-    <div className="min-h-screen bg-[#E9E3D7] text-[#1C1A16] font-sans antialiased">
-      <style>{`
-        @keyframes gurupoFadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes gurupoCardStagger { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes gurupoCheckPop { 0% { opacity: 0; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
-        .gurupo-screen-enter { animation: gurupoFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .gurupo-card-stagger { animation: gurupoCardStagger 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .gurupo-toast-pop { animation: gurupoCheckPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @media (prefers-reduced-motion: reduce) {
-          .gurupo-screen-enter, .gurupo-card-stagger, .gurupo-toast-pop { animation: none !important; transition: none !important; }
-          * { transition-duration: 0ms !important; }
-        }
-      `}</style>
-
+    <div className="min-h-screen bg-canvas text-ink font-sans antialiased">
       {toast && (
         <div
           role="status"
-          className="gurupo-toast-pop fixed left-1/2 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-2 rounded-2xl border-2 border-emerald-700 bg-emerald-900 px-4 py-3 text-xs font-extrabold text-white shadow-lg"
+          className="gurupo-toast-pop fixed left-1/2 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-2 rounded-card border border-success bg-success px-4 py-3 text-xs font-extrabold text-white shadow-raised"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
           <span>{toast}</span>
         </div>
       )}
 
-      <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F7F4ED] shadow-xl">
-        <header className="sticky top-0 z-30 border-b-2 border-[#D5CEC0] bg-[#FBF9F4]/95 px-4 py-3 backdrop-blur">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas shadow-raised">
+        <header className="sticky top-0 z-30 border-b-2 border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5">
                 <p className="text-sm font-extrabold">ぐるポ 営業ポータル</p>
-                <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-white">
                   PREVIEW
                 </span>
               </div>
-              <p className="text-xs font-bold text-[#575249]">ログイン不要プレビュー（架空データ）</p>
+              <p className="text-xs font-bold text-sub">ログイン不要プレビュー（架空データ）</p>
             </div>
           </div>
           {previewInterviewActive && activeTab !== "recording" && (
             <button
               type="button"
               onClick={() => setActiveTab("recording")}
-              className={`mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold text-white shadow-sm ${
-                isPreviewRecording ? "bg-emerald-600" : "bg-[#1C1A16]"
+              className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-extrabold text-white shadow-card ${
+                isPreviewRecording ? "bg-success" : "bg-accent"
               }`}
             >
               <span>取材進行中（ステップ{previewStep}）</span>
@@ -519,8 +506,8 @@ export function PublicPreviewShell() {
             </button>
           )}
           <div className="mt-2">
-            <p className="mb-1 text-[10px] font-bold text-[#575249]">表示確認用（役割別の見え方切替）</p>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-1">
+            <p className="mb-1 text-[11px] font-bold text-sub">表示確認用（役割別の見え方切替）</p>
+            <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-2 p-1">
               {[
                 { id: "member", label: "メンバー" },
                 { id: "manager", label: "マネージャー" },
@@ -530,8 +517,8 @@ export function PublicPreviewShell() {
                   key={r.id}
                   type="button"
                   onClick={() => setRolePreview(r.id)}
-                  className={`min-h-[34px] rounded-lg text-xs font-extrabold transition-transform duration-100 active:scale-[0.97] ${
-                    rolePreview === r.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                  className={`min-h-[34px] rounded-badge text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+                    rolePreview === r.id ? "bg-accent text-white" : "text-sub"
                   }`}
                 >
                   {r.label}
@@ -546,12 +533,12 @@ export function PublicPreviewShell() {
             <div className="space-y-5">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h1 className="text-xl font-extrabold text-[#1C1A16]">ホーム</h1>
+                  <h1 className="text-xl font-extrabold text-ink">ホーム</h1>
                   {previewDayOffset !== 0 && (
                     <button
                       type="button"
                       onClick={() => setPreviewDayOffset(0)}
-                      className="rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2.5 py-1 text-[11px] font-extrabold text-[#B93818]"
+                      className="rounded-badge border border-main bg-main-soft px-2.5 py-1 text-[11px] font-extrabold text-main-text"
                     >
                       今日に戻る
                     </button>
@@ -589,101 +576,101 @@ export function PublicPreviewShell() {
                   const pathFor = (vals: number[]) => vals.map((v, i) => `${i === 0 ? "M" : "L"}${gx(i).toFixed(1)},${gy(v).toFixed(1)}`).join(" ");
                   return (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between rounded-2xl border-2 border-[#1C1A16] bg-white px-2 py-1.5">
+                      <div className="flex items-center justify-between rounded-card border border-line bg-surface px-2 py-1.5">
                         <button
                           type="button"
                           aria-label="前日へ"
                           onClick={() => setPreviewDayOffset((v) => v - 1)}
-                          className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFEAE0]"
+                          className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-2"
                         >
                           <ChevronLeft className="h-5 w-5" />
                         </button>
                         <div className="flex items-center gap-2">
                           <span className="text-base font-extrabold">{label}</span>
                           {previewDayOffset === 0 && (
-                            <span className="rounded-md bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">今日</span>
+                            <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">今日</span>
                           )}
                         </div>
                         <button
                           type="button"
                           aria-label="翌日へ"
                           onClick={() => setPreviewDayOffset((v) => v + 1)}
-                          className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFEAE0]"
+                          className="flex h-10 w-10 items-center justify-center rounded-control bg-surface-2"
                         >
                           <ChevronRight className="h-5 w-5" />
                         </button>
                       </div>
 
-                      <div className="rounded-2xl border-2 border-[#1C1A16] bg-[#1C1A16] p-4 text-white">
+                      <div className="rounded-card border border-line bg-accent p-4 text-white">
                         <div className="flex items-center justify-between">
                           <p className="text-sm font-extrabold">{label} の実績</p>
-                          <span className="rounded-md bg-[#D94E2B] px-2 py-0.5 text-[11px] font-extrabold">当日</span>
+                          <span className="rounded-badge bg-main px-2 py-0.5 text-[11px] font-extrabold">当日</span>
                         </div>
                         <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-                          <div className="rounded-xl bg-white/10 py-2">
-                            <p className="text-[10px] text-stone-300">キック</p>
+                          <div className="rounded-control bg-white/10 py-2">
+                            <p className="text-[11px] text-kick-soft">キック</p>
                             <p className="text-lg font-extrabold tabular-nums">{dayKick}</p>
                           </div>
-                          <div className="rounded-xl bg-[#2563EB]/35 py-2">
-                            <p className="text-[10px] text-blue-200">アポ獲得</p>
+                          <div className="rounded-control bg-appo/35 py-2">
+                            <p className="text-[11px] text-appo-soft">アポ獲得</p>
                             <p className="text-lg font-extrabold tabular-nums">{dayAppt}</p>
                           </div>
-                          <div className="rounded-xl bg-white/10 py-2">
-                            <p className="text-[10px] text-stone-300">掲載のみ</p>
+                          <div className="rounded-control bg-white/10 py-2">
+                            <p className="text-[11px] text-kick-soft">掲載のみ</p>
                             <p className="text-lg font-extrabold tabular-nums">{dayList}</p>
                           </div>
-                          <div className="rounded-xl bg-emerald-600/35 py-2">
-                            <p className="text-[10px] text-emerald-200">契約済み</p>
+                          <div className="rounded-control bg-success/35 py-2">
+                            <p className="text-[11px] text-success-soft">契約済み</p>
                             <p className="text-lg font-extrabold tabular-nums">{dayContract}</p>
                           </div>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
-                        <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3">
+                        <div className="rounded-card border border-line bg-surface p-3">
                           <p className="text-xs font-extrabold">週間トータル</p>
-                          <p className="mt-1 text-xs font-bold text-[#474239] tabular-nums">
+                          <p className="mt-1 text-xs font-bold text-sub tabular-nums">
                             キック {isLeader ? 12 : 4} ・ アポ {isLeader ? 7 : 3} ・ 契約 {isLeader ? 4 : 1}
                           </p>
                         </div>
-                        <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3">
+                        <div className="rounded-card border border-line bg-surface p-3">
                           <p className="text-xs font-extrabold">月間トータル</p>
-                          <p className="mt-1 text-xs font-bold text-[#474239] tabular-nums">
+                          <p className="mt-1 text-xs font-bold text-sub tabular-nums">
                             キック {isLeader ? 34 : 11} ・ アポ {isLeader ? 18 : 6} ・ 契約 {isLeader ? 9 : 3}
                           </p>
                         </div>
                       </div>
 
-                      <div className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                      <div className="space-y-2 rounded-card border border-line bg-surface p-3.5">
                         <div className="flex items-center justify-between">
                           <p className="text-xs font-extrabold">KPI推移（折れ線グラフ）</p>
-                          <div className="inline-flex rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-0.5 text-[10px] font-extrabold">
+                          <div className="inline-flex rounded-control border border-line bg-surface-2 p-0.5 text-[11px] font-extrabold">
                             <button
                               type="button"
                               onClick={() => setPreviewChartMode("weekly")}
-                              className={`rounded-lg px-2 py-1 ${previewChartMode === "weekly" ? "bg-[#1C1A16] text-white" : ""}`}
+                              className={`rounded-badge px-2 py-1 ${previewChartMode === "weekly" ? "bg-accent text-white" : ""}`}
                             >
                               1週間おき
                             </button>
                             <button
                               type="button"
                               onClick={() => setPreviewChartMode("monthly")}
-                              className={`rounded-lg px-2 py-1 ${previewChartMode === "monthly" ? "bg-[#1C1A16] text-white" : ""}`}
+                              className={`rounded-badge px-2 py-1 ${previewChartMode === "monthly" ? "bg-accent text-white" : ""}`}
                             >
                               1ヶ月おき
                             </button>
                           </div>
                         </div>
                         <svg viewBox="0 0 320 135" className="h-36 w-full">
-                          <path d={pathFor(pts.map((x) => x.kick))} fill="none" stroke="#D94E2B" strokeWidth="2.2" />
-                          <path d={pathFor(pts.map((x) => x.appt))} fill="none" stroke="#2563EB" strokeWidth="2.2" />
-                          <path d={pathFor(pts.map((x) => x.con))} fill="none" stroke="#059669" strokeWidth="2.2" />
+                          <path d={pathFor(pts.map((x) => x.kick))} fill="none" stroke="#6E6259" strokeWidth="2.2" />
+                          <path d={pathFor(pts.map((x) => x.appt))} fill="none" stroke="#2D5A8C" strokeWidth="2.2" />
+                          <path d={pathFor(pts.map((x) => x.con))} fill="none" stroke="#3B7034" strokeWidth="2.2" />
                           {pts.map((pt, i) => (
                             <g key={pt.label}>
-                              <circle cx={gx(i)} cy={gy(pt.kick)} r="3.2" fill="#D94E2B" />
-                              <circle cx={gx(i)} cy={gy(pt.appt)} r="3.2" fill="#2563EB" />
-                              <circle cx={gx(i)} cy={gy(pt.con)} r="3.2" fill="#059669" />
-                              <text x={gx(i)} y="128" textAnchor="middle" fontSize="9" fill="#575249">{pt.label}</text>
+                              <circle cx={gx(i)} cy={gy(pt.kick)} r="3.2" fill="#6E6259" />
+                              <circle cx={gx(i)} cy={gy(pt.appt)} r="3.2" fill="#2D5A8C" />
+                              <circle cx={gx(i)} cy={gy(pt.con)} r="3.2" fill="#3B7034" />
+                              <text x={gx(i)} y="128" textAnchor="middle" fontSize="9" fill="#66574A">{pt.label}</text>
                             </g>
                           ))}
                         </svg>
@@ -697,53 +684,53 @@ export function PublicPreviewShell() {
                 type="button"
                 onClick={() => setShowAnnouncementList(true)}
                 style={shouldAnimateToday ? { animationDelay: "0ms" } : undefined}
-                className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 text-left transition-transform duration-100 active:scale-[0.98] ${
+                className={`flex w-full items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 text-left transition-opacity duration-100 active:opacity-80 ${
                   shouldAnimateToday ? "gurupo-card-stagger" : ""
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Bell className="h-4 w-4 text-[#D94E2B]" />
+                    <Bell className="h-4 w-4 text-main-text" />
                     <span className="text-xs font-extrabold">お知らせ</span>
                     {hasImportantUnread && (
-                      <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                      <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
                         重要
                       </span>
                     )}
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                        unreadCount > 0 ? "bg-amber-100 text-amber-950" : "bg-stone-200 text-stone-700"
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                        unreadCount > 0 ? "bg-warning-soft text-warning-text" : "bg-kick-soft text-kick-text"
                       }`}
                     >
                       {unreadCount > 0 ? `未読 ${unreadCount}件` : "すべて既読"}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-xs font-bold text-[#474239]">
+                  <p className="mt-1 truncate text-xs font-bold text-sub">
                     {latestAnnouncement?.title}
                   </p>
                 </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-[#575249]" />
+                <ChevronRight className="h-5 w-5 shrink-0 text-sub" />
               </button>
 
               <div
                 style={shouldAnimateToday ? { animationDelay: "35ms" } : undefined}
-                className={`flex items-center justify-between rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 ${
+                className={`flex items-center justify-between rounded-card border border-line bg-surface px-4 py-3 ${
                   shouldAnimateToday ? "gurupo-card-stagger" : ""
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFEAE0]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-control bg-surface-2">
                     <RefreshCw className="h-4 w-4" />
                   </span>
                   <div>
-                    <p className="text-xs font-bold text-[#575249]">同期待ちの記録</p>
+                    <p className="text-xs font-bold text-sub">同期待ちの記録</p>
                     <p className="text-sm font-extrabold">2 件</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("visit")}
-                  className="min-h-[40px] rounded-xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 text-xs font-extrabold transition-transform duration-100 active:scale-[0.97]"
+                  className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-extrabold transition-opacity duration-100 active:opacity-80"
                 >
                   訪問タブへ
                 </button>
@@ -752,15 +739,15 @@ export function PublicPreviewShell() {
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 text-base font-extrabold">
-                    <Calendar className="h-5 w-5 text-[#D94E2B]" />
+                    <Calendar className="h-5 w-5 text-main-text" />
                     <span>今日の予定</span>
                   </h2>
-                  <span className="text-xs font-bold text-[#575249]">{visibleSchedules.length}件</span>
+                  <span className="text-xs font-bold text-sub">{visibleSchedules.length}件</span>
                 </div>
                 <div className="space-y-2">
                   {visibleSchedules.map((item) => (
-                    <div key={item.id} className="flex items-center gap-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                      <span className="rounded-lg bg-[#1C1A16] px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
+                    <div key={item.id} className="flex items-center gap-3 rounded-card border border-line bg-surface p-3.5">
+                      <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
                         {item.time}
                       </span>
                       <div>
@@ -768,7 +755,7 @@ export function PublicPreviewShell() {
                           {item.storeName} {item.purpose}
                         </p>
                         {isLeader && (
-                          <p className="mt-0.5 text-[11px] font-bold text-[#575249]">
+                          <p className="mt-0.5 text-[11px] font-bold text-sub">
                             担当：{item.ownerName}
                           </p>
                         )}
@@ -781,43 +768,43 @@ export function PublicPreviewShell() {
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-extrabold">今日やるべきフォロー</h2>
-                  <button type="button" onClick={() => setActiveTab("stores")} className="text-xs font-extrabold text-[#B93818]">
+                  <button type="button" onClick={() => setActiveTab("stores")} className="text-xs font-extrabold text-main-text">
                     店舗を見る
                   </button>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("recording")}
-                  className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 text-left"
+                  className="flex w-full items-center justify-between gap-2 rounded-card border border-warning bg-warning-soft p-3.5 text-left"
                 >
                   <div>
-                    <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">今日の再対応</span>
+                    <span className="rounded bg-warning px-1.5 py-0.5 text-[11px] font-extrabold text-white">今日の再対応</span>
                     <p className="mt-1 text-sm font-extrabold">サンプル食堂B（13:30）</p>
                   </div>
-                  <span className="text-xs font-extrabold text-[#B93818]">取材へ</span>
+                  <span className="text-xs font-extrabold text-main-text">取材へ</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("stores")}
-                  className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                  className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
                 >
                   <div>
-                    <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-900">キック後フォロー</span>
+                    <span className="rounded bg-kick-soft px-1.5 py-0.5 text-[11px] font-extrabold text-kick-text">キック後フォロー</span>
                     <p className="mt-1 text-sm font-extrabold">サンプル居酒屋G</p>
                   </div>
-                  <span className="text-xs font-extrabold text-[#474239]">店舗へ</span>
+                  <span className="text-xs font-extrabold text-sub">店舗へ</span>
                 </button>
               </section>
 
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-extrabold">近日中の再対応</h2>
-                  <button type="button" onClick={() => setActiveTab("visit")} className="text-xs font-extrabold text-[#B93818]">
+                  <button type="button" onClick={() => setActiveTab("visit")} className="text-xs font-extrabold text-main-text">
                     予定を見る
                   </button>
                 </div>
-                <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">再対応予定 11/30</span>
+                <div className="rounded-card border border-line bg-surface p-3.5">
+                  <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-extrabold text-warning-text">再対応予定 11/30</span>
                   <p className="mt-1 text-sm font-extrabold">サンプル食堂B</p>
                 </div>
               </section>
@@ -825,67 +812,67 @@ export function PublicPreviewShell() {
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 text-base font-extrabold">
-                    <TrendingUp className="h-5 w-5 text-[#D94E2B]" />
+                    <TrendingUp className="h-5 w-5 text-main-text" />
                     <span>{isLeader ? "チーム全体の今月KPI" : "あなたの今月KPI"}</span>
                   </h2>
-                  <span className="text-xs font-bold text-[#575249]">今月</span>
+                  <span className="text-xs font-bold text-sub">今月</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                    <p className="text-xs font-bold text-[#575249]">訪問件数</p>
+                  <div className="rounded-card border border-line bg-surface p-3.5">
+                    <p className="text-xs font-bold text-sub">訪問件数</p>
                     <p className="mt-1 text-xl font-extrabold tabular-nums">{displayCounts.visits}件</p>
                   </div>
-                  <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                    <p className="text-xs font-bold text-[#575249]">アポ獲得件数</p>
+                  <div className="rounded-card border border-line bg-surface p-3.5">
+                    <p className="text-xs font-bold text-sub">アポ獲得件数</p>
                     <p className="mt-1 text-xl font-extrabold tabular-nums">{displayCounts.appointments}件</p>
                   </div>
-                  <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                    <p className="text-xs font-bold text-[#575249]">商談件数</p>
+                  <div className="rounded-card border border-line bg-surface p-3.5">
+                    <p className="text-xs font-bold text-sub">商談件数</p>
                     <p className="mt-1 text-xl font-extrabold tabular-nums">{displayCounts.negotiations}件</p>
                   </div>
-                  <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                    <p className="text-xs font-bold text-[#575249]">契約件数</p>
+                  <div className="rounded-card border border-line bg-surface p-3.5">
+                    <p className="text-xs font-bold text-sub">契約件数</p>
                     <p className="mt-1 text-xl font-extrabold tabular-nums">{displayCounts.contracts}件</p>
                   </div>
                 </div>
 
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                    <p className="text-xs font-bold text-[#575249]">アポ率</p>
+                  <div className="rounded-card border border-line bg-surface p-3.5">
+                    <p className="text-xs font-bold text-sub">アポ率</p>
                     <p className="mt-1 text-base font-extrabold tabular-nums">{displayRates.appointmentRateText}</p>
                   </div>
-                  <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
-                    <p className="text-xs font-bold text-[#575249]">契約率</p>
+                  <div className="rounded-card border border-line bg-surface p-3.5">
+                    <p className="text-xs font-bold text-sub">契約率</p>
                     <p className="mt-1 text-base font-extrabold tabular-nums">{displayRates.contractRateText}</p>
                   </div>
                 </div>
 
                 {!isLeader ? (
-                  <div className="mt-2.5 flex items-center justify-between rounded-2xl border-2 border-[#D94E2B]/40 bg-[#FFF5F2] px-4 py-3.5">
+                  <div className="mt-2.5 flex items-center justify-between rounded-card border border-main/40 bg-main-soft px-4 py-3.5">
                     <div>
-                      <p className="text-xs font-bold text-[#9A3412]">あなたの順位（契約件数）</p>
-                      <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[#9A3412]">
+                      <p className="text-xs font-bold text-main-text">あなたの順位（契約件数）</p>
+                      <p className="mt-0.5 text-xl font-extrabold tabular-nums text-main-text">
                         {selfRank}位 / {SAMPLE_TEAM_MEMBERS_KPI.length}人
                       </p>
                     </div>
-                    <Award className="h-6 w-6 text-[#D94E2B]" />
+                    <Award className="h-6 w-6 text-main-text" />
                   </div>
                 ) : (
-                  <div className="mt-2.5 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                  <div className="mt-2.5 rounded-card border border-line bg-surface p-3.5">
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold">
-                      <Award className="h-4 w-4 text-[#D94E2B]" />
+                      <Award className="h-4 w-4 text-main-text" />
                       <span>チーム順位一覧（契約件数）</span>
                     </p>
-                    <div className="divide-y divide-[#EAE3D5]">
+                    <div className="divide-y divide-line">
                       {rankedTeam.map((row) => (
                         <div key={row.id} className="flex items-center justify-between py-2 text-xs">
                           <div className="flex items-center gap-2 font-bold">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1C1A16] text-[11px] text-white">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] text-white">
                               {row.rank}
                             </span>
                             <span>{row.name}</span>
                           </div>
-                          <span className="font-bold tabular-nums text-[#3D3932]">
+                          <span className="font-bold tabular-nums text-sub">
                             契約 {row.contracts}件 ・ 訪問 {row.visits}件
                           </span>
                         </div>
@@ -941,18 +928,18 @@ export function PublicPreviewShell() {
               <div className="gurupo-screen-enter space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <h1 className="text-xl font-extrabold">顧客・店舗</h1>
-                  <div className="flex rounded-xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-0.5 text-xs font-extrabold">
+                  <div className="flex rounded-control border-2 border-line bg-surface-2 p-0.5 text-xs font-extrabold">
                     <button
                       type="button"
                       onClick={() => setStoreViewMode("map")}
-                      className={`min-h-[36px] rounded-lg px-3 ${storeViewMode === "map" ? "bg-[#1C1A16] text-white" : "text-[#474239]"}`}
+                      className={`min-h-[36px] rounded-badge px-3 ${storeViewMode === "map" ? "bg-accent text-white" : "text-sub"}`}
                     >
                       地図
                     </button>
                     <button
                       type="button"
                       onClick={() => setStoreViewMode("list")}
-                      className={`min-h-[36px] rounded-lg px-3 ${storeViewMode === "list" ? "bg-[#1C1A16] text-white" : "text-[#474239]"}`}
+                      className={`min-h-[36px] rounded-badge px-3 ${storeViewMode === "list" ? "bg-accent text-white" : "text-sub"}`}
                     >
                       一覧
                     </button>
@@ -962,13 +949,13 @@ export function PublicPreviewShell() {
                 <div
                   role="tablist"
                   aria-label="顧客と店舗の切り替え"
-                  className="grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-[#1C1A16] bg-[#EFEAE0] p-1"
+                  className="grid grid-cols-2 gap-1.5 rounded-card border border-line bg-surface-2 p-1"
                 >
                   <button
                     type="button"
                     onClick={() => setPreviewSectionTab("customers")}
-                    className={`min-h-[38px] rounded-xl text-xs font-extrabold ${
-                      previewSectionTab === "customers" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                    className={`min-h-[38px] rounded-control text-xs font-extrabold ${
+                      previewSectionTab === "customers" ? "bg-accent text-white" : "text-sub"
                     }`}
                   >
                     顧客（{filteredPins.length}）
@@ -976,8 +963,8 @@ export function PublicPreviewShell() {
                   <button
                     type="button"
                     onClick={() => setPreviewSectionTab("prospects")}
-                    className={`min-h-[38px] rounded-xl text-xs font-extrabold ${
-                      previewSectionTab === "prospects" ? "bg-[#D94E2B] text-white" : "text-[#474239]"
+                    className={`min-h-[38px] rounded-control text-xs font-extrabold ${
+                      previewSectionTab === "prospects" ? "bg-main text-white" : "text-sub"
                     }`}
                   >
                     店舗検索（{activeCandidates.length}）
@@ -987,13 +974,13 @@ export function PublicPreviewShell() {
                 <div
                   role="group"
                   aria-label="店舗の表示範囲"
-                  className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1"
+                  className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1"
                 >
                   <button
                     type="button"
                     onClick={() => setStoreScope("mine")}
-                    className={`min-h-[38px] rounded-xl text-xs font-extrabold transition-transform duration-100 active:scale-[0.97] ${
-                      effectiveStoreScope === "mine" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                    className={`min-h-[38px] rounded-control text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+                      effectiveStoreScope === "mine" ? "bg-accent text-white" : "text-sub"
                     }`}
                   >
                     自分の店舗
@@ -1004,12 +991,12 @@ export function PublicPreviewShell() {
                     onClick={() => {
                       if (isLeader) setStoreScope("team");
                     }}
-                    className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl text-xs font-extrabold transition-transform duration-100 ${
+                    className={`flex min-h-[38px] items-center justify-center gap-1 rounded-control text-xs font-extrabold transition-opacity duration-100 ${
                       !isLeader
-                        ? "cursor-not-allowed text-[#8A8377] opacity-65"
+                        ? "cursor-not-allowed text-sub opacity-65"
                         : effectiveStoreScope === "team"
-                        ? "bg-[#1C1A16] text-white active:scale-[0.97]"
-                        : "text-[#474239] active:scale-[0.97]"
+                        ? "bg-accent text-white active:opacity-80"
+                        : "text-sub active:opacity-80"
                     }`}
                   >
                     {!isLeader && <Lock className="h-3.5 w-3.5 shrink-0" />}
@@ -1017,7 +1004,7 @@ export function PublicPreviewShell() {
                   </button>
                 </div>
 
-                <div className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                <div className="space-y-2 rounded-card border border-line bg-surface p-3.5">
                   <p className="text-xs font-extrabold">周辺の飲食店を探す（Places API）</p>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
                     {PREVIEW_GENRES.map((g) => (
@@ -1026,7 +1013,7 @@ export function PublicPreviewShell() {
                         type="button"
                         onClick={() => setStoreGenre(g)}
                         className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold ${
-                          storeGenre === g ? "border-[#D94E2B] bg-[#D94E2B] text-white" : "border-[#D5CEC0] bg-[#FBF9F4] text-[#3D3932]"
+                          storeGenre === g ? "border-main bg-main text-white" : "border-line bg-surface text-sub"
                         }`}
                       >
                         {g}
@@ -1039,7 +1026,7 @@ export function PublicPreviewShell() {
                       value={placeSearchText}
                       onChange={(e) => setPlaceSearchText(e.target.value)}
                       placeholder="駅名やエリア（例：難波駅）"
-                      className="min-h-[40px] flex-1 rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4] px-3 text-xs font-bold"
+                      className="min-h-[40px] flex-1 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-bold"
                     />
                     <button
                       type="button"
@@ -1047,7 +1034,7 @@ export function PublicPreviewShell() {
                         setShowPlaceCandidates(true);
                         notify(`${placeSearchText.trim() || "指定エリア"}周辺の飲食店を表示しました`);
                       }}
-                      className="min-h-[40px] rounded-xl bg-[#1C1A16] px-3.5 text-xs font-extrabold text-white"
+                      className="min-h-[40px] rounded-control bg-accent px-3.5 text-xs font-extrabold text-white"
                     >
                       検索
                     </button>
@@ -1058,9 +1045,9 @@ export function PublicPreviewShell() {
                       setShowPlaceCandidates(true);
                       notify("現在地周辺の飲食店を表示しました");
                     }}
-                    className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#1C1A16] bg-[#F7F4ED] text-xs font-extrabold"
+                    className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-canvas text-xs font-extrabold"
                   >
-                    <LocateFixed className="h-4 w-4 text-[#D94E2B]" />
+                    <LocateFixed className="h-4 w-4 text-main-text" />
                     <span>現在地周辺の飲食店を検索</span>
                   </button>
                 </div>
@@ -1070,7 +1057,7 @@ export function PublicPreviewShell() {
                   value={storeKeyword}
                   onChange={(e) => setStoreKeyword(e.target.value)}
                   placeholder="登録済み店舗を絞り込み"
-                  className="min-h-[42px] w-full rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-medium focus:border-[#D94E2B] focus:outline-none"
+                  className="min-h-[42px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-medium focus:border-main focus:outline-none"
                 />
 
                 <div className="grid grid-cols-2 gap-2">
@@ -1081,7 +1068,7 @@ export function PublicPreviewShell() {
                       setPreviewPref(e.target.value);
                       setPreviewCity("すべて");
                     }}
-                    className="min-h-[38px] rounded-xl border-2 border-[#D5CEC0] bg-white px-2 text-xs font-extrabold"
+                    className="min-h-[38px] rounded-control border-2 border-line-strong bg-surface px-2 text-xs font-extrabold"
                   >
                     {prefOpts.map((p) => (
                       <option key={p} value={p}>{p === "すべて" ? "都道府県：すべて" : p}</option>
@@ -1092,7 +1079,7 @@ export function PublicPreviewShell() {
                     value={previewCity}
                     disabled={previewPref === "すべて"}
                     onChange={(e) => setPreviewCity(e.target.value)}
-                    className="min-h-[38px] rounded-xl border-2 border-[#D5CEC0] bg-white px-2 text-xs font-extrabold disabled:bg-[#EFEAE0] disabled:text-[#8A8377]"
+                    className="min-h-[38px] rounded-control border-2 border-line-strong bg-surface px-2 text-xs font-extrabold disabled:bg-surface-2 disabled:text-sub"
                   >
                     {cityOpts.map((c) => (
                       <option key={c} value={c}>{c === "すべて" ? "市区町村：すべて" : c}</option>
@@ -1107,7 +1094,7 @@ export function PublicPreviewShell() {
                       type="button"
                       onClick={() => setStoreFilter(st)}
                       className={`min-h-[36px] shrink-0 rounded-full border-2 px-3 text-xs font-extrabold ${
-                        storeFilter === st ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#D5CEC0] bg-white text-[#3D3932]"
+                        storeFilter === st ? "border-main bg-main text-on-main" : "border-line bg-surface text-sub"
                       }`}
                     >
                       {st}
@@ -1117,7 +1104,7 @@ export function PublicPreviewShell() {
 
                 {storeViewMode === "map" ? (
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white px-3.5 py-2.5 text-xs font-extrabold">
+                    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5 text-xs font-extrabold">
                       {PREVIEW_STORE_STATUSES.map((st) => (
                         <span key={st} className="inline-flex items-center gap-1.5">
                           <span className={`h-3 w-3 rounded-full ${PIN_STYLES[st].dot}`} />
@@ -1125,16 +1112,16 @@ export function PublicPreviewShell() {
                         </span>
                       ))}
                       {activeCandidates.length > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-[#9A3412]">
-                          <span className="h-3 w-3 rounded-full bg-orange-600" />
+                        <span className="inline-flex items-center gap-1.5 text-main-text">
+                          <span className="h-3 w-3 rounded-full bg-warning" />
                           <span>検索候補</span>
                         </span>
                       )}
                     </div>
 
-                    <div className={`relative h-72 w-full overflow-hidden rounded-2xl border-2 bg-[#EAE4D7] transition-all ${previewZoomedPinId ? "border-[#D94E2B]" : "border-[#C7BFB0]"}`}>
-                      <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 bg-[#FBF9F4] opacity-85" />
-                      <div className="absolute inset-y-0 left-[46%] w-3 bg-[#FBF9F4] opacity-85" />
+                    <div className={`relative h-72 w-full overflow-hidden rounded-card border bg-surface-2 transition-all ${previewZoomedPinId ? "border-main" : "border-line"}`}>
+                      <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 bg-surface opacity-85" />
+                      <div className="absolute inset-y-0 left-[46%] w-3 bg-surface opacity-85" />
                       {filteredPins.map((pin) => {
                         const isSel = selectedPin?.id === pin.id;
                         const isMinePin = pin.ownerUid === "u-satou";
@@ -1144,15 +1131,15 @@ export function PublicPreviewShell() {
                             type="button"
                             onClick={() => setSelectedPinId(pin.id)}
                             style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
-                            className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
+                            className={`absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-100 ${
                               isSel ? "z-20 scale-125" : isMinePin ? "z-15" : "z-10"
                             }`}
                           >
                             <span
                               style={{ backgroundColor: PIN_STYLES[pin.status].bg }}
-                              className={`flex items-center justify-center rounded-full border-2 border-white font-extrabold text-white shadow-md ${
-                                isMinePin ? "h-10 w-10 text-xs opacity-100" : "h-7 w-7 text-[10px] opacity-55"
-                              } ${isSel ? "ring-4 ring-[#1C1A16]/30 opacity-100" : ""}`}
+                              className={`flex items-center justify-center rounded-full border-2 border-white font-extrabold text-white shadow-raised ${
+                                isMinePin ? "h-10 w-10 text-xs opacity-100" : "h-7 w-7 text-[11px] opacity-55"
+                              } ${isSel ? "ring-4 ring-line-strong/30 opacity-100" : ""}`}
                             >
                               {pin.name.replace("サンプル", "").slice(0, 1)}
                             </span>
@@ -1169,7 +1156,7 @@ export function PublicPreviewShell() {
                             style={{ left: `${cand.x}%`, top: `${cand.y}%` }}
                             className={`absolute -translate-x-1/2 -translate-y-1/2 ${isSel ? "z-20 scale-125" : "z-10"}`}
                           >
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-orange-600 text-xs font-extrabold text-white shadow-md">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-warning text-xs font-extrabold text-white shadow-raised">
                               ＋
                             </span>
                           </button>
@@ -1178,20 +1165,20 @@ export function PublicPreviewShell() {
                     </div>
 
                     {selectedPin && (
-                      <article className="gurupo-toast-pop rounded-2xl border-2 border-[#1C1A16] bg-white p-4 shadow-sm">
+                      <article className="gurupo-toast-pop rounded-card border border-line bg-surface p-4 shadow-card">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span
-                              className={`inline-block rounded-md border px-2 py-0.5 text-xs font-extrabold ${
+                              className={`inline-block rounded-badge border px-2 py-0.5 text-xs font-extrabold ${
                                 isSelectedCandidate
-                                  ? "border-orange-600 bg-orange-600 text-white"
+                                  ? "border-warning bg-warning text-white"
                                   : PIN_STYLES[selectedPin.status].badge
                               }`}
                             >
                               {isSelectedCandidate ? "飲食店候補（未登録）" : selectedPin.status}
                             </span>
                             {!isSelectedCandidate && "ownerName" in selectedPin && selectedPin.ownerName && (
-                              <span className="ml-1.5 text-xs font-bold text-[#575249]">
+                              <span className="ml-1.5 text-xs font-bold text-sub">
                                 登録者：{selectedPin.ownerName}
                               </span>
                             )}
@@ -1203,7 +1190,7 @@ export function PublicPreviewShell() {
                                 type="button"
                                 onClick={() => setPreviewDeletingStore({ id: selectedPin.id, name: selectedPin.name })}
                                 aria-label="店舗を削除"
-                                className="flex h-8 w-8 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-700"
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-error/40 bg-error-soft text-error-text"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1212,14 +1199,14 @@ export function PublicPreviewShell() {
                               type="button"
                               onClick={() => setSelectedPinId(null)}
                               aria-label="閉じる"
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFEAE0]"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2"
                             >
                               <X className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
-                        <p className="mt-1.5 text-xs font-bold text-[#474239]">{selectedPin.address}</p>
-                        <p className="mt-2 rounded-xl bg-[#F7F4ED] px-3 py-2 text-xs text-[#3D3932]">{selectedPin.memo}</p>
+                        <p className="mt-1.5 text-xs font-bold text-sub">{selectedPin.address}</p>
+                        <p className="mt-2 rounded-control bg-canvas px-3 py-2 text-xs text-sub">{selectedPin.memo}</p>
                         {isSelectedCandidate ? (
                           <div className="mt-3 space-y-2">
                             <div className="grid grid-cols-4 gap-1.5">
@@ -1231,8 +1218,8 @@ export function PublicPreviewShell() {
                                     setCandidateRegStatus(st);
                                     setCandApptErr("");
                                   }}
-                                  className={`min-h-[32px] rounded-lg border-2 text-[11px] font-extrabold ${
-                                    candidateRegStatus === st ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#D5CEC0] bg-[#FBF9F4]"
+                                  className={`min-h-[32px] rounded-badge border-2 text-[11px] font-extrabold ${
+                                    candidateRegStatus === st ? "border-main bg-main text-on-main" : "border-line bg-surface"
                                   }`}
                                 >
                                   {st}
@@ -1247,21 +1234,21 @@ export function PublicPreviewShell() {
                                     aria-label="アポ日付"
                                     value={candApptDate}
                                     onChange={(e) => { setCandApptDate(e.target.value); setCandApptErr(""); }}
-                                    className="min-h-[36px] rounded-lg border-2 border-[#1C1A16] bg-white px-2 text-xs font-bold"
+                                    className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
                                   />
                                   <input
                                     type="time"
                                     aria-label="アポ時間"
                                     value={candApptTime}
                                     onChange={(e) => { setCandApptTime(e.target.value); setCandApptErr(""); }}
-                                    className="min-h-[36px] rounded-lg border-2 border-[#1C1A16] bg-white px-2 text-xs font-bold"
+                                    className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
                                   />
                                 </div>
                                 <select
                                   aria-label="取材担当"
                                   value={candInterviewer}
                                   onChange={(e) => setCandInterviewer(e.target.value)}
-                                  className="min-h-[36px] w-full rounded-lg border-2 border-[#D5CEC0] bg-white px-2 text-xs font-bold"
+                                  className="min-h-[36px] w-full rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
                                 >
                                   {SAMPLE_TEAM_MEMBERS_KPI.map((m) => (
                                     <option key={m.id} value={m.name}>
@@ -1272,17 +1259,17 @@ export function PublicPreviewShell() {
                               </div>
                             )}
                             {candidateRegStatus === "アポ獲得" && candApptDate && candApptTime && (
-                              <div role="alert" className="space-y-1 rounded-xl border-2 border-amber-500 bg-amber-50 p-2.5 text-xs text-amber-950">
+                              <div role="alert" className="space-y-1 rounded-control border-2 border-warning bg-warning-soft p-2.5 text-xs text-warning-text">
                                 <p className="flex items-start gap-1.5 font-extrabold">
-                                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                                   <span>前の取材終了後の移動を考慮すると、次の取材まで30分以下です。時間に余裕を持たせることをおすすめします。</span>
                                 </p>
-                                <p className="pl-5 text-[11px] font-bold text-amber-900">
+                                <p className="pl-5 text-[11px] font-bold text-warning-text">
                                   （プレビュー：取材目安1.5〜2時間＋移動約15分で判定。警告が出ても登録は可能です）
                                 </p>
                               </div>
                             )}
-                            {candApptErr && <p className="text-xs font-extrabold text-red-900">{candApptErr}</p>}
+                            {candApptErr && <p className="text-xs font-extrabold text-error-text">{candApptErr}</p>}
                             <button
                               type="button"
                               onClick={() => {
@@ -1292,7 +1279,7 @@ export function PublicPreviewShell() {
                                 }
                                 registerCandidateOneClick(selectedPin, candidateRegStatus);
                               }}
-                              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white"
+                              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-extrabold text-white"
                             >
                               <UserPlus className="h-4 w-4" />
                               <span>「{candidateRegStatus}」で顧客登録</span>
@@ -1303,14 +1290,14 @@ export function PublicPreviewShell() {
                             <button
                               type="button"
                               onClick={() => notify(`${selectedPin.name} の経路案内を開きます`)}
-                              className="min-h-[42px] rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white"
+                              className="min-h-[42px] rounded-control bg-main text-xs font-extrabold text-white"
                             >
                               経路を開く
                             </button>
                             <button
                               type="button"
                               onClick={() => setPhoneModalStore(selectedPin)}
-                              className="min-h-[42px] rounded-xl border-2 border-[#1C1A16] bg-white text-xs font-extrabold"
+                              className="min-h-[42px] rounded-control border-2 border-line-strong bg-surface text-xs font-extrabold"
                             >
                               電話する
                             </button>
@@ -1327,11 +1314,11 @@ export function PublicPreviewShell() {
                       return (
                         <section
                           aria-label="営業情報パネル"
-                          className="gurupo-toast-pop space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-[#FBF9F4] p-4 shadow-sm"
+                          className="gurupo-toast-pop space-y-3 rounded-card border border-line bg-surface p-4 shadow-card"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
-                              <Sparkles className="h-4 w-4 text-[#D94E2B]" />
+                              <Sparkles className="h-4 w-4 text-main-text" />
                               <h4 className="text-sm font-extrabold">営業情報パネル（プレビュー）</h4>
                             </div>
                             <button
@@ -1340,7 +1327,7 @@ export function PublicPreviewShell() {
                                 setInsightLoading(true);
                                 setTimeout(() => setInsightLoading(false), 380);
                               }}
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#D5CEC0] bg-white px-2 text-[11px] font-extrabold text-[#474239]"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-badge border border-line bg-surface px-2 text-[11px] font-extrabold text-sub"
                             >
                               <RefreshCw className="h-3 w-3" />
                               <span>再分析</span>
@@ -1353,9 +1340,9 @@ export function PublicPreviewShell() {
                                 href={previewInsight.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 border-[#1C1A16] bg-white px-3 text-xs font-extrabold"
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-extrabold"
                               >
-                                <Globe className="h-3.5 w-3.5 text-[#D94E2B]" />
+                                <Globe className="h-3.5 w-3.5 text-main-text" />
                                 <span>Webサイトを開く</span>
                               </a>
                             )}
@@ -1363,50 +1350,50 @@ export function PublicPreviewShell() {
                               href={igSearchUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-control border-2 border-line bg-surface px-3 text-xs font-extrabold"
                             >
-                              <Instagram className="h-3.5 w-3.5 text-[#D94E2B]" />
+                              <Instagram className="h-3.5 w-3.5 text-main-text" />
                               <span>Instagram候補を検索</span>
                             </a>
                           </div>
 
-                          <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-[#474239]">
-                            <span className="rounded-md border border-[#EAE3D5] bg-white px-2 py-0.5">
+                          <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-sub">
+                            <span className="rounded-badge border border-line bg-surface px-2 py-0.5">
                               {previewInsight.rating}
                             </span>
                             {previewInsight.attributes.map((attr) => (
-                              <span key={attr} className="rounded-md border border-[#EAE3D5] bg-white px-2 py-0.5">
+                              <span key={attr} className="rounded-badge border border-line bg-surface px-2 py-0.5">
                                 {attr}
                               </span>
                             ))}
                           </div>
 
                           {insightLoading ? (
-                            <div className="flex items-center justify-center gap-2 rounded-xl border border-[#EAE3D5] bg-white py-5 text-xs font-bold text-[#575249]">
-                              <Loader2 className="h-4 w-4 animate-spin text-[#D94E2B]" />
+                            <div className="flex items-center justify-center gap-2 rounded-control border border-line bg-surface py-5 text-xs font-bold text-sub">
+                              <Loader2 className="h-4 w-4 animate-spin text-main-text" />
                               <span>公開情報から強みと営業メールを分析中...</span>
                             </div>
                           ) : (
                             <>
-                              <div className="rounded-xl border border-[#EAE3D5] bg-white p-3">
+                              <div className="rounded-control border border-line bg-surface p-3">
                                 <p className="text-xs font-extrabold">抽出された店舗の強み</p>
                                 <ul className="mt-2 space-y-1.5">
                                   {previewInsight.strengths.map((s, idx) => (
-                                    <li key={idx} className="flex items-start gap-2 text-xs text-[#3D3932]">
-                                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D94E2B]" />
+                                    <li key={idx} className="flex items-start gap-2 text-xs text-sub">
+                                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-main" />
                                       <span>{s}</span>
                                     </li>
                                   ))}
                                 </ul>
                               </div>
 
-                              <div className="space-y-2 rounded-xl border border-[#EAE3D5] bg-white p-3">
-                                <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-1">
+                              <div className="space-y-2 rounded-control border border-line bg-surface p-3">
+                                <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-2 p-1">
                                   <button
                                     type="button"
                                     onClick={() => setPreviewScriptTab("dm")}
-                                    className={`flex min-h-[32px] items-center justify-center gap-1 rounded-lg text-[11px] font-extrabold ${
-                                      previewScriptTab === "dm" ? "bg-[#D94E2B] text-white" : "text-[#474239]"
+                                    className={`flex min-h-[32px] items-center justify-center gap-1 rounded-badge text-[11px] font-extrabold ${
+                                      previewScriptTab === "dm" ? "bg-main text-white" : "text-sub"
                                     }`}
                                   >
                                     <Instagram className="h-3 w-3" />
@@ -1415,8 +1402,8 @@ export function PublicPreviewShell() {
                                   <button
                                     type="button"
                                     onClick={() => setPreviewScriptTab("email")}
-                                    className={`flex min-h-[32px] items-center justify-center gap-1 rounded-lg text-[11px] font-extrabold ${
-                                      previewScriptTab === "email" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                                    className={`flex min-h-[32px] items-center justify-center gap-1 rounded-badge text-[11px] font-extrabold ${
+                                      previewScriptTab === "email" ? "bg-accent text-white" : "text-sub"
                                     }`}
                                   >
                                     <Mail className="h-3 w-3" />
@@ -1425,8 +1412,8 @@ export function PublicPreviewShell() {
                                   <button
                                     type="button"
                                     onClick={() => setPreviewScriptTab("teleapo")}
-                                    className={`flex min-h-[32px] items-center justify-center gap-1 rounded-lg text-[11px] font-extrabold ${
-                                      previewScriptTab === "teleapo" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                                    className={`flex min-h-[32px] items-center justify-center gap-1 rounded-badge text-[11px] font-extrabold ${
+                                      previewScriptTab === "teleapo" ? "bg-accent text-white" : "text-sub"
                                     }`}
                                   >
                                     <PhoneCall className="h-3 w-3" />
@@ -1446,15 +1433,15 @@ export function PublicPreviewShell() {
                                           notify("Instagram DMをコピーしました");
                                           setTimeout(() => setInsightCopiedMode(null), 1800);
                                         }}
-                                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-white ${
-                                          insightCopiedMode === "dm" ? "bg-emerald-700" : "bg-[#D94E2B]"
+                                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-badge px-2 text-xs font-extrabold text-white ${
+                                          insightCopiedMode === "dm" ? "bg-success" : "bg-main"
                                         }`}
                                       >
                                         {insightCopiedMode === "dm" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                                         <span>{insightCopiedMode === "dm" ? "コピー済み" : "コピー"}</span>
                                       </button>
                                     </div>
-                                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#3D3932]">
+                                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-sub">
                                       {previewInsight.instagramDm}
                                     </pre>
                                   </div>
@@ -1473,18 +1460,18 @@ export function PublicPreviewShell() {
                                           notify("営業メールをコピーしました");
                                           setTimeout(() => setInsightCopiedMode(null), 1800);
                                         }}
-                                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-white ${
-                                          insightCopiedMode === "email" ? "bg-emerald-700" : "bg-[#1C1A16]"
+                                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-badge px-2 text-xs font-extrabold text-white ${
+                                          insightCopiedMode === "email" ? "bg-success" : "bg-accent"
                                         }`}
                                       >
                                         {insightCopiedMode === "email" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                                         <span>{insightCopiedMode === "email" ? "コピー済み" : "コピー"}</span>
                                       </button>
                                     </div>
-                                    <div className="rounded-lg bg-[#F7F4ED] px-2.5 py-1 text-xs font-extrabold">
+                                    <div className="rounded-badge bg-canvas px-2.5 py-1 text-xs font-extrabold">
                                       件名：{previewInsight.emailSubject}
                                     </div>
-                                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#3D3932]">
+                                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-sub">
                                       {previewInsight.emailBody}
                                     </pre>
                                   </div>
@@ -1502,15 +1489,15 @@ export function PublicPreviewShell() {
                                           notify("テレアポスクリプトをコピーしました");
                                           setTimeout(() => setInsightCopiedMode(null), 1800);
                                         }}
-                                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-white ${
-                                          insightCopiedMode === "teleapo" ? "bg-emerald-700" : "bg-[#1C1A16]"
+                                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-badge px-2 text-xs font-extrabold text-white ${
+                                          insightCopiedMode === "teleapo" ? "bg-success" : "bg-accent"
                                         }`}
                                       >
                                         {insightCopiedMode === "teleapo" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                                         <span>{insightCopiedMode === "teleapo" ? "コピー済み" : "コピー"}</span>
                                       </button>
                                     </div>
-                                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#3D3932]">
+                                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-sub">
                                       {previewInsight.teleapoScript}
                                     </pre>
                                   </div>
@@ -1528,18 +1515,18 @@ export function PublicPreviewShell() {
                         {SAMPLE_PLACE_CANDIDATES.map((cand) => {
                           const isReg = mapStores.some((m) => m.id === cand.id);
                           return (
-                            <div key={cand.id} className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3">
+                            <div key={cand.id} className="space-y-2 rounded-card border border-line bg-surface p-3">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
                                   <p className="truncate text-sm font-extrabold">{cand.name}</p>
-                                  <p className="truncate text-xs text-[#575249]">{cand.address}</p>
+                                  <p className="truncate text-xs text-sub">{cand.address}</p>
                                 </div>
                                 <button
                                   type="button"
                                   disabled={isReg}
                                   onClick={() => registerCandidateOneClick(cand)}
-                                  className={`flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-extrabold ${
-                                    isReg ? "border-2 border-emerald-700 bg-emerald-50 text-emerald-950" : "bg-[#D94E2B] text-white"
+                                  className={`flex min-h-[38px] shrink-0 items-center gap-1 rounded-control px-3 text-xs font-extrabold ${
+                                    isReg ? "border-2 border-success bg-success-soft text-success-text" : "bg-main text-white"
                                   }`}
                                 >
                                   {isReg ? <><Check className="h-3.5 w-3.5" /><span>登録済み</span></> : <><UserPlus className="h-3.5 w-3.5" /><span>顧客登録</span></>}
@@ -1548,7 +1535,7 @@ export function PublicPreviewShell() {
                               <button
                                 type="button"
                                 onClick={() => setExpandedPreviewCandIds((prev) => ({ ...prev, [cand.id]: !prev[cand.id] }))}
-                                className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] text-xs font-extrabold text-[#474239]"
+                                className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-extrabold text-sub"
                               >
                                 <span>{expandedPreviewCandIds[cand.id] ? "営業情報を閉じる" : "営業情報・スクリプトを見る"}</span>
                                 {expandedPreviewCandIds[cand.id] ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -1556,21 +1543,21 @@ export function PublicPreviewShell() {
                               {expandedPreviewCandIds[cand.id] && (() => {
                                 const info = getPreviewInsight(cand);
                                 return (
-                                  <div className="space-y-2 rounded-xl border border-[#EAE3D5] bg-[#FBF9F4] p-3 text-xs">
+                                  <div className="space-y-2 rounded-control border border-line bg-surface p-3 text-xs">
                                     <div className="flex flex-wrap gap-1.5">
                                       {info.website && (
-                                        <a href={info.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-[#1C1A16] bg-white px-2.5 py-1 font-extrabold">
-                                          <Globe className="h-3 w-3 text-[#D94E2B]" /><span>Webサイト</span>
+                                        <a href={info.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-badge border border-line-strong bg-surface px-2.5 py-1 font-extrabold">
+                                          <Globe className="h-3 w-3 text-main-text" /><span>Webサイト</span>
                                         </a>
                                       )}
-                                      <a href={`https://www.google.com/search?q=${encodeURIComponent(cand.name + " Instagram")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-[#D5CEC0] bg-white px-2.5 py-1 font-extrabold">
-                                        <Instagram className="h-3 w-3 text-[#D94E2B]" /><span>Instagram</span>
+                                      <a href={`https://www.google.com/search?q=${encodeURIComponent(cand.name + " Instagram")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface px-2.5 py-1 font-extrabold">
+                                        <Instagram className="h-3 w-3 text-main-text" /><span>Instagram</span>
                                       </a>
                                     </div>
-                                    <ul className="space-y-1 text-[#3D3932]">
+                                    <ul className="space-y-1 text-sub">
                                       {info.strengths.map((s, i) => <li key={i}>・{s}</li>)}
                                     </ul>
-                                    <p className="rounded-lg bg-white p-2 font-medium text-[#3D3932]">{info.instagramDm}</p>
+                                    <p className="rounded-badge bg-surface p-2 font-medium text-sub">{info.instagramDm}</p>
                                   </div>
                                 );
                               })()}
@@ -1583,17 +1570,17 @@ export function PublicPreviewShell() {
                 ) : (
                   <div className="space-y-2.5">
                     {filteredPins.map((st) => (
-                      <div key={st.id} className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <div key={st.id} className="rounded-card border border-line bg-surface p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`inline-block rounded-md border px-2 py-0.5 text-xs font-extrabold ${PIN_STYLES[st.status].badge}`}>
+                          <span className={`inline-block rounded-badge border px-2 py-0.5 text-xs font-extrabold ${PIN_STYLES[st.status].badge}`}>
                             {st.status}
                           </span>
                           {st.ownerName && (
-                            <span className="text-xs font-bold text-[#575249]">登録者：{st.ownerName}</span>
+                            <span className="text-xs font-bold text-sub">登録者：{st.ownerName}</span>
                           )}
                         </div>
                         <h3 className="mt-1.5 text-base font-extrabold">{st.name}</h3>
-                        <p className="mt-1 text-xs text-[#575249]">{st.address}</p>
+                        <p className="mt-1 text-xs text-sub">{st.address}</p>
                         <div className="mt-2.5 grid grid-cols-3 gap-1.5">
                           <button
                             type="button"
@@ -1603,35 +1590,35 @@ export function PublicPreviewShell() {
                               setStoreViewMode("map");
                               notify(`${st.name} に地図を移動しました`);
                             }}
-                            className="flex min-h-[38px] items-center justify-center gap-1 rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                            className="flex min-h-[38px] items-center justify-center gap-1 rounded-control border-2 border-line bg-surface text-xs font-extrabold"
                           >
-                            <MapPin className="h-3.5 w-3.5 text-[#D94E2B]" />
+                            <MapPin className="h-3.5 w-3.5 text-main-text" />
                             <span>地図</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setSelectedListStoreId((prev) => (prev === st.id ? null : st.id))}
-                            className="flex min-h-[38px] items-center justify-center gap-1 rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4] text-xs font-extrabold"
+                            className="flex min-h-[38px] items-center justify-center gap-1 rounded-control border-2 border-line bg-surface text-xs font-extrabold"
                           >
-                            <Sparkles className="h-3.5 w-3.5 text-[#D94E2B]" />
+                            <Sparkles className="h-3.5 w-3.5 text-main-text" />
                             <span>営業情報</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setPreviewDeletingStore({ id: st.id, name: st.name })}
-                            className="flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 text-xs font-extrabold text-red-700"
+                            className="flex min-h-[38px] items-center justify-center gap-1 rounded-control border border-error/40 bg-error-soft text-xs font-extrabold text-error-text"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>削除</span>
                           </button>
                         </div>
                         {selectedListStoreId === st.id && (
-                          <div className="mt-3 rounded-xl border border-[#EAE3D5] bg-[#FBF9F4] p-3 text-xs space-y-2">
-                            <p className="font-extrabold text-[#1C1A16]">抽出された強み（サンプル）</p>
+                          <div className="mt-3 rounded-control border border-line bg-surface p-3 text-xs space-y-2">
+                            <p className="font-extrabold text-ink">抽出された強み（サンプル）</p>
                             <ul className="space-y-1">
                               {getPreviewInsight(st).strengths.map((s, idx) => (
-                                <li key={idx} className="flex items-start gap-1.5 text-[#3D3932]">
-                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D94E2B]" />
+                                <li key={idx} className="flex items-start gap-1.5 text-sub">
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-main" />
                                   <span>{s}</span>
                                 </li>
                               ))}
@@ -1655,22 +1642,22 @@ export function PublicPreviewShell() {
               <div className="gurupo-screen-enter space-y-4">
                 <h1 className="text-xl font-extrabold">予定</h1>
 
-                <div className="rounded-2xl border-2 border-[#D94E2B] bg-[#FFF5F2] p-3.5 text-xs">
-                  <p className="flex items-center gap-1.5 font-extrabold text-[#9A3412]">
-                    <Bell className="h-4 w-4 text-[#D94E2B]" />
+                <div className="rounded-card border border-main bg-main-soft p-3.5 text-xs">
+                  <p className="flex items-center gap-1.5 font-extrabold text-main-text">
+                    <Bell className="h-4 w-4 text-main-text" />
                     <span>明日の予定リマインド（1件）</span>
                   </p>
-                  <p className="mt-1 font-bold text-[#1C1A16]">
+                  <p className="mt-1 font-bold text-ink">
                     ・13:30 サンプル食堂B【再対応】（担当：佐藤 健太）
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
+                <div className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1">
                   <button
                     type="button"
                     onClick={() => setPreviewCalScope("mine")}
-                    className={`min-h-[36px] rounded-xl text-xs font-extrabold ${
-                      effCalScope === "mine" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                    className={`min-h-[36px] rounded-control text-xs font-extrabold ${
+                      effCalScope === "mine" ? "bg-accent text-white" : "text-sub"
                     }`}
                   >
                     自分の予定
@@ -1679,12 +1666,12 @@ export function PublicPreviewShell() {
                     type="button"
                     disabled={!isLeader}
                     onClick={() => isLeader && setPreviewCalScope("team")}
-                    className={`flex min-h-[36px] items-center justify-center gap-1 rounded-xl text-xs font-extrabold ${
+                    className={`flex min-h-[36px] items-center justify-center gap-1 rounded-control text-xs font-extrabold ${
                       !isLeader
-                        ? "cursor-not-allowed text-[#8A8377] opacity-60"
+                        ? "cursor-not-allowed text-sub opacity-60"
                         : effCalScope === "team"
-                        ? "bg-[#1C1A16] text-white"
-                        : "text-[#474239]"
+                        ? "bg-accent text-white"
+                        : "text-sub"
                     }`}
                   >
                     {!isLeader && <Lock className="h-3.5 w-3.5" />}
@@ -1692,10 +1679,10 @@ export function PublicPreviewShell() {
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between rounded-2xl border-2 border-[#D5CEC0] bg-white px-3.5 py-2.5">
+                <div className="flex items-center justify-between rounded-card border border-line bg-surface px-3.5 py-2.5">
                   <div>
                     <p className="text-xs font-extrabold">Googleカレンダー連携</p>
-                    <p className="text-[10px] font-bold text-[#575249]">
+                    <p className="text-[11px] font-bold text-sub">
                       {previewGcalOn ? "オン（同期可能）" : "オフ"}
                     </p>
                   </div>
@@ -1706,42 +1693,42 @@ export function PublicPreviewShell() {
                       notify(!previewGcalOn ? "Googleカレンダー連携をオンにしました" : "オフにしました");
                     }}
                     className={`min-h-[30px] rounded-full px-3 text-[11px] font-extrabold ${
-                      previewGcalOn ? "bg-emerald-700 text-white" : "bg-[#EFEAE0] text-[#474239]"
+                      previewGcalOn ? "bg-success text-white" : "bg-surface-2 text-sub"
                     }`}
                   >
                     {previewGcalOn ? "ON" : "OFF"}
                   </button>
                 </div>
 
-                <div className="space-y-2.5 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                <div className="space-y-2.5 rounded-card border border-line bg-surface p-3.5">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-extrabold">2026年11月</p>
-                    <div className="inline-flex rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-0.5 text-[11px] font-extrabold">
+                    <div className="inline-flex rounded-control border border-line bg-surface-2 p-0.5 text-[11px] font-extrabold">
                       <button
                         type="button"
                         onClick={() => setPreviewCalView("week")}
-                        className={`rounded-lg px-2.5 py-1 ${previewCalView === "week" ? "bg-[#1C1A16] text-white" : ""}`}
+                        className={`rounded-badge px-2.5 py-1 ${previewCalView === "week" ? "bg-accent text-white" : ""}`}
                       >
                         週
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewCalView("month")}
-                        className={`rounded-lg px-2.5 py-1 ${previewCalView === "month" ? "bg-[#1C1A16] text-white" : ""}`}
+                        className={`rounded-badge px-2.5 py-1 ${previewCalView === "month" ? "bg-accent text-white" : ""}`}
                       >
                         月
                       </button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-[#575249]">
+                  <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-sub">
                     {["月", "火", "水", "木", "金", "土", "日"].map((w) => (
                       <div key={w}>{w}</div>
                     ))}
                     {(previewCalView === "week" ? [23, 24, 25, 26, 27, 28, 29] : Array.from({ length: 28 }, (_, i) => i + 1)).map((d) => (
                       <div
                         key={d}
-                        className={`rounded-lg border py-2 text-xs font-extrabold ${
-                          d === 26 ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#EAE3D5] bg-[#FBF9F4]"
+                        className={`rounded-badge border py-2 text-xs font-extrabold ${
+                          d === 26 ? "border-main bg-main text-on-main" : "border-line bg-surface"
                         }`}
                       >
                         {d}
@@ -1751,16 +1738,16 @@ export function PublicPreviewShell() {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-extrabold text-[#575249]">今日の予定（店舗アポ連動）</p>
+                  <p className="text-xs font-extrabold text-sub">今日の予定（店舗アポ連動）</p>
                   {calEvents.map((ev) => (
-                    <div key={ev.id} className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                    <div key={ev.id} className="rounded-card border border-line bg-surface p-3.5">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-[#1C1A16] px-2 py-0.5 text-xs font-extrabold text-white">{ev.time}</span>
-                        <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-extrabold text-blue-950">店舗アポ連動</span>
-                        {ev.storeName === "サンプル食堂B" && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">再対応</span>}
+                        <span className="rounded-badge bg-accent px-2 py-0.5 text-xs font-extrabold text-white">{ev.time}</span>
+                        <span className="rounded bg-appo-soft px-1.5 py-0.5 text-[11px] font-extrabold text-appo-text">店舗アポ連動</span>
+                        {ev.storeName === "サンプル食堂B" && <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-extrabold text-warning-text">再対応</span>}
                       </div>
                       <p className="mt-1.5 text-sm font-extrabold">{ev.storeName}</p>
-                      <p className="text-xs font-bold text-[#575249]">取材担当：{ev.ownerName}</p>
+                      <p className="text-xs font-bold text-sub">取材担当：{ev.ownerName}</p>
                     </div>
                   ))}
                 </div>
@@ -1845,19 +1832,19 @@ export function PublicPreviewShell() {
               return (
                 <div className="gurupo-screen-enter space-y-4">
                   {isPreviewRecording && (
-                    <div className="flex items-center justify-between rounded-2xl border-2 border-emerald-700 bg-emerald-600 px-4 py-2.5 text-white shadow-md">
+                    <div className="flex items-center justify-between rounded-card border border-success bg-success px-4 py-2.5 text-white shadow-raised">
                       <div className="flex items-center gap-2">
-                        <span className="h-3 w-3 animate-pulse rounded-full bg-emerald-200" />
+                        <span className="h-3 w-3 animate-pulse rounded-full bg-success-soft" />
                         <Mic className="h-4 w-4" />
                         <span className="text-xs font-extrabold">録音中</span>
-                        <span className="rounded-lg bg-emerald-800/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
+                        <span className="rounded-badge bg-success/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
                           {fmtSec(previewRecSec)}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setIsPreviewRecording(false)}
-                        className="rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-800"
+                        className="rounded-control bg-surface px-3 py-1 text-[11px] font-extrabold text-success-text"
                       >
                         録音停止
                       </button>
@@ -1866,7 +1853,7 @@ export function PublicPreviewShell() {
 
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[11px] font-extrabold text-[#B93818]">取材進行中</p>
+                      <p className="text-[11px] font-extrabold text-main-text">取材進行中</p>
                       <h1 className="text-lg font-extrabold">{chosenAppt.name}</h1>
                     </div>
                     <button
@@ -1875,84 +1862,84 @@ export function PublicPreviewShell() {
                         setIsPreviewRecording(false);
                         setPreviewInterviewActive(false);
                       }}
-                      className="min-h-[36px] rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold text-[#575249]"
+                      className="min-h-[36px] rounded-control border-2 border-line bg-surface px-3 text-xs font-extrabold text-sub"
                     >
                       中断して戻る
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-5 gap-1 rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1.5">
+                  <div className="grid grid-cols-5 gap-1 rounded-card border border-line bg-surface-2 p-1.5">
                     {steps.map((s) => (
                       <button
                         key={s.id}
                         type="button"
                         onClick={() => moveStep(s.id as 1 | 2 | 3 | 4 | 5)}
-                        className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-1 text-center ${
+                        className={`flex min-h-[44px] flex-col items-center justify-center rounded-control px-1 py-1 text-center ${
                           previewStep === s.id
-                            ? "bg-[#1C1A16] text-white"
+                            ? "bg-accent text-white"
                             : previewStep > s.id
-                            ? "bg-emerald-100 text-emerald-950"
-                            : "text-[#575249]"
+                            ? "bg-success-soft text-success-text"
+                            : "text-sub"
                         }`}
                       >
-                        <span className="text-[10px] font-extrabold">{s.id}</span>
-                        <span className="mt-0.5 line-clamp-1 text-[9px] font-bold">{s.label}</span>
+                        <span className="text-[11px] font-extrabold">{s.id}</span>
+                        <span className="mt-0.5 line-clamp-1 text-[11px] font-bold">{s.label}</span>
                       </button>
                     ))}
                   </div>
 
                   {previewStep === 1 && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
                       <h2 className="text-base font-extrabold">1. ぐるポについて</h2>
-                      <p className="text-xs font-bold text-[#474239]">
+                      <p className="text-xs font-bold text-sub">
                         ご挨拶と本日の取材の流れ（撮影→インタビュー→掲載説明）をご案内します。
                       </p>
-                      <button type="button" onClick={() => moveStep(2)} className="min-h-[44px] w-full rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white">
+                      <button type="button" onClick={() => moveStep(2)} className="min-h-[44px] w-full rounded-control bg-accent text-xs font-extrabold text-white">
                         次へ（2. 撮影）
                       </button>
                     </section>
                   )}
 
                   {previewStep === 2 && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
                       <h2 className="flex items-center gap-1.5 text-base font-extrabold">
-                        <Camera className="h-4 w-4 text-[#D94E2B]" />
+                        <Camera className="h-4 w-4 text-main-text" />
                         <span>2. 撮影</span>
                       </h2>
-                      <p className="text-xs font-bold text-[#474239]">外観・内観・看板メニューを撮影してください。</p>
-                      <button type="button" onClick={() => moveStep(3)} className="min-h-[44px] w-full rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white">
+                      <p className="text-xs font-bold text-sub">外観・内観・看板メニューを撮影してください。</p>
+                      <button type="button" onClick={() => moveStep(3)} className="min-h-[44px] w-full rounded-control bg-main text-xs font-extrabold text-white">
                         次へ（3. インタビュー・録音開始）
                       </button>
                     </section>
                   )}
 
                   {previewStep === 3 && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
                       <h2 className="flex items-center gap-1.5 text-base font-extrabold">
-                        <MessageSquareText className="h-4 w-4 text-[#D94E2B]" />
+                        <MessageSquareText className="h-4 w-4 text-main-text" />
                         <span>3. インタビュー</span>
                       </h2>
                       <div className="space-y-2">
-                        <p className="text-xs font-extrabold text-[#1C1A16]">
+                        <p className="text-xs font-extrabold text-ink">
                           質問リスト（{Object.values(previewCheckedQs).filter(Boolean).length} / 33問）
                         </p>
                         {PREVIEW_QUESTION_CATEGORIES.map((cat) => {
                           const isOpen = Boolean(previewOpenCats[cat.id]);
                           const done = cat.questions.filter((q) => previewCheckedQs[q.id]).length;
                           return (
-                            <div key={cat.id} className="overflow-hidden rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4]">
+                            <div key={cat.id} className="overflow-hidden rounded-control border-2 border-line bg-surface">
                               <button
                                 type="button"
                                 onClick={() => setPreviewOpenCats((p) => ({ ...p, [cat.id]: !p[cat.id] }))}
-                                className="flex min-h-[40px] w-full items-center justify-between gap-2 bg-white px-3 py-2 text-left text-xs font-extrabold"
+                                className="flex min-h-[40px] w-full items-center justify-between gap-2 bg-surface px-3 py-2 text-left text-xs font-extrabold"
                               >
                                 <span>{cat.title}</span>
-                                <span className="rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold">
+                                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold">
                                   {done}/{cat.questions.length}
                                 </span>
                               </button>
                               {isOpen && (
-                                <div className="space-y-1.5 border-t border-[#D5CEC0] p-2">
+                                <div className="space-y-1.5 border-t border-line p-2">
                                   {cat.questions.map((q) => {
                                     const chk = Boolean(previewCheckedQs[q.id]);
                                     return (
@@ -1960,11 +1947,11 @@ export function PublicPreviewShell() {
                                         key={q.id}
                                         type="button"
                                         onClick={() => setPreviewCheckedQs((p) => ({ ...p, [q.id]: !p[q.id] }))}
-                                        className={`flex min-h-[38px] w-full items-start gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs font-bold ${
-                                          chk ? "border-emerald-300 bg-emerald-50 text-emerald-950" : "border-[#D5CEC0] bg-white"
+                                        className={`flex min-h-[38px] w-full items-start gap-2 rounded-badge border px-2.5 py-1.5 text-left text-xs font-bold ${
+                                          chk ? "border-success/40 bg-success-soft text-success-text" : "border-line bg-surface"
                                         }`}
                                       >
-                                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${chk ? "bg-emerald-600" : "bg-[#1C1A16]"}`}>
+                                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white ${chk ? "bg-success" : "bg-accent"}`}>
                                           Q{q.id}
                                         </span>
                                         <span>{q.text}</span>
@@ -1977,29 +1964,29 @@ export function PublicPreviewShell() {
                           );
                         })}
                       </div>
-                      <button type="button" onClick={() => moveStep(4)} className="min-h-[44px] w-full rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white">
+                      <button type="button" onClick={() => moveStep(4)} className="min-h-[44px] w-full rounded-control bg-accent text-xs font-extrabold text-white">
                         次へ（4. ぐるポの説明）
                       </button>
                     </section>
                   )}
 
                   {previewStep === 4 && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
                       <h2 className="flex items-center gap-1.5 text-base font-extrabold">
-                        <FileText className="h-4 w-4 text-[#D94E2B]" />
+                        <FileText className="h-4 w-4 text-main-text" />
                         <span>4. ぐるポの説明（トークスクリプト）</span>
                       </h2>
-                      <div className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3 text-xs font-bold leading-relaxed">
+                      <div className="rounded-control border border-line bg-surface p-3 text-xs font-bold leading-relaxed">
                         「本日撮影した写真とインタビューを記事ページにまとめ、近隣のグルメ好きユーザーへお店のこだわりを届けます。」
                       </div>
-                      <button type="button" onClick={() => moveStep(5)} className="min-h-[44px] w-full rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white">
+                      <button type="button" onClick={() => moveStep(5)} className="min-h-[44px] w-full rounded-control bg-main text-xs font-extrabold text-white">
                         次へ（5. 今後について・録音継続）
                       </button>
                     </section>
                   )}
 
                   {previewStep === 5 && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
                       <h2 className="text-base font-extrabold">5. 今後について</h2>
                       <div className="grid grid-cols-3 gap-2">
                         {(["掲載のみ", "再対応", "契約済み"] as const).map((opt) => (
@@ -2007,8 +1994,8 @@ export function PublicPreviewShell() {
                             key={opt}
                             type="button"
                             onClick={() => setPreviewOutcome(opt)}
-                            className={`min-h-[44px] rounded-xl border-2 text-xs font-extrabold ${
-                              previewOutcome === opt ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#D5CEC0] bg-[#FBF9F4]"
+                            className={`min-h-[44px] rounded-control border-2 text-xs font-extrabold ${
+                              previewOutcome === opt ? "border-main bg-main text-on-main" : "border-line bg-surface"
                             }`}
                           >
                             {opt}
@@ -2016,19 +2003,19 @@ export function PublicPreviewShell() {
                         ))}
                       </div>
                       {previewOutcome === "再対応" && (
-                        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
-                          <p className="text-xs font-extrabold text-amber-950">再対応の日程（仮日程可）</p>
+                        <div className="rounded-control border border-warning/40 bg-warning-soft p-3">
+                          <p className="text-xs font-extrabold text-warning-text">再対応の日程（仮日程可）</p>
                           <input
                             type="date"
                             value={previewFollowUpDate}
                             onChange={(e) => setPreviewFollowUpDate(e.target.value)}
-                            className="mt-1 min-h-[38px] w-full rounded-lg border border-amber-300 bg-white px-2 text-xs font-bold"
+                            className="mt-1 min-h-[38px] w-full rounded-badge border border-warning/40 bg-surface px-2 text-xs font-bold"
                           />
                         </div>
                       )}
                       {previewOutcome === "契約済み" && (
-                        <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50/70 p-3 space-y-2">
-                          <p className="text-xs font-extrabold text-emerald-950">契約商材を選択（複数選択可）</p>
+                        <div className="rounded-control border-2 border-success/40 bg-success-soft/70 p-3 space-y-2">
+                          <p className="text-xs font-extrabold text-success-text">契約商材を選択（複数選択可）</p>
                           <div className="grid grid-cols-2 gap-1.5">
                             {PREVIEW_PRODUCTS.slice(0, 8).map((pm) => {
                               const picked = previewContractProducts.includes(pm.name);
@@ -2041,8 +2028,8 @@ export function PublicPreviewShell() {
                                       picked ? prev.filter((x) => x !== pm.name) : [...prev, pm.name]
                                     )
                                   }
-                                  className={`rounded-lg border px-2 py-1 text-left text-[10px] font-extrabold ${
-                                    picked ? "border-emerald-700 bg-emerald-700 text-white" : "border-[#D5CEC0] bg-white"
+                                  className={`rounded-badge border px-2 py-1 text-left text-[11px] font-extrabold ${
+                                    picked ? "border-success bg-success text-white" : "border-line bg-surface"
                                   }`}
                                 >
                                   {picked ? "✓ " : ""}{pm.name}
@@ -2067,7 +2054,7 @@ export function PublicPreviewShell() {
                           setPreviewInterviewActive(false);
                           notify(`「${chosenAppt.name}」の結果（${previewOutcome}）を保存し店舗へ反映しました`);
                         }}
-                        className="min-h-[46px] w-full rounded-xl bg-emerald-700 text-xs font-extrabold text-white"
+                        className="min-h-[46px] w-full rounded-control bg-success text-xs font-extrabold text-white"
                       >
                         取材を完了して保存
                       </button>
@@ -2087,22 +2074,22 @@ export function PublicPreviewShell() {
                       setSelectedRecId(null);
                       setIsAudioPlaying(false);
                     }}
-                    className="flex min-h-[40px] items-center gap-1 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold text-[#1C1A16]"
+                    className="flex min-h-[40px] items-center gap-1 rounded-control border-2 border-line bg-surface px-3 text-xs font-extrabold text-ink"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     <span>取材一覧へ</span>
                   </button>
 
-                  <section className="rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                  <section className="rounded-card border border-line bg-surface p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="text-base font-extrabold">{selectedRec.title}</h2>
                       {selectedRec.outcome && (
-                        <span className="rounded-full bg-[#EFEAE0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1C1A16]">
+                        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-extrabold text-ink">
                           {selectedRec.outcome}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-bold text-[#575249]">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-bold text-sub">
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         {selectedRec.recordedAt}（{fmtSec(selectedRec.durationSec)}）
@@ -2112,25 +2099,25 @@ export function PublicPreviewShell() {
                         {selectedRec.ownerName}
                       </span>
                     </div>
-                    <div className="mt-3 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3">
+                    <div className="mt-3 rounded-control border border-line bg-surface p-3">
                       <div className="flex items-center justify-between gap-3">
                         <button
                           type="button"
                           onClick={() => setIsAudioPlaying((v) => !v)}
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1C1A16] text-white"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white"
                         >
                           {isAudioPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                         </button>
                         <div className="flex-1">
-                          <p className="flex items-center gap-1 text-[11px] font-extrabold text-[#1C1A16]">
-                            <Volume2 className="h-3.5 w-3.5 text-[#D94E2B]" />
+                          <p className="flex items-center gap-1 text-[11px] font-extrabold text-ink">
+                            <Volume2 className="h-3.5 w-3.5 text-main-text" />
                             <span>{isAudioPlaying ? "再生中（プレビュー）" : "音声再生（プレビュー）"}</span>
                           </p>
-                          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E5DFD3]">
-                            <div className={`h-full rounded-full bg-[#D94E2B] transition-all ${isAudioPlaying ? "w-2/3" : "w-1/4"}`} />
+                          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-line">
+                            <div className={`h-full rounded-full bg-main transition-all ${isAudioPlaying ? "w-2/3" : "w-1/4"}`} />
                           </div>
                         </div>
-                        <span className="text-[11px] font-extrabold tabular-nums text-[#575249]">
+                        <span className="text-[11px] font-extrabold tabular-nums text-sub">
                           {fmtSec(selectedRec.durationSec)}
                         </span>
                       </div>
@@ -2138,13 +2125,13 @@ export function PublicPreviewShell() {
                   </section>
 
                   {selectedRec.status === "processing" ? (
-                    <div className="flex items-start gap-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-xs font-bold text-amber-950">
-                      <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700" />
+                    <div className="flex items-start gap-2.5 rounded-card border border-warning/40 bg-warning-soft p-4 text-xs font-bold text-warning-text">
+                      <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-warning-text" />
                       <span>サーバーで要約・タスク・フィードバックを生成中です...</span>
                     </div>
                   ) : (
                     <>
-                      <div className="flex gap-1 overflow-x-auto rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
+                      <div className="flex gap-1 overflow-x-auto rounded-card border border-line bg-surface-2 p-1">
                         {[
                           { id: "summary", label: "要点" },
                           { id: "proposal", label: "商材提案" },
@@ -2156,17 +2143,17 @@ export function PublicPreviewShell() {
                             key={tb.id}
                             type="button"
                             onClick={() => setPreviewDetailTab(tb.id as "summary" | "proposal" | "tasks" | "out" | "feedback")}
-                            className={`min-h-[34px] shrink-0 flex-1 rounded-xl px-2 text-[11px] font-extrabold ${
-                              previewDetailTab === tb.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                            className={`min-h-[34px] shrink-0 flex-1 rounded-control px-2 text-[11px] font-extrabold ${
+                              previewDetailTab === tb.id ? "bg-accent text-white" : "text-sub"
                             }`}
                           >
                             {tb.label}
                           </button>
                         ))}
                       </div>
-                      <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <section className="rounded-card border border-line bg-surface p-4">
                         <h3 className="flex items-center gap-1.5 text-sm font-extrabold">
-                          <Sparkles className="h-4 w-4 text-[#D94E2B]" />
+                          <Sparkles className="h-4 w-4 text-main-text" />
                           <span>
                             {previewDetailTab === "summary" && `要点（${selectedRec.summaryPoints.length}件）`}
                             {previewDetailTab === "proposal" && "商材提案"}
@@ -2177,17 +2164,17 @@ export function PublicPreviewShell() {
                         </h3>
                         <ul className="mt-2.5 space-y-2">
                           {selectedRec.summaryPoints.map((pt, i) => (
-                            <li key={i} className="rounded-xl bg-[#FBF9F4] px-3 py-2 text-xs font-bold">
+                            <li key={i} className="rounded-control bg-surface px-3 py-2 text-xs font-bold">
                               {i + 1}. {pt}
                             </li>
                           ))}
                         </ul>
                       </section>
 
-                      <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                      <section className="rounded-card border border-line bg-surface p-4">
                         <div className="flex items-center justify-between">
                           <h3 className="flex items-center gap-1.5 text-sm font-extrabold">
-                            <ListChecks className="h-4 w-4 text-[#2563EB]" />
+                            <ListChecks className="h-4 w-4 text-appo-text" />
                             <span>抽出タスク</span>
                           </h3>
                           <span className="text-[11px] font-extrabold">{doneCount} / {selectedRec.tasks.length} 完了</span>
@@ -2206,8 +2193,8 @@ export function PublicPreviewShell() {
                                   )
                                 );
                               }}
-                              className={`flex min-h-[40px] w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold ${
-                                task.done ? "border-emerald-300 bg-emerald-50 line-through" : "border-[#D5CEC0] bg-[#FBF9F4]"
+                              className={`flex min-h-[40px] w-full items-center gap-2 rounded-control border px-3 py-2 text-left text-xs font-bold ${
+                                task.done ? "border-success/40 bg-success-soft line-through" : "border-line bg-surface"
                               }`}
                             >
                               <CheckSquare className="h-4 w-4 shrink-0" />
@@ -2230,14 +2217,14 @@ export function PublicPreviewShell() {
               <div className="gurupo-screen-enter space-y-4">
                 <div className="flex items-center justify-between">
                   <h1 className="text-xl font-extrabold">取材</h1>
-                  <span className="rounded-full bg-[#EFEAE0] px-2.5 py-1 text-[11px] font-extrabold text-[#474239]">
+                  <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-extrabold text-sub">
                     予定 {apptList.length}件
                   </span>
                 </div>
 
-                <section className="space-y-2.5 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+                <section className="space-y-2.5 rounded-card border border-line bg-surface p-4">
                   <p className="flex items-center gap-1.5 text-sm font-extrabold">
-                    <CalendarClock className="h-4 w-4 text-[#D94E2B]" />
+                    <CalendarClock className="h-4 w-4 text-main-text" />
                     <span>取材を選択（日時が早い順）</span>
                   </p>
                   <div className="space-y-2">
@@ -2246,15 +2233,15 @@ export function PublicPreviewShell() {
                         key={ap.id}
                         type="button"
                         onClick={() => setPreviewChosenStoreId(ap.id)}
-                        className={`w-full rounded-xl border-2 p-3 text-left ${
-                          previewChosenStoreId === ap.id ? "border-[#D94E2B] bg-[#FFF5F2]" : "border-[#D5CEC0] bg-[#FBF9F4]"
+                        className={`w-full rounded-control border-2 p-3 text-left ${
+                          previewChosenStoreId === ap.id ? "border-main bg-main-soft" : "border-line bg-surface"
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
                           {idx === 0 && (
                             <>
-                              <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">次にやる取材</span>
-                              <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">本日</span>
+                              <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">次にやる取材</span>
+                              <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-extrabold text-white">本日</span>
                             </>
                           )}
                           <span className="text-xs font-extrabold">{ap.date} {ap.time}</span>
@@ -2270,7 +2257,7 @@ export function PublicPreviewShell() {
                       setPreviewLastRecId(null);
                       setPreviewInterviewActive(true);
                     }}
-                    className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-card bg-main text-sm font-extrabold text-white"
                   >
                     <Play className="h-4 w-4 fill-current" />
                     <span>「{chosenAppt.name}」の取材開始</span>
@@ -2286,7 +2273,7 @@ export function PublicPreviewShell() {
                         type="button"
                         onClick={() => setPreviewOutcomeFilter(tab)}
                         className={`min-h-[32px] shrink-0 rounded-full border-2 px-3 text-xs font-extrabold ${
-                          previewOutcomeFilter === tab ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#D5CEC0] bg-white"
+                          previewOutcomeFilter === tab ? "border-main bg-main text-on-main" : "border-line bg-surface"
                         }`}
                       >
                         {tab}
@@ -2298,22 +2285,22 @@ export function PublicPreviewShell() {
                       key={rec.id}
                       type="button"
                       onClick={() => setSelectedRecId(rec.id)}
-                      className="w-full rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left"
+                      className="w-full rounded-card border border-line bg-surface p-3.5 text-left"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-extrabold">{rec.title}</p>
                         {rec.outcome && (
-                          <span className="rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold">
+                          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold">
                             {rec.outcome}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-[11px] font-bold text-[#575249]">
+                      <p className="mt-1 text-[11px] font-bold text-sub">
                         {rec.interviewDate} ・ {rec.recordedAt}
                       </p>
                       {rec.status === "processing" && (
                         <div className="mt-2 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-amber-800">AI解析中...</span>
+                          <span className="text-[11px] font-bold text-warning-text">AI解析中...</span>
                           <span
                             role="button"
                             tabIndex={0}
@@ -2321,7 +2308,7 @@ export function PublicPreviewShell() {
                               e.stopPropagation();
                               notify("音声の再解析を実行しました（プレビュー）");
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2 py-0.5 text-[10px] font-extrabold text-[#B93818]"
+                            className="inline-flex items-center gap-1 rounded-badge border border-main bg-main-soft px-2 py-0.5 text-[11px] font-extrabold text-main-text"
                           >
                             <RefreshCw className="h-3 w-3" />
                             <span>再解析</span>
@@ -2339,7 +2326,7 @@ export function PublicPreviewShell() {
             <div className="gurupo-screen-enter space-y-4">
               <div className="flex items-center justify-between">
                 <h1 className="text-xl font-extrabold">研修・商材一覧</h1>
-                <span className="rounded-full bg-[#EFEAE0] px-2.5 py-1 text-[11px] font-extrabold text-[#474239]">
+                <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-extrabold text-sub">
                   全{PREVIEW_PRODUCTS.length}商材
                 </span>
               </div>
@@ -2350,7 +2337,7 @@ export function PublicPreviewShell() {
                     type="button"
                     onClick={() => setPreviewTrainingGenre(g)}
                     className={`min-h-[34px] shrink-0 rounded-full border-2 px-3 text-xs font-extrabold ${
-                      previewTrainingGenre === g ? "border-[#1C1A16] bg-[#1C1A16] text-white" : "border-[#D5CEC0] bg-white"
+                      previewTrainingGenre === g ? "border-main bg-main text-on-main" : "border-line bg-surface"
                     }`}
                   >
                     {g}
@@ -2359,12 +2346,12 @@ export function PublicPreviewShell() {
               </div>
               <div className="space-y-2.5">
                 {PREVIEW_PRODUCTS.filter((pm) => previewTrainingGenre === "すべて" || pm.genre === previewTrainingGenre).map((pm) => (
-                  <div key={pm.id} className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+                  <div key={pm.id} className="rounded-card border border-line bg-surface p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-extrabold">{pm.name}</p>
-                      <span className="shrink-0 rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold">{pm.genre}</span>
+                      <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold">{pm.genre}</span>
                     </div>
-                    <p className="mt-1 text-xs font-bold text-[#474239]">{pm.summary}</p>
+                    <p className="mt-1 text-xs font-bold text-sub">{pm.summary}</p>
                   </div>
                 ))}
               </div>
@@ -2372,10 +2359,10 @@ export function PublicPreviewShell() {
           )}
 
           {activeTab === "menu" && (
-            <section className="gurupo-screen-enter rounded-2xl border-2 border-[#D5CEC0] bg-white p-5">
-              <p className="text-xs font-extrabold text-[#B93818]">管理者メニュー</p>
+            <section className="gurupo-screen-enter rounded-card border border-line bg-surface p-5">
+              <p className="text-xs font-extrabold text-main-text">管理者メニュー</p>
               <h2 className="mt-1 text-lg font-extrabold">メニュー</h2>
-              <p className="mt-2 text-xs font-medium text-[#575249]">
+              <p className="mt-2 text-xs font-medium text-sub">
                 現在このプレビューでは「ホーム」「店舗」「予定」「取材」「研修」を確認できます。
               </p>
             </section>
@@ -2384,7 +2371,7 @@ export function PublicPreviewShell() {
 
         <nav
           aria-label="下部ナビゲーション"
-          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl border-[#D5CEC0] bg-[#FBF9F4]/98 px-2 pb-2 pt-1.5 backdrop-blur"
+          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl border-line bg-surface/98 px-2 pb-2 pt-1.5 backdrop-blur"
         >
           <div className="grid grid-cols-6 gap-0.5">
             {NAV_ITEMS.map((item) => {
@@ -2395,13 +2382,13 @@ export function PublicPreviewShell() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl transition-transform duration-100 active:scale-[0.97] ${
-                    active ? "bg-[#D94E2B]/12 text-[#B93818]" : "text-[#474239] hover:bg-[#EFEAE0]"
+                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-control transition-opacity duration-100 active:opacity-80 ${
+                    active ? "bg-main-soft text-main-text" : "text-sub hover:bg-surface-2"
                   }`}
                 >
-                  {active && <span aria-hidden="true" className="absolute inset-x-2.5 top-0 h-[3px] rounded-full bg-[#D94E2B]" />}
+                  {active && <span aria-hidden="true" className="absolute inset-x-2.5 top-0 h-[3px] rounded-full bg-main" />}
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.9} />
-                  <span className={`text-[10px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>{item.label}</span>
+                  <span className={`text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>{item.label}</span>
                 </button>
               );
             })}
@@ -2410,26 +2397,26 @@ export function PublicPreviewShell() {
 
         {showAnnouncementList && (
           <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center">
-            <div className="gurupo-toast-pop max-h-[82vh] w-full max-w-md space-y-3 overflow-y-auto rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-xl">
+            <div className="gurupo-toast-pop max-h-[82vh] w-full max-w-md space-y-3 overflow-y-auto rounded-sheet border border-line bg-surface p-5 shadow-raised">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold">お知らせ一覧</h3>
-                <button type="button" onClick={() => setShowAnnouncementList(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFEAE0]">
+                <button type="button" onClick={() => setShowAnnouncementList(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2">
                   <X className="h-4 w-4" />
                 </button>
               </div>
               {announcements.map((a) => (
-                <article key={a.id} className={`rounded-2xl border-2 p-3.5 ${a.read ? "border-[#D5CEC0] bg-white" : "border-[#D94E2B] bg-[#FFF8F6]"}`}>
+                <article key={a.id} className={`rounded-card border p-3.5 ${a.read ? "border-line bg-surface" : "border-main bg-main-soft"}`}>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#575249]">{a.date}</span>
+                    <span className="font-bold text-sub">{a.date}</span>
                     <span className="font-extrabold">{a.read ? "既読" : "未読"}</span>
                   </div>
                   <h4 className="mt-1 text-sm font-extrabold">{a.title}</h4>
-                  <p className="mt-1 text-xs text-[#474239]">{a.body}</p>
+                  <p className="mt-1 text-xs text-sub">{a.body}</p>
                   {!a.read && (
                     <button
                       type="button"
                       onClick={() => setAnnouncements((prev) => prev.map((x) => (x.id === a.id ? { ...x, read: true } : x)))}
-                      className="mt-2.5 min-h-[38px] w-full rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white"
+                      className="mt-2.5 min-h-[38px] w-full rounded-control bg-accent text-xs font-extrabold text-white"
                     >
                       既読にする
                     </button>
@@ -2442,16 +2429,16 @@ export function PublicPreviewShell() {
 
         {previewDeletingStore && (
           <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-xl">
+            <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
               <h3 className="text-base font-extrabold">店舗を削除しますか？</h3>
-              <p className="text-xs text-[#474239]">
-                「<span className="font-extrabold text-[#1C1A16]">{previewDeletingStore.name}</span>」を削除します。この操作は取り消せません。
+              <p className="text-xs text-sub">
+                「<span className="font-extrabold text-ink">{previewDeletingStore.name}</span>」を削除します。この操作は取り消せません。
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setPreviewDeletingStore(null)}
-                  className="min-h-[42px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                  className="min-h-[42px] rounded-control border-2 border-line bg-surface text-xs font-extrabold"
                 >
                   キャンセル
                 </button>
@@ -2464,7 +2451,7 @@ export function PublicPreviewShell() {
                     setPreviewDeletingStore(null);
                     notify(`「${target.name}」を削除しました`);
                   }}
-                  className="min-h-[42px] rounded-xl bg-red-700 text-xs font-extrabold text-white"
+                  className="min-h-[42px] rounded-control bg-error text-xs font-extrabold text-white"
                 >
                   削除する
                 </button>
@@ -2475,17 +2462,17 @@ export function PublicPreviewShell() {
 
         {phoneModalStore && (
           <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-xl">
+            <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold">{phoneModalStore.name}</h3>
-                <button type="button" onClick={() => setPhoneModalStore(null)} className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFEAE0]">
+                <button type="button" onClick={() => setPhoneModalStore(null)} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2">
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="rounded-xl border border-[#D5CEC0] bg-white p-3 text-center text-lg font-extrabold tabular-nums">
+              <p className="rounded-control border border-line bg-surface p-3 text-center text-lg font-extrabold tabular-nums">
                 {phoneModalStore.phone}
               </p>
-              <button type="button" onClick={() => setPhoneModalStore(null)} className="min-h-[44px] w-full rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white">
+              <button type="button" onClick={() => setPhoneModalStore(null)} className="min-h-[44px] w-full rounded-control bg-accent text-xs font-extrabold text-white">
                 閉じる
               </button>
             </div>

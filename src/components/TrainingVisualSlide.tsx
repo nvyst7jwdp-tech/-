@@ -80,18 +80,18 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
   if (!slide || slide.images.length === 0) return null;
 
   return (
-    <section className="mb-4 space-y-3 rounded-2xl border border-indigo-200 bg-white p-3 sm:p-4">
-      <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-800">
+    <section className="mb-4 space-y-3 rounded-card border border-main/40 bg-surface p-3 sm:p-4">
+      <div className="flex items-center gap-1.5 text-xs font-extrabold text-main-text">
         <ImageIcon className="h-4 w-4" />
         <span>公式ビジュアル：{slide.title}</span>
       </div>
       <div className={`grid grid-cols-1 gap-3 ${slide.images.length > 1 ? "md:grid-cols-2" : ""}`}>
         {slide.images.map((img) => (
-          <figure key={img.src} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+          <figure key={img.src} className="overflow-hidden rounded-control border border-line bg-surface-2">
             <button
               type="button"
               onClick={() => openZoom(img)}
-              className="block w-full bg-white"
+              className="block w-full bg-surface"
               aria-label="画像を拡大"
             >
               <img
@@ -103,9 +103,9 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
               />
             </button>
             <figcaption className="space-y-1.5 p-2.5">
-              <p className="text-[13px] font-bold leading-relaxed text-slate-800">{img.caption}</p>
+              <p className="text-[13px] font-bold leading-relaxed text-ink">{img.caption}</p>
               {img.sources.length > 0 && (
-                <p className="flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-slate-500">
+                <p className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-sub">
                   <span className="font-bold">出典</span>
                   {img.sources.map((s) => (
                     <a
@@ -113,7 +113,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
                       href={s.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-indigo-600 underline"
+                      className="inline-flex items-center gap-0.5 text-main underline"
                     >
                       {s.label}（{hostLabel(s.url)}）
                       <ExternalLink className="h-2.5 w-2.5" />
@@ -125,7 +125,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
           </figure>
         ))}
       </div>
-      <p className="text-[10px] text-slate-400">
+      <p className="text-[11px] text-sub">
         社内研修専用。画像・数字は公式ページから引用しています。料金やキャンペーンは研修前に出典ページで最新情報を確認してください。
       </p>
 
@@ -147,7 +147,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
             </button>
             {/* 横長の画像は倍率を上げて左右にスクロールして見る */}
             <div
-              className="max-h-[75dvh] w-full max-w-4xl overflow-auto overscroll-contain rounded-lg"
+              className="max-h-[75dvh] w-full max-w-4xl overflow-auto overscroll-contain rounded-badge"
               onClick={(e) => e.stopPropagation()}
             >
               <img

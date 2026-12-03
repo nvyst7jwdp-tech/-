@@ -64,6 +64,23 @@ export async function getLocalAudio(recordingId: string): Promise<Blob | null> {
   }
 }
 
+/** この端末の IndexedDB に録音が残っているか（音声本体は読み込まず、キーの有無だけ調べる） */
+export async function hasLocalAudio(recordingId: string): Promise<boolean> {
+  try {
+    const db = await openAudioDb();
+    const count = await new Promise<number>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).count(recordingId);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return count > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function deleteLocalAudio(recordingId: string): Promise<void> {
   try {
     const db = await openAudioDb();

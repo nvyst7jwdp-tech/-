@@ -55,14 +55,14 @@ export function KpiTrendChart({
   return (
     <section
       aria-label="KPI推移グラフ"
-      className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4"
+      className="space-y-3 rounded-card border border-line bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-extrabold text-[#1C1A16]">KPI推移（折れ線グラフ）</p>
+        <p className="text-sm font-extrabold text-ink">KPI推移（折れ線グラフ）</p>
         <div
           role="tablist"
           aria-label="グラフ期間切り替え"
-          className="inline-flex rounded-xl border border-[#D5CEC0] bg-[#EFEAE0] p-0.5 text-[11px] font-extrabold"
+          className="inline-flex rounded-control border border-line bg-surface-2 p-0.5 text-[11px] font-extrabold"
         >
           <button
             type="button"
@@ -72,8 +72,8 @@ export function KpiTrendChart({
               onChangeGranularity("weekly");
               setSelectedIdx(null);
             }}
-            className={`min-h-[28px] rounded-lg px-2.5 ${
-              granularity === "weekly" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+            className={`min-h-[28px] rounded-badge px-2.5 ${
+              granularity === "weekly" ? "bg-accent text-white" : "text-sub"
             }`}
           >
             1週間おき
@@ -86,8 +86,8 @@ export function KpiTrendChart({
               onChangeGranularity("monthly");
               setSelectedIdx(null);
             }}
-            className={`min-h-[28px] rounded-lg px-2.5 ${
-              granularity === "monthly" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+            className={`min-h-[28px] rounded-badge px-2.5 ${
+              granularity === "monthly" ? "bg-accent text-white" : "text-sub"
             }`}
           >
             1ヶ月おき
@@ -97,34 +97,34 @@ export function KpiTrendChart({
 
       {/* 凡例 */}
       <div className="flex flex-wrap items-center gap-3 text-[11px] font-extrabold">
-        <span className="inline-flex items-center gap-1.5 text-[#1C1A16]">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#D94E2B]" />
+        <span className="inline-flex items-center gap-1.5 text-ink">
+          <span className="h-2.5 w-2.5 rounded-full bg-kick" />
           <span>キック</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[#1C1A16]">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+        <span className="inline-flex items-center gap-1.5 text-ink">
+          <span className="h-2.5 w-2.5 rounded-full bg-appo" />
           <span>アポ獲得</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[#1C1A16]">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
+        <span className="inline-flex items-center gap-1.5 text-ink">
+          <span className="h-2.5 w-2.5 rounded-full bg-contract" />
           <span>契約済み</span>
         </span>
       </div>
 
       {/* 選択中ポイントの数値表示 */}
       {activePoint && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F7F4ED] px-3 py-2 text-xs font-extrabold">
-          <span className="text-[#1C1A16]">{activePoint.label}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-canvas px-3 py-2 text-xs font-extrabold">
+          <span className="text-ink">{activePoint.label}</span>
           <div className="flex items-center gap-2.5 tabular-nums">
-            <span className="text-[#B93818]">キック {activePoint.kick}</span>
-            <span className="text-[#1D4ED8]">アポ {activePoint.appointment}</span>
-            <span className="text-[#047857]">契約 {activePoint.contract}</span>
+            <span className="text-kick-text">▶ キック {activePoint.kick}</span>
+            <span className="text-appo-text">◆ アポ {activePoint.appointment}</span>
+            <span className="text-contract-text">✓ 契約 {activePoint.contract}</span>
           </div>
         </div>
       )}
 
       {points.length === 0 ? (
-        <p className="py-6 text-center text-xs font-bold text-[#575249]">
+        <p className="py-6 text-center text-xs font-bold text-sub">
           表示できる推移データがありません。
         </p>
       ) : (
@@ -145,7 +145,7 @@ export function KpiTrendChart({
                     x2={width - padR}
                     y1={y}
                     y2={y}
-                    stroke="#EAE3D5"
+                    stroke="#E3D5C0"
                     strokeDasharray={t === 0 ? undefined : "3 3"}
                     strokeWidth="1"
                   />
@@ -155,7 +155,7 @@ export function KpiTrendChart({
                     textAnchor="end"
                     fontSize="9"
                     fontWeight="700"
-                    fill="#575249"
+                    fill="#66574A"
                   >
                     {t}
                   </text>
@@ -167,7 +167,7 @@ export function KpiTrendChart({
             <path
               d={buildPath(points.map((p) => p.kick))}
               fill="none"
-              stroke="#D94E2B"
+              stroke="#6E6259"
               strokeWidth="2.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -175,7 +175,7 @@ export function KpiTrendChart({
             <path
               d={buildPath(points.map((p) => p.appointment))}
               fill="none"
-              stroke="#2563EB"
+              stroke="#2D5A8C"
               strokeWidth="2.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -183,7 +183,7 @@ export function KpiTrendChart({
             <path
               d={buildPath(points.map((p) => p.contract))}
               fill="none"
-              stroke="#059669"
+              stroke="#3B7034"
               strokeWidth="2.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -207,7 +207,7 @@ export function KpiTrendChart({
                       x2={x}
                       y1={padT}
                       y2={padT + plotH}
-                      stroke="#D5CEC0"
+                      stroke="#E3D5C0"
                       strokeWidth="1.5"
                     />
                   )}
@@ -215,7 +215,7 @@ export function KpiTrendChart({
                     cx={x}
                     cy={getY(p.kick)}
                     r={isSelected ? 4.5 : 3.2}
-                    fill="#D94E2B"
+                    fill="#6E6259"
                     stroke="#FFFFFF"
                     strokeWidth="1.5"
                   />
@@ -223,7 +223,7 @@ export function KpiTrendChart({
                     cx={x}
                     cy={getY(p.appointment)}
                     r={isSelected ? 4.5 : 3.2}
-                    fill="#2563EB"
+                    fill="#2D5A8C"
                     stroke="#FFFFFF"
                     strokeWidth="1.5"
                   />
@@ -231,7 +231,7 @@ export function KpiTrendChart({
                     cx={x}
                     cy={getY(p.contract)}
                     r={isSelected ? 4.5 : 3.2}
-                    fill="#059669"
+                    fill="#3B7034"
                     stroke="#FFFFFF"
                     strokeWidth="1.5"
                   />
@@ -241,7 +241,7 @@ export function KpiTrendChart({
                     textAnchor="middle"
                     fontSize="9"
                     fontWeight={isSelected ? "800" : "700"}
-                    fill={isSelected ? "#1C1A16" : "#575249"}
+                    fill={isSelected ? "#2A1F17" : "#66574A"}
                   >
                     {p.label}
                   </text>

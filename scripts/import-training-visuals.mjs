@@ -11,8 +11,13 @@
  * やること:
  *   - 素材フォルダ直下の「商材フォルダ」（フォルダ名 = ポータル上の研修項目名）を読む
  *     ※ 先頭が "_" や "." のフォルダ（_tools / _shared / _backup_… など）と、直下のファイル（README.md 等）は読まない
- *   - 各フォルダの 対応表.csv（UTF-8 BOM / CRLF 可）を読み、画像を
- *     public/training-visuals/<productId>/s<スライド番号>_<連番>.<拡張子> にコピー（ASCIIファイル名）
+ *   - 各フォルダの 対応表.csv（UTF-8 BOM / CRLF 可）を読み、画像を取り込む
+ *       ・商材フォルダ内の画像 → public/training-visuals/<productId>/s<スライド番号>_<連番>.<拡張子>
+ *       ・_shared/ への参照（`_shared/サービス/file.webp`・`../_shared/...`）、
+ *         または商材フォルダに無く _shared にある同名ファイル、
+ *         または商材フォルダ内のファイルが _shared の原本と同一バイト →
+ *         public/training-visuals/_shared/<一意名> に1回だけコピーし、複数項目から同じ URL を参照
+ *   - 参照した画像がどこにも無い場合は、一覧を出して終了コード 1
  *   - public/training-visuals/manifest.json を生成（アプリは実行時に fetch するのでJSバンドルは増えない）
  *   - 研修マスタ（src/data/*.ts）の productName とフォルダ名を照合して productId を決める
  *
@@ -21,6 +26,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -35,6 +41,107 @@ const ALLOWED_EXT = new Set([".png", ".webp", ".jpg", ".jpeg"]);
 const LEGACY_FOLDER_ALIASES = { USENでんき: "U-POWER" };
 
 const norm = (s) => String(s ?? "").normalize("NFKC").replace(/\s+/g, " ").trim();
+
+function extOf(file) {
+  const ext = path.extname(file).toLowerCase();
+  return ext === ".jpeg" ? ".jpg" : ext;
+}
+
+function isInside(abs, root) {
+  const a = path.resolve(abs);
+  const r = path.resolve(root);
+  return a === r || a.startsWith(r + path.sep);
+}
+
+function sha256(abs) {
+  return crypto.createHash("sha256").update(fs.readFileSync(abs)).digest("hex");
+}
+
+function slugSharedRel(rel) {
+  const ext = extOf(rel);
+  const base = rel.slice(0, rel.length - path.extname(rel).length);
+  const slug =
+    base
+      .normalize("NFKC")
+      .replace(/[\\/]+/g, "__")
+      .replace(/[^A-Za-z0-9._-]+/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_|_$/g, "") || "img";
+  return slug + ext;
+}
+
+function indexShared(sharedDir) {
+  const byName = new Map();
+  const byHash = new Map();
+  if (!fs.existsSync(sharedDir)) return { byName, byHash };
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(abs);
+      else if (ent.isFile() && ALLOWED_EXT.has(path.extname(ent.name).toLowerCase())) {
+        const rel = path.relative(sharedDir, abs).split(path.sep).join("/");
+        const name = path.basename(abs);
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push({ abs, rel });
+        byHash.set(sha256(abs), { abs, rel });
+      }
+    }
+  };
+  walk(sharedDir);
+  return { byName, byHash };
+}
+
+/**
+ * 対応表の「画像ファイル名」を実ファイルに解決する。
+ *  - `_shared/...` や `../_shared/...` は素材ルートの _shared 配下だけを見る
+ *  - 商材フォルダのローカルファイルを優先。ただし中身が _shared の原本と同じなら共有扱いで重複コピーしない
+ *  - ローカルに無い場合、_shared 配下の同名ファイルを探す
+ */
+function resolveImage(fileField, folderPath, folderName, srcDir, sharedDir, sharedIndex) {
+  const raw = String(fileField ?? "").trim().replace(/\\/g, "/");
+  if (!raw) return { error: "ファイル名が空です" };
+  const cleaned = raw.replace(/^\.\//, "");
+  const ext = path.extname(cleaned).toLowerCase();
+  if (!ALLOWED_EXT.has(ext)) return { error: `形式不可 (${cleaned})` };
+
+  const parts = cleaned.split("/").filter((p) => p && p !== ".");
+  const sharedAt = parts.indexOf("_shared");
+  if (sharedAt >= 0) {
+    if (parts.some((p) => p === "..")) return { error: `_shared 参照が不正です (${raw})` };
+    const rel = parts.slice(sharedAt + 1).join("/");
+    if (!rel) return { error: `_shared のファイル名が空です (${raw})` };
+    const abs = path.resolve(sharedDir, rel);
+    if (!isInside(abs, sharedDir)) return { error: `_shared の外を指しています (${raw})` };
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      return { error: `_shared に画像がありません (${raw} → ${rel})` };
+    }
+    return { abs, fromShared: true, sharedRel: path.relative(sharedDir, abs).split(path.sep).join("/") };
+  }
+
+  if (parts.includes("..")) return { error: `パスが不正です (${raw})` };
+
+  const local = path.resolve(folderPath, cleaned);
+  if (isInside(local, folderPath) && fs.existsSync(local) && fs.statSync(local).isFile()) {
+    const hit = sharedIndex.byHash.get(sha256(local));
+    if (hit) return { abs: hit.abs, fromShared: true, sharedRel: hit.rel };
+    return { abs: local, fromShared: false };
+  }
+
+  if (parts.length === 1) {
+    const hits = sharedIndex.byName.get(path.basename(cleaned)) ?? [];
+    if (hits.length === 1) return { abs: hits[0].abs, fromShared: true, sharedRel: hits[0].rel };
+    if (hits.length > 1) {
+      const prefix = hits.filter((h) => folderName.startsWith(h.rel.split("/")[0]));
+      if (prefix.length === 1) return { abs: prefix[0].abs, fromShared: true, sharedRel: prefix[0].rel };
+      return {
+        error: `_shared に同名ファイルが複数あり、どれを使うか決まりません (${cleaned} → ${hits.map((h) => h.rel).join(", ")})`,
+      };
+    }
+  }
+
+  return { error: `画像がありません (${raw})` };
+}
+
 
 function loadMaterialIndex() {
   const files = ["trainingGenreOverviews.ts", "trainingCatalogPart1.ts", "trainingCatalogPart2.ts"];
@@ -105,8 +212,16 @@ function main() {
 
   const manifest = { generatedAt: new Date().toISOString(), items: {} };
   const warnings = [];
+  const missing = [];
   let imageCount = 0;
   let totalBytes = 0;
+  let sharedCopyCount = 0;
+  const sharedDir = path.join(srcDir, "_shared");
+  const sharedIndex = indexShared(sharedDir);
+  /** sharedRel → public URL（同じ原本は1回だけコピー） */
+  const sharedOut = new Map();
+  const sharedOutDir = path.join(outDir, "_shared");
+  const usedSharedSlugs = new Set();
 
   // _progress.csv で「完了」になっているフォルダ名
   let doneFolders = null;
@@ -167,27 +282,47 @@ function main() {
         warnings.push(`[row] ${folder}: スライド番号が不正 (${r[iNo]})`);
         continue;
       }
-      const file = norm(r[iFile]);
-      const ext = path.extname(file).toLowerCase();
-      const imgPath = path.join(folderPath, file);
-      if (!ALLOWED_EXT.has(ext) || !fs.existsSync(imgPath)) {
-        warnings.push(`[row] ${folder}: 画像がありません/形式不可 (${file})`);
+      const file = String(r[iFile] ?? "").trim();
+      const resolved = resolveImage(file, folderPath, folder, srcDir, sharedDir, sharedIndex);
+      if (resolved.error) {
+        missing.push(`[missing] ${folder}: ${resolved.error}`);
         continue;
       }
-      const size = fs.statSync(imgPath).size;
+      const size = fs.statSync(resolved.abs).size;
       if (size > MAX_IMAGE_BYTES) {
         warnings.push(`[row] ${folder}: 1MB超のため除外 (${file}, ${size} bytes)`);
         continue;
       }
-      const n = (perSlideCounter.get(no) ?? 0) + 1;
-      perSlideCounter.set(no, n);
-      const outName = `s${no}_${n}${ext === ".jpeg" ? ".jpg" : ext}`;
-      fs.copyFileSync(imgPath, path.join(productOut, outName));
+      let srcUrl;
+      if (resolved.fromShared) {
+        if (sharedOut.has(resolved.sharedRel)) {
+          srcUrl = sharedOut.get(resolved.sharedRel);
+        } else {
+          let slug = slugSharedRel(resolved.sharedRel);
+          if (usedSharedSlugs.has(slug)) {
+            const stem = slug.slice(0, slug.length - path.extname(slug).length);
+            slug = `${stem}_${sha256(resolved.abs).slice(0, 8)}${extOf(slug)}`;
+          }
+          usedSharedSlugs.add(slug);
+          fs.mkdirSync(sharedOutDir, { recursive: true });
+          fs.copyFileSync(resolved.abs, path.join(sharedOutDir, slug));
+          srcUrl = `/training-visuals/_shared/${slug}`;
+          sharedOut.set(resolved.sharedRel, srcUrl);
+          sharedCopyCount += 1;
+          totalBytes += size;
+        }
+      } else {
+        const n = (perSlideCounter.get(no) ?? 0) + 1;
+        perSlideCounter.set(no, n);
+        const outName = `s${no}_${n}${extOf(resolved.abs)}`;
+        fs.copyFileSync(resolved.abs, path.join(productOut, outName));
+        srcUrl = `/training-visuals/${productId}/${outName}`;
+        totalBytes += size;
+      }
       imageCount += 1;
-      totalBytes += size;
       const slide = slides.get(no) ?? { no, title: norm(r[iTitle]), images: [] };
       slide.images.push({
-        src: `/training-visuals/${productId}/${outName}`,
+        src: srcUrl,
         caption: String(r[iBody] ?? "").trim(),
         sources: parseSources(r[iSrc]),
         originalFile: file,
@@ -208,8 +343,21 @@ function main() {
     console.log(`✓ ${folder} → ${productId}（${[...slides.values()].reduce((s, x) => s + x.images.length, 0)}枚）`);
   }
 
+  if (missing.length) {
+    console.error(`\n画像が足りないため取り込みを中止します（${missing.length}件）:`);
+    missing.forEach((w) => console.error("  " + w));
+    if (warnings.length) {
+      console.error("\nその他の注意:");
+      warnings.forEach((w) => console.error("  " + w));
+    }
+    process.exit(1);
+  }
+
   fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   console.log(`\n取り込み: ${Object.keys(manifest.items).length}項目 / 画像${imageCount}枚 / 合計 ${(totalBytes / 1024).toFixed(0)}KB`);
+  if (sharedOut.size) {
+    console.log(`共有画像: _shared から ${sharedCopyCount}ファイルを1回ずつコピー（参照 ${[...sharedOut.keys()].length}種）`);
+  }
   console.log(`出力先: ${path.relative(repoRoot, outDir)}/`);
   if (warnings.length) {
     console.log("\n注意:");

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T18:10:12.105Z",
+  "generatedAt": "2026-12-03T07:36:07.594Z",
   "items": {
     "prod-4-1": {
       "folder": "au光",
@@ -87,7 +87,7 @@
           "images": [
             {
               "src": "/training-visuals/prod-4-1/s3_1.webp",
-              "caption": "①エリア確認・申込（Web/電話）②ルーター到着で5G利用開始③光回線工事④開通後は光で利用。新規の初期費用は登録料4,950円＋工事費39,600円。土日祝の工事は別途3,300円。",
+              "caption": "①エリア確認・手続き（Web/電話）②ルーター到着で5G利用開始③光回線工事④開通後は光で利用。新規の初期費用は登録料4,950円＋工事費39,600円。土日祝の工事は別途3,300円。",
               "sources": [
                 {
                   "label": "ページ",
@@ -137,7 +137,7 @@
           "images": [
             {
               "src": "/training-visuals/prod-4-1/s5_1.webp",
-              "caption": "【割引】新規は工事費相当をネット料金から最大24カ月割引。フレッツ光からの転用・事業者変更（タイプ3）は工事費3,300円で割引なし。",
+              "caption": "【キャンペーン】新規は工事費相当を最大24カ月割引。転用・事業者変更（タイプ3）は工事費3,300円で割引なし。",
               "sources": [
                 {
                   "label": "ページ",
@@ -156,7 +156,7 @@
             },
             {
               "src": "/training-visuals/prod-4-1/s5_2.webp",
-              "caption": "【キャンペーン】他社からの乗りかえで解約違約金相当をau PAY残高で最大3万円分還元（条件あり）。",
+              "caption": "【キャンペーン】乗りかえで解約違約金相当をau PAY残高に最大3万円分（2026/9/17〜・終了日記載なし、条件あり）",
               "sources": [
                 {
                   "label": "ページ",
@@ -182,7 +182,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-4/s1_1.webp",
+              "src": "/training-visuals/_shared/BBIQ_slide1_banner.webp",
               "caption": "BBIQ＝九電グループQTnetの光インターネット。九州7県が対象で、50万回線超の利用（公式）。",
               "sources": [
                 {
@@ -201,7 +201,7 @@
               "originalFile": "slide1_banner_九州のネット.webp"
             },
             {
-              "src": "/training-visuals/prod-4-4/s1_2.webp",
+              "src": "/training-visuals/_shared/BBIQ_slide1_banner_10.webp",
               "caption": "最速は10ギガコース（ベストエフォート）。",
               "sources": [
                 {
@@ -222,8 +222,8 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-4/s2_1.webp",
-              "caption": "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
+              "src": "/training-visuals/_shared/BBIQ_slide2_graphic_1.webp",
+              "caption": "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。【通常】1ギガ13ヵ月目以降5,500円/月（つづけて割等の割引適用後）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -247,8 +247,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-4/s3_1.png",
-              "caption": "①Webでエリアチェック②申込（Web/電話）③「登録内容のお知らせ」郵送④賃貸は引込み許可⑤工事日調整",
+              "src": "/training-visuals/_shared/BBIQ_slide3_diagram.png",
+              "caption": "①Webでエリアチェック②手続き（Web/電話）③「登録内容のお知らせ」郵送④賃貸は引込み許可⑤工事日調整",
               "sources": [
                 {
                   "label": "ページ",
@@ -266,7 +266,7 @@
               "originalFile": "slide3_diagram_エリアチェック.png"
             },
             {
-              "src": "/training-visuals/prod-4-4/s3_2.webp",
+              "src": "/training-visuals/_shared/BBIQ_slide3_photo.webp",
               "caption": "⑥開通工事（立会い・約2時間）。標準工事費43,560円（分割）、事務手数料880円。",
               "sources": [
                 {
@@ -291,7 +291,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-4/s4_1.png",
+              "src": "/training-visuals/_shared/BBIQ_slide4_diagram.png",
               "caption": "注意：つづけて割は36ヵ月自動更新、更新期間外の解約は1ヵ月分の基本料相当。24ヵ月内の解約は期間内解約料、全撤去は11,000円。",
               "sources": [
                 {
@@ -312,8 +312,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-4/s5_1.webp",
-              "caption": "【キャンペーン】2027/1/28までの公式サイト・QTnetお客さまセンター経由の申込で月額1,100円割引（11ヵ月）。",
+              "src": "/training-visuals/_shared/BBIQ_slide5_cta.webp",
+              "caption": "【キャンペーン】2027/1/28までの公式サイト・QTnetお客さまセンター経由の契約で月額1,100円割引（11ヵ月）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -331,8 +331,8 @@
               "originalFile": "slide5_cta_月額料金割引.webp"
             },
             {
-              "src": "/training-visuals/prod-4-4/s5_2.webp",
-              "caption": "【割引】標準工事費相当割で工事費は実質無料（6ヵ月内の再契約等は対象外）。",
+              "src": "/training-visuals/_shared/BBIQ_slide5_cta_b47b7fd3.webp",
+              "caption": "【キャンペーン】標準工事費相当割で工事費は実質無料（6ヵ月内の再契約等は対象外）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -362,7 +362,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-6/s1_1.webp",
+              "src": "/training-visuals/_shared/BBIQ_slide1_banner.webp",
               "caption": "BBIQ＝九電グループQTnetの光インターネット。九州7県が対象で、50万回線超の利用（公式）。",
               "sources": [
                 {
@@ -381,8 +381,8 @@
               "originalFile": "slide1_banner_九州のネット.webp"
             },
             {
-              "src": "/training-visuals/prod-4-6/s1_2.webp",
-              "caption": "取次＝販売パートナー経由の申込。QTnetが紹介手数料を支払う仕組み（公式図）。",
+              "src": "/training-visuals/_shared/BBIQ_slide1_diagram.webp",
+              "caption": "取次＝販売パートナー経由の契約。QTnetが紹介手数料を支払う仕組み（公式図）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -402,8 +402,8 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-6/s2_1.webp",
-              "caption": "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
+              "src": "/training-visuals/_shared/BBIQ_slide2_graphic_1.webp",
+              "caption": "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。【通常】1ギガ13ヵ月目以降5,500円/月（つづけて割等の割引適用後）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -427,8 +427,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-6/s3_1.png",
-              "caption": "①Webでエリアチェック②申込（Web/電話）③「登録内容のお知らせ」郵送④賃貸は引込み許可⑤工事日調整",
+              "src": "/training-visuals/_shared/BBIQ_slide3_diagram.png",
+              "caption": "①Webでエリアチェック②手続き（Web/電話）③「登録内容のお知らせ」郵送④賃貸は引込み許可⑤工事日調整",
               "sources": [
                 {
                   "label": "ページ",
@@ -446,7 +446,7 @@
               "originalFile": "slide3_diagram_エリアチェック.png"
             },
             {
-              "src": "/training-visuals/prod-4-6/s3_2.webp",
+              "src": "/training-visuals/_shared/BBIQ_slide3_photo.webp",
               "caption": "⑥開通工事（立会い・約2時間）。標準工事費43,560円（分割）、事務手数料880円。",
               "sources": [
                 {
@@ -471,7 +471,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-6/s4_1.png",
+              "src": "/training-visuals/_shared/BBIQ_slide4_diagram.png",
               "caption": "注意：つづけて割は36ヵ月自動更新、更新期間外の解約は1ヵ月分の基本料相当。24ヵ月内の解約は期間内解約料、全撤去は11,000円。",
               "sources": [
                 {
@@ -492,8 +492,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-6/s5_1.webp",
-              "caption": "【キャンペーン】月額1,100円割引の対象は公式サイト・QTnetお客さまセンター経由の申込と公式に記載。取次経由の適用は要確認。",
+              "src": "/training-visuals/_shared/BBIQ_slide5_cta.webp",
+              "caption": "【キャンペーン】月額1,100円割引の対象は公式サイト・QTnetお客さまセンター経由の契約と公式に記載。取次経由の適用は要確認。",
               "sources": [
                 {
                   "label": "ページ",
@@ -523,7 +523,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-18/s1_1.webp",
+              "src": "/training-visuals/_shared/eo_slide1_illust_eo.webp",
               "caption": "eo光＝eo独自の光回線＋プロバイダー一体型。戸建ては電話・テレビも組める「eo光ネット」と…",
               "sources": [
                 {
@@ -538,8 +538,8 @@
               "originalFile": "slide1_illust_eo光ネット.webp"
             },
             {
-              "src": "/training-visuals/prod-4-18/s1_2.webp",
-              "caption": "…ネットのみ・Web申込限定の「eo光シンプルプラン（10ギガ）」の2つ。",
+              "src": "/training-visuals/_shared/eo_slide1_illust.webp",
+              "caption": "…ネットのみ・Web手続き限定の「eo光シンプルプラン（10ギガ）」の2つ。",
               "sources": [
                 {
                   "label": "ページ",
@@ -563,8 +563,8 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-18/s2_1.webp",
-              "caption": "他社と共用しない独自回線で、混雑状況を見て自社で回線増強、と公式。エリアは近畿2府4県＋福井県の一部。",
+              "src": "/training-visuals/_shared/eo_slide2_diagram.webp",
+              "caption": "他社と共用しない独自回線で、混雑状況を見て自社で回線増強、と公式。エリアは近畿2府4県＋福井県の一部。速度は最大概ね（ベストエフォート）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -588,8 +588,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-18/s3_1.webp",
-              "caption": "【通常】eo光ネット（即割＝2年利用条件）：10ギガ6,530円／5ギガ5,960円／1ギガ5,500円/月。シンプルプランは2年目以降5,500円/月。",
+              "src": "/training-visuals/_shared/eo_slide3_chart.webp",
+              "caption": "【通常】eo光ネット（即割・2年条件）：10ギガ6,530円／5ギガ5,960円／1ギガ5,500円/月（2年目は各数十円増）。シンプルプランは2年目以降5,500円/月。",
               "sources": [
                 {
                   "label": "ページ",
@@ -621,7 +621,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-18/s4_1.webp",
+              "src": "/training-visuals/_shared/eo_slide4_banner.webp",
               "caption": "【キャンペーン】標準工事費29,700円（24回払い）を同額割引で実質無料（平日のみ）。事務手数料3,300円別、途中解約は残債を一括。",
               "sources": [
                 {
@@ -640,7 +640,7 @@
               "originalFile": "slide4_banner_工事費実質無料.webp"
             },
             {
-              "src": "/training-visuals/prod-4-18/s4_2.webp",
+              "src": "/training-visuals/_shared/eo_slide4_banner_10.webp",
               "caption": "【キャンペーン】10ギガは「はじめ割」か「つづく割」を選択（条件あり）。",
               "sources": [
                 {
@@ -661,8 +661,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-18/s5_1.webp",
-              "caption": "流れ：①Webか電話で申込②調査③宅内工事④利用開始。開通まで約1〜2カ月、それまで今の回線は解約しない。",
+              "src": "/training-visuals/_shared/eo_slide5_illust.webp",
+              "caption": "流れ：①Webか電話で手続き②調査③宅内工事④利用開始。開通まで約1〜2カ月、それまで今の回線は解約しない。",
               "sources": [
                 {
                   "label": "ページ",
@@ -680,8 +680,8 @@
               "originalFile": "slide5_illust_サポート.webp"
             },
             {
-              "src": "/training-visuals/prod-4-18/s5_2.webp",
-              "caption": "【キャンペーン】他社の違約金・撤去費用を合計最大60,000円還元。開通後に別途申請が必要。",
+              "src": "/training-visuals/_shared/eo_slide5_banner.webp",
+              "caption": "【キャンペーン】他社の違約金・撤去費用を合計最大60,000円還元。開通後に別途申請が必要。終了日は公式に記載なし。",
               "sources": [
                 {
                   "label": "ページ",
@@ -707,7 +707,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-11/s1_1.webp",
+              "src": "/training-visuals/_shared/eo_slide1_illust_eo.webp",
               "caption": "eo光＝eo独自の光回線＋プロバイダー一体型。戸建ては電話・テレビも組める「eo光ネット」と…",
               "sources": [
                 {
@@ -722,8 +722,8 @@
               "originalFile": "slide1_illust_eo光ネット.webp"
             },
             {
-              "src": "/training-visuals/prod-4-11/s1_2.webp",
-              "caption": "…ネットのみ・Web申込限定の「eo光シンプルプラン（10ギガ）」の2つ。",
+              "src": "/training-visuals/_shared/eo_slide1_illust.webp",
+              "caption": "…ネットのみ・Web手続き限定の「eo光シンプルプラン（10ギガ）」の2つ。",
               "sources": [
                 {
                   "label": "ページ",
@@ -747,8 +747,8 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-11/s2_1.webp",
-              "caption": "他社と共用しない独自回線で、混雑状況を見て自社で回線増強、と公式。エリアは近畿2府4県＋福井県の一部。",
+              "src": "/training-visuals/_shared/eo_slide2_diagram.webp",
+              "caption": "他社と共用しない独自回線で、混雑状況を見て自社で回線増強、と公式。エリアは近畿2府4県＋福井県の一部。速度は最大概ね（ベストエフォート）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -772,8 +772,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-11/s3_1.webp",
-              "caption": "【通常】eo光ネット（即割＝2年利用条件）：10ギガ6,530円／5ギガ5,960円／1ギガ5,500円/月。シンプルプランは2年目以降5,500円/月。",
+              "src": "/training-visuals/_shared/eo_slide3_chart.webp",
+              "caption": "【通常】eo光ネット（即割・2年条件）：10ギガ6,530円／5ギガ5,960円／1ギガ5,500円/月（2年目は各数十円増）。シンプルプランは2年目以降5,500円/月。",
               "sources": [
                 {
                   "label": "ページ",
@@ -805,7 +805,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-11/s4_1.webp",
+              "src": "/training-visuals/_shared/eo_slide4_banner.webp",
               "caption": "【キャンペーン】標準工事費29,700円（24回払い）を同額割引で実質無料（平日のみ）。事務手数料3,300円別、途中解約は残債を一括。",
               "sources": [
                 {
@@ -824,7 +824,7 @@
               "originalFile": "slide4_banner_工事費実質無料.webp"
             },
             {
-              "src": "/training-visuals/prod-4-11/s4_2.webp",
+              "src": "/training-visuals/_shared/eo_slide4_banner_10.webp",
               "caption": "【キャンペーン】10ギガは「はじめ割」か「つづく割」を選択（条件あり）。",
               "sources": [
                 {
@@ -845,8 +845,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-11/s5_1.webp",
-              "caption": "トスアップ時の手順は未確認。公式の申込はWebか電話（電話相談の予約も可）。開通まで約1〜2カ月。",
+              "src": "/training-visuals/_shared/eo_slide5_illust.webp",
+              "caption": "トスアップ時の手順は未確認。公式の手続きはWebか電話（電話相談の予約も可）。開通まで約1〜2カ月。",
               "sources": [
                 {
                   "label": "ページ",
@@ -864,8 +864,8 @@
               "originalFile": "slide5_illust_サポート.webp"
             },
             {
-              "src": "/training-visuals/prod-4-11/s5_2.webp",
-              "caption": "【キャンペーン】他社の違約金・撤去費用を合計最大60,000円還元。開通後に別途申請が必要。",
+              "src": "/training-visuals/_shared/eo_slide5_banner.webp",
+              "caption": "【キャンペーン】他社の違約金・撤去費用を合計最大60,000円還元。開通後に別途申請が必要。終了日は公式に記載なし。",
               "sources": [
                 {
                   "label": "ページ",
@@ -882,6 +882,319 @@
         }
       ]
     },
+    "prod-4-15": {
+      "folder": "SBair（ソフトバンク）",
+      "productName": "SBair(ソフトバンク)",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-15/s1_1.webp",
+              "caption": "SoftBank Air＝コンセントにさすだけのホームルーター。工事不要で、賃貸でも大家さん等への確認不要、と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/air/img/shared/fy22/img-features-01.png?20241120"
+                }
+              ],
+              "originalFile": "slide1_illust_即日開通.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-15/s2_1.webp",
+              "caption": "端末は「Airターミナル6」（5G・Wi-Fi 7対応）。5Gは対象エリアのみで4Gエリアでも利用可。速度はエリア・混雑で変わる（ベストエフォート）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/air/img/p/fy22/img-terminal-air6.png"
+                }
+              ],
+              "originalFile": "slide2_photo_Airターミナル6.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-15/s3_1.webp",
+              "caption": "【通常】基本料金5,698円/月。端末購入95,040円（48回なら1,980円/月）は月月割-1,980円×最大48ヵ月。事務手数料4,950円。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/orderflow/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/air/orderflow/img/shared/fy23/img-air-terminal.png?20241120"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/internet/air/price/"
+                }
+              ],
+              "originalFile": "slide3_photo_Airターミナル.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-15/s4_1.webp",
+              "caption": "【キャンペーン】Airターミナル6購入（2025/8/1〜・終了日記載なし・条件あり）：24ヵ月目まで5,280円/月。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/common/shared/img/campaigns/bnr_air6-ninen-support_470x470.webp?20261201"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/internet/air/price/"
+                }
+              ],
+              "originalFile": "slide4_banner_にねんサポート.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-15/s4_2.webp",
+              "caption": "おうち割 光セット：対象のソフトバンクスマホが毎月1,100円引き（ワイモバイルは1,650円）。対象プランあり。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/air/img/p/fy22/img-ouchiwari-03-air6.png?20250821"
+                }
+              ],
+              "originalFile": "slide4_banner_おうち割.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-15/s5_1.webp",
+              "caption": "流れ：店頭・Web・電話で手続き→本人確認と支払登録→店頭は最短当日、Web・電話は登録後最短2日程度で端末配送。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/orderflow/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/air/orderflow/img/p/img-air-mail02.png"
+                }
+              ],
+              "originalFile": "slide5_illust_利用開始案内.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-15/s5_2.webp",
+              "caption": "届いたらコンセントにさし、同梱の案内でWi-Fi設定。つながらない時は受取から8日以内に連絡。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/air/orderflow/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/air/orderflow/img/shared/fy23/img-wifi-label.png?20241120"
+                }
+              ],
+              "originalFile": "slide5_illust_Wi-Fi設定QR.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-4-17": {
+      "folder": "SB光（ソフトバンク）",
+      "productName": "SB光(ソフトバンク)",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-17/s1_1.webp",
+              "caption": "SB光の公式名は現在「SoftBank 光＋」。速度は最大1ギガ・2.5ギガ・10ギガ（一部エリア・ベストエフォート）から選ぶ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/img/p/fy22/img-hikari-connection-type-1gb.webp"
+                }
+              ],
+              "originalFile": "slide1_illust_2.5ギガ1ギガ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-17/s1_2.webp",
+              "caption": "10ギガ・2.5ギガを活かすには対応パソコン・ルーター・LANケーブル（カテゴリ6A以上）が必要。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/img/p/fy22/img-hikari-connection-type-10gb.webp"
+                }
+              ],
+              "originalFile": "slide1_illust_10ギガ.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-17/s2_1.webp",
+              "caption": "【通常】ファミリー・2年自動更新：1ギガ／2.5ギガ6,050円/月。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/img/p/fy22/img-hikari-price-1gb.webp"
+                }
+              ],
+              "originalFile": "slide2_price_1ギガ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-17/s2_2.webp",
+              "caption": "10ギガは6,930円/月（ホームゲートウェイ550円込み）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/img/p/fy22/img-hikari-price-10gb.webp"
+                }
+              ],
+              "originalFile": "slide2_price_10ギガ.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-17/s3_1.webp",
+              "caption": "おうち割 光セット：対象のソフトバンクスマホが毎月1,100円引き（ワイモバイルは1,650円）。光側に指定オプション550円〜/月が必要。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/img/p/fy22/img-ouchiwari-03_wp.webp"
+                }
+              ],
+              "originalFile": "slide3_banner_おうち割.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-17/s4_1.webp",
+              "caption": "【キャンペーン】新規の回線工事費相当を月額から割引（期間は工事による。金額は見積もりで確認）。工事なしの転用・事業者変更は対象外。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/img/p/fy22/bnr_sbhikari-koujihi.webp?20261201"
+                }
+              ],
+              "originalFile": "slide4_banner_工事費実質0円.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-17/s4_2.webp",
+              "caption": "【キャンペーン】2ねんメガ得割：乗り換え等で24ヵ月割引（2026/12/1〜・終了日記載なし・条件あり）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/common/shared/img/campaigns/bnr_sbhikariplus-ninen-megatoku-1g_470x470.webp"
+                }
+              ],
+              "originalFile": "slide4_banner_2ねんメガ得割.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-17/s5_1.webp",
+              "caption": "流れ：手続き→本人確認・支払登録→開通工事（転用・事業者変更は基本工事不要）→機器接続。2年自動更新は更新月以外の解約で解除料。電話受付は一時停止と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/billing/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/internet/set/data/sbhikari/billing/img/p/fy23/img-flow-application-payment_wp.webp?20261201"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/order-flow/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/internet/sbhikari/"
+                }
+              ],
+              "originalFile": "slide5_flow_申込から支払い.webp"
+            }
+          ]
+        }
+      ]
+    },
     "prod-4-8": {
       "folder": "TCOM光・TNC光 事業者変更",
       "productName": "TCOM光・TNC光 事業者変更",
@@ -891,7 +1204,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-8/s1_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_diagram.webp",
               "caption": "TCOM光＝@T COMヒカリ（TOKAIコミュニケーションズ）。NTT東西のフレッツ光回線とプロバイダのセット。",
               "sources": [
                 {
@@ -906,7 +1219,7 @@
               "originalFile": "slide1_diagram_回線構成.webp"
             },
             {
-              "src": "/training-visuals/prod-4-8/s1_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_illust.webp",
               "caption": "提供エリアはフレッツ光ネクストと同じ全国（離島等一部除く）。最大1Gbps（ベストエフォート）。",
               "sources": [
                 {
@@ -927,7 +1240,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-8/s2_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust.webp",
               "caption": "【通常】2年バリューパック月額：ファミリー5,610円／マンション4,180円。契約事務手数料3,300円。",
               "sources": [
                 {
@@ -942,7 +1255,7 @@
               "originalFile": "slide2_illust_料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-8/s2_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust_f4bfb7a5.webp",
               "caption": "auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式。",
               "sources": [
                 {
@@ -963,8 +1276,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-8/s3_1.webp",
-              "caption": "事業者変更＝ドコモ光等の光コラボ利用中の方が工事なしで切替。①現事業者から事業者変更承諾番号を取得（有効15日）②契約名義がわかる書類を用意しWeb申込③自分で接続設定。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide3_illust.webp",
+              "caption": "事業者変更＝ドコモ光等の光コラボ利用中の方が工事なしで切替。①現事業者から事業者変更承諾番号を取得（有効15日）②契約名義がわかる書類を用意しWebで手続き③自分で接続設定。",
               "sources": [
                 {
                   "label": "ページ",
@@ -984,7 +1297,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-8/s4_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_diagram.webp",
               "caption": "2年単位の自動更新。更新期間（24〜26ヶ月目）以外の解約・変更は解除料：ファミリー3,300円／マンション2,200円。",
               "sources": [
                 {
@@ -999,8 +1312,8 @@
               "originalFile": "slide4_diagram_契約解除料.webp"
             },
             {
-              "src": "/training-visuals/prod-4-8/s4_2.webp",
-              "caption": "注意：NTT直契約のオプション利用中は申込前にNTTへ情報開示の同意が必要。品目変更で工事の場合あり。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_illust.webp",
+              "caption": "注意：NTT直契約のオプション利用中は手続き前にNTTへ情報開示の同意が必要。品目変更で工事の場合あり。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1020,8 +1333,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-8/s5_1.webp",
-              "caption": "【キャンペーン】TLCポイント進呈：ファミリー50,000／マンション20,000（新規・転用・事業者変更、条件あり）。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_cta_TLC.webp",
+              "caption": "【キャンペーン】TLCポイント進呈：ファミリー50,000／マンション20,000（新規・転用・事業者変更）。2年バリューパック加入・法人名義は対象外など条件あり。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1035,7 +1348,7 @@
               "originalFile": "slide5_cta_TLCポイント特典.webp"
             },
             {
-              "src": "/training-visuals/prod-4-8/s5_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_banner_10.webp",
               "caption": "10ギガへの他社からの事業者変更は受付なし。",
               "sources": [
                 {
@@ -1066,7 +1379,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-12/s1_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_banner_10.webp",
               "caption": "@T COMヒカリ10ギガ：通信速度最大概ね10Gbps（ベストエフォート）。IPoE方式のみ。",
               "sources": [
                 {
@@ -1085,7 +1398,7 @@
               "originalFile": "slide1_banner_10ギガ.webp"
             },
             {
-              "src": "/training-visuals/prod-4-12/s1_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_diagram.webp",
               "caption": "提供エリアは東京・神奈川・千葉・埼玉、大阪・京都・愛知・静岡などの一部（順次拡大予定）。",
               "sources": [
                 {
@@ -1110,7 +1423,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-12/s2_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust.webp",
               "caption": "【通常】2年バリューパック月額：ファミリー6,380円。10ギガ対応ルーターレンタル550円/月（電話ありはヒカリ電話ルータ330円）。",
               "sources": [
                 {
@@ -1135,8 +1448,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-12/s3_1.webp",
-              "caption": "新規のみ：①電話/Web申込（オペレーターがエリア確認）②回線工事③接続設定。他社からの転用・事業者変更は受付なし。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide3_illust_ee3d54db.webp",
+              "caption": "新規のみ：①電話/Webで手続き（オペレーターがエリア確認）②回線工事③接続設定。他社からの転用・事業者変更は受付なし。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1160,7 +1473,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-12/s4_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_diagram.webp",
               "caption": "2年単位の自動更新。更新期間（24〜26ヶ月目）以外の解約・変更は契約解除料4,400円（1ギガより高い）。",
               "sources": [
                 {
@@ -1181,8 +1494,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-12/s5_1.webp",
-              "caption": "【キャンペーン】回線新規でTLCポイント：ファミリー60,000／マンション30,000（条件あり）。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_cta_10_TLC.webp",
+              "caption": "【キャンペーン】回線新規でTLCポイント：ファミリー60,000／マンション30,000（法人名義は対象外など条件あり）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1196,8 +1509,8 @@
               "originalFile": "slide5_cta_10ギガTLC特典.webp"
             },
             {
-              "src": "/training-visuals/prod-4-12/s5_2.webp",
-              "caption": "【特典】基本工事費（最大22,000円）を23回割引で実質0円。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_cta_10_0.webp",
+              "caption": "【キャンペーン】基本工事費（最大22,000円）を23回割引で実質0円。途中解約は残額一括。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1223,7 +1536,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-3/s1_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_diagram.webp",
               "caption": "TCOM光＝@T COMヒカリ（TOKAIコミュニケーションズ）。NTT東西のフレッツ光回線とプロバイダのセット。",
               "sources": [
                 {
@@ -1238,7 +1551,7 @@
               "originalFile": "slide1_diagram_回線構成.webp"
             },
             {
-              "src": "/training-visuals/prod-4-3/s1_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_illust.webp",
               "caption": "提供エリアはフレッツ光ネクストと同じ全国（離島等一部除く）。最大1Gbps（ベストエフォート）。",
               "sources": [
                 {
@@ -1259,7 +1572,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-3/s2_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust.webp",
               "caption": "【通常】2年バリューパック月額：ファミリー5,610円／マンション4,180円。契約事務手数料3,300円。",
               "sources": [
                 {
@@ -1274,7 +1587,7 @@
               "originalFile": "slide2_illust_料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-3/s2_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust_f4bfb7a5.webp",
               "caption": "auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式。",
               "sources": [
                 {
@@ -1295,8 +1608,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-3/s3_1.webp",
-              "caption": "新規：①Web申込（クレジットカード必須）②工事日調整③確認書送付④工事（立会い）⑤自分で接続設定。開通まで最短14日〜2ヶ月。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide3_illust_ee3d54db.webp",
+              "caption": "新規：①Webで手続き（クレジットカード必須）②工事日調整③確認書送付④工事（立会い）⑤自分で接続設定。開通まで最短14日〜2ヶ月。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1316,7 +1629,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-3/s4_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_diagram.webp",
               "caption": "2年単位の自動更新。更新期間（24〜26ヶ月目）以外の解約・変更は解除料：ファミリー3,300円／マンション2,200円。",
               "sources": [
                 {
@@ -1331,7 +1644,7 @@
               "originalFile": "slide4_diagram_契約解除料.webp"
             },
             {
-              "src": "/training-visuals/prod-4-3/s4_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_illust.webp",
               "caption": "工事費（派遣・屋内配線新設）22,000円。土休日・夜間工事費やオプション初期費用は別途。",
               "sources": [
                 {
@@ -1352,8 +1665,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-3/s5_1.webp",
-              "caption": "【キャンペーン】TLCポイント進呈：ファミリー50,000／マンション20,000（新規・転用・事業者変更、条件あり）。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_cta_TLC.webp",
+              "caption": "【キャンペーン】TLCポイント進呈：ファミリー50,000／マンション20,000（法人名義は対象外など条件あり）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1367,8 +1680,8 @@
               "originalFile": "slide5_cta_TLCポイント特典.webp"
             },
             {
-              "src": "/training-visuals/prod-4-3/s5_2.webp",
-              "caption": "【特典】基本工事費（最大22,000円）を月額から23回割引で実質0円。途中解約は残額一括。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_cta_0.webp",
+              "caption": "【キャンペーン】基本工事費（最大22,000円）を月額から23回割引で実質0円。途中解約は残額一括。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1394,7 +1707,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-2/s1_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_diagram.webp",
               "caption": "TCOM光＝@T COMヒカリ（TOKAIコミュニケーションズ）。NTT東西のフレッツ光回線とプロバイダのセット。",
               "sources": [
                 {
@@ -1409,7 +1722,7 @@
               "originalFile": "slide1_diagram_回線構成.webp"
             },
             {
-              "src": "/training-visuals/prod-4-2/s1_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_illust.webp",
               "caption": "提供エリアはフレッツ光ネクストと同じ全国（離島等一部除く）。最大1Gbps（ベストエフォート）。",
               "sources": [
                 {
@@ -1430,7 +1743,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-2/s2_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust.webp",
               "caption": "【通常】2年バリューパック月額：ファミリー5,610円／マンション4,180円。契約事務手数料3,300円。",
               "sources": [
                 {
@@ -1445,7 +1758,7 @@
               "originalFile": "slide2_illust_料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-2/s2_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust_f4bfb7a5.webp",
               "caption": "auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式。",
               "sources": [
                 {
@@ -1466,8 +1779,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-2/s3_1.webp",
-              "caption": "転用＝フレッツ光利用中の方が工事なしで切替。①NTT東西で11桁の転用承諾番号を取得（有効15日）②番号を添えて申込③書類到着後に自分で接続設定。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide3_illust.webp",
+              "caption": "転用＝フレッツ光利用中の方が工事なしで切替。①NTT東西で11桁の転用承諾番号を取得（有効15日）②番号を添えて手続き③書類到着後に自分で接続設定。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1487,7 +1800,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-2/s4_1.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_diagram.webp",
               "caption": "2年単位の自動更新。更新期間（24〜26ヶ月目）以外の解約・変更は解除料：ファミリー3,300円／マンション2,200円。",
               "sources": [
                 {
@@ -1502,7 +1815,7 @@
               "originalFile": "slide4_diagram_契約解除料.webp"
             },
             {
-              "src": "/training-visuals/prod-4-2/s4_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_illust.webp",
               "caption": "注意：NTTに未納料金があると番号は発行されない。品目変更を伴うと工事が発生する場合あり。",
               "sources": [
                 {
@@ -1523,8 +1836,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-2/s5_1.webp",
-              "caption": "【キャンペーン】TLCポイント進呈：ファミリー50,000／マンション20,000（新規・転用・事業者変更、条件あり）。",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_cta_TLC.webp",
+              "caption": "【キャンペーン】TLCポイント進呈：ファミリー50,000／マンション20,000（新規・転用・事業者変更）。2年バリューパック加入・法人名義は対象外など条件あり。",
               "sources": [
                 {
                   "label": "ページ",
@@ -1538,7 +1851,7 @@
               "originalFile": "slide5_cta_TLCポイント特典.webp"
             },
             {
-              "src": "/training-visuals/prod-4-2/s5_2.webp",
+              "src": "/training-visuals/_shared/TCOM_TNC_slide5_banner_10.webp",
               "caption": "10ギガプランへの他社からの転用は受付なし（回線新規のみ）。",
               "sources": [
                 {
@@ -2857,7 +3170,7 @@
           "images": [
             {
               "src": "/training-visuals/prod-3-4/s2_1.png",
-              "caption": "カード：Visa・Mastercard・JCB・AMEX・Diners・Discover。J-Debitは不可。",
+              "caption": "カード：Visa・MC・JCB・AMEX・Diners・Discover。J-Debitは不可。",
               "sources": [
                 {
                   "label": "ページ",
@@ -2872,7 +3185,7 @@
             },
             {
               "src": "/training-visuals/prod-3-4/s2_2.png",
-              "caption": "電子マネー：交通系・iD・QUICPay・nanaco・WAON等。",
+              "caption": "電子マネー：交通系・QUICPay等。【通常】3.24%〜",
               "sources": [
                 {
                   "label": "ページ",
@@ -2887,7 +3200,7 @@
             },
             {
               "src": "/training-visuals/prod-3-4/s2_3.png",
-              "caption": "コード決済：PayPay・d払い・Alipay+等。",
+              "caption": "コード決済：PayPay・d払い等。【通常】3.24%（Alipay+ 3.0%）",
               "sources": [
                 {
                   "label": "ページ",
@@ -3666,8 +3979,8 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-7-2/s1_1.webp",
-              "caption": "エネパル「パルパワー」は事業者向けの電気。沖縄・離島を除く全国。この項目は中くらいの使用量の店向け（目安：月1,000kWh以上）。",
+              "src": "/training-visuals/_shared/img_kv_gachamuku_pc.webp",
+              "caption": "エネパル「パルパワー」は事業者向けの電気。沖縄・離島を除く全国。ポータル表記は「従量電灯：〜1000KWH以上」（区分の定義は【要確認】）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -3691,7 +4004,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-7-2/s2_1.webp",
+              "src": "/training-visuals/_shared/img_energy_service01.webp",
               "caption": "【通常】関東の例：300kWh超はスタンダード系29.50円・ライト系30.57円（税込/kWh）。基本料金はライト系が低め（30A 763.62円、スタンダード系858.00円）。両方を見積もりで比べる。",
               "sources": [
                 {
@@ -3716,7 +4029,7 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-7-2/s3_1.webp",
+              "src": "/training-visuals/_shared/img_sample_denki.webp",
               "caption": "必要物：12ヵ月以内の検針票（供給地点特定番号・お客様番号・契約種別・容量）、メール、請求先、口座かカード。書類の記入で手続きでき、工事・立会いは原則不要。",
               "sources": [
                 {
@@ -3741,8 +4054,8 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-7-2/s4_1.webp",
-              "caption": "注意：契約3年（プレミアム系5年）。更新月以外の解約は9,800円など。SPプランは4ヵ月目以降 月4,378円（税込）加算。チラシ記載：店舗メンテナンスも3ヶ月目まで無料。",
+              "src": "/training-visuals/_shared/c018_omote_20261105.webp",
+              "caption": "注意：契約3年（プレミアム系5年）。更新月以外の解約は9,800円など。SPプランは4ヵ月目以降 月4,378円（税込）加算。【キャンペーン】チラシ記載：店舗メンテナンスも3ヶ月目まで無料。",
               "sources": [
                 {
                   "label": "ページ",
@@ -3766,7 +4079,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-7-2/s5_1.webp",
+              "src": "/training-visuals/_shared/img_banner_nippon-smes-project.webp",
               "caption": "まとめ：12ヵ月分の検針票で使用量（kWh）と契約容量を確認し見積もり。単価はエリア・時点で変わる。公式は「契約状況により今より安くならない場合あり」と案内。",
               "sources": [
                 {
@@ -3797,8 +4110,8 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-7-1/s1_1.webp",
-              "caption": "エネパル「パルパワー」は事業者向けの電気。沖縄・離島を除く全国。この項目は使用量が多い店向け（目安：月1,500kWh以上）。",
+              "src": "/training-visuals/_shared/img_kv_gachamuku_pc.webp",
+              "caption": "エネパル「パルパワー」は事業者向けの電気。沖縄・離島を除く全国。ポータル表記は「従量電灯：〜1500KWH以上」（区分の定義は【要確認】）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -3822,7 +4135,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-7-1/s2_1.webp",
+              "src": "/training-visuals/_shared/img_energy_service01.webp",
               "caption": "【通常】関東の例：120kWhまで19.88円、300kWh超はスタンダード系29.50円・ライト系30.57円（税込/kWh）。使用量が多い店ほど300kWh超の単価が料金を左右する。",
               "sources": [
                 {
@@ -3847,7 +4160,7 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-7-1/s3_1.webp",
+              "src": "/training-visuals/_shared/img_sample_denki.webp",
               "caption": "必要物：12ヵ月以内の検針票（供給地点特定番号・お客様番号・契約種別・容量）、メール、請求先、口座かカード。書類の記入で手続きでき、工事・立会いは原則不要。",
               "sources": [
                 {
@@ -3872,8 +4185,8 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-7-1/s4_1.webp",
-              "caption": "注意：契約3年（プレミアム系5年）。更新月以外の解約は9,800円など。SPプランは4ヵ月目以降 月4,378円（税込）加算。チラシ記載：店舗メンテナンスも3ヶ月目まで無料。",
+              "src": "/training-visuals/_shared/c018_omote_20261105.webp",
+              "caption": "注意：契約3年（プレミアム系5年）。更新月以外の解約は9,800円など。SPプランは4ヵ月目以降 月4,378円（税込）加算。【キャンペーン】チラシ記載：店舗メンテナンスも3ヶ月目まで無料。",
               "sources": [
                 {
                   "label": "ページ",
@@ -3897,7 +4210,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-7-1/s5_1.webp",
+              "src": "/training-visuals/_shared/img_banner_nippon-smes-project.webp",
               "caption": "まとめ：12ヵ月分の検針票で使用量（kWh）を確認し見積もり。単価はエリア・時点で変わる。公式は「契約状況により今より安くならない場合あり」と案内。",
               "sources": [
                 {
@@ -3928,8 +4241,8 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-7-3/s1_1.webp",
-              "caption": "エネパル「パルパワー」は事業者向けの電気。沖縄・離島を除く全国。この項目は比較的小さめの店向け（目安：月500kWh以上）。",
+              "src": "/training-visuals/_shared/img_kv_gachamuku_pc.webp",
+              "caption": "エネパル「パルパワー」は事業者向けの電気。沖縄・離島を除く全国。ポータル表記は「従量電灯：〜500KWH以上」（区分の定義は【要確認】）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -3953,7 +4266,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-7-3/s2_1.webp",
+              "src": "/training-visuals/_shared/img_energy_service01.webp",
               "caption": "【通常】関東の例：基本料金30Aはライト系763.62円・スタンダード系858.00円。電力量は120kWhまで19.88円、300kWh超はライト系30.57円（税込）。基本料金の差も見る。",
               "sources": [
                 {
@@ -3978,7 +4291,7 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-7-3/s3_1.webp",
+              "src": "/training-visuals/_shared/img_sample_denki.webp",
               "caption": "必要物：12ヵ月以内の検針票（供給地点特定番号・お客様番号・契約種別・容量）、メール、請求先、口座かカード。書類の記入で手続きでき、工事・立会いは原則不要。",
               "sources": [
                 {
@@ -4003,8 +4316,8 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-7-3/s4_1.webp",
-              "caption": "注意：契約3年（プレミアム系5年）。更新月以外の解約は9,800円など。SPプランは4ヵ月目以降 月4,378円（税込）加算。チラシ記載：店舗メンテナンスも3ヶ月目まで無料。",
+              "src": "/training-visuals/_shared/c018_omote_20261105.webp",
+              "caption": "注意：契約3年（プレミアム系5年）。更新月以外の解約は9,800円など。SPプランは4ヵ月目以降 月4,378円（税込）加算。【キャンペーン】チラシ記載：店舗メンテナンスも3ヶ月目まで無料。",
               "sources": [
                 {
                   "label": "ページ",
@@ -4028,7 +4341,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-7-3/s5_1.webp",
+              "src": "/training-visuals/_shared/img_banner_nippon-smes-project.webp",
               "caption": "まとめ：使用量が月ごとに変わる店は、12ヵ月分の検針票で確認し見積もり。単価はエリア・時点で変わる。公式は「契約状況により今より安くならない場合あり」と案内。",
               "sources": [
                 {
@@ -4059,7 +4372,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-7-4/s1_1.webp",
+              "src": "/training-visuals/_shared/img_kv_gachamuku_pc.webp",
               "caption": "エネパル「パルパワー 動力」は低圧電力（200V）の電気。店舗用エアコン・業務用冷蔵庫・自動ドアなどがある店が対象。沖縄・離島を除く全国。",
               "sources": [
                 {
@@ -4084,7 +4397,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-7-4/s2_1.webp",
+              "src": "/training-visuals/_shared/img_energy_service02.webp",
               "caption": "動力は基本料金が高めで、エネパルはそれを割引と案内。【通常】関東：基本料金1kW 1,088.34円、電力量 夏季17.37円・その他季15.80円（税込/kWh）。",
               "sources": [
                 {
@@ -4109,7 +4422,7 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-7-4/s3_1.webp",
+              "src": "/training-visuals/_shared/img_sample_denki.webp",
               "caption": "必要物：12ヵ月以内の検針票（供給地点特定番号・お客様番号・契約種別・契約電力）、メール、請求先、口座かカード。工事・立会いは原則不要。",
               "sources": [
                 {
@@ -4134,7 +4447,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-7-4/s4_1.webp",
+              "src": "/training-visuals/_shared/img_top-about_gachamuku_pc.webp",
               "caption": "注意：力率85%超で基本料金5%割引、下回ると5%割増。動力スタンダード3年・プレミアム系5年、更新月以外の解約は9,800円など。動力ベーシックは1年・違約金なし。",
               "sources": [
                 {
@@ -4159,7 +4472,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-7-4/s5_1.webp",
+              "src": "/training-visuals/_shared/img_banner_nippon-smes-project.webp",
               "caption": "まとめ：検針票で契約電力（kW）と夏・冬の使用量を確認し見積もり。ガスとセットで基本料金の値引きあり（公式）。今より安くならない場合もある。",
               "sources": [
                 {
@@ -4339,7 +4652,7 @@
           "images": [
             {
               "src": "/training-visuals/prod-6-3/s5_1.webp",
-              "caption": "【入会特典】入会月から翌々月末までに5万円以上の利用でAmazonギフト5,000円分。キャッシングか追加カード発行で各1,500円分を追加（最大8,000円分）。終了日は公式に記載なし。【まとめ】年会費無料で経費を分けたい店に。",
+              "caption": "【入会特典】ぐるポ経由でも対象。入会月から翌々月末までに5万円以上の利用でAmazonギフト5,000円分。キャッシングか追加カード発行で各1,500円分を追加（最大8,000円分）。終了日は公式に記載なし。年会費無料で経費を分けたい店に。",
               "sources": [
                 {
                   "label": "ページ",
@@ -4495,7 +4808,7 @@
           "images": [
             {
               "src": "/training-visuals/prod-6-1/s5_1.webp",
-              "caption": "【入会特典】入会日から翌々月末までに10万円以上の利用でAmazonギフト7,000円分。キャッシングか家族カード発行で各1,500円分を追加（最大10,000円分）。終了日は公式に記載なし。【まとめ】年会費に見合う特典を使うか確認。",
+              "caption": "【入会特典】ぐるポ経由でも対象。入会日から翌々月末までに10万円以上の利用でAmazonギフト7,000円分。キャッシングか家族カード発行で各1,500円分を追加（最大10,000円分）。終了日は公式に記載なし。",
               "sources": [
                 {
                   "label": "ページ",
@@ -4655,7 +4968,7 @@
           "images": [
             {
               "src": "/training-visuals/overview-card/s5_1.webp",
-              "caption": "【コバルト】指定Webサービスでポイント4倍。【まとめ】経費を分けたい→ビジネス、旅行・特典重視→プラチナ系。【入会特典】プラチナ・ビジネスの初年度年会費無料は2026/12/7受付終了。他の特典は期間・条件つき。",
+              "caption": "【コバルト】指定Webサービスでポイント4倍。【まとめ】経費を分けたい→ビジネス、旅行・特典重視→プラチナ系。【入会特典】ぐるポ経由でも対象。プラチナ・ビジネスの初年度年会費無料は2026/12/7受付終了。他の特典は期間・条件つき。",
               "sources": [
                 {
                   "label": "ページ",
@@ -4675,6 +4988,174 @@
                 }
               ],
               "originalFile": "slide5_graphic_コバルト_ポイント4倍対象.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-4-19": {
+      "folder": "コミファホームwifi",
+      "productName": "コミファホームwifi",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-19/s1_1.webp",
+              "caption": "コミュファじたくWi-Fi＝au 5G回線のホームルーター（Wi-Fi 7）。工事不要でコンセントに挿すだけ。端末はレンタル。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/reason-item.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.ctc.co.jp/news/2026/20260227-2/"
+                }
+              ],
+              "originalFile": "slide1_photo_ホームルーター.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-19/s2_1.webp",
+              "caption": "対象はau 5G対応エリアかつ中部5県（愛知・岐阜・三重・静岡・長野）。契約した住所でのみ利用可。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/point-item-01.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.ctc.co.jp/news/2026/20260227-2/"
+                }
+              ],
+              "originalFile": "slide2_illust_挿すだけ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-19/s2_2.webp",
+              "caption": "住所により使えない場合があるので、手続き前に提供エリアを確認。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/img-check-point-01.png"
+                }
+              ],
+              "originalFile": "slide2_illust_エリア確認.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-19/s3_1.webp",
+              "caption": "【通常】自動更新あり（3年）5,170円/月、自動更新なし5,500円/月（端末レンタル858円込み）。事務手数料5,500円。月間容量の上限なし（混雑時は速度制限の場合あり・ベストエフォート）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/point-item-02.png?260423"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.ctc.co.jp/news/2026/20260227-2/"
+                }
+              ],
+              "originalFile": "slide3_illust_料金.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-19/s4_1.webp",
+              "caption": "【キャンペーン】じたくWi-Fi2年間割引：自動更新ありで2年間3,580円/月、3年目以降5,170円/月。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/mv-box-price.png?260427"
+                }
+              ],
+              "originalFile": "slide4_banner_2年割.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-19/s4_2.webp",
+              "caption": "29歳以下の「U29割引」か、コミュファ光とセットの「光セット割引」で月330円引き（併用不可）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/point-item-03.png"
+                }
+              ],
+              "originalFile": "slide4_banner_U29割.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-19/s5_1.webp",
+              "caption": "流れ：①Webか電話で手続き②ルーターが自宅に届く③コンセントに挿してWi-Fi接続。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/friend-step-02.png"
+                }
+              ],
+              "originalFile": "slide5_illust_ルーター受取.webp"
+            },
+            {
+              "src": "/training-visuals/prod-4-19/s5_2.webp",
+              "caption": "超低遅延のゲーム、多数の端末を常時接続、夜も最高速度を求める人には光回線を、と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/img-check-point-02.png"
+                }
+              ],
+              "originalFile": "slide5_illust_光回線がおすすめの人.webp"
             }
           ]
         }
@@ -4802,7 +5283,7 @@
           "images": [
             {
               "src": "/training-visuals/prod-6-2/s4_1.webp",
-              "caption": "【入会特典】初年度年会費無料は2026年12月7日（月）で受付終了（公式告知）。以降は初年度から33,000円の可能性あり。入会時に公式表示で確認。",
+              "caption": "【入会特典】初年度年会費無料は2026年12月7日（月）で受付終了（公式告知）。ぐるポ経由でも対象。以降は初年度から33,000円の可能性あり。入会時に公式表示で確認。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5107,7 +5588,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-10/s1_1.webp",
+              "src": "/training-visuals/_shared/T_slide1_diagram.webp",
               "caption": "事業者変更＝他社の光コラボ（フレッツ設備のサービス）から工事なしでドコモ光へ切替。",
               "sources": [
                 {
@@ -5122,7 +5603,7 @@
               "originalFile": "slide1_diagram_事業者変更.webp"
             },
             {
-              "src": "/training-visuals/prod-4-10/s1_2.webp",
+              "src": "/training-visuals/_shared/T_slide1_graphic_GMO_BB.webp",
               "caption": "ISP：GMOとくとくBB（タイプA）。個人・法人名義とも契約可と一覧に記載。",
               "sources": [
                 {
@@ -5147,7 +5628,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-10/s2_1.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic_1.webp",
               "caption": "【通常】タイプA 2年定期：戸建5,720円／マンション4,400円。定期なし7,370円／5,500円。",
               "sources": [
                 {
@@ -5166,7 +5647,7 @@
               "originalFile": "slide2_graphic_1ギガ戸建料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-10/s2_2.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic.webp",
               "caption": "セット割は同一ファミリー割引グループの対象プランが月最大1,210円引き（ペア回線は同一名義）。",
               "sources": [
                 {
@@ -5191,8 +5672,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-10/s3_1.webp",
-              "caption": "①現事業者で事業者変更承諾番号を取得（有効15日）②電話/Web/ショップで申込③書類受取④接続設定。事務手数料4,950円。",
+              "src": "/training-visuals/_shared/T_slide3_graphic.webp",
+              "caption": "①現事業者で事業者変更承諾番号を取得（有効15日）②電話/Web/ショップで手続き③書類受取④接続設定。事務手数料4,950円。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5212,8 +5693,8 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-10/s4_1.webp",
-              "caption": "注意：NTT直契約のオプションは申込前に情報開示の同意が必要。速度変更等は工事料。変更前の事業者の解約条件も確認。",
+              "src": "/training-visuals/_shared/T_slide4_illust.webp",
+              "caption": "注意：NTT直契約のオプションは手続き前に情報開示の同意が必要。速度変更等は工事料。変更前の事業者の解約条件も確認。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5233,7 +5714,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-10/s5_1.webp",
+              "src": "/training-visuals/_shared/T_slide5_cta.webp",
               "caption": "【キャンペーン】乗り換え特典は事業者変更も対象：解約金相当を最大10万pt。新規工事料の特典は対象外。",
               "sources": [
                 {
@@ -5260,7 +5741,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-7/s1_1.webp",
+              "src": "/training-visuals/_shared/T_slide1_graphic_1.webp",
               "caption": "ドコモ光＝NTTドコモの光回線。1ギガ タイプAはプロバイダ料金込みの月額。",
               "sources": [
                 {
@@ -5275,7 +5756,7 @@
               "originalFile": "slide1_graphic_ドコモ光1ギガ.webp"
             },
             {
-              "src": "/training-visuals/prod-4-7/s1_2.webp",
+              "src": "/training-visuals/_shared/T_slide1_graphic_GMO_BB.webp",
               "caption": "ISP：GMOとくとくBB（タイプA）。個人・法人名義とも契約可と一覧に記載。",
               "sources": [
                 {
@@ -5300,7 +5781,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-7/s2_1.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic_1.webp",
               "caption": "【通常】タイプA 2年定期：戸建5,720円／マンション4,400円。定期なし7,370円／5,500円。",
               "sources": [
                 {
@@ -5319,7 +5800,7 @@
               "originalFile": "slide2_graphic_1ギガ戸建料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-7/s2_2.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic.webp",
               "caption": "ペアあり＝同一名義のドコモ携帯を「ペア回線」に指定。セット割は家族の対象プランが月最大1,210円引き。",
               "sources": [
                 {
@@ -5344,8 +5825,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-7/s3_1.webp",
-              "caption": "新規：①電話/Web/ショップで申込②書類受取③開通工事（立会い）④接続設定。開始まで2週間〜1か月程度。",
+              "src": "/training-visuals/_shared/T_slide3_diagram.webp",
+              "caption": "新規：①電話/Web/ショップで手続き②書類受取③開通工事（立会い）④接続設定。開始まで2週間〜1か月程度。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5359,7 +5840,7 @@
               "originalFile": "slide3_diagram_新規の流れ.webp"
             },
             {
-              "src": "/training-visuals/prod-4-7/s3_2.webp",
+              "src": "/training-visuals/_shared/T_slide3_graphic_7e210058.webp",
               "caption": "初期費用：事務手数料4,950円＋工事料28,600円（代表例）。土日休日の派遣工事は別途3,300円。",
               "sources": [
                 {
@@ -5380,7 +5861,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-7/s4_1.webp",
+              "src": "/training-visuals/_shared/T_slide4_illust_f662184d.webp",
               "caption": "注意：ドコモ光とペア回線の契約期間は別。ペア満了時に光を解約すると解約金（戸建5,500円／マンション4,180円）。",
               "sources": [
                 {
@@ -5405,8 +5886,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-7/s5_1.webp",
-              "caption": "【キャンペーン】新規工事料相当をdポイントで24か月分割進呈（ペア回線に進呈）。",
+              "src": "/training-visuals/_shared/T_slide5_cta_0.webp",
+              "caption": "【キャンペーン】2025/4/1〜（終了日記載なし）新規工事料相当をdポイントで24か月分割進呈（ペア回線に進呈）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5420,7 +5901,7 @@
               "originalFile": "slide5_cta_新規工事料実質0円.webp"
             },
             {
-              "src": "/training-visuals/prod-4-7/s5_2.webp",
+              "src": "/training-visuals/_shared/T_slide5_cta.webp",
               "caption": "【キャンペーン】他社光等の解約金相当を最大10万ptで進呈（新規・事業者変更、転用は対象外）。",
               "sources": [
                 {
@@ -5447,7 +5928,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-5/s1_1.webp",
+              "src": "/training-visuals/_shared/T_slide1_graphic_1.webp",
               "caption": "ドコモ光＝NTTドコモの光回線。1ギガ タイプAはプロバイダ料金込みの月額。",
               "sources": [
                 {
@@ -5462,7 +5943,7 @@
               "originalFile": "slide1_graphic_ドコモ光1ギガ.webp"
             },
             {
-              "src": "/training-visuals/prod-4-5/s1_2.webp",
+              "src": "/training-visuals/_shared/T_slide1_graphic_OCN.webp",
               "caption": "ISP：OCN インターネット（ドコモ提供・タイプA）。旧「OCN」（タイプB）は新規受付停止。",
               "sources": [
                 {
@@ -5483,7 +5964,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-5/s2_1.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic_1.webp",
               "caption": "【通常】タイプA 2年定期：戸建5,720円／マンション4,400円。定期なし7,370円／5,500円。",
               "sources": [
                 {
@@ -5502,7 +5983,7 @@
               "originalFile": "slide2_graphic_1ギガ戸建料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-5/s2_2.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic.webp",
               "caption": "ペアなし＝携帯をペア回線に指定しない契約。月額は同じ。セット割の適用可否は要確認。",
               "sources": [
                 {
@@ -5527,8 +6008,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-5/s3_1.webp",
-              "caption": "新規：①電話/Web/ショップで申込②書類受取③開通工事（立会い）④接続設定。開始まで2週間〜1か月程度。",
+              "src": "/training-visuals/_shared/T_slide3_diagram.webp",
+              "caption": "新規：①電話/Web/ショップで手続き②書類受取③開通工事（立会い）④接続設定。開始まで2週間〜1か月程度。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5542,7 +6023,7 @@
               "originalFile": "slide3_diagram_新規の流れ.webp"
             },
             {
-              "src": "/training-visuals/prod-4-5/s3_2.webp",
+              "src": "/training-visuals/_shared/T_slide3_graphic_7e210058.webp",
               "caption": "初期費用：事務手数料4,950円＋工事料28,600円（代表例）。土日休日の派遣工事は別途3,300円。",
               "sources": [
                 {
@@ -5563,7 +6044,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-5/s4_1.webp",
+              "src": "/training-visuals/_shared/T_slide4_illust_f662184d.webp",
               "caption": "ペアなしは支払い方法を別途設定（請求書払いは紙、口座・カードはeビリング）。2年定期の更新期間外の解約金は戸建5,500円／マンション4,180円。",
               "sources": [
                 {
@@ -5588,8 +6069,8 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-5/s5_1.webp",
-              "caption": "【キャンペーン】新規工事料相当をdポイントで24か月分割進呈。ペアなしはdアカウント登録で対象。",
+              "src": "/training-visuals/_shared/T_slide5_cta_0.webp",
+              "caption": "【キャンペーン】2025/4/1〜（終了日記載なし）新規工事料相当をdポイントで24か月分割進呈。ペアなしはdアカウント登録で対象。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5603,8 +6084,8 @@
               "originalFile": "slide5_cta_新規工事料実質0円.webp"
             },
             {
-              "src": "/training-visuals/prod-4-5/s5_2.webp",
-              "caption": "【キャンペーン】OCN公式経由の1ギガ新規は37,000円還元（ドコモ携帯契約者が条件）。",
+              "src": "/training-visuals/_shared/T_slide5_cta_OCN.webp",
+              "caption": "【キャンペーン】OCN公式経由の1ギガ新規は37,000円の現金還元（ドコモ携帯契約者が条件）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5630,7 +6111,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-14/s1_1.webp",
+              "src": "/training-visuals/_shared/T_slide1_diagram_0604d70a.webp",
               "caption": "転用＝NTT東西の「フレッツ光」からドコモ光へ工事なしで切替。",
               "sources": [
                 {
@@ -5645,7 +6126,7 @@
               "originalFile": "slide1_diagram_転用の流れ.webp"
             },
             {
-              "src": "/training-visuals/prod-4-14/s1_2.webp",
+              "src": "/training-visuals/_shared/T_slide1_graphic_GMO_BB.webp",
               "caption": "ISP：GMOとくとくBB（タイプA）。個人・法人名義とも契約可と一覧に記載。",
               "sources": [
                 {
@@ -5670,7 +6151,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-14/s2_1.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic_1.webp",
               "caption": "【通常】タイプA 2年定期：戸建5,720円／マンション4,400円。定期なし7,370円／5,500円。",
               "sources": [
                 {
@@ -5689,7 +6170,7 @@
               "originalFile": "slide2_graphic_1ギガ戸建料金.webp"
             },
             {
-              "src": "/training-visuals/prod-4-14/s2_2.webp",
+              "src": "/training-visuals/_shared/T_slide2_graphic.webp",
               "caption": "セット割は同一ファミリー割引グループの対象プランが月最大1,210円引き（ペア回線は同一名義）。",
               "sources": [
                 {
@@ -5714,8 +6195,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-14/s3_1.webp",
-              "caption": "①NTT東西で転用承諾番号を取得（Web/電話、有効15日）②申込③書類受取④切替・設定。2週間〜1か月程度。",
+              "src": "/training-visuals/_shared/T_slide3_graphic_48849e2c.webp",
+              "caption": "①NTT東西で転用承諾番号を取得（Web/電話、有効15日）②手続き③書類受取④切替・設定。2週間〜1か月程度。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5729,7 +6210,7 @@
               "originalFile": "slide3_graphic_転用承諾番号.webp"
             },
             {
-              "src": "/training-visuals/prod-4-14/s3_2.webp",
+              "src": "/training-visuals/_shared/T_slide3_graphic_6d25184c.webp",
               "caption": "初期費用：事務手数料4,950円＋工事料0円（速度そのままの代表例）。",
               "sources": [
                 {
@@ -5750,7 +6231,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-14/s4_1.webp",
+              "src": "/training-visuals/_shared/T_slide4_graphic.webp",
               "caption": "番号申請前にフレッツのお客さまID等4点を確認。フレッツ割引の中途解約金はかからない。",
               "sources": [
                 {
@@ -5775,7 +6256,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-14/s5_1.webp",
+              "src": "/training-visuals/_shared/T_slide5_cta.webp",
               "caption": "【キャンペーン】乗り換え特典・新規工事料の特典は、いずれも転用は対象外と公式に記載。",
               "sources": [
                 {
@@ -5816,10 +6297,6 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_main_pc.jpg?ver=1774500728"
-                },
-                {
-                  "label": "確認ページ",
-                  "url": "https://denki.docomo.ne.jp/"
                 }
               ],
               "originalFile": "slide1_hero_ドコモでんきメイン.webp"
@@ -5841,10 +6318,6 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_about_01_pc.jpg?ver=1675329852"
-                },
-                {
-                  "label": "確認ページ",
-                  "url": "https://denki.docomo.ne.jp/"
                 }
               ],
               "originalFile": "slide2_graphic_2つのプラン.webp"
@@ -5860,10 +6333,6 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_gas_doint_2pct_pc.png?ver=1796086823"
-                },
-                {
-                  "label": "確認ページ",
-                  "url": "https://denki.docomo.ne.jp/"
                 }
               ],
               "originalFile": "slide2_graphic_ガスとセット.webp"
@@ -5885,10 +6354,6 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_about_03_01_pc.png?ver=1646360781"
-                },
-                {
-                  "label": "約款",
-                  "url": "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kanto_2026_1201.pdf"
                 }
               ],
               "originalFile": "slide3_graphic_申込STEP1.webp"
@@ -5946,7 +6411,7 @@
             },
             {
               "src": "/training-visuals/prod-7-5/s4_2.webp",
-              "caption": "注意：法人名義での契約は承諾しないことがある（重要事項）。契約期間は解約・廃止まで。",
+              "caption": "注意：家庭向け。法人名義では断られる場合あり（重要事項）。お店の名義で使えるかは【要確認】。",
               "sources": [
                 {
                   "label": "ページ",
@@ -5955,10 +6420,6 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_construction_02.png?ver=1640239215"
-                },
-                {
-                  "label": "約款",
-                  "url": "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kanto_2026_1201.pdf"
                 }
               ],
               "originalFile": "slide4_graphic_工事費用無料.webp"
@@ -5980,13 +6441,144 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_about_02_pc.png?ver=1737012431"
-                },
-                {
-                  "label": "約款",
-                  "url": "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kanto_2026_1201.pdf"
                 }
               ],
               "originalFile": "slide5_graphic_あんしんおトクカンタン.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-4-13": {
+      "folder": "ポケットWi-Fi（Go-Fi）",
+      "productName": "ポケットWi-Fi(Go-Fi)",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-13/s1_1.webp",
+              "caption": "Go-Fi＝株式会社TERASのポケットWi-Fi（モバイルWi-Fiルーター）。クレジットカード明細の表記は2026年4月分から順次「Go-Fi」に変更、と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.teras.inc/wifi"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://static.wixstatic.com/media/26bb7f_3550710b0d634e95b6317f7bbd38033c%7Emv2.jpg/v1/fit/w_2500,h_1330,al_c/26bb7f_3550710b0d634e95b6317f7bbd38033c%7Emv2.jpg"
+                }
+              ],
+              "originalFile": "slide1_logo_TERAS.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-13/s2_1.webp",
+              "caption": "公式の料金表：Go-Fi20／Go-Fi100、端末「AIR-1」、3年契約。契約確認書には「Go-Fi 100GB【5980】Air2(W500M)」などAir2のプランも。料金は資料ごとに異なるため要確認。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.teras.inc/wifi"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://static.wixstatic.com/media/26bb7f_f2390a6528d14cecb426ffb49a90040d~mv2.jpg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.teras.inc/wif-pdf"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf"
+                }
+              ],
+              "originalFile": "slide2_table_料金表_AIR-1.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-13/s3_1.webp",
+              "caption": "流れ：申込→審査（本人名義のクレジットカード払いのみ）→契約完了後に端末を発送（最短2営業日〜と公式）→セットアップが済めば利用開始。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.teras.inc/wifi"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://static.wixstatic.com/media/26bb7f_2bb1624d9f8d45988c4b23cca33e8f31~mv2.jpg"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf"
+                }
+              ],
+              "originalFile": "slide3_table_プラン紹介と特商法表記.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-13/s4_1.webp",
+              "caption": "注意：3年契約。期間内の解約は契約解除料と端末の分割残額がかかる。月間容量に達すると当月末まで使えない（Air2の契約確認書）。金額は資料ごとに異なるため要確認。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.teras.inc/wif-pdf"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://static.wixstatic.com/media/26bb7f_3550710b0d634e95b6317f7bbd38033c%7Emv2.jpg/v1/fit/w_2500,h_1330,al_c/26bb7f_3550710b0d634e95b6317f7bbd38033c%7Emv2.jpg"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://www.teras.inc/_files/ugd/26bb7f_38f2415dd9c84a37b6d0cd6194bc0c4b.pdf"
+                }
+              ],
+              "originalFile": "slide4_logo_TERAS_契約確認書.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-4-13/s5_1.webp",
+              "caption": "書面の受領から8日以内は初期契約解除・クーリングオフの対象（契約確認書）。扱うプラン（AIR-1／Air2）は社内で確認中。案内前に最新の契約確認書を確認。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.teras.inc/wifi"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://static.wixstatic.com/media/26bb7f_f2390a6528d14cecb426ffb49a90040d~mv2.jpg"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf"
+                }
+              ],
+              "originalFile": "slide5_table_料金表_AIR-1_再掲.webp"
             }
           ]
         }
@@ -6001,7 +6593,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-16/s1_1.webp",
+              "src": "/training-visuals/_shared/slide1_hero.webp",
               "caption": "フレッツ 光ネクスト＝NTT東西の光回線（FTTH）。プロバイダは別途契約・別料金。",
               "sources": [
                 {
@@ -6016,7 +6608,7 @@
               "originalFile": "slide1_hero_光ネクスト西日本.webp"
             },
             {
-              "src": "/training-visuals/prod-4-16/s1_2.webp",
+              "src": "/training-visuals/_shared/slide1_illust.webp",
               "caption": "東日本・西日本で料金・工事費が違うので、設置先のエリアで確認。",
               "sources": [
                 {
@@ -6037,7 +6629,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-16/s2_1.webp",
+              "src": "/training-visuals/_shared/slide2_illust.webp",
               "caption": "【通常】ファミリー隼（西）・ファミリー・ギガライン（東）：最大概ね1Gbps、どちらも5,940円/月＋プロバイダ料。",
               "sources": [
                 {
@@ -6056,7 +6648,7 @@
               "originalFile": "slide2_illust_高速.webp"
             },
             {
-              "src": "/training-visuals/prod-4-16/s2_2.webp",
+              "src": "/training-visuals/_shared/slide2_illust_5741bed7.webp",
               "caption": "西日本はセキュリティ対策ツール1台分を標準装備、と公式。",
               "sources": [
                 {
@@ -6077,8 +6669,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-16/s3_1.webp",
-              "caption": "流れ：①Web申込②LANケーブル等を準備③工事（または機器の送付）④設定して利用開始。",
+              "src": "/training-visuals/_shared/slide3_illust.webp",
+              "caption": "流れ：①Webで手続き②LANケーブル等を準備③工事（または機器の送付）④設定して利用開始。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6092,7 +6684,7 @@
               "originalFile": "slide3_illust_工事.webp"
             },
             {
-              "src": "/training-visuals/prod-4-16/s3_2.webp",
+              "src": "/training-visuals/_shared/slide3_photo.webp",
               "caption": "新規工事費（公式サイト経由）：西22,880円、東22,000円（屋内配線あり）。土日休日は別途。",
               "sources": [
                 {
@@ -6117,8 +6709,8 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-16/s4_1.webp",
-              "caption": "注意：公式サイト以外の申込は工事費が高い（西23,980円・東23,100円）。東の解約時の派遣撤去は戸建13,200円。",
+              "src": "/training-visuals/_shared/slide4_banner_Web.webp",
+              "caption": "注意：公式サイト以外からの手続きは工事費が高い（西23,980円・東23,100円）。2027/4/1以降の受付分から工事費改定。東の解約時の派遣撤去は戸建13,200円。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6146,7 +6738,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-16/s5_1.webp",
+              "src": "/training-visuals/_shared/slide5_illust_Wi-Fi.webp",
               "caption": "オプション：Wi-Fi、ひかり電話、テレビ（マンションタイプ等は不可）、リモートサポートなど。",
               "sources": [
                 {
@@ -6161,7 +6753,7 @@
               "originalFile": "slide5_illust_Wi-Fi.webp"
             },
             {
-              "src": "/training-visuals/prod-4-16/s5_2.webp",
+              "src": "/training-visuals/_shared/slide5_banner.webp",
               "caption": "【参考】最大概ね10Gの「フレッツ 光クロス」も案内あり（エリア限定・割引は条件付き）。",
               "sources": [
                 {
@@ -6188,7 +6780,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/prod-4-9/s1_1.webp",
+              "src": "/training-visuals/_shared/slide1_hero.webp",
               "caption": "フレッツ 光ネクスト＝NTT東西の光回線（FTTH）。プロバイダは別途契約・別料金。",
               "sources": [
                 {
@@ -6203,7 +6795,7 @@
               "originalFile": "slide1_hero_光ネクスト西日本.webp"
             },
             {
-              "src": "/training-visuals/prod-4-9/s1_2.webp",
+              "src": "/training-visuals/_shared/slide1_illust.webp",
               "caption": "東日本・西日本で料金・工事費が違うので、設置先のエリアで確認。",
               "sources": [
                 {
@@ -6224,7 +6816,7 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-4-9/s2_1.webp",
+              "src": "/training-visuals/_shared/slide2_illust.webp",
               "caption": "【通常】マンション隼（最大概ね1Gbps）：西3,520〜4,950円/月、東ギガライン3,355〜4,455円/月（建物の契約数で変動）＋プロバイダ料。",
               "sources": [
                 {
@@ -6249,8 +6841,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/prod-4-9/s3_1.webp",
-              "caption": "流れ：①Web申込②LANケーブル等を準備③工事（または機器の送付）④設定して利用開始。",
+              "src": "/training-visuals/_shared/slide3_illust.webp",
+              "caption": "流れ：①Webで手続き②LANケーブル等を準備③工事（または機器の送付）④設定して利用開始。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6264,7 +6856,7 @@
               "originalFile": "slide3_illust_工事.webp"
             },
             {
-              "src": "/training-visuals/prod-4-9/s3_2.webp",
+              "src": "/training-visuals/_shared/slide3_photo.webp",
               "caption": "新規工事費（公式サイト経由）：西22,880円、東22,000円（屋内配線あり）。土日休日は別途。",
               "sources": [
                 {
@@ -6289,8 +6881,8 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/prod-4-9/s4_1.webp",
-              "caption": "注意：公式サイト以外の申込は工事費が高い（西23,980円・東23,100円）。2027/4/1申込分から工事費改定。",
+              "src": "/training-visuals/_shared/slide4_banner_Web.webp",
+              "caption": "注意：公式サイト以外からの手続きは工事費が高い（西23,980円・東23,100円）。2027/4/1以降の受付分から工事費改定（西は新規28,380円）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6314,7 +6906,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/prod-4-9/s5_1.webp",
+              "src": "/training-visuals/_shared/slide5_illust_Wi-Fi.webp",
               "caption": "オプション：Wi-Fi、ひかり電話、テレビ（マンションタイプ等は不可）、リモートサポートなど。",
               "sources": [
                 {
@@ -6329,7 +6921,7 @@
               "originalFile": "slide5_illust_Wi-Fi.webp"
             },
             {
-              "src": "/training-visuals/prod-4-9/s5_2.webp",
+              "src": "/training-visuals/_shared/slide5_banner.webp",
               "caption": "【参考】最大概ね10Gの「フレッツ 光クロス」も案内あり（エリア限定・割引は条件付き）。",
               "sources": [
                 {
@@ -6342,6 +6934,208 @@
                 }
               ],
               "originalFile": "slide5_banner_光クロス.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "overview-fiber": {
+      "folder": "光回線・インターネット全般",
+      "productName": "光回線・インターネット全般",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/_shared/TCOM_TNC_slide1_diagram.webp",
+              "caption": "光回線：自宅まで光ファイバーを工事で引く。NTTのフレッツ回線とプロバイダのセット型が多い（図はTCOM光）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.t-com.ne.jp/promo/tcomhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.t-com.ne.jp/promo/tcomhikari/assets/img/top/img_speed_hikari.png"
+                }
+              ],
+              "originalFile": "slide1_diagram_光回線の構成_TCOM光.webp"
+            },
+            {
+              "src": "/training-visuals/overview-fiber/s1_1.webp",
+              "caption": "ホームルーター：工事不要、コンセントに挿すだけ（図はコミュファじたくWi-Fi）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/point-item-01.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.ctc.co.jp/news/2026/20260227-2/"
+                }
+              ],
+              "originalFile": "slide1_illust_挿すだけ_コミファ.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/_shared/eo_slide2_diagram.webp",
+              "caption": "eo光：独自回線で他社と共用しない、と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://eonet.jp/home/service/net/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://eonet.jp/home/service/net/img/feature01-img01-pc.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://eonet.jp/sp/misc/eopartner/"
+                }
+              ],
+              "originalFile": "slide2_diagram_独自回線_eo光.webp"
+            },
+            {
+              "src": "/training-visuals/overview-fiber/s2_1.webp",
+              "caption": "コミュファ公式も、超低遅延のゲームや多数の端末の常時接続なら光回線を推奨。用途で選ぶ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.commufa.jp/services/information_jitakuwifi/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.commufa.jp/-/media/202603/img/ctc-hr-lp/1x/img-check-point-02.png"
+                }
+              ],
+              "originalFile": "slide2_illust_光回線がおすすめの人_コミファ.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/_shared/T_slide3_diagram.webp",
+              "caption": "新規：手続き→開通工事（立会い）→接続設定。開始まで2週間〜1か月程度（ドコモ光の例）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.docomo.ne.jp/internet/hikari/subscribe/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.docomo.ne.jp/flcache_data/internet/hikari/subscribe/img_01_pc.png"
+                }
+              ],
+              "originalFile": "slide3_diagram_新規の流れ_ドコモ光.webp"
+            },
+            {
+              "src": "/training-visuals/_shared/T_slide1_diagram_0604d70a.webp",
+              "caption": "転用＝フレッツ光から光コラボへ工事なしで切替（ドコモ光の例）。事業者変更＝光コラボ同士の乗り換え。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.docomo.ne.jp/internet/hikari/tenyou/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.docomo.ne.jp/flcache_data/internet/hikari/tenyou/img_01_pc.png"
+                }
+              ],
+              "originalFile": "slide3_diagram_転用の流れ_ドコモ光.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/_shared/TCOM_TNC_slide4_diagram.webp",
+              "caption": "多くの商材に契約期間と解除料あり。例：TCOM光は2年自動更新、更新期間外の解約で解除料。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.t-com.ne.jp/promo/tcomhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.t-com.ne.jp/promo/tcomhikari/assets/img/top_202504/img_cancel_fee_202504.png"
+                }
+              ],
+              "originalFile": "slide4_diagram_契約解除料_TCOM光.webp"
+            },
+            {
+              "src": "/training-visuals/_shared/eo_slide4_banner.webp",
+              "caption": "工事費「実質無料」は分割相当額の割引で、途中解約は残りを一括請求（eo光・TCOM光の例）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://eonet.jp/home/service/net/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://eonet.jp/share/img/bur-cp20261104-02.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://eonet.jp/home/service/simple/"
+                }
+              ],
+              "originalFile": "slide4_banner_工事費実質無料_eo光.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/overview-fiber/s5_1.webp",
+              "caption": "まず提供エリアを確認：BBIQは九州、eo光は近畿2府4県＋福井の一部、コミュファは中部5県。フレッツ光は東西で料金が違う。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.bbiq.jp/hikari/internet/price/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.bbiq.jp/hikari/img/hikari_flow01.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.bbiq.jp/hikari/start/"
+                }
+              ],
+              "originalFile": "slide5_diagram_エリアチェック_BBIQ.webp"
+            },
+            {
+              "src": "/training-visuals/_shared/TCOM_TNC_slide2_illust_f4bfb7a5.webp",
+              "caption": "スマホのセット割は商材ごとに対象が違う（TCOM光はau・UQ等）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.t-com.ne.jp/promo/tcomhikari/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.t-com.ne.jp/promo/tcomhikari/assets/img/top/img_smartphone.png"
+                }
+              ],
+              "originalFile": "slide5_illust_スマホセット割_TCOM光.webp"
             }
           ]
         }
@@ -6621,7 +7415,7 @@
           "title": "全体像・課題",
           "images": [
             {
-              "src": "/training-visuals/overview-electric/s1_1.webp",
+              "src": "/training-visuals/_shared/img_energy_service01.webp",
               "caption": "【エネパル】電気代は基本料金＋電力量料金＋再エネ賦課金など。使用量で大きく変わる。",
               "sources": [
                 {
@@ -6636,7 +7430,7 @@
               "originalFile": "slide1_diagram_エネパル_従量電灯の料金構成.webp"
             },
             {
-              "src": "/training-visuals/overview-electric/s1_2.webp",
+              "src": "/training-visuals/_shared/img_energy_service02.webp",
               "caption": "【エネパル】店の電気は従量電灯（照明・一般の家電）と動力（200V：業務用エアコン・冷蔵庫など）に分かれる。",
               "sources": [
                 {
@@ -6649,6 +7443,21 @@
                 }
               ],
               "originalFile": "slide1_diagram_エネパル_動力の料金構成.webp"
+            },
+            {
+              "src": "/training-visuals/overview-electric/s1_1.webp",
+              "caption": "【U-POWER】店舗・企業向けの電気サービス。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://u-power.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://u-power.jp/770c7af3d0316b11ad30e758ea2b4f5a2c0d9be4.png"
+                }
+              ],
+              "originalFile": "slide1_photo_UPOWER太陽光と風力.webp"
             }
           ]
         },
@@ -6657,8 +7466,8 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/overview-electric/s2_1.webp",
-              "caption": "【エネパル】事業者向け。従量電灯3区分と動力。",
+              "src": "/training-visuals/_shared/img_kv_gachamuku_pc.webp",
+              "caption": "【エネパル】事業者向け。従量電灯と動力（ポータルの区分定義は【要確認】）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6672,7 +7481,7 @@
               "originalFile": "slide2_hero_エネパル.webp"
             },
             {
-              "src": "/training-visuals/overview-electric/s2_2.webp",
+              "src": "/training-visuals/overview-electric/s2_1.webp",
               "caption": "【ドコモでんき】家庭向け。dポイント還元。",
               "sources": [
                 {
@@ -6687,7 +7496,7 @@
               "originalFile": "slide2_hero_ドコモでんき.webp"
             },
             {
-              "src": "/training-visuals/overview-electric/s2_3.webp",
+              "src": "/training-visuals/overview-electric/s2_2.webp",
               "caption": "【アルカナ】おうちでんきは家庭向け。基本料金0円。",
               "sources": [
                 {
@@ -6708,8 +7517,8 @@
           "title": "必要物・導入フロー",
           "images": [
             {
-              "src": "/training-visuals/overview-electric/s3_1.webp",
-              "caption": "【エネパル】検針票の供給地点特定番号・お客様番号などを用意（ドコモでんきも同様）。切替の工事・立会いは3社とも原則不要（各社公式）。",
+              "src": "/training-visuals/_shared/img_sample_denki.webp",
+              "caption": "【エネパル】検針票の供給地点特定番号・お客様番号などを用意。工事・立会いは3社とも原則不要（各社公式）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6731,7 +7540,7 @@
               "originalFile": "slide3_photo_エネパル_検針票の見本.webp"
             },
             {
-              "src": "/training-visuals/overview-electric/s3_2.webp",
+              "src": "/training-visuals/overview-electric/s3_1.webp",
               "caption": "【ドコモでんき】今の電力会社への解約手続きは不要。",
               "sources": [
                 {
@@ -6744,6 +7553,25 @@
                 }
               ],
               "originalFile": "slide3_graphic_ドコモでんき_解約手続きなし.webp"
+            },
+            {
+              "src": "/training-visuals/overview-electric/s3_2.webp",
+              "caption": "【U-POWER】切替は次回または次々回の検針日（目安1週間〜2か月）。初期費用なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://u-power.jp/service/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://u-power.jp/files/hy_plan_pc.jpg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://u-power.jp/faq/"
+                }
+              ],
+              "originalFile": "slide3_graphic_UPOWER高圧プラン.webp"
             }
           ]
         },
@@ -6752,7 +7580,7 @@
           "title": "事例・注意点",
           "images": [
             {
-              "src": "/training-visuals/overview-electric/s4_1.webp",
+              "src": "/training-visuals/_shared/c018_omote_20261105.webp",
               "caption": "【エネパル】契約3年／5年。更新月以外の解約は9,800円など。",
               "sources": [
                 {
@@ -6771,8 +7599,8 @@
               "originalFile": "slide4_graphic_エネパル_店舗メンテナンス.webp"
             },
             {
-              "src": "/training-visuals/overview-electric/s4_2.webp",
-              "caption": "【アルカナ】画像は店舗向けの別プラン。おうちでんきは1年以内の解約で22,000円（税込）。",
+              "src": "/training-visuals/overview-electric/s4_1.webp",
+              "caption": "【アルカナ】画像は店舗向け。おうちでんきは1年以内の解約で22,000円（税込）。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6790,8 +7618,8 @@
               "originalFile": "slide4_photo_アルカナ_しごとでんき.webp"
             },
             {
-              "src": "/training-visuals/overview-electric/s4_3.webp",
-              "caption": "【ドコモでんき】契約期間の定めなし。法人名義は断る場合あり。",
+              "src": "/training-visuals/overview-electric/s4_2.webp",
+              "caption": "【ドコモでんき】家庭向け。法人名義では断られる場合あり。お店の名義で使えるかは【要確認】。",
               "sources": [
                 {
                   "label": "ページ",
@@ -6800,10 +7628,6 @@
                 {
                   "label": "画像",
                   "url": "https://www.docomo.ne.jp/flcache_data/denki/images/img_construction_02.png?ver=1640239215"
-                },
-                {
-                  "label": "約款",
-                  "url": "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kanto_2026_1201.pdf"
                 }
               ],
               "originalFile": "slide4_graphic_ドコモでんき_工事費用.webp"
@@ -6815,7 +7639,7 @@
           "title": "まとめ・実践・参照",
           "images": [
             {
-              "src": "/training-visuals/overview-electric/s5_1.webp",
+              "src": "/training-visuals/_shared/img_banner_nippon-smes-project.webp",
               "caption": "まとめ：まず店（事業者向け）か住まい（家庭向け）かを分け、検針票で単価・使用量を比べる。今より安くならない場合もある（エネパル公式の注意）。",
               "sources": [
                 {
@@ -6832,6 +7656,2751 @@
                 }
               ],
               "originalFile": "slide5_graphic_エネパル公式バナー.webp"
+            },
+            {
+              "src": "/training-visuals/overview-electric/s5_1.webp",
+              "caption": "【U-POWER】低圧の解約違約金は期間により0円または9,800円（非課税）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://u-power.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://u-power.jp/files/aac120ec9c2d9250014eb104d589773487dd166d.jpg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://u-power.jp/faq/"
+                }
+              ],
+              "originalFile": "slide5_banner_UPOWERお店のSDGs.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-10-1": {
+      "folder": "Lenovo Pro 法人会員登録",
+      "productName": "Lenovo Pro 法人会員登録",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-1/s1_1.webp",
+              "caption": "Lenovo Proは、法人・個人事業主向けの無料の会員プログラム（法人専用ストア）（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://ap-img.static.pub/b/Japan/content-page/banner/lenovo-jp-lpro-banner-pc-1920x430.jpg"
+                }
+              ],
+              "originalFile": "slide1_photo_オフィス利用.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s1_2.webp",
+              "caption": "1台から会員特別価格で購入できる、と公式。対象は中小企業・スタートアップ・個人事業主など。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/registration-a/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p1-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/lenovopro-registration/img/landingpage_11.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                }
+              ],
+              "originalFile": "slide1_photo_ノートPC.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-1/s2_1.webp",
+              "caption": "【通常・2026/12/3】登録料・入会費・年会費は無料。最低台数はなく1台から。登録後は「プロ」。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p1-ofp.static.pub/ShareResource/na/landing-pages/pro-member-hub/logos/lenovo-pro-tier-logo.svg"
+                }
+              ],
+              "originalFile": "slide2_graphic_プロ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s2_2.webp",
+              "caption": "年間30万円以上で「プラス」、200万円以上で「エリート」（税区分は公式に記載なし）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p1-ofp.static.pub/ShareResource/na/landing-pages/pro-member-hub/logos/lenovo-plus-tier-logo.svg"
+                }
+              ],
+              "originalFile": "slide2_graphic_プラス.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s2_3.webp",
+              "caption": "対象は非会員価格から最大3／4／5％OFF（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p1-ofp.static.pub/ShareResource/na/landing-pages/pro-member-hub/logos/lenovo-elite-tier-logo.svg"
+                }
+              ],
+              "originalFile": "slide2_graphic_エリート.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-1/s3_1.webp",
+              "caption": "流れ：①「今すぐ登録」からメールアドレスや会社名を入力して送信。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/registration-a/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p2-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/lenovopro-registration/img/landingpage_08.png"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP1登録.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s3_2.webp",
+              "caption": "②登録メールの案内に従って登録を完了する。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/registration-a/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p2-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/lenovopro-registration/img/landingpage_09.png"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP2メール.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s3_3.webp",
+              "caption": "③完了後、専用ストアで購入。0120-148-333（平日9〜19時、土日9〜18時。祝日等除く）。後払い等は審査がある場合あり。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/registration-a/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p2-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/lenovopro-registration/img/landingpage_10.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/campaigns/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP3購入.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-1/s4_1.webp",
+              "caption": "【キャンペーン・2026/12/3】内容・条件は時期や製品により異なる。予告なく変更される場合あり（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/registration-a/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p4-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/mylenovo-rewards-logo-color-purple.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/campaigns/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/campaigns/premium/"
+                }
+              ],
+              "originalFile": "slide4_graphic_リワードロゴ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s4_2.webp",
+              "caption": "コミュニティ抽選は2026/12/31 24時まで。初回購入割引・まとめ買い・買い取り増額は、公開ページに終了日の記載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p2-ofp.static.pub/ShareResource/lenovo-financing.d4d3bd0fe613c9f3.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/campaigns/bulk-purchase/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/campaigns/201907-norikae/"
+                }
+              ],
+              "originalFile": "slide4_graphic_支払い.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-1/s5_1.webp",
+              "caption": "運営はレノボ・ジャパン合同会社。本社：東京都千代田区外神田四丁目14番1号 秋葉原UDX（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/map/location-udx/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p2-ofp.static.pub/ShareResource/JPResource/JP-Images/p5-others/map-udx.jpg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/locations/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/gaiyo/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/selling-agreement/commercial-law/"
+                }
+              ],
+              "originalFile": "slide5_diagram_本社案内図.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-1/s5_2.webp",
+              "caption": "販売価格は税込表示、送料は無料（特定商取引法の表記）。リワードは税抜購入価格の1％～、1ポイント＝1円。紹介前に、ぐるポ経由の取次条件を確認。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/campaigns/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p1-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/lenovopro/20230303/lenovo_pro_logo_940x250.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/ja/selling-agreement/commercial-law/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lenovo.com/jp/lenovopro/ja/rewards/smb/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-8-5": {
+      "folder": "Re-Guide（リガイド）",
+      "productName": "Re-Guide(リガイド)",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-5/s1_1.webp",
+              "caption": "RE-Guide（リガイド）は住宅・不動産の総合情報サイト。一括査定は「RE-Guide不動産一括査定」（旧SBI不動産一括査定）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/logo.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ロゴ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-5/s1_2.webp",
+              "caption": "運営会社は株式会社ウェイブダッシュ（公式のお問い合わせ・会社概要で確認）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/wavedash_logo.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.wavedash.co.jp/company/"
+                }
+              ],
+              "originalFile": "slide1_graphic_運営会社.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-5/s2_1.webp",
+              "caption": "一度の入力で、複数の不動産会社へ無料の一括査定を依頼できる。最大10社（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/guide.jpg"
+                }
+              ],
+              "originalFile": "slide2_hero_ビル.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-5/s2_2.webp",
+              "caption": "対象：マンション、一戸建て、土地、アパート一棟、マンション一棟、事務所・店舗ビル（一棟・一室）など。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/reguide_5.jpg"
+                }
+              ],
+              "originalFile": "slide2_graphic_住宅街.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-5/s3_1.webp",
+              "caption": "入力は約1分（公式）。売却の流れ：①一括査定で売り出し価格を検討→②媒介契約と販売活動→③売買契約・物件引渡し（公式ガイド）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/docs/guide/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/docs/guide/1.jpg"
+                }
+              ],
+              "originalFile": "slide3_graphic_売却ガイド.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-5/s4_1.webp",
+              "caption": "【注意】査定額は会社により異なる。お客様の売却額の事例は本資料では使っていない。【キャンペーン】公式サイト（2026/12/3時点）に期間限定キャンペーンの掲載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/reguide_1.jpg"
+                }
+              ],
+              "originalFile": "slide4_graphic_書類.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-5/s5_1.webp",
+              "caption": "本社：東京都千代田区霞が関3-2-6 東京倶楽部ビルディング11F。電話：03-5532-2077（公式お問い合わせ）。メール：information@re-guide.jp。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.wavedash.co.jp/company/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.wavedash.co.jp/img/logo/logo_type.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.re-guide.jp/assess/inq/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ウェイブダッシュ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-9-1": {
+      "folder": "Sb法人携帯",
+      "productName": "Sb法人携帯",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-9-1/s1_1.webp",
+              "caption": "ソフトバンクの法人携帯・法人スマホ。新規・追加・機種変更・レンタルの相談は無料（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/media_193bd734e2fd0cb1985b886032139ffdded137dc6.jpg"
+                }
+              ],
+              "originalFile": "slide1_hero_スマホ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-9-1/s1_2.webp",
+              "caption": "通信費を抑えたい中小・小規模事業者向け。個人事業主の契約可否は【要確認】。ワイモバイル法人は本項目の対象外。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/media_179e0d91c3d469eeb102e69a348dc10ce0a9622bf.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ワイモバイル法人契約.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-9-1/s2_1.webp",
+              "caption": "【通常・税抜・2026/12/3時点】テイガク無制限：月7,280円（基本980＋データ6,300）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/media_1d70f8cf2b0c7065e06829daac37485f8a075198c.jpg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/price-plan/teigaku-unlimited"
+                }
+              ],
+              "originalFile": "slide2_graphic_テイガク無制限.webp"
+            },
+            {
+              "src": "/training-visuals/prod-9-1/s2_2.webp",
+              "caption": "ミニフィット2：月4,780円〜（データ2〜5GB）。【キャンペーン・2026/12/3】期間限定価格の掲載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/price-plan/minifit-plan2"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/price-plan/media_1214c6ad1e966361f458377b67c3619015d46e619.png"
+                }
+              ],
+              "originalFile": "slide2_graph_ミニフィット2料金.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-9-1/s3_1.webp",
+              "caption": "相談は4STEP：フォーム→入力・送信→担当者から連絡→貴社専用の見積もり・特典・プラン。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/media_1c7e91165f7cd123c73f07bb80c8ac8c225061616.png"
+                }
+              ],
+              "originalFile": "slide3_cta_導入相談.webp"
+            },
+            {
+              "src": "/training-visuals/prod-9-1/s3_2.webp",
+              "caption": "他社からの乗り換え（MNP）・番号移行の相談も無料。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/media_174d5f00e3c2ff6834205d4b0d4917e5da1d5993e.png"
+                }
+              ],
+              "originalFile": "slide3_cta_乗り換え相談.webp"
+            },
+            {
+              "src": "/training-visuals/prod-9-1/s3_3.webp",
+              "caption": "端末があれば、SIMのみの法人契約も受付。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/media_17264194606480305debd1a200046803b69be601d.jpg"
+                }
+              ],
+              "originalFile": "slide3_cta_SIMのみ法人契約.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-9-1/s4_1.webp",
+              "caption": "事例：三徳（建設・1〜100人）。個人スマホ＋LINEから法人スマホ＋LINE WORKSへ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/case/202509/santoku"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/case/202509/media_1c12f58284a7b743f130e0ba8381f2eaead5ec10a.jpg"
+                }
+              ],
+              "originalFile": "slide4_case_三徳.webp"
+            },
+            {
+              "src": "/training-visuals/prod-9-1/s4_2.webp",
+              "caption": "注意：新規・MNPは12か月内の解約で1,000円（税抜・2026/7/1以降）。レンタルは2年契約、初期期間中の解約は10,000円＋残余分。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/rental/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/rental/media_133906a9611298e5c542cf3a9b830be73e2457f61.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/price-plan/teigaku-unlimited"
+                }
+              ],
+              "originalFile": "slide4_diagram_レンタル期間.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-9-1/s5_1.webp",
+              "caption": "レンタル：故障時は代替機が届き、故障端末を返送。2年間無償交換（無過失の場合）。ショップ・代理店では取扱なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/rental/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/rental/media_1dea9d3d7d08ad560bc7ab2c1fd894d6a002a393e.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/"
+                }
+              ],
+              "originalFile": "slide5_diagram_レンタル流れ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-9-1/s5_2.webp",
+              "caption": "仕事ケータイ活用診断（無料）：活用とセキュリティの状況を可視化し、活用方法を提案。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.softbank.jp/business/service/mobile/price-plan/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.softbank.jp/business/service/mobile/price-plan/media_12ff1a19618a8c6a5109ed8a949ff937fcdde6f13.png"
+                }
+              ],
+              "originalFile": "slide5_graphic_仕事ケータイ活用診断.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-8-2": {
+      "folder": "いえかつLIFE",
+      "productName": "いえかつLIFE",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-2/s1_1.webp",
+              "caption": "いえカツLIFEは、不動産売却の一括査定サイト（公式表記の名称は「いえカツLIFE」）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section01_icon11.svg"
+                }
+              ],
+              "originalFile": "slide1_graphic_店舗工場倉庫.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-2/s1_2.webp",
+              "caption": "査定できる物件：店舗・工場・倉庫、一戸建て、分譲マンション、土地など15項目（公式の一覧）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section01_icon04.svg"
+                }
+              ],
+              "originalFile": "slide1_graphic_一戸建て.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-2/s2_1.webp",
+              "caption": "売却方法は3つ。仲介＝不動産会社が営業活動で買主を探す。業者買取＝不動産会社が直接買い取る。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section02_figure01.svg"
+                }
+              ],
+              "originalFile": "slide2_diagram_仲介.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-2/s2_2.webp",
+              "caption": "リースバック＝売却後も賃料を払って住み続ける。1回の入力で最大6社に査定を依頼できる（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section02_figure02.svg"
+                }
+              ],
+              "originalFile": "slide2_diagram_業者買取.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-2/s3_1.webp",
+              "caption": "一括査定サービスは全て無料（公式）。STEP1：売却したい物件の情報を入力。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section06_step1.svg"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP1.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-2/s3_2.webp",
+              "caption": "STEP2：連絡先（電話番号・メールなど）を入力。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section06_step2.svg"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP2.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-2/s3_3.webp",
+              "caption": "STEP3：不動産会社から査定結果の連絡を待つ（数日かかる場合あり）。弁護士への初回相談も無料。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section06_step3.svg"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP3.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-2/s4_1.webp",
+              "caption": "【注意】査定額は一例で、売却価格の保証ではない。仲介は買主が見つからないと売却不可。買取は売主と利益相反の場合あり。リースバックは融資まで1週間〜1か月程度（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section02_figure04.svg"
+                }
+              ],
+              "originalFile": "slide4_diagram_リースバック.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-2/s5_1.webp",
+              "caption": "運営会社：株式会社サムライ・アドウェイズ（東京都新宿区西新宿5-1-1）。連絡が来ない時は運営事務局 info@iekatu-life.com へ（公式）。【キャンペーン・2026/12/3】期間限定の掲載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/site_logo_wide.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://iekatu-life.com/company_data"
+                }
+              ],
+              "originalFile": "slide5_graphic_ロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-2-1": {
+      "folder": "ぐるポ",
+      "productName": "ぐるポ",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-2-1/s1_1.webp",
+              "caption": "ぐるポは、来店を確認できたお客さんだけが記録を残せるグルメSNS（運営：株式会社OGA）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/assets/renewal/sns/gurupo-top.webp"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                }
+              ],
+              "originalFile": "slide1_screen_ホームと使い方.webp"
+            },
+            {
+              "src": "/training-visuals/prod-2-1/s1_2.webp",
+              "caption": "お店のアカウントはスマホで使える。画面は開発中アプリのサンプル。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/assets/renewal/sns/four/gurupo-c.webp"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                }
+              ],
+              "originalFile": "slide1_screen_ホーム.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-2-1/s2_1.webp",
+              "caption": "来店確認は、お客さんのスマホでGPSの滞在時間かレシート撮影。点数ではなく「また行きたい」の割合で紹介。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/gurupo/shop/shots/store.jpg"
+                }
+              ],
+              "originalFile": "slide2_screen_店舗ページ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-2-1/s2_2.webp",
+              "caption": "写真とひとことの記録が、そのままお店の紹介になる（画像はサンプル）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/gurupo/shop/img/bakuro_meat.jpg"
+                }
+              ],
+              "originalFile": "slide2_photo_お客さんの記録サンプル.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-2-1/s3_1.webp",
+              "caption": "お店の準備は不要（POP・機械の設置なし）。届いた記録に、お店からひとこと返事を書ける。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/gurupo/shop/shots/dash.jpg"
+                }
+              ],
+              "originalFile": "slide3_screen_今日のお店.webp"
+            },
+            {
+              "src": "/training-visuals/prod-2-1/s3_2.webp",
+              "caption": "気が向いたら「今日のおすすめ」を写真とひとことで発信。よくある質問はAIが先に答える。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/gurupo/shop/shots/act.jpg"
+                }
+              ],
+              "originalFile": "slide3_screen_発信メニュー.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-2-1/s4_1.webp",
+              "caption": "来店特典：ぐるポからお店へ、最大30,000pt／月を配布。使われた分が、お店の広告費になります。ポイントはOGAが発行し、現金には換えられません。事例はこれから。まだ1年目で、本格的に動くのは、2027年1月です。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/gurupo/shop/shots/perks.jpg"
+                }
+              ],
+              "originalFile": "slide4_screen_特典と交換.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-2-1/s5_1.webp",
+              "caption": "【通常】月額3,300円（税込）。初期費用11,000円は現在不要。対象の商材導入でずっと無料にできる場合あり。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/gurupo/shop/video/gurupo-shop-90s-poster.jpg"
+                }
+              ],
+              "originalFile": "slide5_hero_動画ポスター.webp"
+            },
+            {
+              "src": "/training-visuals/prod-2-1/s5_2.webp",
+              "caption": "解約はいつでも可。画面・数値はサンプル。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://openguild.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://openguild.jp/assets/brand/gurupo-icon.webp"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://openguild.jp/gurupo/shop/index.html"
+                }
+              ],
+              "originalFile": "slide5_logo_ぐるポ.png"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-8-4": {
+      "folder": "ズバット不動産売却",
+      "productName": "ズバット不動産売却",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-4/s1_1.webp",
+              "caption": "ズバット不動産売却は、複数の不動産会社に同時に査定を依頼できるサイト（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/apple-touch-icon.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_アイコン.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-4/s1_2.webp",
+              "caption": "運営会社は株式会社ウェブクルー（公式の編集ポリシーで確認。比較サービスサイトの運営）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/_nuxt/use_reason_list_img_1.Hj_RAy8M.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ズバットと不動産会社.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-4/s2_1.webp",
+              "caption": "最大6社に一括で査定を依頼できる。対象はマンション、戸建て、土地、ビル、アパートなど（公式）。不動産会社によって得意分野が異なる、と公式は説明。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/_nuxt/sell_reason_point_img_2.D9H8T-1t.png"
+                }
+              ],
+              "originalFile": "slide2_graphic_得意分野.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-4/s3_1.webp",
+              "caption": "査定は無料（公式）。流れ：①物件情報と連絡先を入力（最短58秒）→②最大6社に依頼→③各社からメールや電話で結果が届き、比較する。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/first/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/_nuxt/image.BhEi0T1j.png"
+                }
+              ],
+              "originalFile": "slide3_diagram_一括査定の仕組み.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-4/s4_1.webp",
+              "caption": "【キャンペーン】紹介した不動産会社と媒介契約し、アンケートに回答すると現金1万円（2026/12/3時点）。条件：査定依頼から120日以内。1物件1回。電話は対象外。RE-Guide・HOME4加盟との契約は対象外。終了日の記載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/campaign/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/_nuxt/three_step.BUHjsUaw.png"
+                }
+              ],
+              "originalFile": "slide4_diagram_キャンペーン応募.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-4/s5_1.webp",
+              "caption": "個人情報はISO27001に基づき管理（公式）。連絡：0120-829-221（10:00～17:30、日・年末年始・ビル点検日等を除く）。キャンペーンは予告なく中止・変更される場合あり（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/editpolicy/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p1-a392e26b.imageflux.jp/w=110,f=webp:auto/images/logo_ISMS.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sumikamatch.jp/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ISO27001.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-10-2": {
+      "folder": "スマモニ",
+      "productName": "スマモニ",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-2/s1_1.webp",
+              "caption": "スマモニは、提携企業から依頼を受けた覆面調査（モニター）を扱う個人向けサイト（公式・sm-mn.jp）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/monitor_cycle.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sm-mn.jp/"
+                }
+              ],
+              "originalFile": "slide1_diagram_モニターの仕組み.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-2/s1_2.webp",
+              "caption": "商品やサービスを体験し、アンケートに回答すると謝礼が付与される、と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/sm_logo2.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-2/s2_1.webp",
+              "caption": "【通常・2026/12/3】登録料・利用料は無料。通信費と提携企業の利用料は会員負担（規約）。満18歳以上、審査あり。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/imgitem-01.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sm-mn.jp/agreement/"
+                }
+              ],
+              "originalFile": "slide2_illust_美容用品.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-2/s2_2.webp",
+              "caption": "通常謝礼の目安は1,000〜5,000円相当（ジャンル・時期により変動）。スマホまたはタブレットが必要（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/imgitem-02.png"
+                }
+              ],
+              "originalFile": "slide2_illust_予約.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-2/s3_1.webp",
+              "caption": "流れ：登録後、初回の電話セミナー（約90分・参加無料）に参加。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/flow_01-1.png"
+                }
+              ],
+              "originalFile": "slide3_photo_STEP1説明.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-2/s3_2.webp",
+              "caption": "案件を体験しアンケートを提出。提出完了からおおよそ30〜90日で謝礼（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/flow_02.png"
+                }
+              ],
+              "originalFile": "slide3_photo_STEP2紹介.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-2/s3_3.webp",
+              "caption": "対象（現在）：18歳以上（高校生除く）〜60歳以下の女性（有職者・専業主婦）。外国籍は対象外。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/flow_03.png"
+                }
+              ],
+              "originalFile": "slide3_photo_STEP3申込.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-2/s4_1.webp",
+              "caption": "【キャンペーン・2026/12/3】会場限定キャンペーンあり。先払い・キャンペーンはポイント付与。定員で早期終了の場合あり。終了日の記載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/melit_new_04.png"
+                }
+              ],
+              "originalFile": "slide4_graphic_会場限定キャンペーン.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-2/s4_2.webp",
+              "caption": "注意：謝礼は成果の承認後。90日承認がなければ却下とみなされ、理由は開示されない（規約）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/melit_new_01.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sm-mn.jp/agreement/"
+                }
+              ],
+              "originalFile": "slide4_graphic_先払い.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-2/s5_1.webp",
+              "caption": "運営は株式会社ベストナビ。所在地：東京都目黒区上目黒三丁目1番10号 ヴェルデナポリ203（公式）。現金交換は1pt＝1円（累積が所定額以上。額はサイトで案内）。振込手数料は会社負担。税金は会員負担。ぐるポ経由の条件は【要確認】。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/company/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/monitor/new/logo.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sm-mn.jp/agreement/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "overview-other": {
+      "folder": "その他全般",
+      "productName": "その他全般",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/overview-other/s1_1.webp",
+              "caption": "「その他」は5商材を並記し、順位は付けない。Lenovo Proは法人・個人事業主向け。プレミアムウォーターは店舗・オフィスの法人プラン。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/business/benefits/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://ap-img.static.pub/b/Japan/content-page/banner/lenovo-jp-lpro-banner-pc-1920x430.jpg"
+                }
+              ],
+              "originalFile": "slide1_photo_Lenovoオフィス.webp"
+            },
+            {
+              "src": "/training-visuals/overview-other/s1_2.webp",
+              "caption": "ドコモSMTBネット銀行は法人・個人口座がある。スマモニとポケットリサーチは個人向けのモニター。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/monitor_cycle.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sm-mn.jp/"
+                }
+              ],
+              "originalFile": "slide1_diagram_スマモニモニターの仕組み.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/overview-other/s2_1.webp",
+              "caption": "【通常・2026/12/3】スマモニの現在のFAQは女性（18歳〜60歳、高校生除く）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sm-mn.jp/assets/sm/img/pc/lp/sm_logo2.png"
+                }
+              ],
+              "originalFile": "slide2_graphic_スマモニロゴ.webp"
+            },
+            {
+              "src": "/training-visuals/overview-other/s2_2.webp",
+              "caption": "ポケットリサーチの現在のFAQは男性（同年齢）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/common/header/pr_logo.png"
+                }
+              ],
+              "originalFile": "slide2_graphic_ポケットリサーチロゴ.webp"
+            },
+            {
+              "src": "/training-visuals/overview-other/s2_3.webp",
+              "caption": "プレミアムウォーター法人は法人格を有する事業者に限定。個人口座の屋号名義は開設不可（ドコモSMTB）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/themes/premium-water/assets/img/public/img-ogp.png"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://premium-water.net/page/wp-content/uploads/img/page/agreement/agreement_corporationplan.pdf"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://premium-water.net/price/corporate-plan/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/account-2/"
+                }
+              ],
+              "originalFile": "slide2_graphic_プレミアムウォーターロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/overview-other/s3_1.webp",
+              "caption": "ぐるポの取次は、基本情報を入力して各商材元に渡す。各サービスの流れの詳細は各フォルダ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lenovo.com/jp/ja/lenovopro/registration-a/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://p2-ofp.static.pub/ShareResource/JPResource/JP-Images/smb/lenovopro-registration/img/landingpage_08.png"
+                }
+              ],
+              "originalFile": "slide3_graphic_Lenovo登録.webp"
+            },
+            {
+              "src": "/training-visuals/overview-other/s3_2.webp",
+              "caption": "モニター系の初回は電話セミナー（約90分）（各公式）。法人口座は代表者の運転免許証でオンライン開設（ドコモSMTB）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/s2.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://sm-mn.jp/lp/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/hojin/"
+                }
+              ],
+              "originalFile": "slide3_photo_ポケットリサーチセミナー.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/overview-other/s4_1.webp",
+              "caption": "紹介前に、対象（法人格・性別・年齢）と、プレミアムウォーター法人の最低利用期間（原則2年）を確認。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.co.jp/corporate/profile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.co.jp/assets/img/corporate/img_corporate_profile.jpg"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://premium-water.net/page/wp-content/uploads/img/page/agreement/agreement_corporationplan.pdf"
+                },
+                {
+                  "label": "FAQ期間",
+                  "url": "https://faq.premium-water.net/answer/642b831be1a7e5dabdccc44f/"
+                },
+                {
+                  "label": "FAQ休止",
+                  "url": "https://faq.premium-water.net/answer/642d4b3be98a2e57af5673ee/"
+                }
+              ],
+              "originalFile": "slide4_photo_プレミアムウォーターエントランス.webp"
+            },
+            {
+              "src": "/training-visuals/overview-other/s4_2.webp",
+              "caption": "スマモニ・ポケットリサーチは、店舗が調査を発注するサービスではない。詳細は各フォルダ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/PG_context_h.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://pocket-research.jp/"
+                }
+              ],
+              "originalFile": "slide4_diagram_ポケットリサーチモニターの仕組み.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/overview-other/s5_1.webp",
+              "caption": "【キャンペーン・2026/12/3】ぐるポ経由でも対象。プレミアムウォーター法人乗り換え上限16,500円税込。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.co.jp/corporate/profile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.co.jp/assets/img/common/img_header_logo.png"
+                },
+                {
+                  "label": "特商法",
+                  "url": "https://premium-water.net/com/"
+                },
+                {
+                  "label": "キャンペーン",
+                  "url": "https://premium-water.net/feature/norikae/"
+                },
+                {
+                  "label": "Web特典",
+                  "url": "https://premium-water.net/feature/campaign-web/"
+                }
+              ],
+              "originalFile": "slide5_graphic_プレミアムウォーターロゴ.webp"
+            },
+            {
+              "src": "/training-visuals/overview-other/s5_2.webp",
+              "caption": "ドコモSMTB法人は開設当月・翌月の他行宛振込が月10回無料。スマモニは会場限定、ポケットリサーチは期間限定（終了日記載なし）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/img/logo_docomocompany.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/hojin/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ドコモSMTBロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-10-5": {
+      "folder": "ドコモSMTBネット銀行",
+      "productName": "ドコモSMTBネット銀行",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-5/s1_1.webp",
+              "caption": "株式会社ドコモSMTBネット銀行は、2026年8月3日に住信SBIネット銀行から商号変更。個人向けブランドは「ドコモの銀行」。本店は港区六本木（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/img/mv_title_pc.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/company/about/organization/"
+                }
+              ],
+              "originalFile": "slide1_graphic_商号変更.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-5/s1_2.webp",
+              "caption": "金融機関コードは0038。口座番号等は変更なし。個人事業主の法人口座可否は【要確認】。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/img/logo_docomobank.svg"
+                }
+              ],
+              "originalFile": "slide1_graphic_ロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-5/s2_1.webp",
+              "caption": "【通常・2026/12/3】法人口座はオンラインで、必要書類は代表者の運転免許証のみ（登記簿・印鑑証明は不要）。最短翌日（審査あり）。他行宛振込は1件100円税込。口座維持手数料・IB利用料はかからない（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/hojin/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/cdn-img/hojin/point02.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/charge-furikomi/"
+                }
+              ],
+              "originalFile": "slide2_illust_本人確認.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-5/s2_2.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/hojin/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/cdn-img/hojin/online_step01.png"
+                }
+              ],
+              "originalFile": "slide2_illust_アプリ.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-5/s3_1.webp",
+              "caption": "個人口座はアプリで、公的個人認証またはIC読取時は最短5分（審査で遅れる場合あり）。本人確認はマイナンバーカード・免許証・在留カード等のいずれか1点。屋号名義・非居住者等は開設不可。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/account-2/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/cdn-img/account/img/img_drivers_license_card.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/account/online-kyc/"
+                }
+              ],
+              "originalFile": "slide3_illust_免許証.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-5/s3_2.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/account-2/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/cdn-img/account/img/img_my_number_card.svg"
+                }
+              ],
+              "originalFile": "slide3_illust_マイナンバーカード.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-5/s4_1.webp",
+              "caption": "【通常・2026/12/3】円預金金利は公式ページに掲載（年利率・税引前、都度更新）。個人の利息は20.315%源泉徴収、法人は国税15.315%。円普通は変動金利。他行振込は新銀行名を指定（旧名は2026/10/30まで）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/company/about/organization/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/assets/img/logo_company_red_2lines.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/lineup/yen/"
+                }
+              ],
+              "originalFile": "slide4_graphic_ロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-5/s5_1.webp",
+              "caption": "運営は株式会社ドコモSMTBネット銀行（本店：港区六本木）。【キャンペーン・2026/12/3】法人口座の新規開設は、当月・翌月の他行宛振込が月10回無料（終了日の記載なし）。ぐるポの取次は、基本情報を入力して各商材元に渡す。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.netbk.co.jp/contents/lp/ci/img/logo_docomocompany.svg"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.netbk.co.jp/contents/hojin/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-10-3": {
+      "folder": "プレミアムウォーター",
+      "productName": "プレミアムウォーター",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-3/s1_1.webp",
+              "caption": "プレミアムウォーターは、天然水の宅配とウォーターサーバーを扱う公式サービス（premium-water.net）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/themes/premium-water/assets/img/public/img-ogp.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ロゴ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-3/s1_2.webp",
+              "caption": "オフィス・店舗向けの法人プランあり。運営はプレミアムウォーター株式会社（東京本社：港区虎ノ門）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/themes/premium-water/assets/img/page/waterserver/lineup/geande.png"
+                }
+              ],
+              "originalFile": "slide1_photo_店舗設置例.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-3/s2_1.webp",
+              "caption": "【通常・2026/12/3】法人月額税込（1台＋水2セット＝12.5L×4本）：スタンダード5,280円、スリム4は5,720円、他3機種は6,160円。追加2,160円（軽減8%）。北海道・青森・秋田・岩手は送料220円税込。沖縄対象外。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/themes/premium-water/assets/img/page/waterserver/lineup/amadana-std.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://premium-water.net/price/corporate-plan/"
+                }
+              ],
+              "originalFile": "slide2_photo_amadanaスタンダード.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-3/s2_2.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/themes/premium-water/assets/img/page/waterserver/lineup/slim4-long.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://premium-water.net/price/corporate-plan/"
+                }
+              ],
+              "originalFile": "slide2_photo_スリムサーバー4.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-3/s2_3.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/themes/premium-water/assets/img/page/waterserver/lineup/AURA.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://premium-water.net/price/corporate-plan/"
+                }
+              ],
+              "originalFile": "slide2_photo_AURA.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-3/s3_1.webp",
+              "caption": "手続きは法人格を有する事業者に限定（規約）。手続き日より最短11日後に配送。複数台は1台ずつ手続き。初回登録事務手数料3,300円税込。支払：クレジット手数料無料、後払い220円税込／台、請求書330円税込／枚（法人のみ）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/price/corporate-plan/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/uploads/img/page/price/img-credit-card.png"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://premium-water.net/page/wp-content/uploads/img/page/agreement/agreement_corporationplan.pdf"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://faq.premium-water.net/answer/642d4d445faa0c777cbb8585/"
+                }
+              ],
+              "originalFile": "slide3_graphic_支払カード.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-3/s3_2.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.net/waterserver/amadana_standard/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.net/page/wp-content/uploads/img/page/waterserver/amadana_standard/main/slide-01.jpg"
+                }
+              ],
+              "originalFile": "slide3_photo_amadana設置例.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-3/s4_1.webp",
+              "caption": "最低利用期間は原則2年（規約：利用開始日から。FAQ：初回配送予定日から。製品交換で再起算）。期間内解約の契約解除料は15,000円（不課税）。休止可（手数料なし）でも月額は発生。日割なし（規約）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.co.jp/corporate/profile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.co.jp/assets/img/corporate/img_corporate_profile.jpg"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://premium-water.net/page/wp-content/uploads/img/page/agreement/agreement_corporationplan.pdf"
+                },
+                {
+                  "label": "FAQ期間",
+                  "url": "https://faq.premium-water.net/answer/642b831be1a7e5dabdccc44f/"
+                },
+                {
+                  "label": "FAQ休止",
+                  "url": "https://faq.premium-water.net/answer/642d4b3be98a2e57af5673ee/"
+                }
+              ],
+              "originalFile": "slide4_photo_エントランス.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-3/s5_1.webp",
+              "caption": "運営はプレミアムウォーター株式会社（港区虎ノ門）。【キャンペーン・2026/12/3】法人の乗り換えキャッシュバック上限は16,500円税込（条件あり、終了日の記載なし）。Web限定のボトル1本無料は法人対象外。ぐるポ経由は公式に記載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://premium-water.co.jp/corporate/profile/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://premium-water.co.jp/assets/img/common/img_header_logo.png"
+                },
+                {
+                  "label": "特商法",
+                  "url": "https://premium-water.net/com/"
+                },
+                {
+                  "label": "キャンペーン",
+                  "url": "https://premium-water.net/feature/norikae/"
+                },
+                {
+                  "label": "Web特典",
+                  "url": "https://premium-water.net/feature/campaign-web/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-10-4": {
+      "folder": "ポケットリサーチ",
+      "productName": "ポケットリサーチ",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-4/s1_1.webp",
+              "caption": "ポケットリサーチは、提携企業のモニター体験やアンケート調査を扱う個人向けサイト（公式・pocket-research.jp）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/PG_context_h.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://pocket-research.jp/"
+                }
+              ],
+              "originalFile": "slide1_diagram_モニターの仕組み.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-4/s1_2.webp",
+              "caption": "調査結果は企業の商品開発や改善に使われ、対価として謝礼が付く、と公式。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/common/header/pr_logo.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-4/s2_1.webp",
+              "caption": "【通常・2026/12/3】会員登録・電話セミナーは無料。一部案件は利用者負担の可能性（FAQ）。通信費等は会員負担（規約）。現金交換は1pt＝1円、登録1週間後から振込申請可。税金・付帯費用は会員負担。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/supple_b.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://pocket-research.jp/agreement/?from_lp=1"
+                }
+              ],
+              "originalFile": "slide2_photo_サプリ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-4/s2_2.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/credit-img.png"
+                }
+              ],
+              "originalFile": "slide2_photo_カード.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-4/s3_1.webp",
+              "caption": "流れ：会員登録・セミナー予約と公式LINE追加 → 初回の電話セミナー（約90分）→ モニター体験 → アンケート → 換金申請。静かな場所で、スマホ・PC・タブレットのいずれかを用意（FAQ）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/s6.png"
+                }
+              ],
+              "originalFile": "slide3_photo_STEP1登録.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-4/s3_2.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/s2.png"
+                }
+              ],
+              "originalFile": "slide3_photo_STEP2セミナー.webp"
+            },
+            {
+              "src": "/training-visuals/prod-10-4/s3_3.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/s4.png"
+                }
+              ],
+              "originalFile": "slide3_photo_STEP3アンケート.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-4/s4_1.webp",
+              "caption": "【通常・2026/12/3】対象（現在のFAQ）：18歳以上（高校生除く）〜60歳以下の男性。規約は満18歳以上（高校生除く）の個人。成果は承認後に付与。最後の承認から180日で謝礼失効（規約）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/pc/lp/s5.png"
+                },
+                {
+                  "label": "約款",
+                  "url": "https://pocket-research.jp/agreement/?from_lp=1"
+                }
+              ],
+              "originalFile": "slide4_photo_完了.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-10-4/s5_1.webp",
+              "caption": "運営は株式会社ポケットリサーチ（港区虎ノ門、公式会社概要）。【キャンペーン・2026/12/3】期間限定キャンペーン開催中と公式。詳細・終了日の記載なし。ぐるポの取次は、基本情報を入力して各商材元に渡す。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://pocket-research.jp/company2/?from_lp=1"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://pocket-research.jp/assets/pg/img/common/header/pr_logo.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://pocket-research.jp/lp/"
+                }
+              ],
+              "originalFile": "slide5_graphic_ロゴ.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-8-3": {
+      "folder": "リビンマッチ",
+      "productName": "リビンマッチ",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-3/s1_1.webp",
+              "caption": "リビンマッチは、住まい・住生活のマッチングをうたう不動産の価格比較ポータル（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/kv_imageCharacter01.png"
+                }
+              ],
+              "originalFile": "slide1_hero_キャラクター.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-3/s1_2.webp",
+              "caption": "運営はリビン・テクノロジーズ株式会社（東証グロース上場、証券コード4445）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/header_logo.png"
+                }
+              ],
+              "originalFile": "slide1_graphic_ロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-3/s2_1.webp",
+              "caption": "不動産売却：物件情報を入力し、複数の不動産会社へ無料で一括査定を依頼できる（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/uri_icon01.webp"
+                }
+              ],
+              "originalFile": "slide2_graphic_比較できる.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-3/s2_2.webp",
+              "caption": "最大6社。店舗・工場・倉庫、一戸建て、マンション、土地など。参加は全国2,100社以上（サービスごとに社数は異なる・2026/12/3時点）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/uri_icon02.webp"
+                }
+              ],
+              "originalFile": "slide2_graphic_45秒.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-3/s3_1.webp",
+              "caption": "利用は無料。流れ：①物件情報と連絡先を入力→②各社から直接連絡→③査定・プランを比較し媒介契約→④売却活動（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/_sell/flow01img.gif"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP1.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-3/s3_2.webp",
+              "caption": "入力は最短45秒。売却するかどうかは、査定後の相談のうえで決められる。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/_sell/flow03img.gif"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP3.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-3/s3_3.webp",
+              "caption": "",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/_sell/flow04img.gif"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP4.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-3/s4_1.webp",
+              "caption": "【注意】査定価格や提案は会社により異なる。物件・個人情報は許可なく公開されない（公式）。【キャンペーン・売却】提携会社と媒介契約し、約10分の電話取材に応じるとギフトカード2,000円分。1物件1回。終了日の記載なし（2026/12/3）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/present/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/uploads/campaignFlow.webp"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lvnmatch.jp/"
+                }
+              ],
+              "originalFile": "slide4_diagram_キャンペーン申請.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-3/s5_1.webp",
+              "caption": "【キャンペーン・土地活用・2026/12/3】契約後の電話取材と顔写真提出でギフトカード1万円分。1物件1回。終了日の記載なし。連絡：0120-139-179（9時～18時、年末年始除く）。本社：東京都中央区日本橋堀留町1-8-12。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/header_tosyoLogo.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lvn.co.jp/company/profile/"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://www.lvnmatch.jp/land/campaign/present/"
+                }
+              ],
+              "originalFile": "slide5_graphic_東証上場.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "overview-realestate": {
+      "folder": "不動産・売却関連全般",
+      "productName": "不動産・売却関連全般",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/overview-realestate/s1_1.webp",
+              "caption": "一括査定は、物件情報を一度入力し複数社へ査定を依頼するサービス（各社公式）。【ズバット】図の最大6社は同社の表記。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/first/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/_nuxt/image.BhEi0T1j.png"
+                }
+              ],
+              "originalFile": "slide1_diagram_一括査定の仕組み.webp"
+            },
+            {
+              "src": "/training-visuals/overview-realestate/s1_2.webp",
+              "caption": "【いえカツLIFE】実際の査定・仲介は各不動産会社が行う。査定額は売却価格の保証ではない。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section02_figure01.svg"
+                }
+              ],
+              "originalFile": "slide1_diagram_仲介.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/overview-realestate/s2_1.webp",
+              "caption": "入力目安：リビンマッチ最短45秒、ズバット最短58秒、RE-Guide約1分。いえカツLIFEは公式に秒数なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/sell/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/uri_icon02.webp"
+                }
+              ],
+              "originalFile": "slide2_graphic_45秒.webp"
+            },
+            {
+              "src": "/training-visuals/overview-realestate/s2_2.webp",
+              "caption": "【並記・2026/12/3】最大依頼：いえカツLIFE・リビンマッチ・ズバットは6社、RE-Guideは10社（各公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/logo.png"
+                }
+              ],
+              "originalFile": "slide2_graphic_REGuideロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/overview-realestate/s3_1.webp",
+              "caption": "共通の流れ（各公式）：物件と連絡先を入力→各社から連絡→査定を比較。売却するかは相談のうえ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section06_step1.svg"
+                }
+              ],
+              "originalFile": "slide3_graphic_STEP1.webp"
+            },
+            {
+              "src": "/training-visuals/overview-realestate/s3_2.webp",
+              "caption": "運営：いえカツLIFE＝サムライ・アドウェイズ、リビンマッチ＝リビン・テクノロジーズ、ズバット＝ウェブクルー、RE-Guide＝ウェイブダッシュ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.lvnmatch.jp/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.lvnmatch.jp/wp-content/themes/lvnmatch/assets/img/header_logo.png"
+                }
+              ],
+              "originalFile": "slide3_graphic_リビンマッチロゴ.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/overview-realestate/s4_1.webp",
+              "caption": "注意：査定額は売却価格の保証ではない。複数の不動産会社から連絡が来る。キャンペーンは無料査定とは別で、条件は変わる場合あり。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://iekatu-life.com/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://iekatu-life.com/common/img/main/section02_figure04.svg"
+                }
+              ],
+              "originalFile": "slide4_diagram_リースバック.webp"
+            },
+            {
+              "src": "/training-visuals/overview-realestate/s4_2.webp",
+              "caption": "ズバットのキャンペーンは、RE-Guide・HOME4加盟との媒介契約は対象外（ズバット公式・2026/12/3）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://sumikamatch.jp/campaign/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://sumikamatch.jp/_nuxt/three_step.BUHjsUaw.png"
+                }
+              ],
+              "originalFile": "slide4_diagram_キャンペーン応募.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/overview-realestate/s5_1.webp",
+              "caption": "紹介前に、対象エリア・物件種別、ぐるポ経由の取次条件を確認。4サービスに順位は付けない。詳細は各フォルダ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/reguide_1.jpg"
+                }
+              ],
+              "originalFile": "slide5_graphic_書類.webp"
+            },
+            {
+              "src": "/training-visuals/overview-realestate/s5_2.webp",
+              "caption": "【2026/12/3】キャンペーン：リビンマッチ・ズバットは条件つき（終了日記載なし）。いえカツLIFE・RE-Guideは掲載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://www.re-guide.jp/assess/docs/guide/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://www.re-guide.jp/img/assess/liquid/docs/guide/1.jpg"
+                }
+              ],
+              "originalFile": "slide5_graphic_売却ガイド.webp"
+            }
+          ]
+        }
+      ]
+    },
+    "prod-8-1": {
+      "folder": "保険マンモス",
+      "productName": "保険マンモス",
+      "slides": [
+        {
+          "no": 1,
+          "title": "全体像・課題",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-1/s1_1.webp",
+              "caption": "保険マンモスは保険会社ではなく、FP（ファイナンシャルプランナー）を無料で紹介するサービス（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/img/fig_10.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://hoken-mammoth.com/leads/category/service/"
+                }
+              ],
+              "originalFile": "slide1_hero_オンライン相談.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-1/s1_2.webp",
+              "caption": "結婚・出産・住宅購入・退職・就職などのライフイベントは、公式が示す相談のタイミング。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/leads/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/images/top/timing_ills.webp"
+                }
+              ],
+              "originalFile": "slide1_graphic_相談のタイミング.webp"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "title": "差別化・強み・グラフ",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-1/s2_1.webp",
+              "caption": "提携FPは全国4,500人以上（公式）。複数の保険会社の商品を扱えるFPが対応する。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/leads/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/images/top/fig_fps0.webp"
+                }
+              ],
+              "originalFile": "slide2_graphic_一家にひとりFP.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-1/s2_2.webp",
+              "caption": "何回相談しても無料（オンライン対応）。担当FPが合わない場合は変更できる「イエローカード制」。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/img/fig_01.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://hoken-mammoth.com/leads/"
+                }
+              ],
+              "originalFile": "slide2_graphic_オンライン相談.webp"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "title": "必要物・導入フロー",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-1/s3_1.webp",
+              "caption": "流れ：①フォーム/電話で手続き→②翌日までに連絡→③FPマッチング（1週間程度かかる場合あり）→④WEB小冊子→⑤相談当日。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/leads/category/flow/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/images/flow/main_img.webp"
+                }
+              ],
+              "originalFile": "slide3_graphic_申込から相談までの流れ.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-1/s3_2.webp",
+              "caption": "オンライン相談の準備：保険証券等（未加入は給与明細か年金定期便）と、PC・タブレット・スマホ。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/img/fig_02.png"
+                }
+              ],
+              "originalFile": "slide3_graphic_オンライン相談の機器.webp"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "title": "事例・注意点",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-1/s4_1.webp",
+              "caption": "【キャンペーン・2026/12/3】公式サイトから手続き→面談後のアンケート回答が対象。特典送付は約2〜3か月後。終了日は公式に記載なし。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/leads/articles/1988/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://images.microcms-assets.io/assets/8638abeb44704c3f9eacb88a175ac273/674b318d88944382ab74f464fb25e353/reward_06-3.png"
+                }
+              ],
+              "originalFile": "slide4_diagram_キャンペーン条件.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-1/s4_2.webp",
+              "caption": "掲載の特典：スシロー食事券1,000円／ミスド1,000円／つやひめ750g／セブン1,000円相当。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/leads/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/images/banner/banner_reward_top.webp"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://hoken-mammoth.com/leads/articles/1988/"
+                }
+              ],
+              "originalFile": "slide4_graphic_キャンペーン特典.webp"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "title": "まとめ・実践・参照",
+          "images": [
+            {
+              "src": "/training-visuals/prod-8-1/s5_1.webp",
+              "caption": "注意：保険会社ではなく、相談は無料で契約の義務なし。無料は提携FPの広告料による運営（公式）。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/leads/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/images/cta_up_640.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://hoken-mammoth.com/leads/category/flow/"
+                }
+              ],
+              "originalFile": "slide5_cta_FP紹介.webp"
+            },
+            {
+              "src": "/training-visuals/prod-8-1/s5_2.webp",
+              "caption": "事前準備は「保険相談はじめてガイド」で確認。飲食店・法人向け保険の案内は公式に記載なし【要確認】。",
+              "sources": [
+                {
+                  "label": "ページ",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/"
+                },
+                {
+                  "label": "画像",
+                  "url": "https://hoken-mammoth.com/lp/online_rewards/img/fig_15.png"
+                },
+                {
+                  "label": "確認ページ",
+                  "url": "https://hoken-mammoth.com/leads/"
+                }
+              ],
+              "originalFile": "slide5_graphic_はじめてガイド.webp"
             }
           ]
         }

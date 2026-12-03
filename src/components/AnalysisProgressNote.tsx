@@ -4,6 +4,7 @@ import {
   getAnalysisProgress,
   subscribeAnalysisProgress,
 } from "../services/analysisProgress";
+import { ANALYSIS_STUCK_MINUTES } from "../lib/analysisQuality";
 
 function formatElapsed(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -23,10 +24,13 @@ const STALE_MINUTES = 10;
 export function AnalysisProgressNote({
   recordingId,
   recordedAt,
+  analysisStartedAt,
   compact = false,
 }: {
   recordingId: string;
   recordedAt: string;
+  /** 再解析の開始時刻。あれば recordedAt より優先して経過時間の起点にする */
+  analysisStartedAt?: string;
   compact?: boolean;
 }) {
   const [progress, setProgress] = useState(() => getAnalysisProgress(recordingId));
@@ -49,11 +53,11 @@ export function AnalysisProgressNote({
         ? `パート ${Math.min(progress.partsDone, progress.partsTotal)}/${progress.partsTotal} 完了`
         : "";
     return (
-      <span className={compact ? "text-[11px] font-bold text-amber-800" : "text-xs font-bold text-amber-950"}>
+      <span className={compact ? "text-[11px] font-bold text-warning-text" : "text-xs font-bold text-warning-text"}>
         {ANALYSIS_STAGE_LABEL[progress.stage]}
         {partText ? `（${partText}）` : ""}・経過 {formatElapsed(elapsed)}
         {!compact && (
-          <span className="mt-0.5 block text-[11px] font-medium text-amber-800">
+          <span className="mt-0.5 block text-[11px] font-medium text-warning-text">
             解析が終わるまでアプリを閉じずにお待ちください（長い音声は数分かかります）。
             {elapsed > STALE_MINUTES * 60 &&
               "10分以上かかっています。進まない場合は一度アプリを開き直し、「再解析」を押してください。"}
@@ -63,15 +67,17 @@ export function AnalysisProgressNote({
     );
   }
 
-  const recordedMs = Date.parse(recordedAt);
+  const fromAnalysisStart = Boolean(analysisStartedAt);
+  const recordedMs = Date.parse(analysisStartedAt || recordedAt);
   const elapsed = Number.isFinite(recordedMs) ? (now - recordedMs) / 1000 : NaN;
-  const stale = Number.isFinite(elapsed) && elapsed > STALE_MINUTES * 60;
+  const stale = Number.isFinite(elapsed) && elapsed > ANALYSIS_STUCK_MINUTES * 60;
+  const elapsedLabel = fromAnalysisStart ? "解析開始から" : "録音保存から";
   return (
-    <span className={compact ? "text-[11px] font-bold text-amber-800" : "text-xs font-bold text-amber-950"}>
+    <span className={compact ? "text-[11px] font-bold text-warning-text" : "text-xs font-bold text-warning-text"}>
       文字起こし・分析中
-      {Number.isFinite(elapsed) ? `・録音保存から ${formatElapsed(elapsed)}` : ""}
+      {Number.isFinite(elapsed) ? `・${elapsedLabel} ${formatElapsed(elapsed)}` : ""}
       {stale && (
-        <span className="mt-0.5 block text-[11px] font-medium text-amber-800">
+        <span className="mt-0.5 block text-[11px] font-medium text-warning-text">
           別の端末で解析中か、アプリを閉じたため止まっている可能性があります。進まない場合は「再解析」を押してください。
         </span>
       )}

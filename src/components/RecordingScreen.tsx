@@ -49,7 +49,15 @@ import {
   type TranscriptTag,
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
-import { getLocalAudio } from "../lib/localAudioCache";
+import { getLocalAudio, hasLocalAudio } from "../lib/localAudioCache";
+import {
+  ANALYSIS_STUCK_MINUTES,
+  SCORE_SCHEME_BADGE,
+  getScoreScheme,
+  isAnalysisStuck,
+  scorePercent,
+} from "../lib/analysisQuality";
+import { getAnalysisProgress } from "../services/analysisProgress";
 import {
   PRODUCT_GENRES,
   PRODUCT_MASTER,
@@ -117,10 +125,16 @@ const EXPLANATION_SCRIPTS = [
   },
 ];
 
+const OUTCOME_SYMBOL: Record<InterviewOutcome, string> = {
+  掲載のみ: "■",
+  再対応: "↻",
+  契約済み: "✓",
+};
+
 const OUTCOME_BADGE_STYLES: Record<InterviewOutcome, string> = {
-  掲載のみ: "border-purple-300 bg-purple-100 text-purple-950",
-  再対応: "border-amber-300 bg-amber-100 text-amber-950",
-  契約済み: "border-emerald-300 bg-emerald-100 text-emerald-950",
+  掲載のみ: "border-listing/40 bg-listing-soft text-listing-text",
+  再対応: "border-warning/40 bg-warning-soft text-warning-text",
+  契約済み: "border-success/40 bg-success-soft text-success-text",
 };
 
 type DetailAnalysisTab = "summary" | "proposal" | "tasks" | "out" | "feedback";
@@ -155,18 +169,35 @@ function formatDateSectionJa(ymd: string): string {
 function StoreNameLine({ name, className = "" }: { name: string; className?: string }) {
   if (isUnnamedStore(name)) {
     return (
-      <p className={`flex items-center gap-1.5 text-sm font-extrabold text-[#8A8377] ${className}`}>
-        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+      <p className={`flex items-center gap-1.5 text-sm font-extrabold text-sub ${className}`}>
+        <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-extrabold text-warning-text">
           店名未登録
         </span>
         <span>（住所で確認してください）</span>
       </p>
     );
   }
-  return <p className={`text-sm font-extrabold text-[#1C1A16] ${className}`}>{name}</p>;
+  return <p className={`text-sm font-extrabold text-ink ${className}`}>{name}</p>;
 }
 
-export function RecordingScreen({ profile }: { profile: UserProfile }) {
+export function RecordingScreen({
+  profile,
+  presetStoreId,
+  storeFilter,
+  onClearStoreFilter,
+  startNotice,
+  onStartNoticeShown,
+}: {
+  profile: UserProfile;
+  /** ホームの「取材を始める」から来たとき、この店舗を選択済みにする（開始前の確認モーダルは従来どおり出る） */
+  presetStoreId?: string;
+  /** 店舗カードの「訪問記録」から来たとき、取材一覧をこの店舗の記録だけに絞る */
+  storeFilter?: { id: string; name: string } | null;
+  onClearStoreFilter?: () => void;
+  /** ホームの「取材を始める」で店舗を特定できなかったときの案内（ここで表示して消す） */
+  startNotice?: string;
+  onStartNoticeShown?: () => void;
+}) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -179,7 +210,8 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [scheduledStores, setScheduledStores] = useState<ScheduledInterviewStore[]>([]);
   const [customerStores, setCustomerStores] = useState<StoreRecord[]>([]);
   const [loadingAppts, setLoadingAppts] = useState(true);
-  const [chosenStoreId, setChosenStoreId] = useState<string>("");
+  const [chosenStoreId, setChosenStoreId] = useState<string>(presetStoreId ?? "");
+  const recordListRef = useRef<HTMLElement | null>(null);
   const [storeSearch, setStoreSearch] = useState("");
 
   const [outcomeFilter, setOutcomeFilter] = useState<"すべて" | InterviewOutcome>("すべて");
@@ -189,6 +221,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [deleting, setDeleting] = useState(false);
   const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
   const [localAudioUrl, setLocalAudioUrl] = useState<string>("");
+  const [startNoticeText, setStartNoticeText] = useState(startNotice ?? "");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
@@ -212,6 +245,50 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
       if (revokedUrl) URL.revokeObjectURL(revokedUrl);
     };
   }, [selectedDetailId]);
+
+  // 「解析中のまま止まっている」録音の判定用（表示だけ。Firestore の status は書き換えない）
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const [localAudioIds, setLocalAudioIds] = useState<Set<string>>(() => new Set());
+  const pendingIdsKey = recordings
+    .filter((r) => r.status === "processing" || r.status === "error")
+    .map((r) => r.id)
+    .join(",");
+  useEffect(() => {
+    let cancelled = false;
+    const ids = pendingIdsKey ? pendingIdsKey.split(",") : [];
+    void Promise.all(ids.map(async (id) => ((await hasLocalAudio(id)) ? id : ""))).then((found) => {
+      if (!cancelled) setLocalAudioIds(new Set(found.filter(Boolean)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingIdsKey]);
+  const isStuck = (rec: RecordingRecord) =>
+    isAnalysisStuck(rec, getAnalysisProgress(rec.id) !== undefined, nowTick);
+  // 再解析できるか（firestore.rules と同じ：本人またはマネージャー・管理者）と、音声が手元にあるか
+  const retryInfo = (rec: RecordingRecord): { allowed: boolean; reason: string } => {
+    const permitted =
+      profile.role === "manager" || profile.role === "admin" || rec.ownerUid === profile.uid;
+    if (!permitted) {
+      return { allowed: false, reason: "再解析できるのは、録音した本人かマネージャー・管理者です。" };
+    }
+    const hasAudio =
+      Boolean(rec.audioUrl) ||
+      localAudioIds.has(rec.id) ||
+      (selectedDetailId === rec.id && Boolean(localAudioUrl));
+    if (!hasAudio) {
+      return {
+        allowed: false,
+        reason:
+          "この端末には音声が残っていません。録音した端末でこの画面を開いて「再解析」を押すか、録り直してください。",
+      };
+    }
+    return { allowed: true, reason: "" };
+  };
 
   const reloadAppts = async () => {
     setLoadingAppts(true);
@@ -388,12 +465,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
 
   const handleReanalyze = async (rec: RecordingRecord) => {
     setLocalError("");
+    setLocalStatus("");
     setReanalyzingId(rec.id);
     showAppToast("音声の再解析を開始しました");
     try {
       await reanalyzeRecording(rec);
       setLocalStatus("再解析が完了しました。");
     } catch (err) {
+      setLocalStatus("");
       setLocalError(err instanceof Error ? err.message : "再解析に失敗しました。");
     } finally {
       setReanalyzingId(null);
@@ -449,9 +528,38 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   }, [session.pendingUploads, recordings, profile.uid]);
 
   const filteredRecordings = useMemo(() => {
-    if (outcomeFilter === "すべて") return mergedRecordings;
-    return mergedRecordings.filter((r) => r.outcome === outcomeFilter);
-  }, [mergedRecordings, outcomeFilter]);
+    const byStore = storeFilter
+      ? mergedRecordings.filter((r) =>
+          r.storeId ? r.storeId === storeFilter.id : r.storeName === storeFilter.name
+        )
+      : mergedRecordings;
+    if (outcomeFilter === "すべて") return byStore;
+    return byStore.filter((r) => r.outcome === outcomeFilter);
+  }, [mergedRecordings, outcomeFilter, storeFilter]);
+
+  // 店舗で絞り込んで来たときは、一覧の読み込みが終わってから記録リストまでスクロールする
+  useEffect(() => {
+    if (!storeFilter || loadingList) return;
+    recordListRef.current?.scrollIntoView({ block: "start" });
+  }, [storeFilter, loadingList, sessionViewMode]);
+
+  useEffect(() => {
+    if (!startNotice) return;
+    setStartNoticeText(startNotice);
+    onStartNoticeShown?.();
+  }, [startNotice, onStartNoticeShown]);
+
+  useEffect(() => {
+    if (!startNoticeText) return;
+    const t = setTimeout(() => setStartNoticeText(""), 6000);
+    return () => clearTimeout(t);
+  }, [startNoticeText]);
+
+  // 取材進行中に「訪問記録」で来たときは、進行画面ではなく絞り込み済みの一覧を見せる
+  // （進行画面へは上のタブ「進行中の取材」でいつでも戻れる）
+  useEffect(() => {
+    if (storeFilter && session.isSessionActive) setSessionViewMode("list");
+  }, [storeFilter, session.isSessionActive]);
 
   const groupedByDate = useMemo(() => {
     const map = new Map<string, RecordingRecord[]>();
@@ -471,37 +579,37 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const sessionTopBanner = session.isSessionActive ? (
     <div className="space-y-2.5">
       {session.isRecording && (
-        <div className="flex items-center justify-between rounded-2xl border-2 border-emerald-700 bg-emerald-600 px-4 py-2.5 text-white shadow-md">
+        <div className="flex items-center justify-between rounded-card border border-success bg-success px-4 py-2.5 text-white shadow-raised">
           <div className="flex items-center gap-2">
-            <span className="h-3 w-3 animate-pulse rounded-full bg-emerald-200" />
+            <span className="h-3 w-3 animate-pulse rounded-full bg-success-soft" />
             <Mic className="h-4 w-4" />
             <span className="text-xs font-extrabold">
               {session.recordingSegment === "interview"
                 ? "録音中（インタビュー）"
                 : "録音中（ぐるポの説明〜終了）"}
             </span>
-            <span className="rounded-lg bg-emerald-800/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
+            <span className="rounded-badge bg-success/70 px-2 py-0.5 text-xs font-extrabold tabular-nums">
               {formatDuration(session.elapsedSec)}
             </span>
           </div>
           <button
             type="button"
             onClick={stopSessionRecording}
-            className="rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-800 active:scale-[0.97]"
+            className="rounded-control bg-surface px-3 py-1 text-[11px] font-extrabold text-success-text active:opacity-80"
           >
             録音停止
           </button>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-[#1C1A16] bg-[#EFEAE0] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1">
         <button
           type="button"
           onClick={() => {
             setSelectedDetailId(null);
             setSessionViewMode("flow");
           }}
-          className={`min-h-[38px] rounded-xl text-xs font-extrabold ${
-            sessionViewMode === "flow" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+          className={`min-h-[38px] rounded-control text-xs font-extrabold ${
+            sessionViewMode === "flow" ? "bg-accent text-white" : "text-sub"
           }`}
         >
           進行中の取材（ステップ{session.activeStep}）
@@ -509,8 +617,8 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         <button
           type="button"
           onClick={() => setSessionViewMode("list")}
-          className={`min-h-[38px] rounded-xl text-xs font-extrabold ${
-            sessionViewMode === "list" ? "bg-[#D94E2B] text-white" : "text-[#474239]"
+          className={`min-h-[38px] rounded-control text-xs font-extrabold ${
+            sessionViewMode === "list" ? "bg-main text-white" : "text-sub"
           }`}
         >
           取材一覧を見る（{mergedRecordings.length}）
@@ -529,29 +637,29 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         {sessionTopBanner}
 
         {session.uploadingAudio && !session.isRecording && (
-          <div className="flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-extrabold text-amber-950">
-            <Loader2 className="h-4 w-4 animate-spin text-amber-700" />
+          <div className="flex items-center gap-2 rounded-card border border-warning/40 bg-warning-soft px-3.5 py-2.5 text-xs font-extrabold text-warning-text">
+            <Loader2 className="h-4 w-4 animate-spin text-warning-text" />
             <span>音声を保存・文字起こし中...（そのまま続けられます）</span>
           </div>
         )}
 
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-extrabold text-[#B93818]">取材進行中（状態保持ON）</p>
-            <h1 className="text-lg font-extrabold text-[#1C1A16]">
+            <p className="text-[11px] font-extrabold text-main-text">取材進行中（状態保持ON）</p>
+            <h1 className="text-lg font-extrabold text-ink">
               {st ? st.name : "取材セッション"}
             </h1>
           </div>
           <button
             type="button"
             onClick={cancelInterviewSessionState}
-            className="min-h-[36px] rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold text-[#575249]"
+            className="min-h-[36px] rounded-control border-2 border-line bg-surface px-3 text-xs font-extrabold text-sub"
           >
             中断して戻る
           </button>
         </div>
 
-        <div className="grid grid-cols-5 gap-1 rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1.5">
+        <div className="grid grid-cols-5 gap-1 rounded-card border border-line bg-surface-2 p-1.5">
           {INTERVIEW_STEPS.map((s) => {
             const active = step === s.id;
             const done = step > s.id;
@@ -560,16 +668,16 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 key={s.id}
                 type="button"
                 onClick={() => goToInterviewStep(profile, s.id as InterviewStep)}
-                className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-1 text-center transition-colors ${
+                className={`flex min-h-[44px] flex-col items-center justify-center rounded-control px-1 py-1 text-center transition-colors ${
                   active
-                    ? "bg-[#1C1A16] text-white"
+                    ? "bg-accent text-white"
                     : done
-                    ? "bg-emerald-100 text-emerald-950"
-                    : "text-[#575249]"
+                    ? "bg-success-soft text-success-text"
+                    : "text-sub"
                 }`}
               >
-                <span className="text-[10px] font-extrabold">{s.id}</span>
-                <span className="mt-0.5 line-clamp-1 text-[9px] font-bold leading-tight">
+                <span className="text-[11px] font-extrabold">{s.id}</span>
+                <span className="mt-0.5 line-clamp-1 text-[11px] font-bold leading-tight">
                   {s.label}
                 </span>
               </button>
@@ -578,19 +686,19 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         </div>
 
         {displayError && (
-          <div className="flex items-start gap-2 rounded-2xl border-2 border-red-300 bg-red-50 p-3 text-xs font-bold text-red-800">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex items-start gap-2 rounded-card border border-error/40 bg-error-soft p-3 text-xs font-bold text-error-text">
+            <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-error text-[11px] font-extrabold text-white">×</span>
             <span>{displayError}</span>
           </div>
         )}
 
         {session.wasInterrupted && !session.isRecording && (step === 3 || step === 4) && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-xs font-bold text-amber-950">
+          <div className="flex items-center justify-between gap-2 rounded-card border border-warning bg-warning-soft p-3 text-xs font-bold text-warning-text">
             <span>画面ロック等で録音が中断されましたが、それまでの音声は保護されています。</span>
             <button
               type="button"
               onClick={() => void startSessionRecording(profile, step === 3 ? "interview" : "closing")}
-              className="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white"
+              className="shrink-0 rounded-control bg-success px-3 py-1.5 text-[11px] font-extrabold text-white"
             >
               続きを録音
             </button>
@@ -598,24 +706,24 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {step === 1 && (
-          <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D94E2B] text-xs text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-main text-xs text-white">
                 1
               </span>
               <span>ぐるポについて</span>
             </h2>
-            <p className="text-xs font-bold leading-relaxed text-[#474239]">
+            <p className="text-xs font-bold leading-relaxed text-sub">
               まずはご挨拶と本日の流れをお伝えします。お店の魅力をグルメ好きに届けるための取材であることを共有し、安心感を持っていただきましょう。
             </p>
-            <div className="space-y-2 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3 text-xs font-bold text-[#1C1A16]">
+            <div className="space-y-2 rounded-control border border-line bg-surface p-3 text-xs font-bold text-ink">
               <p>・「本日はお時間いただきありがとうございます。グルメSNS『ぐるポ』担当の{profile.name}です。」</p>
               <p>・「本日は写真撮影と簡単なインタビュー（10分ほど）のあと、掲載についてご案内します。」</p>
             </div>
             <button
               type="button"
               onClick={() => goToInterviewStep(profile, 2)}
-              className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#1C1A16] text-sm font-extrabold text-white active:scale-[0.98]"
+              className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-card bg-accent text-sm font-extrabold text-white active:opacity-80"
             >
               <span>次へ（2. 撮影）</span>
               <ChevronRight className="h-4 w-4" />
@@ -624,12 +732,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {step === 2 && (
-          <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
-              <Camera className="h-5 w-5 text-[#D94E2B]" />
+              <Camera className="h-5 w-5 text-main-text" />
               <span>2. 撮影チェックリスト</span>
             </h2>
-            <p className="text-xs font-bold text-[#575249]">
+            <p className="text-xs font-bold text-sub">
               記事掲載用の写真を撮影しながらチェックしてください。次のステップでインタビュー録音が自動開始されます。
             </p>
             <div className="space-y-2">
@@ -647,15 +755,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         },
                       })
                     }
-                    className={`flex min-h-[42px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold ${
+                    className={`flex min-h-[42px] w-full items-start gap-2.5 rounded-control border-2 px-3 py-2 text-left text-xs font-bold ${
                       checked
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                        ? "border-success/40 bg-success-soft text-success-text"
+                        : "border-line bg-surface text-ink"
                     }`}
                   >
                     <CheckSquare
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
-                        checked ? "text-emerald-600" : "text-[#8A8377]"
+                        checked ? "text-success" : "text-sub"
                       }`}
                     />
                     <span>{item}</span>
@@ -667,14 +775,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 1)}
-                className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 3)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-extrabold text-white active:opacity-80"
               >
                 <span>次へ（録音開始）</span>
                 <ChevronRight className="h-4 w-4" />
@@ -684,30 +792,30 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {step === 3 && (
-          <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-extrabold">
-                <MessageSquareText className="h-5 w-5 text-[#D94E2B]" />
+                <MessageSquareText className="h-5 w-5 text-main-text" />
                 <span>3. インタビュー</span>
               </h2>
               {!session.isRecording && (
                 <button
                   type="button"
                   onClick={() => void startSessionRecording(profile, "interview")}
-                  className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white"
+                  className="flex items-center gap-1 rounded-control bg-success px-3 py-1.5 text-xs font-extrabold text-white"
                 >
                   <Mic className="h-3.5 w-3.5" />
                   <span>録音を開始</span>
                 </button>
               )}
             </div>
-            <p className="text-xs font-bold text-[#575249]">
+            <p className="text-xs font-bold text-sub">
               自動で録音が開始されています。ぐるポの説明〜ステップ5（今後について）終了まで1本の音声として継続録音します。
             </p>
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-[#1C1A16]">
+                <p className="text-xs font-extrabold text-ink">
                   質問リスト（{checkedQuestionCount} / {TOTAL_INTERVIEW_QUESTIONS}問）
                 </p>
                 <div className="flex items-center gap-1.5">
@@ -723,16 +831,16 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       });
                       setOpenQuestionCats(next);
                     }}
-                    className="rounded-lg border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-1 text-[10px] font-extrabold text-[#474239]"
+                    className="rounded-badge border border-line bg-surface px-2 py-1 text-[11px] font-extrabold text-sub"
                   >
                     すべて開閉
                   </button>
                 </div>
               </div>
 
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all"
+                  className="h-full rounded-full bg-success transition-all"
                   style={{
                     width: `${Math.round(
                       (checkedQuestionCount / Math.max(1, TOTAL_INTERVIEW_QUESTIONS)) * 100
@@ -750,29 +858,29 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   return (
                     <div
                       key={cat.id}
-                      className="overflow-hidden rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4]"
+                      className="overflow-hidden rounded-control border-2 border-line bg-surface"
                     >
                       <button
                         type="button"
                         onClick={() =>
                           setOpenQuestionCats((prev) => ({ ...prev, [cat.id]: !prev[cat.id] }))
                         }
-                        className="flex min-h-[42px] w-full items-center justify-between gap-2 bg-white px-3 py-2 text-left"
+                        className="flex min-h-[42px] w-full items-center justify-between gap-2 bg-surface px-3 py-2 text-left"
                       >
-                        <span className="text-xs font-extrabold text-[#1C1A16]">{cat.title}</span>
+                        <span className="text-xs font-extrabold text-ink">{cat.title}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <span className="rounded-full bg-[#EFEAE0] px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-[#474239]">
+                          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-sub">
                             {catDone}/{cat.questions.length}
                           </span>
                           {isOpen ? (
-                            <ChevronUp className="h-4 w-4 text-[#575249]" />
+                            <ChevronUp className="h-4 w-4 text-sub" />
                           ) : (
-                            <ChevronDown className="h-4 w-4 text-[#575249]" />
+                            <ChevronDown className="h-4 w-4 text-sub" />
                           )}
                         </div>
                       </button>
                       {isOpen && (
-                        <div className="space-y-1.5 border-t border-[#D5CEC0] p-2">
+                        <div className="space-y-1.5 border-t border-line p-2">
                           {cat.questions.map((q) => {
                             const checked = Boolean(session.checkedQuestions[q.id]);
                             return (
@@ -787,15 +895,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                                     },
                                   })
                                 }
-                                className={`flex min-h-[42px] w-full items-start gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-bold ${
+                                className={`flex min-h-[42px] w-full items-start gap-2 rounded-control border-2 px-2.5 py-2 text-left text-xs font-bold ${
                                   checked
-                                    ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-                                    : "border-[#D5CEC0] bg-white text-[#1C1A16]"
+                                    ? "border-success/40 bg-success-soft text-success-text"
+                                    : "border-line bg-surface text-ink"
                                 }`}
                               >
                                 <span
-                                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${
-                                    checked ? "bg-emerald-600" : "bg-[#1C1A16]"
+                                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white ${
+                                    checked ? "bg-success" : "bg-accent"
                                   }`}
                                 >
                                   Q{q.id}
@@ -816,14 +924,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 2)}
-                className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 4)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#1C1A16] text-xs font-extrabold text-white active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-accent text-xs font-extrabold text-white active:opacity-80"
               >
                 <span>次へ（4. ぐるポの説明）</span>
                 <ChevronRight className="h-4 w-4" />
@@ -833,12 +941,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {step === 4 && (
-          <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
-              <FileText className="h-5 w-5 text-[#D94E2B]" />
+              <FileText className="h-5 w-5 text-main-text" />
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
-            <p className="text-xs font-bold text-[#575249]">
+            <p className="text-xs font-bold text-sub">
               録音が継続中です（ステップ5の取材完了まで録音を続けます）。説明資料に沿ってご案内ください。
             </p>
 
@@ -846,10 +954,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               {EXPLANATION_SCRIPTS.map((sec) => (
                 <div
                   key={sec.title}
-                  className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3"
+                  className="rounded-control border border-line bg-surface p-3"
                 >
-                  <p className="text-xs font-extrabold text-[#B93818]">{sec.title}</p>
-                  <p className="mt-1 text-xs font-bold leading-relaxed text-[#1C1A16]">
+                  <p className="text-xs font-extrabold text-main-text">{sec.title}</p>
+                  <p className="mt-1 text-xs font-bold leading-relaxed text-ink">
                     {sec.body}
                   </p>
                 </div>
@@ -860,14 +968,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 3)}
-                className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold"
               >
                 前へ
               </button>
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 5)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-extrabold text-white active:opacity-80"
               >
                 <span>次へ（5. 今後について）</span>
                 <ChevronRight className="h-4 w-4" />
@@ -877,12 +985,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
 
         {step === 5 && (
-          <section className="space-y-4 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+          <section className="space-y-4 rounded-card border border-line bg-surface p-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 text-success" />
               <span>5. 今後について（取材完了）</span>
             </h2>
-            <p className="text-xs font-bold text-[#575249]">
+            <p className="text-xs font-bold text-sub">
               ここで結果を選択して「保存」を押すと録音が停止し、全体の音声＋文字起こし・採点を保存します。
             </p>
 
@@ -892,10 +1000,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   key={opt}
                   type="button"
                   onClick={() => updateSessionFields({ outcome: opt })}
-                  className={`min-h-[48px] rounded-xl border-2 text-xs font-extrabold transition-colors ${
+                  className={`min-h-[48px] rounded-control border-2 text-xs font-extrabold transition-colors ${
                     session.outcome === opt
-                      ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                      : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                      ? "border-main bg-main text-on-main"
+                      : "border-line bg-surface text-ink"
                   }`}
                 >
                   {opt}
@@ -904,27 +1012,27 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             </div>
 
             {session.outcome === "再対応" && (
-              <div className="space-y-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5">
-                <p className="text-xs font-extrabold text-amber-950">
+              <div className="space-y-2.5 rounded-card border border-warning/40 bg-warning-soft p-3.5">
+                <p className="text-xs font-extrabold text-warning-text">
                   再対応の日程（仮の日程でも可）
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900">日付</label>
+                    <label className="block text-[11px] font-bold text-warning-text">日付</label>
                     <input
                       type="date"
                       value={session.followUpDate}
                       onChange={(e) => updateSessionFields({ followUpDate: e.target.value })}
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold"
+                      className="mt-1 min-h-[42px] w-full rounded-control border border-warning/40 bg-surface px-2.5 text-xs font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-900">時間（任意）</label>
+                    <label className="block text-[11px] font-bold text-warning-text">時間（任意）</label>
                     <input
                       type="time"
                       value={session.followUpTime}
                       onChange={(e) => updateSessionFields({ followUpTime: e.target.value })}
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold"
+                      className="mt-1 min-h-[42px] w-full rounded-control border border-warning/40 bg-surface px-2.5 text-xs font-bold"
                     />
                   </div>
                 </div>
@@ -932,12 +1040,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             )}
 
             {session.outcome === "契約済み" && (
-            <div className="space-y-2 rounded-2xl border-2 border-[#D5CEC0] bg-[#FBF9F4] p-3.5">
+            <div className="space-y-2 rounded-card border border-line bg-surface p-3.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-extrabold text-[#1C1A16]">
+                <p className="text-xs font-extrabold text-ink">
                   契約する商材を選択（複数選択可）
                 </p>
-                <span className="text-[11px] font-extrabold text-[#B93818]">
+                <span className="text-[11px] font-extrabold text-main-text">
                   {session.contractProducts.length}件選択
                 </span>
               </div>
@@ -947,10 +1055,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     key={g}
                     type="button"
                     onClick={() => setProductGenreFilter(g)}
-                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
                       productGenreFilter === g
-                        ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                        : "border-[#D5CEC0] bg-white text-[#474239]"
+                        ? "border-main bg-main text-on-main"
+                        : "border-line bg-surface text-sub"
                     }`}
                   >
                     {g}
@@ -974,10 +1082,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           : [...normalizedContracts, pm.name];
                         updateSessionFields({ contractProducts: next });
                       }}
-                      className={`min-h-[38px] rounded-xl border-2 px-2 py-1.5 text-left text-[11px] font-extrabold ${
+                      className={`min-h-[38px] rounded-control border-2 px-2 py-1.5 text-left text-[11px] font-extrabold ${
                         picked
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-950"
-                          : "border-[#D5CEC0] bg-white text-[#1C1A16]"
+                          ? "border-success bg-success-soft text-success-text"
+                          : "border-line bg-surface text-ink"
                       }`}
                     >
                       {picked ? "✓ " : ""}
@@ -993,7 +1101,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 4)}
-                className="min-h-[46px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                className="min-h-[46px] rounded-control border-2 border-line bg-surface text-xs font-extrabold"
               >
                 前へ
               </button>
@@ -1003,7 +1111,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   finishInterviewNonBlocking(profile);
                   void reloadAppts();
                 }}
-                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 text-xs font-extrabold text-white active:scale-[0.98]"
+                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-extrabold text-white active:opacity-80"
               >
                 <span>取材を完了して保存</span>
               </button>
@@ -1032,7 +1140,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           <button
             type="button"
             onClick={() => setSelectedDetailId(null)}
-            className="flex min-h-[40px] items-center gap-1 rounded-xl border-2 border-[#D5CEC0] bg-white px-3 text-xs font-extrabold text-[#1C1A16] active:scale-[0.97]"
+            className="flex min-h-[40px] items-center gap-1 rounded-control border-2 border-line bg-surface px-3 text-xs font-extrabold text-ink active:opacity-80"
           >
             <ChevronLeft className="h-4 w-4" />
             <span>取材一覧へ</span>
@@ -1041,39 +1149,39 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             type="button"
             onClick={() => setConfirmDeleteId(selectedDetail.id)}
             aria-label="取材記録を削除"
-            className="flex min-h-[40px] items-center gap-1 rounded-xl border-2 border-red-200 bg-red-50 px-3 text-xs font-extrabold text-red-700 active:scale-[0.97]"
+            className="flex min-h-[40px] items-center gap-1 rounded-control border-2 border-error/40 bg-error-soft px-3 text-xs font-extrabold text-error-text active:opacity-80"
           >
             <Trash2 className="h-4 w-4" />
             <span>削除</span>
           </button>
         </div>
 
-        <section className="rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+        <section className="rounded-card border border-line bg-surface p-4">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-base font-extrabold text-[#1C1A16]">{selectedDetail.title}</h2>
+            <h2 className="text-base font-extrabold text-ink">{selectedDetail.title}</h2>
             <div className="flex shrink-0 items-center gap-1.5">
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                   selectedDetail.recordingType === "interview"
-                    ? "bg-blue-100 text-blue-950"
-                    : "bg-[#1C1A16] text-white"
+                    ? "bg-appo-soft text-appo-text"
+                    : "bg-accent text-white"
                 }`}
               >
                 {selectedDetail.recordingType === "interview" ? "インタビュー" : "全体"}
               </span>
               {selectedDetail.outcome && (
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${
                     OUTCOME_BADGE_STYLES[selectedDetail.outcome]
                   }`}
                 >
-                  {selectedDetail.outcome}
+                  {OUTCOME_SYMBOL[selectedDetail.outcome]} {selectedDetail.outcome}
                 </span>
               )}
             </div>
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-bold text-[#575249]">
+          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-bold text-sub">
             <span className="flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
               {formatDateTimeJa(selectedDetail.recordedAt)}
@@ -1086,7 +1194,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               {selectedDetail.ownerName}
             </span>
             {selectedDetail.storeName && (
-              <span className="flex items-center gap-1 text-[#B93818]">
+              <span className="flex items-center gap-1 text-main-text">
                 <Store className="h-3.5 w-3.5" />
                 {selectedDetail.storeName}
               </span>
@@ -1094,15 +1202,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
 
           {selectedDetail.outcome === "再対応" && selectedDetail.followUpDate && (
-            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-950">
+            <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-extrabold text-warning-text">
               再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
             </p>
           )}
 
           {(selectedDetail.audioUrl || localAudioUrl) && (
-            <div className="mt-3 rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-3">
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-[#1C1A16]">
-                <Volume2 className="h-4 w-4 text-[#D94E2B]" />
+            <div className="mt-3 rounded-control border border-line bg-surface p-3">
+              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                <Volume2 className="h-4 w-4 text-main-text" />
                 <span>音声再生</span>
               </p>
               <audio controls src={selectedDetail.audioUrl || localAudioUrl} className="w-full" preload="metadata" />
@@ -1110,50 +1218,101 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           )}
         </section>
 
-        {selectedDetail.status === "processing" && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950">
-            <div className="flex items-start gap-2">
-              <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700" />
-              <AnalysisProgressNote
-                recordingId={selectedDetail.id}
-                recordedAt={selectedDetail.recordedAt}
-              />
+        {selectedDetail.status === "processing" && (() => {
+          const stuck = isStuck(selectedDetail);
+          const retry = retryInfo(selectedDetail);
+          return (
+            <div
+              className={`rounded-card border p-3.5 text-xs font-bold ${
+                stuck
+                  ? "border-error/40 bg-error-soft text-error-text"
+                  : "border-warning/40 bg-warning-soft text-warning-text"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  {stuck ? (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-error-text" />
+                  ) : (
+                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-warning-text" />
+                  )}
+                  {stuck ? (
+                    <span>
+                      解析が{ANALYSIS_STUCK_MINUTES}分以上進んでいません（アプリを閉じたか、通信が切れた可能性があります）。「再解析」でやり直せます。
+                    </span>
+                  ) : (
+                    <AnalysisProgressNote
+                      recordingId={selectedDetail.id}
+                      recordedAt={selectedDetail.recordedAt}
+                      analysisStartedAt={selectedDetail.analysisStartedAt}
+                    />
+                  )}
+                </div>
+                {retry.allowed && (
+                  <button
+                    type="button"
+                    disabled={reanalyzingId === selectedDetail.id}
+                    onClick={() => void handleReanalyze(selectedDetail)}
+                    className={`flex shrink-0 items-center gap-1 rounded-control px-2.5 py-1 text-[11px] font-extrabold ${
+                      stuck
+                        ? "bg-error text-white"
+                        : "border border-warning bg-surface text-warning-text"
+                    }`}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
+                    <span>再解析</span>
+                  </button>
+                )}
+              </div>
+              {stuck && !retry.allowed && (
+                <p className="mt-2 text-[11px] font-bold text-error-text">{retry.reason}</p>
+              )}
             </div>
-            {(selectedDetail.audioUrl || localAudioUrl) && (
-              <button
-                type="button"
-                disabled={reanalyzingId === selectedDetail.id}
-                onClick={() => void handleReanalyze(selectedDetail)}
-                className="flex shrink-0 items-center gap-1 rounded-xl border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-extrabold text-amber-950"
-              >
-                <RefreshCw className={`h-3 w-3 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
-                <span>再解析</span>
-              </button>
-            )}
-          </div>
-        )}
+          );
+        })()}
 
-        {selectedDetail.analysisError && (
-          <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-red-300 bg-red-50 p-3.5 text-xs font-bold text-red-900 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
-              <span className="break-all">AI解析エラー：{selectedDetail.analysisError}</span>
+        {selectedDetail.analysisError && (() => {
+          const retry = retryInfo(selectedDetail);
+          const isWarning = selectedDetail.status === "completed";
+          return (
+            <div
+              className={`flex flex-col gap-2.5 rounded-card border p-3.5 text-xs font-bold sm:flex-row sm:items-start sm:justify-between ${
+                isWarning
+                  ? "border-warning/40 bg-warning-soft text-warning-text"
+                  : "border-error/40 bg-error-soft text-error-text"
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                {isWarning ? (
+                  <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning text-[11px] font-extrabold text-white">!</span>
+                ) : (
+                  <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-error text-[11px] font-extrabold text-white">×</span>
+                )}
+                <span className="break-all">
+                  {isWarning ? "AI解析の注意：" : "AI解析エラー："}
+                  {selectedDetail.analysisError}
+                </span>
+              </div>
+              {retry.allowed ? (
+                <button
+                  type="button"
+                  disabled={reanalyzingId === selectedDetail.id}
+                  onClick={() => void handleReanalyze(selectedDetail)}
+                  className={`flex shrink-0 items-center gap-1 rounded-control px-3 py-1.5 text-[11px] font-extrabold text-white ${
+                    isWarning ? "bg-warning text-white" : "bg-error text-white"
+                  }`}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
+                  <span>再解析</span>
+                </button>
+              ) : (
+                <span className={`shrink-0 text-[11px] font-bold sm:max-w-[45%] ${isWarning ? "text-warning-text" : "text-error-text"}`}>
+                  {retry.reason}
+                </span>
+              )}
             </div>
-            {(selectedDetail.audioUrl || localAudioUrl) ? (
-              <button
-                type="button"
-                disabled={reanalyzingId === selectedDetail.id}
-                onClick={() => void handleReanalyze(selectedDetail)}
-                className="flex shrink-0 items-center gap-1 rounded-xl bg-red-700 px-3 py-1.5 text-[11px] font-extrabold text-white"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingId === selectedDetail.id ? "animate-spin" : ""}`} />
-                <span>再解析</span>
-              </button>
-            ) : (
-              <span className="shrink-0 text-[10px] font-bold text-red-700">※音声未保存</span>
-            )}
-          </div>
-        )}
+          );
+        })()}
 
         {selectedDetail.status === "completed" && (() => {
           const score =
@@ -1165,10 +1324,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               durationSec: selectedDetail.durationSec,
             });
           const TAG_STYLES: Record<TranscriptTag, string> = {
-            要点: "bg-blue-100 text-blue-900 border-blue-300",
-            商材提案: "bg-orange-100 text-orange-950 border-orange-300",
-            アウト: "bg-red-100 text-red-900 border-red-300",
-            フィードバック: "bg-emerald-100 text-emerald-900 border-emerald-300",
+            要点: "bg-appo-soft text-appo-text border-appo/40",
+            商材提案: "bg-warning-soft text-warning-text border-warning/40",
+            アウト: "bg-error-soft text-error-text border-error/40",
+            フィードバック: "bg-success-soft text-success-text border-success/40",
           };
           const filteredTurns =
             transcriptTagFilter === "すべて"
@@ -1180,49 +1339,56 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           return (
             <div className="space-y-4">
               {/* 取材採点カード */}
-              <section className="rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+              <section className="rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[11px] font-extrabold text-[#575249]">取材パフォーマンス採点</p>
-                    <p className="text-2xl font-extrabold tabular-nums text-[#1C1A16]">
+                    <p className="text-[11px] font-extrabold text-sub">取材パフォーマンス採点</p>
+                    {SCORE_SCHEME_BADGE[getScoreScheme(score)] && (
+                      <p className="mt-0.5 inline-block rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-extrabold text-sub">
+                        {SCORE_SCHEME_BADGE[getScoreScheme(score)]}
+                      </p>
+                    )}
+                    <p className="text-2xl font-extrabold tabular-nums text-ink">
                       {score.totalScore}
-                      <span className="ml-1 text-xs font-bold text-[#575249]">/ {score.maxScore}点</span>
+                      <span className="ml-1 text-xs font-bold text-sub">
+                        / {score.maxScore}点（達成率 {scorePercent(score)}%）
+                      </span>
                     </p>
                   </div>
                   <span
-                    className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 text-lg font-extrabold ${
+                    className={`flex h-12 w-12 items-center justify-center rounded-card border text-lg font-extrabold ${
                       score.rank === "S"
-                        ? "border-amber-400 bg-amber-100 text-amber-950"
+                        ? "border-warning bg-warning-soft text-warning-text"
                         : score.rank === "A"
-                        ? "border-emerald-400 bg-emerald-100 text-emerald-950"
+                        ? "border-success bg-success-soft text-success-text"
                         : score.rank === "B"
-                        ? "border-blue-400 bg-blue-100 text-blue-950"
-                        : "border-[#D5CEC0] bg-[#EFEAE0] text-[#474239]"
+                        ? "border-appo bg-appo-soft text-appo-text"
+                        : "border-line bg-surface-2 text-sub"
                     }`}
                   >
                     {score.rank}
                   </span>
                 </div>
                 {score.summaryComment && (
-                  <p className="mt-2 text-xs font-bold text-[#474239]">{score.summaryComment}</p>
+                  <p className="mt-2 text-xs font-bold text-sub">{score.summaryComment}</p>
                 )}
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {score.breakdown.map((b) => (
-                    <div key={b.label} className="rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] p-2.5">
+                    <div key={b.label} className="rounded-control border border-line bg-surface p-2.5">
                       <div className="flex items-center justify-between text-[11px] font-extrabold">
-                        <span className="text-[#1C1A16]">{b.label}</span>
-                        <span className="tabular-nums text-[#B93818]">
+                        <span className="text-ink">{b.label}</span>
+                        <span className="tabular-nums text-main-text">
                           {b.score}/{b.max}
                         </span>
                       </div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
                         <div
-                          className="h-full rounded-full bg-[#D94E2B]"
+                          className="h-full rounded-full bg-main"
                           style={{ width: `${Math.round((b.score / Math.max(1, b.max)) * 100)}%` }}
                         />
                       </div>
                       {b.comment && (
-                        <p className="mt-1 text-[10px] font-bold text-[#575249]">{b.comment}</p>
+                        <p className="mt-1 text-[11px] font-bold text-sub">{b.comment}</p>
                       )}
                     </div>
                   ))}
@@ -1233,14 +1399,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">
                 <div className="space-y-4 md:col-span-7">
                   {/* 横切り替えタブ：要点 / 商材提案 / タスク / アウト / フィードバック */}
-                  <div className="flex gap-1 overflow-x-auto rounded-2xl border-2 border-[#D5CEC0] bg-[#EFEAE0] p-1">
+                  <div className="flex gap-1 overflow-x-auto rounded-card border border-line bg-surface-2 p-1">
                     {analysisTabs.map((t) => (
                       <button
                         key={t.id}
                         type="button"
                         onClick={() => setDetailTab(t.id)}
-                        className={`min-h-[38px] shrink-0 flex-1 rounded-xl px-2.5 text-xs font-extrabold transition-colors ${
-                          detailTab === t.id ? "bg-[#1C1A16] text-white" : "text-[#474239]"
+                        className={`min-h-[38px] shrink-0 flex-1 rounded-control px-2.5 text-xs font-extrabold transition-colors ${
+                          detailTab === t.id ? "bg-accent text-white" : "text-sub"
                         }`}
                       >
                         {t.label}
@@ -1249,9 +1415,9 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   </div>
 
                   {detailTab === "summary" && (
-                    <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                        <Sparkles className="h-4 w-4 text-[#D94E2B]" />
+                    <section className="rounded-card border border-line bg-surface p-4">
+                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                        <Sparkles className="h-4 w-4 text-main-text" />
                         <span>要点（{selectedDetail.summaryPoints.length}件）</span>
                       </h3>
                       {selectedDetail.summaryPoints.length > 0 ? (
@@ -1284,15 +1450,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                                       }, 60);
                                     }
                                   }}
-                                  className={`flex w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold leading-relaxed transition ${
+                                  className={`flex w-full items-start gap-2.5 rounded-control border-2 px-3 py-2.5 text-left text-xs font-bold leading-relaxed transition ${
                                     isLinked
-                                      ? "border-[#2563EB] bg-blue-50 text-[#1E3A8A]"
-                                      : "border-[#EAE3D5] bg-[#FBF9F4] text-[#1C1A16] hover:border-[#2563EB]/50"
+                                      ? "border-appo bg-appo-soft text-appo-text"
+                                      : "border-line bg-surface text-ink hover:border-appo/50"
                                   }`}
                                 >
                                   <span
-                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${
-                                      isLinked ? "bg-[#2563EB]" : "bg-[#1C1A16]"
+                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white ${
+                                      isLinked ? "bg-appo" : "bg-accent"
                                     }`}
                                   >
                                     {idx + 1}
@@ -1304,26 +1470,26 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           })}
                         </ul>
                       ) : (
-                        <p className="mt-2 text-xs font-bold text-[#575249]">要点データがありません。</p>
+                        <p className="mt-2 text-xs font-bold text-sub">要点データがありません。</p>
                       )}
                     </section>
                   )}
 
                   {detailTab === "proposal" && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                        <Package className="h-4 w-4 text-[#D94E2B]" />
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
+                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                        <Package className="h-4 w-4 text-main-text" />
                         <span>商材提案（{selectedDetail.productProposals.length}件）</span>
                       </h3>
 
                       {selectedDetail.contractProducts.length > 0 && (
                         <div className="space-y-1.5">
-                          <p className="text-[11px] font-extrabold text-emerald-900">契約商材</p>
+                          <p className="text-[11px] font-extrabold text-success-text">契約商材</p>
                           <div className="flex flex-wrap gap-1.5">
                             {selectedDetail.contractProducts.map((name) => (
                               <span
                                 key={name}
-                                className="rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white"
+                                className="rounded-full bg-success px-2.5 py-1 text-[11px] font-extrabold text-white"
                               >
                                 {name}
                               </span>
@@ -1334,26 +1500,26 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
 
                       {selectedDetail.bundleSuggestions.length > 0 && (
                         <div className="space-y-2">
-                          <p className="text-[11px] font-extrabold text-[#1D4ED8]">
+                          <p className="text-[11px] font-extrabold text-appo-text">
                             セット割・まとめお得プラン
                           </p>
                           {selectedDetail.bundleSuggestions.map((b, idx) => (
                             <div
                               key={idx}
-                              className="rounded-xl border-2 border-blue-300 bg-blue-50/70 p-3 text-xs"
+                              className="rounded-control border-2 border-appo/40 bg-appo-soft/70 p-3 text-xs"
                             >
-                              <p className="font-extrabold text-blue-950">{b.title}</p>
+                              <p className="font-extrabold text-appo-text">{b.title}</p>
                               <div className="mt-1.5 flex flex-wrap gap-1">
                                 {b.products.map((pn) => (
                                   <span
                                     key={pn}
-                                    className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-blue-900"
+                                    className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-extrabold text-appo-text"
                                   >
                                     {pn}
                                   </span>
                                 ))}
                               </div>
-                              <p className="mt-1.5 font-bold leading-relaxed text-[#1C1A16]">
+                              <p className="mt-1.5 font-bold leading-relaxed text-ink">
                                 {b.merit}
                               </p>
                             </div>
@@ -1366,18 +1532,18 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           {selectedDetail.productProposals.map((pr, idx) => (
                             <article
                               key={idx}
-                              className="space-y-2 rounded-xl border-2 border-[#D94E2B]/30 bg-[#FFF5F2] p-3.5 text-xs"
+                              className="space-y-2 rounded-control border-2 border-main/30 bg-main-soft p-3.5 text-xs"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="rounded-lg bg-[#D94E2B] px-2.5 py-1 text-xs font-extrabold text-white">
+                                <span className="rounded-badge bg-main px-2.5 py-1 text-xs font-extrabold text-white">
                                   {pr.productName || "提案商材"}
                                 </span>
                               </div>
                               {((pr.evidences && pr.evidences.length > 0) || pr.evidence) && (
-                                <div className="rounded-lg bg-white/75 p-2.5">
-                                  <p className="text-[11px] font-extrabold text-[#9A3412]">選択根拠</p>
+                                <div className="rounded-badge bg-white/75 p-2.5">
+                                  <p className="text-[11px] font-extrabold text-main-text">選択根拠</p>
                                   {pr.evidences && pr.evidences.length > 0 ? (
-                                    <ul className="mt-1 space-y-1 font-bold leading-relaxed text-[#1C1A16]">
+                                    <ul className="mt-1 space-y-1 font-bold leading-relaxed text-ink">
                                       {pr.evidences.map((ev, eIdx) => (
                                         <li key={eIdx} className="whitespace-pre-line">
                                           {eIdx + 1}. {ev}
@@ -1385,7 +1551,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                                       ))}
                                     </ul>
                                   ) : (
-                                    <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#1C1A16]">
+                                    <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-ink">
                                       {pr.evidence}
                                     </p>
                                   )}
@@ -1394,17 +1560,17 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               {(pr.planDetails || pr.priceRange) && (
                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                   {pr.planDetails && (
-                                    <div className="rounded-lg bg-white/75 p-2.5">
-                                      <p className="text-[11px] font-extrabold text-[#1C1A16]">プラン内容</p>
-                                      <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#474239]">
+                                    <div className="rounded-badge bg-white/75 p-2.5">
+                                      <p className="text-[11px] font-extrabold text-ink">プラン内容</p>
+                                      <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-sub">
                                         {pr.planDetails}
                                       </p>
                                     </div>
                                   )}
                                   {pr.priceRange && (
-                                    <div className="rounded-lg bg-white/75 p-2.5">
-                                      <p className="text-[11px] font-extrabold text-[#1D4ED8]">価格帯・料金目安</p>
-                                      <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#1C1A16]">
+                                    <div className="rounded-badge bg-white/75 p-2.5">
+                                      <p className="text-[11px] font-extrabold text-appo-text">価格帯・料金目安</p>
+                                      <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-ink">
                                         {pr.priceRange}
                                       </p>
                                     </div>
@@ -1413,24 +1579,24 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               )}
                               {pr.storeBenefit && (
                                 <div>
-                                  <p className="text-[11px] font-extrabold text-emerald-900">お店のメリット</p>
-                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#1C1A16]">
+                                  <p className="text-[11px] font-extrabold text-success-text">お店のメリット</p>
+                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-ink">
                                     {pr.storeBenefit}
                                   </p>
                                 </div>
                               )}
                               {pr.cautions && (
-                                <div className="rounded-lg border border-red-200 bg-red-50/70 p-2.5">
-                                  <p className="text-[11px] font-extrabold text-red-900">注意点・確認事項</p>
-                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-red-950">
+                                <div className="rounded-badge border border-error/40 bg-error-soft/70 p-2.5">
+                                  <p className="text-[11px] font-extrabold text-error-text">注意点・確認事項</p>
+                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-error-text">
                                     {pr.cautions}
                                   </p>
                                 </div>
                               )}
                               {pr.missingInfo && (
-                                <div className="rounded-lg bg-white/80 p-2.5">
-                                  <p className="text-[11px] font-extrabold text-amber-900">追加で確認したい情報</p>
-                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-[#474239]">
+                                <div className="rounded-badge bg-white/80 p-2.5">
+                                  <p className="text-[11px] font-extrabold text-warning-text">追加で確認したい情報</p>
+                                  <p className="mt-0.5 whitespace-pre-line font-bold leading-relaxed text-sub">
                                     {pr.missingInfo}
                                   </p>
                                 </div>
@@ -1439,20 +1605,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           ))}
                         </div>
                       ) : (
-                        <p className="text-xs font-bold text-[#575249]">商材提案データがありません。</p>
+                        <p className="text-xs font-bold text-sub">商材提案データがありません。</p>
                       )}
                     </section>
                   )}
 
                   {detailTab === "tasks" && (
-                    <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
+                    <section className="rounded-card border border-line bg-surface p-4">
                       <div className="flex items-center justify-between">
-                        <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                          <ListChecks className="h-4 w-4 text-[#2563EB]" />
+                        <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                          <ListChecks className="h-4 w-4 text-appo-text" />
                           <span>タスク</span>
                         </h3>
                         {selectedDetail.tasks.length > 0 && (
-                          <span className="rounded-full bg-[#EFEAE0] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#474239]">
+                          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-sub">
                             {doneCount} / {selectedDetail.tasks.length} 完了
                           </span>
                         )}
@@ -1464,15 +1630,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               key={task.id}
                               type="button"
                               onClick={() => void toggleTaskDone(selectedDetail, task.id)}
-                              className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                              className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors ${
                                 task.done
-                                  ? "border-emerald-300 bg-emerald-50 text-emerald-950 line-through opacity-75"
-                                  : "border-[#D5CEC0] bg-[#FBF9F4] text-[#1C1A16]"
+                                  ? "border-success/40 bg-success-soft text-success-text line-through opacity-75"
+                                  : "border-line bg-surface text-ink"
                               }`}
                             >
                               <CheckSquare
                                 className={`mt-0.5 h-4 w-4 shrink-0 ${
-                                  task.done ? "text-emerald-600" : "text-[#8A8377]"
+                                  task.done ? "text-success" : "text-sub"
                                 }`}
                               />
                               <span className="leading-relaxed">{task.text}</span>
@@ -1480,15 +1646,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-2 text-xs font-bold text-[#575249]">抽出されたタスクはありません。</p>
+                        <p className="mt-2 text-xs font-bold text-sub">抽出されたタスクはありません。</p>
                       )}
                     </section>
                   )}
 
                   {detailTab === "out" && (
-                    <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-                        <AlertOctagon className="h-4 w-4 text-red-600" />
+                    <section className="rounded-card border border-line bg-surface p-4">
+                      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                        <AlertOctagon className="h-4 w-4 text-error" />
                         <span>アウト・注意点（{selectedDetail.outPoints.length}件）</span>
                       </h3>
                       {selectedDetail.outPoints.length > 0 ? (
@@ -1496,27 +1662,27 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           {selectedDetail.outPoints.map((op, idx) => (
                             <li
                               key={idx}
-                              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold leading-relaxed text-red-950"
+                              className="rounded-control border border-error/40 bg-error-soft px-3 py-2.5 text-xs font-bold leading-relaxed text-error-text"
                             >
                               ・{op}
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="mt-2 text-xs font-bold text-[#575249]">特に懸念事項はありません。</p>
+                        <p className="mt-2 text-xs font-bold text-sub">特に懸念事項はありません。</p>
                       )}
                     </section>
                   )}
 
                   {detailTab === "feedback" && selectedDetail.feedback && (
-                    <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-4">
-                      <h3 className="text-sm font-extrabold text-[#1C1A16]">AI営業フィードバック</h3>
-                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-                        <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                    <section className="space-y-3 rounded-card border border-line bg-surface p-4">
+                      <h3 className="text-sm font-extrabold text-ink">AI営業フィードバック</h3>
+                      <div className="rounded-control border border-success/40 bg-success-soft/70 p-3">
+                        <p className="flex items-center gap-1.5 text-xs font-extrabold text-success-text">
                           <ThumbsUp className="h-3.5 w-3.5" />
                           <span>良かった点（{selectedDetail.feedback.goodPoints.length}件）</span>
                         </p>
-                        <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-emerald-950">
+                        <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-success-text">
                           {selectedDetail.feedback.goodPoints.map((g, i) => (
                             <li key={i}>・{g}</li>
                           ))}
@@ -1524,12 +1690,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       </div>
 
                       {selectedDetail.feedback.improvements.length > 0 && (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                          <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                        <div className="rounded-control border border-warning/40 bg-warning-soft/70 p-3">
+                          <p className="flex items-center gap-1.5 text-xs font-extrabold text-warning-text">
                             <Lightbulb className="h-3.5 w-3.5" />
                             <span>悪かった点・改善点（{selectedDetail.feedback.improvements.length}件）</span>
                           </p>
-                          <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-amber-950">
+                          <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-warning-text">
                             {selectedDetail.feedback.improvements.map((imp, i) => (
                               <li key={i}>・{imp}</li>
                             ))}
@@ -1537,19 +1703,19 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         </div>
                       )}
 
-                      <div className="rounded-xl border border-[#D94E2B]/30 bg-[#FFF5F2] p-3">
-                        <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#9A3412]">
+                      <div className="rounded-control border border-main/30 bg-main-soft p-3">
+                        <p className="flex items-center gap-1.5 text-xs font-extrabold text-main-text">
                           <ArrowRight className="h-3.5 w-3.5" />
                           <span>次回への提案</span>
                         </p>
                         {selectedDetail.feedback.nextAdvices && selectedDetail.feedback.nextAdvices.length > 0 ? (
-                          <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-[#1C1A16]">
+                          <ul className="mt-1.5 space-y-1 text-xs font-bold leading-relaxed text-ink">
                             {selectedDetail.feedback.nextAdvices.map((na, i) => (
                               <li key={i}>・{na}</li>
                             ))}
                           </ul>
                         ) : (
-                          <p className="mt-1 text-xs font-bold leading-relaxed text-[#1C1A16]">
+                          <p className="mt-1 text-xs font-bold leading-relaxed text-ink">
                             {selectedDetail.feedback.nextAdvice}
                           </p>
                         )}
@@ -1559,9 +1725,9 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 </div>
 
                 {/* 右カラム（縦画面では下部）：話者分離・ハイライト付き文字起こし */}
-                <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-4 md:col-span-5">
+                <section className="rounded-card border border-line bg-surface p-4 md:col-span-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-[#1C1A16]">文字起こし（話者分離）</h3>
+                    <h3 className="text-sm font-extrabold text-ink">文字起こし（話者分離）</h3>
                   </div>
 
                   {selectedDetail.transcriptTurns.length > 0 && (
@@ -1571,10 +1737,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           key={tag}
                           type="button"
                           onClick={() => setTranscriptTagFilter(tag)}
-                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-extrabold ${
+                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
                             transcriptTagFilter === tag
-                              ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                              : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                              ? "border-main bg-main text-on-main"
+                              : "border-line bg-surface text-sub"
                           }`}
                         >
                           {tag}
@@ -1598,20 +1764,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                             ref={(el) => {
                               turnRefs.current[idx] = el;
                             }}
-                            className={`rounded-2xl border-2 p-3.5 text-xs transition ${
+                            className={`rounded-card border p-3.5 text-xs transition ${
                               isSummaryMatch
-                                ? "border-[#2563EB] bg-blue-50/80 ring-2 ring-[#2563EB]/40"
+                                ? "border-appo bg-appo-soft/80 ring-2 ring-appo/40"
                                 : isStaff
-                                ? "border-[#D5CEC0] border-l-4 border-l-[#1C1A16] bg-[#FBF9F4]"
-                                : "border-amber-200 border-l-4 border-l-[#D94E2B] bg-[#FFF9F5]"
+                                ? "border-line border-l-4 border-l-line-strong bg-surface"
+                                : "border-warning/40 border-l-4 border-l-main bg-main-soft"
                             }`}
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                                className={`rounded-badge px-2 py-0.5 text-[11px] font-extrabold ${
                                   isStaff
-                                    ? "bg-[#1C1A16] text-white"
-                                    : "bg-[#D94E2B] text-white"
+                                    ? "bg-accent text-white"
+                                    : "bg-main text-white"
                                 }`}
                               >
                                 {turn.speaker}
@@ -1619,25 +1785,25 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               {turn.tags.map((tg) => (
                                 <span
                                   key={tg}
-                                  className={`rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${
-                                    TAG_STYLES[tg] ?? "border-[#D5CEC0] bg-white text-[#474239]"
+                                  className={`rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold ${
+                                    TAG_STYLES[tg] ?? "border-line bg-surface text-sub"
                                   }`}
                                 >
                                   {tg}
                                 </span>
                               ))}
                             </div>
-                            <p className="mt-2 whitespace-pre-line font-medium leading-relaxed text-[#1C1A16]">
+                            <p className="mt-2 whitespace-pre-line font-medium leading-relaxed text-ink">
                               {quoteIdx >= 0 && quote ? (
                                 <>
                                   {turn.text.slice(0, quoteIdx)}
-                                  <span className="rounded bg-blue-100/80 px-1 py-0.5 font-extrabold text-[#1E3A8A] underline decoration-[#2563EB] decoration-2 underline-offset-4">
+                                  <span className="rounded bg-appo-soft/80 px-1 py-0.5 font-extrabold text-appo-text underline decoration-appo-text decoration-2 underline-offset-4">
                                     {quote}
                                   </span>
                                   {turn.text.slice(quoteIdx + quote.length)}
                                 </>
                               ) : hasHighlight ? (
-                                <span className="underline decoration-[#D94E2B]/60 decoration-2 underline-offset-4">
+                                <span className="underline decoration-main-text/60 decoration-2 underline-offset-4">
                                   {turn.text}
                                 </span>
                               ) : (
@@ -1645,7 +1811,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               )}
                             </p>
                             {turn.highlightReason && (
-                              <p className="mt-1.5 rounded-lg bg-white/80 px-2 py-1 text-[10px] font-extrabold text-[#9A3412]">
+                              <p className="mt-1.5 rounded-badge bg-white/80 px-2 py-1 text-[11px] font-extrabold text-main-text">
                                 → {turn.highlightReason}
                               </p>
                             )}
@@ -1654,11 +1820,11 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       })}
                     </div>
                   ) : selectedDetail.transcript ? (
-                    <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#FBF9F4] p-3 text-xs font-medium leading-relaxed text-[#3D3932]">
+                    <p className="mt-2 whitespace-pre-wrap rounded-control bg-surface p-3 text-xs font-medium leading-relaxed text-sub">
                       {selectedDetail.transcript}
                     </p>
                   ) : (
-                    <p className="mt-2 text-xs font-bold text-[#575249]">文字起こしデータはありません。</p>
+                    <p className="mt-2 text-xs font-bold text-sub">文字起こしデータはありません。</p>
                   )}
                 </section>
               </div>
@@ -1672,9 +1838,9 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             aria-modal="true"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           >
-            <div className="w-full max-w-sm space-y-4 rounded-3xl border-2 border-[#1C1A16] bg-[#FBF9F4] p-5 shadow-xl">
+            <div className="w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
               <h3 className="text-base font-extrabold">取材記録を削除しますか？</h3>
-              <p className="text-xs font-bold text-[#474239]">
+              <p className="text-xs font-bold text-sub">
                 「{selectedDetail.title}」を削除します。この操作は取り消せません。
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -1682,7 +1848,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmDeleteId(null)}
-                  className="min-h-[42px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold"
+                  className="min-h-[42px] rounded-control border-2 border-line bg-surface text-xs font-extrabold"
                 >
                   キャンセル
                 </button>
@@ -1690,7 +1856,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   type="button"
                   disabled={deleting}
                   onClick={() => void handleDelete(selectedDetail.id)}
-                  className="min-h-[42px] rounded-xl bg-red-700 text-xs font-extrabold text-white"
+                  className="min-h-[42px] rounded-control bg-error text-xs font-extrabold text-white"
                 >
                   {deleting ? "削除中..." : "削除する"}
                 </button>
@@ -1708,17 +1874,33 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   return (
     <div className="space-y-5">
       {sessionTopBanner}
+        {storeFilter && (
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
+            <p className="min-w-0 truncate text-xs font-extrabold text-ink">
+              店舗：{storeFilter.name.trim() || "この店舗"} の取材記録
+            </p>
+            {onClearStoreFilter && (
+              <button
+                type="button"
+                onClick={onClearStoreFilter}
+                className="min-h-[44px] shrink-0 rounded-badge px-2 text-xs font-extrabold text-main-text"
+              >
+                すべて表示
+              </button>
+            )}
+          </div>
+        )}
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-extrabold text-[#1C1A16]">取材</h1>
-        <span className="rounded-full bg-[#EFEAE0] px-2.5 py-1 text-[11px] font-extrabold text-[#474239]">
+        <h1 className="text-xl font-extrabold text-ink">取材</h1>
+        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-extrabold text-sub">
           予定 {scheduledStores.length}件
         </span>
       </div>
 
       {session.pendingResume && (
-        <section className="space-y-2.5 rounded-2xl border-2 border-[#D94E2B] bg-[#FFF5F2] p-4">
-          <p className="text-sm font-extrabold text-[#9A3412]">途中の取材を再開しますか？</p>
-          <p className="text-xs font-bold text-[#1C1A16]">
+        <section className="space-y-2.5 rounded-card border border-main bg-main-soft p-4">
+          <p className="text-sm font-extrabold text-main-text">途中の取材を再開しますか？</p>
+          <p className="text-xs font-bold text-ink">
             ステップ{session.pendingResume.activeStep}
             {session.pendingResume.sessionStore
               ? `：${session.pendingResume.sessionStore.name}`
@@ -1728,14 +1910,14 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <button
               type="button"
               onClick={discardResumeInterview}
-              className="min-h-[40px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
+              className="min-h-[40px] rounded-control border-2 border-line bg-surface text-xs font-extrabold text-sub"
             >
               破棄する
             </button>
             <button
               type="button"
               onClick={() => confirmResumeInterview(profile)}
-              className="min-h-[40px] rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white"
+              className="min-h-[40px] rounded-control bg-main text-xs font-extrabold text-white"
             >
               再開する
             </button>
@@ -1743,59 +1925,68 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         </section>
       )}
 
+      {startNoticeText && (
+        <p
+          role="status"
+          className="rounded-card border border-warning/40 bg-warning-soft px-3.5 py-2.5 text-xs font-extrabold text-warning-text"
+        >
+          {startNoticeText}
+        </p>
+      )}
       {displayStatus && (
-        <p className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-950">
+        <p className="rounded-card border border-success/40 bg-success-soft px-3.5 py-2.5 text-xs font-bold text-success-text">
           {displayStatus}
         </p>
       )}
       {displayError && (
-        <p className="rounded-2xl border-2 border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-800">
+        <p className="rounded-card border border-error/40 bg-error-soft px-3.5 py-2.5 text-xs font-bold text-error-text">
+          <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-extrabold text-white">×</span>
           {displayError}
         </p>
       )}
 
-      <section className="space-y-3 rounded-2xl border-2 border-[#1C1A16] bg-white p-4">
+      <section className="space-y-3 rounded-card border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1C1A16]">
-            <CalendarClock className="h-4 w-4 text-[#D94E2B]" />
+          <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+            <CalendarClock className="h-4 w-4 text-main-text" />
             <span>取材する店舗を選択</span>
           </h2>
           <button
             type="button"
             onClick={() => void reloadAppts()}
-            className="text-xs font-extrabold text-[#B93818]"
+            className="text-xs font-extrabold text-main-text"
           >
             更新
           </button>
         </div>
 
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8377]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sub" />
           <input
             type="search"
             value={storeSearch}
             onChange={(e) => setStoreSearch(e.target.value)}
             placeholder="店舗名・住所で検索..."
-            className="min-h-[40px] w-full rounded-xl border-2 border-[#D5CEC0] bg-[#FBF9F4] pl-9 pr-3 text-xs font-bold text-[#1C1A16] focus:border-[#D94E2B] focus:outline-none"
+            className="min-h-[40px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-xs font-bold text-ink focus:border-main focus:outline-none"
           />
         </div>
 
         {loadingAppts ? (
-          <div className="flex items-center justify-center gap-2 py-4 text-xs font-bold text-[#575249]">
+          <div className="flex items-center justify-center gap-2 py-4 text-xs font-bold text-sub">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>店舗リストを読み込み中...</span>
           </div>
         ) : filteredScheduled.length === 0 &&
           filteredOtherCustomers.length === 0 &&
           storeSearch.trim().length < 2 ? (
-          <div className="space-y-2.5 rounded-xl border border-dashed border-[#D5CEC0] bg-[#FBF9F4] p-4 text-center">
-            <p className="text-xs font-bold text-[#575249]">
+          <div className="space-y-2.5 rounded-control border border-dashed border-line bg-surface p-4 text-center">
+            <p className="text-xs font-bold text-sub">
               該当する店舗がありません。店舗名を2文字以上入力するとWeb・SNS・マップからも候補を検索できます。
             </p>
             <button
               type="button"
               onClick={() => { setSessionViewMode("flow"); beginInterviewSessionState(profile, null); }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#D94E2B] px-4 text-xs font-extrabold text-white"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-extrabold text-white"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>店舗未指定で取材開始</span>
@@ -1806,17 +1997,17 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             {/* 入れ子スクロールをやめ、件数を絞って「もっと見る」で展開する */}
             <div className="space-y-2">
               {!chosenStore && (
-                <p className="rounded-lg bg-[#FFF8E6] px-2.5 py-1.5 text-[11px] font-extrabold text-[#8A5A00]">
+                <p className="rounded-badge bg-warning-soft px-2.5 py-1.5 text-[11px] font-extrabold text-warning-text">
                   取材する店舗をタップして選んでください（まだ選ばれていません）
                 </p>
               )}
               {hiddenDuplicateCount > 0 && (
-                <p className="text-[10px] font-bold text-[#8A8377]">
+                <p className="text-[11px] font-bold text-sub">
                   同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
                 </p>
               )}
               {filteredScheduled.length > 0 && (
-                <p className="text-[11px] font-extrabold text-[#B93818]">
+                <p className="text-[11px] font-extrabold text-main-text">
                   取材予定が近い店舗（{filteredScheduled.length}件）
                 </p>
               )}
@@ -1828,37 +2019,37 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     key={st.id}
                     type="button"
                     onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
+                    className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
                       selected
-                        ? "border-[#D94E2B] bg-[#FFF5F2]"
-                        : "border-[#D5CEC0] bg-[#FBF9F4]"
+                        ? "border-main bg-main-soft"
+                        : "border-line bg-surface"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {idx === 0 && !searchLower && (
-                          <span className="rounded bg-[#D94E2B] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-on-main">
                             次にやる取材
                           </span>
                         )}
                         {isToday && (
-                          <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          <span className="rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-extrabold text-ink">
                             本日
                           </span>
                         )}
-                        <span className="text-xs font-extrabold text-[#1C1A16]">
+                        <span className="text-xs font-extrabold text-ink">
                           {st.appointmentDate || "日付未定"} {st.appointmentTime || ""}
                         </span>
                       </div>
                       {st.interviewerName && (
-                        <span className="text-[11px] font-bold text-[#575249]">
+                        <span className="text-[11px] font-bold text-sub">
                           担当：{st.interviewerName}
                         </span>
                       )}
                     </div>
                     <StoreNameLine name={st.name} className="mt-1" />
                     {st.address && (
-                      <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">
+                      <p className="mt-0.5 truncate text-[11px] font-bold text-sub">
                         {st.address}
                       </p>
                     )}
@@ -1869,7 +2060,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <button
                   type="button"
                   onClick={() => setShowAllScheduled((v) => !v)}
-                  className="w-full rounded-lg border border-dashed border-[#D5CEC0] py-2 text-[11px] font-extrabold text-[#B93818]"
+                  className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-extrabold text-main-text"
                 >
                   {showAllScheduled
                     ? "閉じる"
@@ -1878,7 +2069,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               )}
 
               {filteredOtherCustomers.length > 0 && (
-                <p className="pt-1 text-[11px] font-extrabold text-[#575249]">
+                <p className="pt-1 text-[11px] font-extrabold text-sub">
                   顧客リストから選択（{filteredOtherCustomers.length}件）
                 </p>
               )}
@@ -1889,15 +2080,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     key={st.id}
                     type="button"
                     onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
+                    className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
                       selected
-                        ? "border-[#D94E2B] bg-[#FFF5F2]"
-                        : "border-[#D5CEC0] bg-[#FBF9F4]"
+                        ? "border-main bg-main-soft"
+                        : "border-line bg-surface"
                     }`}
                   >
                     <StoreNameLine name={st.name} />
                     {st.address && (
-                      <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">
+                      <p className="mt-0.5 truncate text-[11px] font-bold text-sub">
                         {st.address}
                       </p>
                     )}
@@ -1908,7 +2099,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 <button
                   type="button"
                   onClick={() => setShowAllOthers((v) => !v)}
-                  className="w-full rounded-lg border border-dashed border-[#D5CEC0] py-2 text-[11px] font-extrabold text-[#575249]"
+                  className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-extrabold text-sub"
                 >
                   {showAllOthers
                     ? "閉じる"
@@ -1919,12 +2110,12 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               {storeSearch.trim().length >= 2 && (
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-1 text-[11px] font-extrabold text-[#2563EB]">
+                    <p className="flex items-center gap-1 text-[11px] font-extrabold text-appo-text">
                       <Globe className="h-3.5 w-3.5" />
                       <span>Web・SNS・マップの店舗候補</span>
                     </p>
                     {searchingExternal && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-[#575249]">
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-sub">
                         <Loader2 className="h-3 w-3 animate-spin" />
                         検索中...
                       </span>
@@ -1935,10 +2126,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     const isPicked = chosenExternalCandidate?.id === cand.id;
                     const badgeClass =
                       cand.sourceType === "sns"
-                        ? "bg-pink-100 text-pink-900"
+                        ? "bg-listing-soft text-listing-text"
                         : cand.sourceType === "map"
-                        ? "bg-emerald-100 text-emerald-900"
-                        : "bg-blue-100 text-blue-900";
+                        ? "bg-success-soft text-success-text"
+                        : "bg-appo-soft text-appo-text";
                     return (
                       <button
                         key={cand.id}
@@ -1947,23 +2138,23 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           setChosenExternalCandidate(cand);
                           setChosenStoreId("");
                         }}
-                        className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
+                        className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
                           isPicked
-                            ? "border-[#D94E2B] bg-[#FFF5F2]"
-                            : "border-[#D5CEC0] bg-white"
+                            ? "border-main bg-main-soft"
+                            : "border-line bg-surface"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badgeClass}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${badgeClass}`}>
                             {cand.sourceLabel}
                           </span>
                           {cand.url && (
-                            <span className="text-[10px] font-bold text-[#575249]">URL確認済</span>
+                            <span className="text-[11px] font-bold text-sub">URL確認済</span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm font-extrabold text-[#1C1A16]">{cand.name}</p>
+                        <p className="mt-1 text-sm font-extrabold text-ink">{cand.name}</p>
                         {cand.address && (
-                          <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-bold text-[#575249]">
+                          <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-bold text-sub">
                             <MapPin className="h-3 w-3 shrink-0" />
                             <span>{cand.address}</span>
                           </p>
@@ -1985,10 +2176,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                       });
                       setChosenStoreId("");
                     }}
-                    className={`w-full rounded-xl border-2 border-dashed p-2.5 text-left text-xs font-extrabold ${
+                    className={`w-full rounded-control border-2 border-dashed p-2.5 text-left text-xs font-extrabold ${
                       chosenExternalCandidate?.id === `manual-${storeSearch.trim()}`
-                        ? "border-[#D94E2B] bg-[#FFF5F2] text-[#B93818]"
-                        : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                        ? "border-main bg-main-soft text-main-text"
+                        : "border-line bg-surface text-sub"
                     }`}
                   >
                     「{storeSearch.trim()}」をそのまま取材店舗に選択
@@ -2001,7 +2192,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
               type="button"
               disabled={!chosenStore}
               onClick={() => { if (chosenStore) setConfirmStartStore(chosenStore); }}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white shadow-sm active:scale-[0.98] disabled:opacity-50"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card bg-main text-sm font-extrabold text-white shadow-card active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
             >
               <Play className="h-4 w-4 fill-current" />
               <span className="truncate px-1">
@@ -2022,34 +2213,34 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             onClick={() => setConfirmStartStore(null)}
           >
             <div
-              className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-xl"
+              className="w-full max-w-sm space-y-3 rounded-card bg-surface p-5 shadow-raised"
               onClick={(e) => e.stopPropagation()}
             >
-              <p className="text-sm font-extrabold text-[#1C1A16]">この店舗で取材を始めますか？</p>
-              <div className="rounded-xl border-2 border-[#D94E2B] bg-[#FFF5F2] p-3">
+              <p className="text-sm font-extrabold text-ink">この店舗で取材を始めますか？</p>
+              <div className="rounded-control border-2 border-main bg-main-soft p-3">
                 <StoreNameLine name={confirmStartStore.name} />
                 {confirmStartStore.address && (
-                  <p className="mt-0.5 text-[11px] font-bold text-[#575249]">{confirmStartStore.address}</p>
+                  <p className="mt-0.5 text-[11px] font-bold text-sub">{confirmStartStore.address}</p>
                 )}
                 {(confirmStartStore.appointmentDate || confirmStartStore.appointmentTime) && (
-                  <p className="mt-1 text-[11px] font-bold text-[#575249]">
+                  <p className="mt-1 text-[11px] font-bold text-sub">
                     予定：{confirmStartStore.appointmentDate} {confirmStartStore.appointmentTime}
                   </p>
                 )}
                 {confirmStartStore.interviewerName && (
-                  <p className="text-[11px] font-bold text-[#575249]">
+                  <p className="text-[11px] font-bold text-sub">
                     担当：{confirmStartStore.interviewerName}
                   </p>
                 )}
               </div>
-              <p className="text-[11px] font-bold text-[#575249]">
+              <p className="text-[11px] font-bold text-sub">
                 取材の分析結果・タスクはこの店舗に紐づきます。
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmStartStore(null)}
-                  className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
+                  className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold text-sub"
                 >
                   選び直す
                 </button>
@@ -2061,7 +2252,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                     setSessionViewMode("flow");
                     beginInterviewSessionState(profile, target);
                   }}
-                  className="min-h-[44px] rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white"
+                  className="min-h-[44px] rounded-control bg-main text-xs font-extrabold text-white"
                 >
                   取材を開始する
                 </button>
@@ -2072,10 +2263,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         )}
       </section>
 
-      <section className="space-y-3">
+      <section ref={recordListRef} className="scroll-mt-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-[#1C1A16]">取材一覧（日程別）</h2>
-          <span className="text-xs font-bold text-[#575249]">
+          <h2 className="text-sm font-extrabold text-ink">取材一覧（日程別）</h2>
+          <span className="text-xs font-bold text-sub">
             {filteredRecordings.length}件
           </span>
         </div>
@@ -2083,13 +2274,13 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
           {(["すべて", "掲載のみ", "再対応", "契約済み"] as const).map((tab) => (
             <button
-              key={tab}
+              key={tab === "すべて" ? tab : `${OUTCOME_SYMBOL[tab]} ${tab}`}
               type="button"
               onClick={() => setOutcomeFilter(tab)}
               className={`min-h-[34px] shrink-0 rounded-full border-2 px-3 text-xs font-extrabold ${
                 outcomeFilter === tab
-                  ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                  : "border-[#D5CEC0] bg-white text-[#474239]"
+                  ? "border-main bg-main text-on-main"
+                  : "border-line bg-surface text-sub"
               }`}
             >
               {tab}
@@ -2098,19 +2289,19 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
         </div>
 
         {loadingList ? (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white py-8 text-xs font-bold text-[#575249]">
+          <div className="flex items-center justify-center gap-2 rounded-card border border-line bg-surface py-8 text-xs font-bold text-sub">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>読み込み中...</span>
           </div>
         ) : groupedByDate.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-[#D5CEC0] bg-white p-6 text-center text-xs font-bold text-[#575249]">
-            該当する取材記録はありません。
+          <div className="rounded-card border border-dashed border-line bg-surface p-6 text-center text-xs font-bold text-sub">
+            {storeFilter ? "この店舗の取材記録はまだありません。" : "該当する取材記録はありません。"}
           </div>
         ) : (
           <div className="space-y-4">
             {groupedByDate.map(([ymd, items]) => (
               <div key={ymd} className="space-y-2">
-                <p className="text-xs font-extrabold text-[#575249]">
+                <p className="text-xs font-extrabold text-sub">
                   {formatDateSectionJa(ymd)}（{items.length}件）
                 </p>
                 {items.map((rec) => {
@@ -2127,106 +2318,128 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                           setSelectedDetailId(rec.id);
                         }
                       }}
-                      className="w-full rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5 text-left transition-transform duration-100 active:scale-[0.98] disabled:opacity-90"
+                      className="w-full rounded-card border border-line bg-surface p-3.5 text-left transition-opacity duration-100 active:opacity-80 disabled:opacity-90"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-extrabold text-[#1C1A16]">{rec.title}</p>
+                        <p className="text-sm font-extrabold text-ink">{rec.title}</p>
                         <div className="flex shrink-0 items-center gap-1">
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                               rec.recordingType === "interview"
-                                ? "bg-blue-100 text-blue-950"
-                                : "bg-[#1C1A16] text-white"
+                                ? "bg-appo-soft text-appo-text"
+                                : "bg-accent text-white"
                             }`}
                           >
                             {rec.recordingType === "interview" ? "インタビュー" : "全体"}
                           </span>
                           {rec.outcome && (
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
+                              className={`rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${
                                 OUTCOME_BADGE_STYLES[rec.outcome]
                               }`}
                             >
-                              {rec.outcome}
+                              {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
                             </span>
                           )}
                           {rec.status === "uploading" && (
-                            <span className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-900">
+                            <span className="flex items-center gap-1 rounded-full bg-appo-soft px-2 py-0.5 text-[11px] font-extrabold text-appo-text">
                               <Loader2 className="h-3 w-3 animate-spin" />
                               <span>保存中</span>
                             </span>
                           )}
-                          {rec.status === "processing" && (
-                            <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                          {rec.status === "processing" && isStuck(rec) && (
+                            <span className="flex items-center gap-1 rounded-full bg-error-soft px-2 py-0.5 text-[11px] font-extrabold text-error-text">
+                              <AlertTriangle className="h-3 w-3" />
+                              <span>止まっている可能性</span>
+                            </span>
+                          )}
+                          {rec.status === "processing" && !isStuck(rec) && (
+                            <span className="flex items-center gap-1 rounded-full bg-progress-soft px-2 py-0.5 text-[11px] font-extrabold text-progress-text">
                               <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>解析中</span>
+                              <span>◐ 解析中</span>
                             </span>
                           )}
                         </div>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#575249]">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-bold text-sub">
                         <span>{formatDateTimeJa(rec.recordedAt)}</span>
                         <span>・担当：{rec.ownerName}</span>
                         {rec.outcome === "再対応" && rec.followUpDate && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                          <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-extrabold text-warning-text">
                             再対応：{rec.followUpDate}
                           </span>
                         )}
                         {rec.tasks.length > 0 && (
-                          <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-extrabold text-blue-950">
+                          <span className="rounded bg-appo-soft px-1.5 py-0.5 text-[11px] font-extrabold text-appo-text">
                             タスク {doneCount}/{rec.tasks.length}
                           </span>
                         )}
                       </div>
                       {rec.status === "uploading" ? (
-                        <p className="mt-2 text-xs font-bold text-blue-800">
+                        <p className="mt-2 text-xs font-bold text-appo-text">
                           バックグラウンドで保存しています（このまま他の操作ができます）...
                         </p>
                       ) : rec.status === "processing" || rec.status === "error" ? (
-                        <div className="mt-2 flex items-center justify-between gap-2">
-                          <p
-                            className={`text-xs font-bold ${
-                              rec.status === "error" ? "text-red-700" : "text-amber-800"
-                            }`}
-                          >
-                            {rec.status === "error" ? (
-                              "AI解析に失敗しました（再解析できます）"
-                            ) : (
-                              <AnalysisProgressNote
-                                recordingId={rec.id}
-                                recordedAt={rec.recordedAt}
-                                compact
-                              />
-                            )}
-                          </p>
-                          {rec.audioUrl && (
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleReanalyze(rec);
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.stopPropagation();
-                                  void handleReanalyze(rec);
-                                }
-                              }}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D94E2B] bg-[#FFF5F2] px-2.5 py-1 text-[11px] font-extrabold text-[#B93818]"
-                            >
-                              <RefreshCw
-                                className={`h-3 w-3 ${
-                                  reanalyzingId === rec.id ? "animate-spin" : ""
-                                }`}
-                              />
-                              <span>再解析</span>
-                            </span>
-                          )}
-                        </div>
+                        (() => {
+                          const stuck = rec.status === "processing" && isStuck(rec);
+                          const failed = rec.status === "error" || stuck;
+                          const retry = retryInfo(rec);
+                          return (
+                            <div className="mt-2 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <p
+                                  className={`text-xs font-bold ${
+                                    failed ? "text-error-text" : "text-warning-text"
+                                  }`}
+                                >
+                                  {rec.status === "error" ? (
+                                    "AI解析に失敗しました" + (retry.allowed ? "（再解析できます）" : "")
+                                  ) : stuck ? (
+                                    `解析が${ANALYSIS_STUCK_MINUTES}分以上進んでいません` +
+                                    (retry.allowed ? "（再解析できます）" : "")
+                                  ) : (
+                                    <AnalysisProgressNote
+                                      recordingId={rec.id}
+                                      recordedAt={rec.recordedAt}
+                                      analysisStartedAt={rec.analysisStartedAt}
+                                      compact
+                                    />
+                                  )}
+                                </p>
+                                {retry.allowed && (
+                                  <span
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void handleReanalyze(rec);
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.stopPropagation();
+                                        void handleReanalyze(rec);
+                                      }
+                                    }}
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-main bg-main-soft px-2.5 py-1 text-[11px] font-extrabold text-main-text"
+                                  >
+                                    <RefreshCw
+                                      className={`h-3 w-3 ${
+                                        reanalyzingId === rec.id ? "animate-spin" : ""
+                                      }`}
+                                    />
+                                    <span>再解析</span>
+                                  </span>
+                                )}
+                              </div>
+                              {failed && !retry.allowed && (
+                                <p className="text-[11px] font-bold text-error-text">{retry.reason}</p>
+                              )}
+                            </div>
+                          );
+                        })()
                       ) : (
                         rec.summaryPoints[0] && (
-                          <p className="mt-2 line-clamp-2 text-xs font-medium text-[#474239]">
+                          <p className="mt-2 line-clamp-2 text-xs font-medium text-sub">
                             {rec.summaryPoints[0]}
                           </p>
                         )

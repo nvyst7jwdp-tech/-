@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, isFirebaseConfigured } from "./lib/firebase";
 import { fetchUserProfile, logoutUser } from "./services/authService";
@@ -15,8 +15,26 @@ import { TodayScreen } from "./components/TodayScreen";
 import { StoresScreen } from "./components/StoresScreen";
 import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
-import { TrainingScreen } from "./components/TrainingScreen";
-import { PublicPreviewShell } from "./components/PublicPreviewShell";
+import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
+import { createRetryableLazy } from "./lib/retryableLazy";
+
+// 使用頻度が低く重い画面（研修データ・公開プレビュー）は必要になったときだけ読み込む。
+const trainingScreenLazy = createRetryableLazy(() =>
+  import("./components/TrainingScreen").then((m) => ({ default: m.TrainingScreen }))
+);
+const PublicPreviewShell = lazy(() =>
+  import("./components/PublicPreviewShell").then((m) => ({ default: m.PublicPreviewShell }))
+);
+
+function ScreenFallback() {
+  return (
+    <div role="status" aria-live="polite" className="space-y-3 py-2">
+      <p className="text-center text-xs font-bold text-sub">読み込んでいます...</p>
+      <div className="h-24 animate-pulse rounded-card bg-surface-2" />
+      <div className="h-32 animate-pulse rounded-card bg-surface-2" />
+    </div>
+  );
+}
 
 const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "menu"];
 
@@ -31,13 +49,29 @@ export default function App() {
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("preview") === "1";
   if (isPublicPreview) {
-    return <PublicPreviewShell />;
+    return (
+      <LazyScreenErrorBoundary>
+        <Suspense
+          fallback={
+            <main className="flex min-h-dvh items-center justify-center bg-canvas text-sm font-bold text-sub">
+              読み込んでいます...
+            </main>
+          }
+        >
+          <PublicPreviewShell />
+        </Suspense>
+      </LazyScreenErrorBoundary>
+    );
   }
 
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(readTabFromHash);
   const todayAnimatedRef = useRef(false);
+  // 取材タブへ店舗付きで移動するための一時的な引き継ぎ（取材タブから離れたら消す）
+  const [recordingPresetStoreId, setRecordingPresetStoreId] = useState<string | undefined>(undefined);
+  const [recordingStartNotice, setRecordingStartNotice] = useState("");
+  const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
 
   const reloadProfile = async (uid: string) => {
     const p = await fetchUserProfile(uid);
@@ -74,6 +108,13 @@ export default function App() {
   }, [activeTab]);
 
   useEffect(() => {
+    if (activeTab !== "recording") {
+      setRecordingPresetStoreId(undefined);
+      setRecordingStoreFilter(null);
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
     const onHashChange = () => setActiveTab(readTabFromHash());
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -89,7 +130,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#F7F4ED] text-sm font-bold text-[#575249]">
+      <main className="flex min-h-dvh items-center justify-center bg-canvas text-sm font-bold text-sub">
         ぐるポを読み込んでいます...
       </main>
     );
@@ -115,6 +156,16 @@ export default function App() {
 
   const shouldAnimateToday = !todayAnimatedRef.current;
 
+  // 研修画面の読み込みに失敗していたら、別タブにいる間に作り直して、戻ったときに再取得する
+  if (activeTab !== "training") trainingScreenLazy.resetIfFailed();
+  const TrainingScreen = trainingScreenLazy.get();
+
+  const openStoreRecords = (store: { id: string; name: string }) => {
+    setRecordingPresetStoreId(undefined);
+    setRecordingStoreFilter(store);
+    setActiveTab("recording");
+  };
+
   return (
     <AppShell
       profile={profile}
@@ -122,22 +173,54 @@ export default function App() {
       onTabChange={setActiveTab}
       onLogout={() => void logoutUser()}
     >
+      <LazyScreenErrorBoundary resetKey={activeTab}>
       {activeTab === "today" ? (
         <TodayScreen
           profile={profile}
           onNavigateTab={setActiveTab}
           animateCards={shouldAnimateToday}
+          onStartInterview={(storeId, ambiguousName) => {
+            setRecordingStoreFilter(null);
+            setRecordingPresetStoreId(storeId);
+            setRecordingStartNotice(
+              storeId
+                ? ""
+                : ambiguousName
+                  ? "同じ名前の店舗が複数あるため、取材画面で店舗を選んでください"
+                  : "店舗が登録されていないため、下の一覧から店舗を選んでください"
+            );
+            setActiveTab("recording");
+          }}
         />
       ) : activeTab === "customers" ? (
-        <StoresScreen profile={profile} onNavigateTab={setActiveTab} fixedSection="customers" />
+        <StoresScreen
+          profile={profile}
+          onNavigateTab={setActiveTab}
+          fixedSection="customers"
+          onOpenStoreRecords={openStoreRecords}
+        />
       ) : activeTab === "stores" ? (
-        <StoresScreen profile={profile} onNavigateTab={setActiveTab} fixedSection="prospects" />
+        <StoresScreen
+          profile={profile}
+          onNavigateTab={setActiveTab}
+          fixedSection="prospects"
+          onOpenStoreRecords={openStoreRecords}
+        />
       ) : activeTab === "visit" ? (
         <VisitScreen profile={profile} />
       ) : activeTab === "recording" ? (
-        <RecordingScreen profile={profile} />
+        <RecordingScreen
+          profile={profile}
+          presetStoreId={recordingPresetStoreId}
+          storeFilter={recordingStoreFilter}
+          onClearStoreFilter={() => setRecordingStoreFilter(null)}
+          startNotice={recordingStartNotice}
+          onStartNoticeShown={() => setRecordingStartNotice("")}
+        />
       ) : activeTab === "training" ? (
-        <TrainingScreen key={profile.uid} uid={profile.uid} />
+        <Suspense fallback={<ScreenFallback />}>
+          <TrainingScreen key={profile.uid} uid={profile.uid} />
+        </Suspense>
       ) : activeTab === "menu" ? (
         <MenuScreen
           profile={profile}
@@ -147,16 +230,17 @@ export default function App() {
           }}
         />
       ) : (
-        <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-5">
-          <p className="text-xs font-extrabold text-[#B93818]">準備中（次のフェーズで追加）</p>
+        <section className="rounded-card border border-line bg-surface p-5">
+          <p className="text-xs font-extrabold text-main-text">準備中（次のフェーズで追加）</p>
           <h2 className="mt-1 text-lg font-extrabold">
             {activeTab === "menu" && "メニュー"}
           </h2>
-          <p className="mt-2 text-xs font-medium leading-relaxed text-[#575249]">
+          <p className="mt-2 text-xs font-medium leading-relaxed text-sub">
             この画面はこれから順番に追加していきます。
           </p>
         </section>
       )}
+      </LazyScreenErrorBoundary>
     </AppShell>
   );
 }

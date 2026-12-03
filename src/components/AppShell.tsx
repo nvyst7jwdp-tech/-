@@ -40,26 +40,32 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="min-h-dvh bg-[#E9E3D7] text-[#1C1A16]">
+    <div className="min-h-dvh bg-canvas text-ink">
       {session.toastMsg && (
         <div
           role="status"
-          className="fixed left-1/2 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-2 rounded-2xl border-2 border-emerald-700 bg-emerald-900 px-4 py-3 text-xs font-extrabold text-white shadow-lg"
+          className="fixed inset-x-0 top-4 z-50 mx-auto flex w-[calc(100%-2rem)] max-w-sm items-center gap-2 rounded-card border border-success bg-success px-4 py-3 text-xs font-extrabold text-white shadow-raised"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft" />
           <span>{session.toastMsg}</span>
         </div>
       )}
 
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F4ED] shadow-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
-        {(session.pendingResume || session.isSessionActive) && (
-        <header className="sticky top-0 z-30 border-b-2 border-[#D5CEC0] bg-[#FBF9F4]/95 px-4 py-2 backdrop-blur">
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-canvas shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
+        {((session.pendingResume && !session.isSessionActive) ||
+          (session.isSessionActive && activeTab !== "recording")) && (
+        <header
+          className={`${
+            // 取材進行中の「戻る」バーだけ上に固定する。再開確認だけのときは固定せず、取材タブの絞り込みバナー（sticky top-0）を隠さない
+            session.isSessionActive ? "sticky top-0 z-30" : ""
+          } border-b-2 border-line bg-surface px-4 py-2`}
+        >
 
           {session.pendingResume && !session.isSessionActive && (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border-2 border-[#D94E2B] bg-[#FFF5F2] px-3 py-2 text-xs">
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-control border-2 border-main bg-main-soft px-3 py-2 text-xs">
               <div className="min-w-0">
-                <p className="font-extrabold text-[#9A3412]">途中の取材を再開しますか？</p>
-                <p className="truncate text-[11px] font-bold text-[#1C1A16]">
+                <p className="font-extrabold text-main-text">途中の取材を再開しますか？</p>
+                <p className="truncate text-[11px] font-bold text-ink">
                   ステップ{session.pendingResume.activeStep}
                   {session.pendingResume.sessionStore
                     ? `：${session.pendingResume.sessionStore.name}`
@@ -70,7 +76,7 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={discardResumeInterview}
-                  className="rounded-lg border border-[#D5CEC0] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#575249]"
+                  className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-extrabold text-sub"
                 >
                   破棄
                 </button>
@@ -80,7 +86,7 @@ export function AppShell({
                     confirmResumeInterview(profile);
                     onTabChange("recording");
                   }}
-                  className="rounded-lg bg-[#D94E2B] px-2.5 py-1 text-[11px] font-extrabold text-white"
+                  className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-extrabold text-white"
                 >
                   再開する
                 </button>
@@ -92,13 +98,13 @@ export function AppShell({
             <button
               type="button"
               onClick={() => onTabChange("recording")}
-              className={`mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold text-white shadow-sm ${
-                session.isRecording ? "bg-emerald-600" : "bg-[#1C1A16]"
+              className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-extrabold text-white shadow-card ${
+                session.isRecording ? "bg-success" : "bg-accent"
               }`}
             >
               <span className="flex items-center gap-1.5">
                 {session.isRecording && (
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-200" />
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-success-soft" />
                 )}
                 <span>
                   取材進行中（ステップ{session.activeStep}
@@ -119,9 +125,9 @@ export function AppShell({
 
         <nav
           aria-label="下部ナビゲーション"
-          className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t-2 border-[#D5CEC0] bg-[#FBF9F4]/98 px-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+          className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
         >
-          <div className="grid grid-cols-7 gap-0.5">
+          <div className="grid grid-cols-7 gap-0">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -132,26 +138,26 @@ export function AppShell({
                   type="button"
                   onClick={() => onTabChange(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl transition-all duration-200 active:scale-[0.97] ${
-                    active ? "bg-[#D94E2B]/12 text-[#B93818]" : "text-[#474239] hover:bg-[#EFEAE0]"
+                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-control transition-all duration-200 active:opacity-80 ${
+                    active ? "bg-main-soft text-main-text" : "text-sub hover:bg-surface-2"
                   }`}
                 >
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-2.5 top-0 h-[3px] rounded-full bg-[#D94E2B]"
+                      className="absolute inset-x-2.5 top-0 h-[3px] rounded-full bg-main"
                     />
                   )}
                   {showRecDot && (
                     <span
                       aria-hidden="true"
                       className={`absolute right-2.5 top-1.5 h-2 w-2 rounded-full ${
-                        session.isRecording ? "animate-pulse bg-emerald-500" : "bg-[#D94E2B]"
+                        session.isRecording ? "animate-pulse bg-success" : "bg-main"
                       }`}
                     />
                   )}
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.9} />
-                  <span className={`text-[10px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
+                  <span className={`whitespace-nowrap tracking-tighter text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
                     {item.label}
                   </span>
                 </button>

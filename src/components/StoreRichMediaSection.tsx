@@ -103,16 +103,16 @@ export function StoreRichMediaSection({
   }, [flattenedReviews, starFilter]);
 
   return (
-    <section className="space-y-3 rounded-2xl border-2 border-[#D5CEC0] bg-white p-3.5">
+    <section className="space-y-3 rounded-card border border-line bg-surface p-3.5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-extrabold text-[#1C1A16]">
+        <p className="text-xs font-extrabold text-ink">
           {mode === "photos"
             ? `写真（最大100枚：${Math.min(100, photos.length)}枚）`
             : mode === "reviews"
             ? `口コミ（全${flattenedReviews.length}件）`
             : `店舗写真（最大100枚：${Math.min(100, photos.length)}枚）＆ 口コミ詳細`}
         </p>
-        {loading && <span className="text-[10px] font-bold text-[#575249]">取得中...</span>}
+        {loading && <span className="text-[11px] font-bold text-sub">取得中...</span>}
       </div>
 
       {/* 写真セクション（細く潰れない 4:3 カード＆タップ拡大） */}
@@ -129,10 +129,10 @@ export function StoreRichMediaSection({
                   key={cat}
                   type="button"
                   onClick={() => setPhotoCatFilter(cat)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-extrabold ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
                     photoCatFilter === cat
-                      ? "border-[#1C1A16] bg-[#1C1A16] text-white"
-                      : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                      ? "border-main bg-main text-on-main"
+                      : "border-line bg-surface text-sub"
                   }`}
                 >
                   {cat} ({count})
@@ -142,7 +142,7 @@ export function StoreRichMediaSection({
           </div>
 
           {visiblePhotos.length === 0 ? (
-            <p className="rounded-xl bg-[#FBF9F4] p-3 text-center text-[11px] font-bold text-[#575249]">
+            <p className="rounded-control bg-surface p-3 text-center text-[11px] font-bold text-sub">
               このカテゴリの写真はありません
             </p>
           ) : (
@@ -152,18 +152,18 @@ export function StoreRichMediaSection({
                   key={`${p.url}-${i}`}
                   type="button"
                   onClick={() => setLightboxIndex(i)}
-                  className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl border border-[#D5CEC0] bg-[#FBF9F4] text-left"
+                  className="group relative block aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-surface text-left"
                 >
                   <img
                     src={p.url}
                     alt={`${p.category} ${i + 1}`}
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-opacity duration-100 group-hover:scale-105"
                   />
-                  <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">
                     {p.category}
                   </span>
-                  <span className="absolute right-1 top-1 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                  <span className="absolute right-1 top-1 rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-bold text-white">
                     {i + 1}
                   </span>
                 </button>
@@ -173,7 +173,7 @@ export function StoreRichMediaSection({
         </div>
       ) : (
         !loading && (
-          <p className="rounded-xl bg-[#FBF9F4] p-2.5 text-[11px] font-bold text-[#575249]">
+          <p className="rounded-control bg-surface p-2.5 text-[11px] font-bold text-sub">
             写真はまだ取得されていません
           </p>
         )
@@ -181,16 +181,16 @@ export function StoreRichMediaSection({
 
       {/* 口コミセクション（1件ずつ分離・星＆要点に下線・★5〜1絞り込み） */}
       {mode !== "photos" && (
-      <div className={mode === "reviews" ? "space-y-2.5" : "space-y-2.5 border-t border-[#EFEAE0] pt-3"}>
+      <div className={mode === "reviews" ? "space-y-2.5" : "space-y-2.5 border-t border-surface-2 pt-3"}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-extrabold text-[#1C1A16]">
+          <p className="text-[11px] font-extrabold text-ink">
             口コミ詳細（全{flattenedReviews.length}件）
           </p>
           <div className="flex flex-wrap gap-1">
             {reviewSources.map((rs, idx) => (
               <span
                 key={idx}
-                className="rounded-md border border-[#D5CEC0] bg-[#FBF9F4] px-2 py-0.5 text-[10px] font-extrabold text-[#1C1A16]"
+                className="rounded-badge border border-line bg-surface px-2 py-0.5 text-[11px] font-extrabold text-ink"
               >
                 {rs.source} {rs.rating ? `★${rs.rating}` : ""} {rs.count ? `(${rs.count})` : ""}
               </span>
@@ -210,10 +210,10 @@ export function StoreRichMediaSection({
                 key={star}
                 type="button"
                 onClick={() => setStarFilter(star)}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-extrabold ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
                   starFilter === star
-                    ? "border-amber-600 bg-amber-500 text-white"
-                    : "border-[#D5CEC0] bg-[#FBF9F4] text-[#474239]"
+                    ? "border-warning bg-warning text-white"
+                    : "border-line bg-surface text-sub"
                 }`}
               >
                 {star === 0 ? (
@@ -232,7 +232,7 @@ export function StoreRichMediaSection({
         </div>
 
         {filteredReviews.length === 0 ? (
-          <p className="rounded-xl bg-[#FBF9F4] p-3 text-center text-[11px] font-bold text-[#575249]">
+          <p className="rounded-control bg-surface p-3 text-center text-[11px] font-bold text-sub">
             {starFilter === 0 ? "口コミデータがありません" : `★${starFilter}の口コミはありません`}
           </p>
         ) : (
@@ -240,26 +240,26 @@ export function StoreRichMediaSection({
             {filteredReviews.map((rv, idx) => (
               <article
                 key={idx}
-                className="rounded-xl border-2 border-[#E5DFD3] bg-[#FBF9F4] p-3 text-xs shadow-2xs"
+                className="rounded-control border-2 border-line bg-surface p-3 text-xs shadow-2xs"
               >
-                <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#E5DFD3] pb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line pb-1.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded bg-[#1C1A16] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                    <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-extrabold text-white">
                       {rv.source}
                     </span>
-                    <span className="font-extrabold text-[#474239]">{rv.author}</span>
+                    <span className="font-extrabold text-sub">{rv.author}</span>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 font-extrabold text-amber-700 underline decoration-amber-500 decoration-2 underline-offset-2">
-                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                  <span className="inline-flex items-center gap-0.5 font-extrabold text-warning-text underline decoration-warning decoration-2 underline-offset-2">
+                    <Star className="h-3.5 w-3.5 fill-warning text-warning" />
                     <span>{rv.rating ? `星${rv.rating}` : "評価あり"}</span>
                   </span>
                 </div>
 
-                <p className="mt-2 font-extrabold text-[#1C1A16] underline decoration-[#D94E2B] decoration-2 underline-offset-4">
+                <p className="mt-2 font-extrabold text-ink underline decoration-main-text decoration-2 underline-offset-4">
                   要点：{rv.keyPoint}
                 </p>
 
-                <p className="mt-1.5 leading-relaxed text-[#3D3932]">{rv.text}</p>
+                <p className="mt-1.5 leading-relaxed text-sub">{rv.text}</p>
               </article>
             ))}
           </div>
@@ -291,7 +291,7 @@ export function StoreRichMediaSection({
             <img
               src={visiblePhotos[lightboxIndex].url}
               alt={visiblePhotos[lightboxIndex].category}
-              className="max-h-[70dvh] w-auto rounded-2xl object-contain"
+              className="max-h-[70dvh] w-auto rounded-card object-contain"
             />
           </div>
 
@@ -300,7 +300,7 @@ export function StoreRichMediaSection({
               type="button"
               disabled={lightboxIndex === 0}
               onClick={() => setLightboxIndex((i) => (i !== null && i > 0 ? i - 1 : i))}
-              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-30"
+              className="inline-flex items-center gap-1 rounded-control bg-white/15 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" />
               前の写真
@@ -313,7 +313,7 @@ export function StoreRichMediaSection({
                   i !== null && i < visiblePhotos.length - 1 ? i + 1 : i
                 )
               }
-              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-30"
+              className="inline-flex items-center gap-1 rounded-control bg-white/15 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-30"
             >
               次の写真
               <ChevronRight className="h-4 w-4" />

@@ -12,7 +12,7 @@ import {
 import { db } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
 import type { TrendPoint } from "../components/KpiTrendChart";
-import { normalizeEventDate } from "../lib/dateNormalize";
+import { dateQueryVariants, normalizeEventDate, normalizeEventTime, timeSortKey } from "../lib/dateNormalize";
 
 export type HomeSchedule = {
   id: string;
@@ -231,12 +231,13 @@ export async function fetchHomeData(
 
   const isLeader = profile.role === "manager" || profile.role === "admin";
 
-  // 1. 選択日の予定
+  // 1. 選択日の予定（"2026-12-3" のようにゼロ埋めされていない date も拾う）
+  const dateVariants = dateQueryVariants(targetDate);
   const schedulesQuery = isLeader
-    ? query(collection(db, "schedules"), where("date", "==", targetDate))
+    ? query(collection(db, "schedules"), where("date", "in", dateVariants))
     : query(
         collection(db, "schedules"),
-        where("date", "==", targetDate),
+        where("date", "in", dateVariants),
         where("ownerUid", "==", profile.uid)
       );
 
@@ -281,7 +282,7 @@ export async function fetchHomeData(
     const data = d.data();
     return {
       id: d.id,
-      time: String(data.time ?? ""),
+      time: normalizeEventTime(data.time) || String(data.time ?? "").trim(),
       storeName: String(data.storeName ?? ""),
       purpose: String(data.purpose ?? ""),
       ownerUid: String(data.ownerUid ?? ""),
@@ -345,7 +346,7 @@ export async function fetchHomeData(
     const createdDate = toLocalDateString(data.createdAt);
     const contractDate = toLocalDateString(data.contractDate);
     const apptDate = toLocalDateString(data.appointmentDate);
-    const apptTime = String(data.appointmentTime ?? "");
+    const apptTime = normalizeEventTime(data.appointmentTime);
 
     // KPI集計用の基準日（契約済みは契約日、それ以外は獲得日/登録日）
     const kpiDate =
@@ -384,7 +385,7 @@ export async function fetchHomeData(
     if (status === "アポ獲得" && apptDate === targetDate) {
       apptSchedulesFromStores.push({
         id: `appt-${d.id}`,
-        time: apptTime || "時間未定",
+        time: normalizeEventTime(apptTime) || apptTime || "時間未定",
         storeName: String(data.name ?? ""),
         purpose: isFollowUp ? "再対応" : "取材アポ",
         ownerUid: String(data.interviewerUid || data.ownerUid || ""),
@@ -433,7 +434,7 @@ export async function fetchHomeData(
   }
 
   const schedules = [...rawSchedules, ...apptSchedulesFromStores].sort((a, b) =>
-    a.time.localeCompare(b.time)
+    timeSortKey(a.time).localeCompare(timeSortKey(b.time))
   );
 
   // 従来のvisits集計（メンバー別ランキング用）
@@ -510,9 +511,9 @@ export async function fetchHomeData(
     selfRank: null,
     totalRankedMembers: rankedTeam.length,
     rankedTeam,
-    todayFollowUps: todayFollowUps.sort((a, b) => (a.appointmentTime || "99:99").localeCompare(b.appointmentTime || "99:99")),
+    todayFollowUps: todayFollowUps.sort((a, b) => timeSortKey(a.appointmentTime).localeCompare(timeSortKey(b.appointmentTime))),
     upcomingFollowUps: upcomingFollowUps
-      .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate) || (a.appointmentTime || "99:99").localeCompare(b.appointmentTime || "99:99"))
+      .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate) || timeSortKey(a.appointmentTime).localeCompare(timeSortKey(b.appointmentTime)))
       .slice(0, 5),
     kickFollowUps: kickFollowUps.slice(0, 4),
   };
