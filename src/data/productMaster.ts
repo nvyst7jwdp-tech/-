@@ -79,8 +79,8 @@ const RAW_PRODUCT_CATALOG: {
     genre: "USEN関連",
     items: [
       {
-        name: "USENでんき",
-        summary: "店舗向け新電力（U-POWER取次）。電気料金の見直しによる固定費削減を提案。",
+        name: "U-POWER",
+        summary: "店舗向け新電力（株式会社U-POWER取次）。電気料金の見直しによる固定費削減を提案。",
         hearingPoints: ["現在の電力会社・契約プラン", "直近の電気利用明細"],
       },
       {
@@ -206,4 +206,20 @@ export const PRODUCT_MASTER: ProductMasterItem[] = RAW_PRODUCT_CATALOG.flatMap(
 
 export function getProductById(id: string): ProductMasterItem | undefined {
   return PRODUCT_MASTER.find((p) => p.id === id);
+}
+
+/**
+ * 商材名の表記変更（旧名 → 新名）。Firestore に保存済みの旧表記を画面上で新表記にそろえるために使う。
+ * データの一括書き換えはしない（ユーザーが編集・保存したときだけ新表記で保存される）。
+ */
+export const LEGACY_PRODUCT_NAME_ALIASES: Record<string, string> = {
+  USENでんき: "U-POWER",
+};
+
+export function normalizeProductName(name: string): string {
+  return LEGACY_PRODUCT_NAME_ALIASES[name] ?? name;
+}
+
+export function normalizeProductNameList(names: string[]): string[] {
+  return Array.from(new Set(names.map(normalizeProductName)));
 }

@@ -814,7 +814,7 @@ export const TRAINING_CATALOG_PART2: ProductTrainingMaterial[] = [
         id: "q-7-1-1",
         aspect: "公式確認",
         question: "「エネパル」の公式電力サービスブランド名として正しいものはどれですか？",
-        choices: ["パルパワー", "USENでんき", "ドコモでんき", "アルカナおうちでんき"],
+        choices: ["パルパワー", "U-POWER", "ドコモでんき", "アルカナおうちでんき"],
         answerIndex: 0,
         explanation: "株式会社エネパルは「パルパワー」として従量電灯・動力プランを展開しています。",
       },

@@ -360,7 +360,8 @@ export function TodayScreen({
             )}
           </section>
 
-          {/* 同期待ちの件数 */}
+          {/* 同期待ちの件数（端末に未送信の記録があるときだけ表示） */}
+          {data.pendingSyncCount > 0 && (
           <div
             className={`flex items-center justify-between rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 ${cardAnim(1).className}`}
             style={cardAnim(1).style}
@@ -379,9 +380,10 @@ export function TodayScreen({
               onClick={() => onNavigateTab("visit")}
               className="min-h-[40px] rounded-xl border-2 border-[#1C1A16] bg-[#FBF9F4] px-3 text-xs font-extrabold text-[#1C1A16] transition-transform duration-100 active:scale-[0.97]"
             >
-              訪問タブへ
+              予定タブへ
             </button>
           </div>
+          )}
 
           {/* 選択日の予定（通常予定＋店舗画面の取材アポ） */}
           <section aria-labelledby="today-schedule-heading">
@@ -497,26 +499,34 @@ export function TodayScreen({
           )}
 
 
-          {/* 期限切れのやること警告（常時表示） */}
-          <section aria-label="期限切れのやること警告" className="rounded-2xl border-2 border-red-400 bg-red-50 p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-extrabold text-red-900">
-                期限切れのやること（要確認）
+          {/* 期限切れのやること警告：0件のときは赤い警告を出さず、落ち着いた表示にする */}
+          {data.kickFollowUps.length > 0 ? (
+            <section aria-label="期限切れのやること警告" className="rounded-2xl border-2 border-red-400 bg-red-50 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-red-900">
+                  期限切れのやること（要確認）
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("customers")}
+                  className="text-[11px] font-extrabold text-red-800 underline"
+                >
+                  顧客で確認
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] font-bold text-red-800">
+                {`未完了のキック後フォロー等が ${data.kickFollowUps.length}件 あります。`}
               </p>
-              <button
-                type="button"
-                onClick={() => onNavigateTab("stores")}
-                className="text-[11px] font-extrabold text-red-800 underline"
-              >
-                店舗で確認
-              </button>
-            </div>
-            <p className="mt-1 text-[11px] font-bold text-red-800">
-              {data.kickFollowUps.length > 0
-                ? `未完了のキック後フォロー等が ${data.kickFollowUps.length}件 あります。`
-                : "期限切れの未完了タスクはありません。"}
-            </p>
-          </section>
+            </section>
+          ) : (
+            <section
+              aria-label="期限切れのやること"
+              className="flex items-center gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white px-3.5 py-2.5"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <p className="text-[11px] font-bold text-[#575249]">期限切れの未完了タスクはありません。</p>
+            </section>
+          )}
 
           {/* お知らせカード */}
           <button

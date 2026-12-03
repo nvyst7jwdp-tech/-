@@ -168,11 +168,16 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                       : "bg-amber-100 text-amber-950"
                   }`}
                 >
-                  {!u.active ? "利用停止" : u.approved ? "承認済み" : "承認待ち"}
+                  {!u.active ? (u.approved ? "利用停止" : "利用停止・未承認") : u.approved ? "承認済み" : "承認待ち"}
                 </span>
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {!u.approved && !u.active && (
+                  <p className="w-full text-[11px] font-bold text-[#8A8377]">
+                    未承認のまま利用停止中です。参加させる場合は「参加を承認」と「再開する」の両方を押してください。
+                  </p>
+                )}
                 {!u.approved && (
                   <button
                     type="button"

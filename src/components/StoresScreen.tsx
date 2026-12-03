@@ -53,7 +53,7 @@ import {
   type RestaurantGenre,
 } from "../services/placesService";
 import { SalesInsightPanel } from "./SalesInsightPanel";
-import { PRODUCT_MASTER } from "../data/productMaster";
+import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 
 function formatTravelTimeLabel(minutes?: number, meters?: number): string {
@@ -77,6 +77,9 @@ export function StoresScreen({
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "";
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "";
   const isLeader = profile.role === "manager" || profile.role === "admin";
+  // firestore.rules の stores 更新条件（leader / 登録者 / 取材担当）と同じ
+  const canEditStore = (s: { ownerUid?: string; interviewerUid?: string }) =>
+    isLeader || s.ownerUid === profile.uid || s.interviewerUid === profile.uid;
 
   // 「顧客（登録済み）」と「店舗（周辺検索の未登録候補）」を明確に分離
   const [sectionTab, setSectionTab] = useState<"customers" | "prospects">(fixedSection ?? "customers");
@@ -300,6 +303,20 @@ export function StoresScreen({
     [stores, effectiveScope, profile.uid]
   );
 
+  // 「自分の店舗」= アポ獲得者（登録者）または取材担当が自分の店舗
+  const mineStoreCount = useMemo(
+    () => stores.filter((s) => s.ownerUid === profile.uid || s.interviewerUid === profile.uid).length,
+    [stores, profile.uid]
+  );
+  const hasActiveCustomerFilter =
+    statusFilter !== "すべて" || searchText.trim() !== "" || prefFilter !== "すべて" || cityFilter !== "すべて";
+  const resetCustomerFilters = () => {
+    setStatusFilter("すべて");
+    setSearchText("");
+    setPrefFilter("すべて");
+    setCityFilter("すべて");
+  };
+
   const prefectureOptions = useMemo(() => {
     const set = new Set<string>();
     scopedStores.forEach((s) => {
@@ -375,6 +392,15 @@ export function StoresScreen({
     if (idx <= 0) return list;
     return [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
   }, [candidates, registeredPlaceIds, prospectFilterText, activeCandidateId]);
+
+  // 店舗検索が0件のときに「なぜ0件か」と「次に何をすればいいか」を出す
+  const prospectEmptyMessage = searchingPlaces
+    ? "周辺の店舗を検索しています..."
+    : candidates.length === 0
+    ? "まだ検索していません。上の「駅名・エリア」で検索するか、現在地ボタンで周辺の店舗を探してください。"
+    : prospectFilterText.trim()
+    ? `「${prospectFilterText.trim()}」に合う候補がありません。絞り込みの文字を変えてください。`
+    : "この周辺の店舗はすべて顧客に登録済みです。地図を動かして「このエリアで検索」を押すか、別の駅名で検索してください。";
 
   const handleFocusOnMap = (store: StoreRecord) => {
     if (store.lat === null || store.lng === null) {
@@ -680,7 +706,7 @@ export function StoresScreen({
     setEditApptTime(store.appointmentTime || "");
     setEditInterviewerUid(store.interviewerUid || profile.uid);
     setEditContractDate(store.contractDate || new Date().toISOString().slice(0, 10));
-    setEditContractProducts(store.contractProducts ?? []);
+    setEditContractProducts(normalizeProductNameList(store.contractProducts ?? []));
     setEditError("");
   };
 
@@ -803,7 +829,7 @@ export function StoresScreen({
                   : "text-[#474239]"
               }`}
             >
-              自分の店舗
+              自分の店舗{loading ? "" : `（${mineStoreCount}）`}
             </button>
             <button
               type="button"
@@ -814,9 +840,40 @@ export function StoresScreen({
                   : "text-[#474239]"
               }`}
             >
-              <span>チーム全体</span>
+              <span>チーム全体{loading ? "" : `（${stores.length}）`}</span>
             </button>
           </div>
+
+          {!loading && effectiveScope === "mine" && mineStoreCount === 0 && (
+            <div className="space-y-2.5 rounded-2xl border-2 border-dashed border-[#D5CEC0] bg-white p-4 text-center">
+              <p className="text-sm font-extrabold text-[#1C1A16]">あなたの担当店はまだありません</p>
+              <p className="text-[11px] font-bold leading-relaxed text-[#575249]">
+                アポ獲得者か取材担当になった店舗が「自分の店舗」に表示されます。チームの顧客は「チーム全体」で確認できます。
+              </p>
+              {stores.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setScopeFilter("team")}
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#1C1A16] px-4 text-xs font-extrabold text-white"
+                >
+                  チーム全体を見る（{stores.length}件）
+                </button>
+              )}
+            </div>
+          )}
+
+          {!loading && scopedStores.length > 0 && filteredCustomers.length === 0 && hasActiveCustomerFilter && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3">
+              <p className="text-xs font-bold text-[#575249]">絞り込み条件に合う顧客がありません。</p>
+              <button
+                type="button"
+                onClick={resetCustomerFilters}
+                className="shrink-0 rounded-lg border border-[#1C1A16] bg-white px-2.5 py-1 text-[11px] font-extrabold"
+              >
+                条件をクリア
+              </button>
+            </div>
+          )}
 
           {/* 顧客キーワード検索＋地図/一覧切替 */}
           <div className="flex items-center gap-2">
@@ -885,7 +942,7 @@ export function StoresScreen({
           </div>
 
           {/* ステータス絞り込み（4ステータスのみ） */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
             {(["すべて", ...STORE_STATUS_LIST] as const).map((st) => (
               <button
                 key={st}
@@ -920,7 +977,7 @@ export function StoresScreen({
                   stores.some((s) => s.id === pin.id && s.ownerUid === profile.uid)
                 }
                 onRequestDelete={(pin) =>
-                  setDeletingStore({ id: pin.id, name: pin.name })
+                  setDeletingStore({ id: pin.id, name: pin.name.trim() || "店名未設定の店舗" })
                 }
                 apiKey={mapsApiKey}
                 geminiApiKey={geminiApiKey}
@@ -972,7 +1029,11 @@ export function StoresScreen({
             </div>
           ) : filteredCustomers.length === 0 ? (
             <div className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-5 text-center text-xs font-bold text-[#575249]">
-              該当する顧客がありません。「店舗」タブの周辺検索から登録できます。
+              {scopedStores.length === 0
+                ? effectiveScope === "mine"
+                  ? "担当店が登録されると、ここに一覧で表示されます。"
+                  : "まだ顧客が登録されていません。「店舗」タブの周辺検索から登録できます。"
+                : "絞り込み条件に合う顧客がありません。"}
             </div>
           ) : (
             <div className="space-y-3">
@@ -990,9 +1051,9 @@ export function StoresScreen({
                         <button
                           type="button"
                           onClick={() =>
-                            setDeletingStore({ id: store.id, name: store.name })
+                            setDeletingStore({ id: store.id, name: store.name.trim() || "店名未設定の店舗" })
                           }
-                          aria-label={`${store.name}を削除`}
+                          aria-label={`${store.name.trim() || "店名未設定の店舗"}を削除`}
                           className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-700 active:scale-[0.97]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1000,7 +1061,11 @@ export function StoresScreen({
                       )}
                     </div>
                   </div>
-                  <h2 className="mt-1.5 text-base font-extrabold text-[#1C1A16]">{store.name}</h2>
+                  <h2 className="mt-1.5 text-base font-extrabold text-[#1C1A16]">
+                    {store.name.trim() || (
+                      <span className="text-[#8A8374]">（店名未設定）</span>
+                    )}
+                  </h2>
                   {store.status === "アポ獲得" &&
                     (store.appointmentDate ||
                       store.appointmentTime ||
@@ -1054,7 +1119,9 @@ export function StoresScreen({
                       状況：{store.situation}
                     </p>
                   )}
-                  <div className="mt-3 grid grid-cols-4 gap-1.5">
+                  <div
+                    className={`mt-3 grid gap-1.5 ${canEditStore(store) ? "grid-cols-4" : "grid-cols-3"}`}
+                  >
                     <button
                       type="button"
                       onClick={() => handleFocusOnMap(store)}
@@ -1077,13 +1144,15 @@ export function StoresScreen({
                       <Sparkles className="h-3.5 w-3.5 text-[#D94E2B]" />
                       <span>営業情報</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditor(store)}
-                      className="min-h-[42px] rounded-xl border-2 border-[#1C1A16] bg-white text-[11px] font-extrabold text-[#1C1A16] active:scale-[0.97]"
-                    >
-                      ステータス
-                    </button>
+                    {canEditStore(store) && (
+                      <button
+                        type="button"
+                        onClick={() => openEditor(store)}
+                        className="min-h-[42px] rounded-xl border-2 border-[#1C1A16] bg-white text-[11px] font-extrabold text-[#1C1A16] active:scale-[0.97]"
+                      >
+                        ステータス
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onNavigateTab("visit")}
@@ -1142,7 +1211,7 @@ export function StoresScreen({
               >
                 {genreDrawerOpen ? "ジャンル閉じる" : `全ジャンル(${RESTAURANT_GENRES.length})`}
               </button>
-              <div className="flex flex-1 gap-1 overflow-x-auto pb-0.5">
+              <div className="flex flex-1 gap-1 overflow-x-auto gurupo-hscroll pb-0.5">
                 {RESTAURANT_GENRES.map((genre) => {
                   const active =
                     genre === "すべて"
@@ -1354,7 +1423,13 @@ export function StoresScreen({
                     }
                     className="text-left"
                   >
-                    周辺候補 {Math.min(unregisteredCandidates.length, visibleCandidateCount)} / {unregisteredCandidates.length}件
+                    {unregisteredCandidates.length === 0
+                      ? searchingPlaces
+                        ? "周辺候補を検索中..."
+                        : candidates.length === 0
+                        ? "周辺候補：未検索（検索するとここに出ます）"
+                        : "周辺候補：0件（タップで理由を表示）"
+                      : `周辺候補 ${Math.min(unregisteredCandidates.length, visibleCandidateCount)} / ${unregisteredCandidates.length}件`}
                   </button>
                   {activeCandidateId && prospectSheetLevel > 0 && (
                     <button
@@ -1385,7 +1460,7 @@ export function StoresScreen({
 
                   {unregisteredCandidates.length === 0 ? (
                     <p className="rounded-2xl border border-[#D5CEC0] bg-white p-4 text-center text-xs font-bold text-[#575249]">
-                      検索を実行すると、近い順に店舗リストが表示されます。
+                      {prospectEmptyMessage}
                     </p>
                   ) : (
                     <div

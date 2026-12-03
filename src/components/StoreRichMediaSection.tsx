@@ -118,7 +118,7 @@ export function StoreRichMediaSection({
       {/* 写真セクション（細く潰れない 4:3 カード＆タップ拡大） */}
       {mode !== "reviews" && (photos.length > 0 ? (
         <div className="space-y-2">
-          <div className="flex gap-1 overflow-x-auto pb-0.5">
+          <div className="flex gap-1 overflow-x-auto gurupo-hscroll pb-0.5">
             {PHOTO_CATEGORIES.map((cat) => {
               const count =
                 cat === "すべて"
@@ -199,7 +199,7 @@ export function StoreRichMediaSection({
         </div>
 
         {/* 星5〜星1 絞り込みピル */}
-        <div className="flex gap-1 overflow-x-auto pb-0.5">
+        <div className="flex gap-1 overflow-x-auto gurupo-hscroll pb-0.5">
           {([0, 5, 4, 3, 2, 1] as const).map((star) => {
             const count =
               star === 0

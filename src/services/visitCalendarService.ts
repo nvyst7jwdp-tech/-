@@ -10,6 +10,9 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
+import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
+
+export { normalizeEventDate };
 
 export interface CalendarVisitEvent {
   id: string;
@@ -69,9 +72,9 @@ export async function fetchVisitCalendarEvents(
     if (seenStoreIds.has(d.id)) return;
     seenStoreIds.add(d.id);
     const data = d.data();
-    const date = String(data.appointmentDate ?? "").trim();
+    const date = normalizeEventDate(data.appointmentDate);
     if (!date) return;
-    const time = String(data.appointmentTime ?? "").trim() || "10:00";
+    const time = normalizeEventTime(data.appointmentTime, "10:00");
     const storeName = String(data.name ?? "");
     const ownerUid = String(data.ownerUid ?? "");
     const ownerName = String(data.ownerName ?? "");
@@ -101,7 +104,7 @@ export async function fetchVisitCalendarEvents(
 
   schSnap.docs.forEach((d) => {
     const data = d.data();
-    const date = String(data.date ?? "").trim();
+    const date = normalizeEventDate(data.date);
     if (!date) return;
     const storeName = String(data.storeName ?? "");
     const purpose = String(data.purpose ?? "訪問");
@@ -114,7 +117,7 @@ export async function fetchVisitCalendarEvents(
       storeName,
       purpose,
       date,
-      time: String(data.time ?? "10:00"),
+      time: normalizeEventTime(data.time, "10:00"),
       ownerUid,
       ownerName,
       interviewerUid: ownerUid,

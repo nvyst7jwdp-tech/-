@@ -11,6 +11,8 @@ import {
 import { db } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
 import type { CustomerStatus } from "../components/CustomerMap";
+import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
+import { normalizeProductNameList } from "../data/productMaster";
 
 export interface StoreRecord {
   id: string;
@@ -147,22 +149,22 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         genre: typeof data.genre === "string" ? data.genre : "",
         ownerUid: String(data.ownerUid ?? ""),
         ownerName: String(data.ownerName ?? ""),
-        appointmentDate:
-          typeof data.appointmentDate === "string" ? data.appointmentDate : "",
-        appointmentTime:
-          typeof data.appointmentTime === "string" ? data.appointmentTime : "",
+        appointmentDate: normalizeEventDate(data.appointmentDate),
+        appointmentTime: normalizeEventTime(data.appointmentTime),
         interviewerUid:
           typeof data.interviewerUid === "string" ? data.interviewerUid : "",
         interviewerName:
           typeof data.interviewerName === "string" ? data.interviewerName : "",
         contractDate:
-          typeof data.contractDate === "string" ? data.contractDate : "",
+          typeof data.contractDate === "string" ? normalizeEventDate(data.contractDate) : "",
         lastInterviewDate:
-          typeof data.lastInterviewDate === "string" ? data.lastInterviewDate : "",
+          typeof data.lastInterviewDate === "string" ? normalizeEventDate(data.lastInterviewDate) : "",
         lastInterviewOutcome:
           typeof data.lastInterviewOutcome === "string" ? data.lastInterviewOutcome : "",
         isFollowUp: data.isFollowUp === true || data.lastInterviewOutcome === "再対応",
-        contractProducts: Array.isArray(data.contractProducts) ? data.contractProducts.map(String) : [],
+        contractProducts: Array.isArray(data.contractProducts)
+          ? normalizeProductNameList(data.contractProducts.map(String))
+          : [],
         createdAt: String(data.createdAt ?? ""),
       };
     })

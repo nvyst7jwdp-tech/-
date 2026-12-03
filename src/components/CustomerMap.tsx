@@ -1182,7 +1182,7 @@ export function CustomerMap({
         />
       )}
 
-      {showEmptyHint && !selectedCustomer && !selectedCandidate && (
+      {showEmptyHint && customers.length + candidates.length > 0 && !selectedCustomer && !selectedCandidate && (
         <p className="rounded-2xl border-2 border-[#D5CEC0] bg-white px-4 py-3 text-center text-xs font-bold text-[#575249]">
           地図上のピンをタップすると、詳細と営業情報が表示されます。
         </p>

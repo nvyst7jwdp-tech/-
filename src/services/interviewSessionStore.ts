@@ -5,6 +5,7 @@ import {
   getActiveSegmentBlob,
 } from "../lib/localAudioCache";
 import type { UserProfile } from "../types/gurupo";
+import { normalizeProductNameList } from "../data/productMaster";
 import {
   completeInterviewOutcome,
   getLocalTodayYmd,
@@ -92,8 +93,12 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
       checkedPhotos: parsed.checkedPhotos ?? {},
       checkedQuestions: parsed.checkedQuestions ?? {},
       outcome: parsed.outcome ?? "掲載のみ",
-      proposedProducts: Array.isArray(parsed.proposedProducts) ? parsed.proposedProducts : [],
-      contractProducts: Array.isArray(parsed.contractProducts) ? parsed.contractProducts : [],
+      proposedProducts: Array.isArray(parsed.proposedProducts)
+        ? normalizeProductNameList(parsed.proposedProducts.map(String))
+        : [],
+      contractProducts: Array.isArray(parsed.contractProducts)
+        ? normalizeProductNameList(parsed.contractProducts.map(String))
+        : [],
       followUpDate: parsed.followUpDate ?? getLocalTodayYmd(),
       followUpTime: parsed.followUpTime ?? "",
       activeRecordingId: parsed.activeRecordingId ?? null,

@@ -144,9 +144,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     isGenreOverview: true,
     tagline: "電気・光・Wi-Fi・決済・BGMをUSENで一括最適化！店舗インフラの総合提案",
     overview:
-      "店舗運営に欠かせない「USENでんき」「USEN光 plus」「U-SPOT biz」「USEN PAY」「USEN MUSIC（Wi-Fi/LTE）」をまとめて提案できるUSEN関連商材の全体マップ。窓口を一本化しながら、固定費削減と売上・顧客満足度アップを同時に実現できる。",
+      "店舗運営に欠かせない「U-POWER」「USEN光 plus」「U-SPOT biz」「USEN PAY」「USEN MUSIC（Wi-Fi/LTE）」をまとめて提案できるUSEN関連商材の全体マップ。窓口を一本化しながら、固定費削減と売上・顧客満足度アップを同時に実現できる。",
     keyPoints: [
-      "インフラ土台（USEN光 plus／USENでんき）＋来店客体験（U-SPOT biz／USEN MUSIC）＋会計（USEN PAY）",
+      "インフラ土台（USEN光 plus／U-POWER）＋来店客体験（U-SPOT biz／USEN MUSIC）＋会計（USEN PAY）",
       "1商材のヒアリングから「他にも固定費や著作権リスク・キャッシュレス課題がないか」横展開しやすい",
       "店内Wi-Fiの有無によってUSEN MUSIC（Wi-Fi vs LTE）とU-SPOT bizの提案が分岐する",
     ],
@@ -170,10 +170,10 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     pricingAndCampaigns: [
       "USEN光 plus：にねん割4,730円/3,630円税込、グリーン4,180円/3,080円税込（転用事変は工事不要＋事務3,850円）",
       "USEN PAY：手数料2.99%〜、最大56種対応",
-      "USENでんき・U-SPOT biz・USEN MUSIC：店舗環境に合わせて見積/セット提案",
+      "U-POWER・U-SPOT biz・USEN MUSIC：店舗環境に合わせて見積/セット提案",
     ],
     requirements: [
-      "電気検針票（USENでんき）、現行回線/承諾番号（USEN光）、クレカ売上明細（USEN PAY）",
+      "電気検針票（U-POWER）、現行回線/承諾番号（USEN光）、クレカ売上明細（USEN PAY）",
       "店内Wi-Fi環境・スピーカー接続端子・設置電源の確認",
       "加盟店審査用の営業許可証等（決済導入時）",
     ],
@@ -186,11 +186,11 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     caseStudies: [
       "新規開業の居酒屋が「USEN光＋U-SPOT biz＋USEN PAY＋USEN MUSIC」を一括導入し開業準備を短縮",
       "個人Spotify利用のカフェが著作権リスク解消のためUSEN MUSIC（Wi-Fi）へ切替",
-      "既存レストランが検針票見直しでUSENでんき＋USEN PAY手数料見直しを同時実施",
+      "既存レストランが検針票見直しでU-POWER＋USEN PAY手数料見直しを同時実施",
     ],
     cautions: [
       "USEN光 plusのタイプVではひかり電話オフィスタイプが利用不可",
-      "USENでんきはビル一括受電物件では個別切替不可",
+      "U-POWERはビル一括受電物件では個別切替不可",
       "USEN MUSIC（LTE）は地下深部など携帯電波圏外に注意",
     ],
     metrics: [
@@ -228,7 +228,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
           "USEN MUSIC（LTEプラン）またはUSEN光＋Wi-Fiプラン",
           "BGMは諦める",
           "個人YouTubeを勧める",
-          "USENでんきをBGMにする",
+          "U-POWERをBGMにする",
         ],
         answerIndex: 0,
         explanation: "Wi-Fiがない場合はLTEプラン、または光回線・Wi-Fiの同時導入を提案します。",
@@ -236,7 +236,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       {
         id: "q-ov-usen-2",
         aspect: "商材組み合わせ",
-        question: "USEN PAY・USEN光・USENでんき提案時に共通して役立つ事前確認ツールは何ですか？",
+        question: "USEN PAY・USEN光・U-POWER提案時に共通して役立つ事前確認ツールは何ですか？",
         choices: [
           "現在の利用明細（クレカ売上明細・回線請求書・電気検針票）",
           "スタッフのシフト表",
@@ -261,7 +261,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "USENでんき 公式", summary: "店舗向け新電力案内", url: "https://u-power.jp/service/usendenki/" },
+      { platform: "公式サイト", title: "U-POWER 公式（旧表記：USENでんき）", summary: "店舗向け新電力案内", url: "https://u-power.jp/service/usendenki/" },
       { platform: "公式サイト", title: "USEN光 plus 公式", summary: "法人・店舗光コラボ案内", url: "https://usen-networks.ne.jp/hikariplus/" },
       { platform: "公式サイト", title: "U-SPOT biz 公式", summary: "業務用Wi-Fi案内", url: "https://usen-networks.ne.jp/spot/" },
       { platform: "公式サイト", title: "USEN PAY 公式", summary: "56種対応キャッシュレス決済", url: "https://usen.com/service/payment/u-pay/" },
@@ -428,7 +428,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     convenience: [
       "定休日や営業時間外に合わせた短期入替工事が可能",
       "既存配管を再利用できる場合は工事費を圧縮できるケースあり",
-      "エネパル動力やUSENでんき等と合わせた総合電気代削減提案にもつながる",
+      "エネパル動力やU-POWER等と合わせた総合電気代削減提案にもつながる",
     ],
     pricingAndCampaigns: [
       "一括購入のほか、法人・個人事業主向けリース契約による月額平準化提案が可能（審査あり）",

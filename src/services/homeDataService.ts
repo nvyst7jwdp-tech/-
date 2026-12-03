@@ -12,6 +12,7 @@ import {
 import { db } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
 import type { TrendPoint } from "../components/KpiTrendChart";
+import { normalizeEventDate } from "../lib/dateNormalize";
 
 export type HomeSchedule = {
   id: string;
@@ -123,6 +124,9 @@ function toLocalDateString(isoOrDate: unknown): string {
   const raw = String(isoOrDate ?? "").trim();
   if (!raw) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  // 2026/12/3 や 2026年12月3日 などの表記ゆれは共通関数でそろえる
+  const unified = normalizeEventDate(isoOrDate);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(unified)) return unified;
   const dt = new Date(raw);
   if (Number.isNaN(dt.getTime())) return raw.slice(0, 10);
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
@@ -237,9 +241,13 @@ export async function fetchHomeData(
       );
 
   // 2. 店舗データ（ホームKPI・推移グラフ・今日回る店舗・アポ予定と連動）
+  // メンバーは顧客タブと同じ「登録者（ownerUid）または取材担当（interviewerUid）」の店舗だけ集計する
   const storesQuery = isLeader
     ? query(collection(db, "stores"))
     : query(collection(db, "stores"), where("ownerUid", "==", profile.uid));
+  const interviewerStoresQuery = isLeader
+    ? null
+    : query(collection(db, "stores"), where("interviewerUid", "==", profile.uid));
 
   // 3. 選択月の訪問記録（従来のランキング・訪問集計用）
   const visitsQuery = isLeader
@@ -256,12 +264,18 @@ export async function fetchHomeData(
     orderBy("createdAt", "desc")
   );
 
-  const [schSnap, stSnap, visSnap, annSnap] = await Promise.all([
+  const [schSnap, ownStSnap, interviewerStSnap, visSnap, annSnap] = await Promise.all([
     getDocs(schedulesQuery),
     getDocs(storesQuery),
+    interviewerStoresQuery ? getDocs(interviewerStoresQuery) : Promise.resolve(null),
     getDocs(visitsQuery),
     getDocs(announcementsQuery),
   ]);
+  // 登録者としても取材担当としても該当する店舗は1件にまとめる
+  const storeDocMap = new Map<string, (typeof ownStSnap.docs)[number]>();
+  ownStSnap.docs.forEach((d) => storeDocMap.set(d.id, d));
+  interviewerStSnap?.docs.forEach((d) => storeDocMap.set(d.id, d));
+  const storeDocs = Array.from(storeDocMap.values());
 
   const rawSchedules: HomeSchedule[] = schSnap.docs.map((d) => {
     const data = d.data();
@@ -325,7 +339,7 @@ export async function fetchHomeData(
   const kickFollowUps: HomeActionStore[] = [];
   const realTodayStr = getTodayDateString();
 
-  for (const d of stSnap.docs) {
+  for (const d of storeDocs) {
     const data = d.data();
     const status = String(data.status ?? "キック");
     const createdDate = toLocalDateString(data.createdAt);

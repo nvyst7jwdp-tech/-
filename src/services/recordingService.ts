@@ -12,6 +12,13 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { prepareAnalysisAudioParts } from "../lib/audioMerge";
+import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
+import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
+import {
+  finishAnalysisProgress,
+  startAnalysisProgress,
+  updateAnalysisProgress,
+} from "./analysisProgress";
 import { deleteLocalAudio, getLocalAudio, saveLocalAudio } from "../lib/localAudioCache";
 import type { UserProfile } from "../types/gurupo";
 import {
@@ -198,14 +205,18 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
           .filter((x) => Boolean(x.text))
       : [],
     summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints.map(String) : [],
-    selectedProducts: Array.isArray(data.selectedProducts) ? data.selectedProducts.map(String) : [],
-    contractProducts: Array.isArray(data.contractProducts) ? data.contractProducts.map(String) : [],
+    selectedProducts: Array.isArray(data.selectedProducts)
+      ? normalizeProductNameList(data.selectedProducts.map(String))
+      : [],
+    contractProducts: Array.isArray(data.contractProducts)
+      ? normalizeProductNameList(data.contractProducts.map(String))
+      : [],
     bundleSuggestions: Array.isArray(data.bundleSuggestions)
       ? data.bundleSuggestions
           .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
           .map((x) => ({
             title: String(x.title ?? ""),
-            products: Array.isArray(x.products) ? x.products.map(String) : [],
+            products: Array.isArray(x.products) ? normalizeProductNameList(x.products.map(String)) : [],
             merit: String(x.merit ?? ""),
           }))
           .filter((x) => Boolean(x.title))
@@ -223,7 +234,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
             if (p && typeof p === "object") {
               const obj = p as Record<string, unknown>;
               return {
-                productName: String(obj.productName ?? ""),
+                productName: normalizeProductName(String(obj.productName ?? "")),
                 evidence: String(obj.evidence ?? ""),
                 evidences: Array.isArray(obj.evidences) ? obj.evidences.map(String).filter(Boolean) : undefined,
                 planDetails: typeof obj.planDetails === "string" ? obj.planDetails : undefined,
@@ -599,6 +610,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
   storeName?: string;
   speakerName: string;
   recordingType: RecordingType;
+  onProgress?: (p: { stage: "upload" | "analyze"; partsTotal: number; partsDone: number }) => void;
 }): Promise<AnalysisApiResponse> {
   const key = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
   if (!key) {
@@ -611,6 +623,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
   )[] = [];
 
   if (params.rawBlobs && params.rawBlobs.length > 0) {
+    params.onProgress?.({ stage: "upload", partsTotal: params.rawBlobs.length, partsDone: 0 });
     const uploaded = await Promise.all(
       params.rawBlobs.map((b) => uploadBlobToGeminiFilesApi(b, b.type || "audio/webm", key))
     );
@@ -664,7 +677,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
    - bundleSuggestions: 2つ以上でセット割等になるお得プランがあれば { title, products, merit } の配列で出力。
    【商材マスタ（ぐるポ掲載除く）】
    - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
-   - USEN関連: USENでんき, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
+   - USEN関連: U-POWER, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
    - 光回線・インターネット: au光, TCOM光・TNC光 転用（1G）, TCOM光・TNC光 新規（1G）, BBIQ, ドコモ光（T）新規・ペアなし（ISP：OCN）, BBIQ（T）取次, ドコモ光（T）新規・ペアあり（ISP：GMO）, TCOM光・TNC光 事業者変更, 光ネクスト（マンション）, ドコモ光（T）事業者変更（ISP：GMO）, eo光（トスアップ）, TCOM光・TNC光 新規（10G）, ポケットWi-Fi（Go-Fi）, ドコモ光（T）転用（ISP：GMO）, SBair（ソフトバンク）, 光ネクスト（ファミリー）, SB光（ソフトバンク）, eo光, コミファホームwifi
    - エアコン: エアコン（日立）, エアコン（三菱）, エアコン（ダイキン）, エアコン（東芝）
    - クレジットカード: クレジットカード（セゾン／プラチナ）, セゾンプラチナ・ビジネスカード（T）, クレジットカード（セゾン／コバルト）
@@ -695,9 +708,9 @@ async function analyzeDirectlyWithGeminiClient(params: {
   "transcriptTurns": [{ "speaker": "取材担当", "text": "発言", "tags": ["要点"], "highlightReason": "理由" }],
   "transcript": "文字起こし全文",
   "summaryPoints": ["要点1"],
-  "recommendedProducts": ["USENでんき"],
-  "productProposals": [{ "productName": "USENでんき", "evidence": "根拠", "storeBenefit": "メリット", "missingInfo": "追加確認事項" }],
-  "bundleSuggestions": [{ "title": "まとめ割", "products": ["USENでんき", "USEN光 plus"], "merit": "メリット" }],
+  "recommendedProducts": ["U-POWER"],
+  "productProposals": [{ "productName": "U-POWER", "evidence": "根拠", "storeBenefit": "メリット", "missingInfo": "追加確認事項" }],
+  "bundleSuggestions": [{ "title": "まとめ割", "products": ["U-POWER", "USEN光 plus"], "merit": "メリット" }],
   "tasks": ["オーナー様への感謝メッセージを伝える", "商材を獲得した場合、各商材に必要な準備物のご案内をする"],
   "outPoints": ["注意点1"],
   "feedback": {
@@ -826,16 +839,22 @@ async function analyzeDirectlyWithGeminiClient(params: {
   };
 
   if (mediaParts.length <= 1) {
+    params.onProgress?.({ stage: "analyze", partsTotal: 1, partsDone: 0 });
     return analyzeSingleGroup(mediaParts, "");
   }
 
   // 長時間音声（2〜3パート分割済み）を並列解析し、最後に1つの取材結果へ統合
+  let partsDone = 0;
+  params.onProgress?.({ stage: "analyze", partsTotal: mediaParts.length, partsDone });
   const settled = await Promise.allSettled(
     mediaParts.map((part, idx) =>
       analyzeSingleGroup(
         [part],
         `【パート ${idx + 1} / ${mediaParts.length}】これは長時間取材音声の第${idx + 1}パートです。このパートの内容を漏れなく文字起こし・分析してください。`
-      )
+      ).finally(() => {
+        partsDone += 1;
+        params.onProgress?.({ stage: "analyze", partsTotal: mediaParts.length, partsDone });
+      })
     )
   );
 
@@ -869,6 +888,7 @@ export async function runBackgroundServerAnalysis(params: {
 }): Promise<void> {
   if (!db) return;
   const docRef = doc(db, "recordings", params.recordingId);
+  startAnalysisProgress(params.recordingId);
   try {
     const parts: { base64Audio: string; mimeType: string }[] =
       params.audioParts && params.audioParts.length > 0 ? [...params.audioParts] : [];
@@ -907,8 +927,16 @@ export async function runBackgroundServerAnalysis(params: {
         storeName: params.storeName,
         speakerName: params.speakerName,
         recordingType: params.recordingType,
+        onProgress: (p) => updateAnalysisProgress(params.recordingId, p),
       });
     } else {
+      updateAnalysisProgress(params.recordingId, {
+        stage: "analyze",
+        // サーバー経由はパートごとの完了を端末側で知る方法がない。
+        // 「0/N」と出し続けないよう partsTotal=0（パート表示なし）にして段階と経過時間だけ見せる。
+        partsTotal: 0,
+        partsDone: 0,
+      });
       if (parts.length === 0 && params.rawBlobs && params.rawBlobs.length > 0) {
         for (const b of params.rawBlobs) {
           const du = await blobToDataUrl(b);
@@ -989,6 +1017,7 @@ export async function runBackgroundServerAnalysis(params: {
       String(data.transcript ?? "").trim() ||
       turns.map((tr) => `【${tr.speaker}】${tr.text}`).join("\n\n");
 
+    updateAnalysisProgress(params.recordingId, { stage: "save" });
     await updateDoc(docRef, {
       status: "completed",
       transcript: fallbackTranscript,
@@ -1015,6 +1044,8 @@ export async function runBackgroundServerAnalysis(params: {
       analysisError: msg,
       processedAt: new Date().toISOString(),
     });
+  } finally {
+    finishAnalysisProgress(params.recordingId);
   }
 }
 
@@ -1322,8 +1353,8 @@ export async function fetchScheduledInterviews(
       id: d.id,
       name: String(data.name ?? ""),
       address: String(data.address ?? ""),
-      appointmentDate: String(data.appointmentDate ?? "").trim(),
-      appointmentTime: String(data.appointmentTime ?? "").trim(),
+      appointmentDate: normalizeEventDate(data.appointmentDate),
+      appointmentTime: normalizeEventTime(data.appointmentTime),
       interviewerUid: String(data.interviewerUid ?? ""),
       interviewerName: String(data.interviewerName ?? ""),
       ownerUid: String(data.ownerUid ?? ""),

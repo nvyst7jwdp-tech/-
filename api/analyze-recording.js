@@ -88,10 +88,10 @@ async function analyzeBufferWithGemini({
      - cautions: 提案・導入時の注意点（契約条件・違約金・確認事項など）
      - storeBenefit: お店にとっての具体的なメリット
      - missingInfo: 情報が不足している場合に追加で確認したい情報（十分なら「追加確認不要」）
-   - bundleSuggestions: 2つ以上の商材を組み合わせることでセット割や相乗効果でお得になるプランがある場合（例：USENでんき＋USEN光 plus＋USEN MUSIC、ドコモ光＋ドコモ電気など）は、{ title, products, merit } の配列で提案してください。
+   - bundleSuggestions: 2つ以上の商材を組み合わせることでセット割や相乗効果でお得になるプランがある場合（例：U-POWER＋USEN光 plus＋USEN MUSIC、ドコモ光＋ドコモ電気など）は、{ title, products, merit } の配列で提案してください。
    【商材マスタ（ぐるポ掲載除く）】
    - デリバリー: 出前館, Uber Eats, Rocket Now（ロケットナウ）
-   - USEN関連: USENでんき, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
+   - USEN関連: U-POWER, USEN光 plus, U-SPOT biz, USEN PAY, USEN MUSIC（Wi-Fiプラン）, USEN MUSIC（LTEプラン）
    - 光回線・インターネット: au光, TCOM光・TNC光 転用（1G）, TCOM光・TNC光 新規（1G）, BBIQ, ドコモ光（T）新規・ペアなし（ISP：OCN）, BBIQ（T）取次, ドコモ光（T）新規・ペアあり（ISP：GMO）, TCOM光・TNC光 事業者変更, 光ネクスト（マンション）, ドコモ光（T）事業者変更（ISP：GMO）, eo光（トスアップ）, TCOM光・TNC光 新規（10G）, ポケットWi-Fi（Go-Fi）, ドコモ光（T）転用（ISP：GMO）, SBair（ソフトバンク）, 光ネクスト（ファミリー）, SB光（ソフトバンク）, eo光, コミファホームwifi
    - エアコン: エアコン（日立）, エアコン（三菱）, エアコン（ダイキン）, エアコン（東芝）
    - クレジットカード: クレジットカード（セゾン／プラチナ）, セゾンプラチナ・ビジネスカード（T）, クレジットカード（セゾン／コバルト）
@@ -143,10 +143,10 @@ async function analyzeBufferWithGemini({
   ],
   "transcript": "【取材担当】本日はお時間ありがとうございます。\\n\\n【オーナー】こちらこそよろしくお願いします。",
   "summaryPoints": ["要点1", "要点2"],
-  "recommendedProducts": ["USENでんき"],
+  "recommendedProducts": ["U-POWER"],
   "productProposals": [
     {
-      "productName": "USENでんき",
+      "productName": "U-POWER",
       "evidence": "オーナーが『最近電気代が高くて困っている』と発言したため",
       "storeBenefit": "店舗の電気料金コストを削減でき、利益率改善につながります",
       "missingInfo": "現在の電力会社と月間の電気代・使用量（kWh）"
@@ -155,7 +155,7 @@ async function analyzeBufferWithGemini({
   "bundleSuggestions": [
     {
       "title": "USEN店舗インフラまとめ割プラン",
-      "products": ["USENでんき", "USEN光 plus", "USEN PAY"],
+      "products": ["U-POWER", "USEN光 plus", "USEN PAY"],
       "merit": "電気・光回線・決済をUSENにまとめることで請求一元化とセット割引が狙えます"
     }
   ],

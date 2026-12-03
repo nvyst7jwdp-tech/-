@@ -316,7 +316,7 @@ const PREVIEW_PRODUCTS = [
   { id: "p2", name: "Uber Eats", genre: "デリバリー", summary: "都市部・駅近エリアの宅配＆テイクアウト対応" },
   { id: "p3", name: "Rocket Now（ロケットナウ）", genre: "デリバリー", summary: "新たな宅配チャネルを構築" },
   { id: "p4", name: "ぐるポ掲載", genre: "ぐるポ", summary: "グルメSNS「ぐるポ」への無料取材・店舗掲載" },
-  { id: "p5", name: "USENでんき", genre: "USEN関連", summary: "店舗向け新電力で固定費削減" },
+  { id: "p5", name: "U-POWER", genre: "USEN関連", summary: "店舗向け新電力で固定費削減" },
   { id: "p6", name: "USEN光 plus", genre: "USEN関連", summary: "店舗向け高品質光回線（最大1Gbps）" },
   { id: "p7", name: "U-SPOT biz", genre: "USEN関連", summary: "業務・来店客分離型の業務用Wi-Fi" },
   { id: "p8", name: "USEN PAY", genre: "USEN関連", summary: "主要56種対応のマルチ決済端末" },

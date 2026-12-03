@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ModalPortal } from "./ModalPortal";
+import { dedupeStoresForDisplay, isUnnamedStore } from "../lib/storeDedup";
+import { AnalysisProgressNote } from "./AnalysisProgressNote";
 import {
   Mic,
   Loader2,
@@ -47,7 +50,12 @@ import {
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { getLocalAudio } from "../lib/localAudioCache";
-import { PRODUCT_GENRES, PRODUCT_MASTER, type ProductGenre } from "../data/productMaster";
+import {
+  PRODUCT_GENRES,
+  PRODUCT_MASTER,
+  normalizeProductNameList,
+  type ProductGenre,
+} from "../data/productMaster";
 import {
   INTERVIEW_QUESTION_CATEGORIES,
   TOTAL_INTERVIEW_QUESTIONS,
@@ -144,6 +152,20 @@ function formatDateSectionJa(ymd: string): string {
   return `${parts[0]}年${parts[1]}月${parts[2]}日（${wdays[d.getDay()]}）`;
 }
 
+function StoreNameLine({ name, className = "" }: { name: string; className?: string }) {
+  if (isUnnamedStore(name)) {
+    return (
+      <p className={`flex items-center gap-1.5 text-sm font-extrabold text-[#8A8377] ${className}`}>
+        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+          店名未登録
+        </span>
+        <span>（住所で確認してください）</span>
+      </p>
+    );
+  }
+  return <p className={`text-sm font-extrabold text-[#1C1A16] ${className}`}>{name}</p>;
+}
+
 export function RecordingScreen({ profile }: { profile: UserProfile }) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
@@ -200,19 +222,13 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
       ]);
       setScheduledStores(appts);
       setCustomerStores(allStores);
-      if (appts.length > 0) {
-        setChosenStoreId((prev) =>
-          prev && (appts.some((s) => s.id === prev) || allStores.some((s) => s.id === prev))
-            ? prev
-            : appts[0].id
-        );
-      } else if (allStores.length > 0) {
-        setChosenStoreId((prev) =>
-          prev && allStores.some((s) => s.id === prev) ? prev : allStores[0].id
-        );
-      } else {
-        setChosenStoreId("");
-      }
+      // 誤って別店舗で取材を始めないよう、初期状態は未選択にする。
+      // 以前ユーザーが選んだ店舗がまだリストにある場合だけ選択を維持する。
+      setChosenStoreId((prev) =>
+        prev && (appts.some((s) => s.id === prev) || allStores.some((s) => s.id === prev))
+          ? prev
+          : ""
+      );
     } catch {
       // ignore non-blocking error
     } finally {
@@ -269,26 +285,41 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
   }, [customerStores, scheduledIdSet]);
 
   const searchLower = storeSearch.trim().toLowerCase();
+  // 取材予定 → 顧客リストの順に並べてから表示用に重複をまとめる（データは変更しない）
+  const dedupedStoreList = useMemo(
+    () => dedupeStoresForDisplay([...scheduledStores, ...otherCustomerStores]),
+    [scheduledStores, otherCustomerStores]
+  );
+  const hiddenDuplicateCount = dedupedStoreList.hiddenDuplicateCount;
+  const matchesStoreSearch = (s: ScheduledInterviewStore) =>
+    !searchLower ||
+    s.name.toLowerCase().includes(searchLower) ||
+    s.address.toLowerCase().includes(searchLower);
   const filteredScheduled = useMemo(
     () =>
-      scheduledStores.filter(
-        (s) =>
-          !searchLower ||
-          s.name.toLowerCase().includes(searchLower) ||
-          s.address.toLowerCase().includes(searchLower)
-      ),
-    [scheduledStores, searchLower]
+      dedupedStoreList.items.filter((s) => scheduledIdSet.has(s.id) && matchesStoreSearch(s)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dedupedStoreList, scheduledIdSet, searchLower]
   );
   const filteredOtherCustomers = useMemo(
     () =>
-      otherCustomerStores.filter(
-        (s) =>
-          !searchLower ||
-          s.name.toLowerCase().includes(searchLower) ||
-          s.address.toLowerCase().includes(searchLower)
-      ),
-    [otherCustomerStores, searchLower]
+      dedupedStoreList.items.filter((s) => !scheduledIdSet.has(s.id) && matchesStoreSearch(s)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dedupedStoreList, scheduledIdSet, searchLower]
   );
+  const STORE_LIST_INITIAL = 6;
+  const [showAllScheduled, setShowAllScheduled] = useState(false);
+  const [showAllOthers, setShowAllOthers] = useState(false);
+  const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
+  const isSearchingStores = searchLower.length > 0;
+  const visibleScheduled =
+    showAllScheduled || isSearchingStores
+      ? filteredScheduled
+      : filteredScheduled.slice(0, STORE_LIST_INITIAL);
+  const visibleOtherCustomers =
+    showAllOthers || isSearchingStores
+      ? filteredOtherCustomers
+      : filteredOtherCustomers.slice(0, STORE_LIST_INITIAL);
 
   useEffect(() => {
     const q = storeSearch.trim();
@@ -910,7 +941,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   {session.contractProducts.length}件選択
                 </span>
               </div>
-              <div className="flex gap-1 overflow-x-auto pb-1">
+              <div className="flex gap-1 overflow-x-auto gurupo-hscroll pb-1">
                 {(["すべて", ...PRODUCT_GENRES] as const).map((g) => (
                   <button
                     key={g}
@@ -927,18 +958,20 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto">
+                {/* 旧名「USENでんき」などが残っていても U-POWER として扱う */}
                 {PRODUCT_MASTER.filter(
                   (pm) => productGenreFilter === "すべて" || pm.genre === productGenreFilter
                 ).map((pm) => {
-                  const picked = session.contractProducts.includes(pm.name);
+                  const normalizedContracts = normalizeProductNameList(session.contractProducts);
+                  const picked = normalizedContracts.includes(pm.name);
                   return (
                     <button
                       key={pm.id}
                       type="button"
                       onClick={() => {
                         const next = picked
-                          ? session.contractProducts.filter((x) => x !== pm.name)
-                          : [...session.contractProducts, pm.name];
+                          ? normalizedContracts.filter((x) => x !== pm.name)
+                          : [...normalizedContracts, pm.name];
                         updateSessionFields({ contractProducts: next });
                       }}
                       className={`min-h-[38px] rounded-xl border-2 px-2 py-1.5 text-left text-[11px] font-extrabold ${
@@ -1081,7 +1114,10 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950">
             <div className="flex items-start gap-2">
               <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700" />
-              <span>サーバーで文字起こし・分析を実行中です...</span>
+              <AnalysisProgressNote
+                recordingId={selectedDetail.id}
+                recordedAt={selectedDetail.recordedAt}
+              />
             </div>
             {(selectedDetail.audioUrl || localAudioUrl) && (
               <button
@@ -1529,7 +1565,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   </div>
 
                   {selectedDetail.transcriptTurns.length > 0 && (
-                    <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
+                    <div className="mt-2 flex gap-1 overflow-x-auto gurupo-hscroll pb-1">
                       {(["すべて", "要点", "商材提案", "アウト", "フィードバック"] as const).map((tag) => (
                         <button
                           key={tag}
@@ -1767,11 +1803,24 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </div>
         ) : (
           <>
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-0.5">
-              {filteredScheduled.length > 0 && (
-                <p className="text-[11px] font-extrabold text-[#B93818]">取材予定が近い店舗</p>
+            {/* 入れ子スクロールをやめ、件数を絞って「もっと見る」で展開する */}
+            <div className="space-y-2">
+              {!chosenStore && (
+                <p className="rounded-lg bg-[#FFF8E6] px-2.5 py-1.5 text-[11px] font-extrabold text-[#8A5A00]">
+                  取材する店舗をタップして選んでください（まだ選ばれていません）
+                </p>
               )}
-              {filteredScheduled.map((st, idx) => {
+              {hiddenDuplicateCount > 0 && (
+                <p className="text-[10px] font-bold text-[#8A8377]">
+                  同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
+                </p>
+              )}
+              {filteredScheduled.length > 0 && (
+                <p className="text-[11px] font-extrabold text-[#B93818]">
+                  取材予定が近い店舗（{filteredScheduled.length}件）
+                </p>
+              )}
+              {visibleScheduled.map((st, idx) => {
                 const selected = st.id === chosenStoreId;
                 const isToday = st.appointmentDate === todayYmd;
                 return (
@@ -1807,7 +1856,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                    <StoreNameLine name={st.name} className="mt-1" />
                     {st.address && (
                       <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">
                         {st.address}
@@ -1816,11 +1865,24 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   </button>
                 );
               })}
+              {!isSearchingStores && filteredScheduled.length > STORE_LIST_INITIAL && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllScheduled((v) => !v)}
+                  className="w-full rounded-lg border border-dashed border-[#D5CEC0] py-2 text-[11px] font-extrabold text-[#B93818]"
+                >
+                  {showAllScheduled
+                    ? "閉じる"
+                    : `もっと見る（残り${filteredScheduled.length - STORE_LIST_INITIAL}件）`}
+                </button>
+              )}
 
               {filteredOtherCustomers.length > 0 && (
-                <p className="pt-1 text-[11px] font-extrabold text-[#575249]">顧客リストから選択</p>
+                <p className="pt-1 text-[11px] font-extrabold text-[#575249]">
+                  顧客リストから選択（{filteredOtherCustomers.length}件）
+                </p>
               )}
-              {filteredOtherCustomers.map((st) => {
+              {visibleOtherCustomers.map((st) => {
                 const selected = st.id === chosenStoreId;
                 return (
                   <button
@@ -1833,7 +1895,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                         : "border-[#D5CEC0] bg-[#FBF9F4]"
                     }`}
                   >
-                    <p className="text-sm font-extrabold text-[#1C1A16]">{st.name}</p>
+                    <StoreNameLine name={st.name} />
                     {st.address && (
                       <p className="mt-0.5 truncate text-[11px] font-bold text-[#575249]">
                         {st.address}
@@ -1842,6 +1904,17 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                   </button>
                 );
               })}
+              {!isSearchingStores && filteredOtherCustomers.length > STORE_LIST_INITIAL && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllOthers((v) => !v)}
+                  className="w-full rounded-lg border border-dashed border-[#D5CEC0] py-2 text-[11px] font-extrabold text-[#575249]"
+                >
+                  {showAllOthers
+                    ? "閉じる"
+                    : `もっと見る（残り${filteredOtherCustomers.length - STORE_LIST_INITIAL}件）`}
+                </button>
+              )}
 
               {storeSearch.trim().length >= 2 && (
                 <div className="space-y-2 pt-2">
@@ -1927,15 +2000,75 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
             <button
               type="button"
               disabled={!chosenStore}
-              onClick={() => { setSessionViewMode("flow"); beginInterviewSessionState(profile, chosenStore); }}
+              onClick={() => { if (chosenStore) setConfirmStartStore(chosenStore); }}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#D94E2B] text-sm font-extrabold text-white shadow-sm active:scale-[0.98] disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
-              <span>
-                {chosenStore ? `「${chosenStore.name}」の取材開始` : "取材開始"}
+              <span className="truncate px-1">
+                {chosenStore
+                  ? `「${isUnnamedStore(chosenStore.name) ? "店名未登録の店舗" : chosenStore.name}」の取材開始`
+                  : "店舗を選ぶと取材を開始できます"}
               </span>
             </button>
           </>
+        )}
+
+        {confirmStartStore && (
+          <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5"
+            onClick={() => setConfirmStartStore(null)}
+          >
+            <div
+              className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="text-sm font-extrabold text-[#1C1A16]">この店舗で取材を始めますか？</p>
+              <div className="rounded-xl border-2 border-[#D94E2B] bg-[#FFF5F2] p-3">
+                <StoreNameLine name={confirmStartStore.name} />
+                {confirmStartStore.address && (
+                  <p className="mt-0.5 text-[11px] font-bold text-[#575249]">{confirmStartStore.address}</p>
+                )}
+                {(confirmStartStore.appointmentDate || confirmStartStore.appointmentTime) && (
+                  <p className="mt-1 text-[11px] font-bold text-[#575249]">
+                    予定：{confirmStartStore.appointmentDate} {confirmStartStore.appointmentTime}
+                  </p>
+                )}
+                {confirmStartStore.interviewerName && (
+                  <p className="text-[11px] font-bold text-[#575249]">
+                    担当：{confirmStartStore.interviewerName}
+                  </p>
+                )}
+              </div>
+              <p className="text-[11px] font-bold text-[#575249]">
+                取材の分析結果・タスクはこの店舗に紐づきます。
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmStartStore(null)}
+                  className="min-h-[44px] rounded-xl border-2 border-[#D5CEC0] bg-white text-xs font-extrabold text-[#474239]"
+                >
+                  選び直す
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = confirmStartStore;
+                    setConfirmStartStore(null);
+                    setSessionViewMode("flow");
+                    beginInterviewSessionState(profile, target);
+                  }}
+                  className="min-h-[44px] rounded-xl bg-[#D94E2B] text-xs font-extrabold text-white"
+                >
+                  取材を開始する
+                </button>
+              </div>
+            </div>
+          </div>
+          </ModalPortal>
         )}
       </section>
 
@@ -1947,7 +2080,7 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
           </span>
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
           {(["すべて", "掲載のみ", "再対応", "契約済み"] as const).map((tab) => (
             <button
               key={tab}
@@ -2056,9 +2189,15 @@ export function RecordingScreen({ profile }: { profile: UserProfile }) {
                               rec.status === "error" ? "text-red-700" : "text-amber-800"
                             }`}
                           >
-                            {rec.status === "error"
-                              ? "AI解析に失敗しました（再解析できます）"
-                              : "サーバーで文字起こし・分析を生成中です..."}
+                            {rec.status === "error" ? (
+                              "AI解析に失敗しました（再解析できます）"
+                            ) : (
+                              <AnalysisProgressNote
+                                recordingId={rec.id}
+                                recordedAt={rec.recordedAt}
+                                compact
+                              />
+                            )}
                           </p>
                           {rec.audioUrl && (
                             <span

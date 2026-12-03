@@ -183,6 +183,22 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
     return map;
   }, [scopedEvents]);
 
+  // 表示中の月の件数（自分／チーム）。0件の理由が分かるように切替ボタンに出す
+  const monthPrefix = selectedDate.slice(0, 7);
+  const teamMonthCount = useMemo(
+    () => events.filter((ev) => ev.date.startsWith(monthPrefix)).length,
+    [events, monthPrefix]
+  );
+  const mineMonthCount = useMemo(
+    () =>
+      events.filter(
+        (ev) =>
+          ev.date.startsWith(monthPrefix) &&
+          (ev.interviewerUid === profile.uid || ev.ownerUid === profile.uid)
+      ).length,
+    [events, monthPrefix, profile.uid]
+  );
+
   const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
   const tomorrowEvents = eventsByDate.get(tomorrowStr) ?? [];
 
@@ -355,7 +371,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
               effectiveScope === "mine" ? "bg-[#1C1A16] text-white" : "text-[#474239]"
             }`}
           >
-            自分の予定
+            自分の予定（今月{mineMonthCount}）
           </button>
           <button
             type="button"
@@ -366,8 +382,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 : "text-[#474239]"
             }`}
           >
-            
-            <span>チーム予定</span>
+            <span>チーム予定（今月{teamMonthCount}）</span>
           </button>
         </div>
 
@@ -479,17 +494,31 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 }`}
               >
                 <span>{dt.getDate()}</span>
-                {count > 0 && (
+                {count > 0 ? (
                   <span
-                    className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
-                      isSelected ? "bg-[#F27D52]" : "bg-[#2563EB]"
+                    aria-label={`予定${count}件`}
+                    className={`mt-0.5 min-w-[18px] rounded-full px-1 text-[9px] leading-[14px] font-extrabold ${
+                      isSelected ? "bg-[#F27D52] text-white" : "bg-[#2563EB] text-white"
                     }`}
-                  />
+                  >
+                    {count}
+                  </span>
+                ) : (
+                  <span className="mt-0.5 h-[14px]" aria-hidden="true" />
                 )}
               </button>
             );
           })}
         </div>
+        {effectiveScope === "mine" && mineMonthCount === 0 && teamMonthCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setScope("team")}
+            className="w-full rounded-lg border border-dashed border-[#D5CEC0] py-2 text-[11px] font-extrabold text-[#2563EB]"
+          >
+            この月の自分の予定はありません。チーム予定（{teamMonthCount}件）を見る
+          </button>
+        )}
       </section>
 
       {/* 選択日の予定一覧 */}

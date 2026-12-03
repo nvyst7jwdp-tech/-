@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "training:import": "node scripts/import-training-visuals.mjs"
   },
   "dependencies": {
     "firebase": "^11.0.2",

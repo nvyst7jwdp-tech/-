@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import {
   PRODUCT_GENRES,
-  PRODUCT_MASTER,
   type ProductGenre,
 } from "../data/productMaster";
 import {
@@ -44,6 +43,7 @@ import {
   MetricsBarChart,
   ReadinessGauge,
 } from "./TrainingCharts";
+import { TrainingVisualSlide, useTrainingVisualSlides } from "./TrainingVisualSlide";
 
 const OVERVIEW_SLIDES = [
   { index: 0, label: "1. 全体像・課題", icon: Presentation },
@@ -76,9 +76,32 @@ const PLATFORM_STYLE: Record<ReferencePlatform, string> = {
   "比較・解説": "bg-emerald-100 text-emerald-800 border-emerald-200",
 };
 
-const PASSED_STORAGE_KEY = "gurupo_training_passed_ids_v1";
+// 旧版は端末に1つだけ保存していた（共用端末で他の人の記録が混ざる）。
+// 今はユーザーごとのキーに保存し、旧記録は最初にログインした人に引き継ぐ。
+const LEGACY_PASSED_STORAGE_KEY = "gurupo_training_passed_ids_v1";
+const passedStorageKey = (uid: string) => `${LEGACY_PASSED_STORAGE_KEY}:${uid}`;
 
-export function TrainingScreen() {
+function loadPassedIds(uid: string): string[] {
+  try {
+    const own = localStorage.getItem(passedStorageKey(uid));
+    if (own) return JSON.parse(own) as string[];
+    const legacy = localStorage.getItem(LEGACY_PASSED_STORAGE_KEY);
+    if (legacy) {
+      const ids = JSON.parse(legacy) as string[];
+      localStorage.setItem(passedStorageKey(uid), JSON.stringify(ids));
+      localStorage.removeItem(LEGACY_PASSED_STORAGE_KEY);
+      return ids;
+    }
+  } catch {
+    // ignore storage/parse errors
+  }
+  return [];
+}
+// 件数表記は実データから数える（表記と一覧の件数がずれないように）
+const GENRE_OVERVIEW_COUNT = TRAINING_MATERIALS.filter((m) => m.isGenreOverview).length;
+const PRODUCT_ITEM_COUNT = TRAINING_MATERIALS.length - GENRE_OVERVIEW_COUNT;
+
+export function TrainingScreen({ uid }: { uid: string }) {
   const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMaterialId, setSelectedMaterialId] = useState<string>(
@@ -89,22 +112,20 @@ export function TrainingScreen() {
   const [slide5PracticeTab, setSlide5PracticeTab] = useState<PracticeSection>("fit");
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
-  const [passedIds, setPassedIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(PASSED_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [passedIds, setPassedIds] = useState<string[]>(() => loadPassedIds(uid));
 
   useEffect(() => {
     try {
-      localStorage.setItem(PASSED_STORAGE_KEY, JSON.stringify(passedIds));
+      localStorage.setItem(passedStorageKey(uid), JSON.stringify(passedIds));
     } catch {
       // ignore storage errors
     }
-  }, [passedIds]);
+  }, [passedIds, uid]);
+
+  const passedCount = useMemo(
+    () => passedIds.filter((id) => Boolean(TRAINING_MATERIALS_BY_ID[id])).length,
+    [passedIds]
+  );
 
   const filteredMaterials = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -133,6 +154,8 @@ export function TrainingScreen() {
       TRAINING_MATERIALS[0],
     [selectedMaterialId, filteredMaterials]
   );
+
+  const visualSlides = useTrainingVisualSlides(material?.productId ?? "");
 
   const handleSelectMaterial = (id: string) => {
     setSelectedMaterialId(id);
@@ -269,7 +292,7 @@ export function TrainingScreen() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-600">
-              全{material.quizzes.length}問満点で完了バッジが付きます。
+              全{material.quizzes.length}問すべて正解すると、この項目に「済」が付きます（1問でも間違えたら「やり直す」で再挑戦）。記録はこの端末に保存されます。
             </p>
             {quizSubmitted && (
               <div className="flex items-center gap-2">
@@ -431,7 +454,7 @@ export function TrainingScreen() {
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                商材別 営業研修（ジャンル全般{TRAINING_GENRE_OVERVIEWS.length}種 ＋ 全{PRODUCT_MASTER.length}商材）
+                商材別 営業研修（全{TRAINING_MATERIALS.length}項目＝ジャンルまとめ{GENRE_OVERVIEW_COUNT}＋商材{PRODUCT_ITEM_COUNT}）
               </h2>
               <p className="text-xs text-slate-500">
                 図解・グラフ・競合比較つきの5枚スライドと、下段の「実践チェック項目（別項目）」で学習
@@ -441,7 +464,7 @@ export function TrainingScreen() {
           <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
             <Award className="h-4 w-4 text-emerald-600" />
             <span>
-              クイズ満点クリア：{passedIds.length} / {TRAINING_MATERIALS.length} 項目
+              クイズ全問正解：{passedCount} / {TRAINING_MATERIALS.length} 項目
             </span>
           </div>
         </div>
@@ -458,7 +481,7 @@ export function TrainingScreen() {
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
             <button
               type="button"
               onClick={() => setSelectedGenre("すべて")}
@@ -587,7 +610,7 @@ export function TrainingScreen() {
                   </div>
 
                   {/* スライドタブ（5枚） */}
-                  <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
+                  <div className="mt-3 flex gap-1.5 overflow-x-auto gurupo-hscroll pb-0.5">
                     {OVERVIEW_SLIDES.map((tab) => {
                       const Icon = tab.icon;
                       const active = slideIndex === tab.index;
@@ -612,6 +635,8 @@ export function TrainingScreen() {
 
                 {/* スライド本文 */}
                 <div className="min-h-[400px] p-4 sm:p-5">
+                  {/* 公式ビジュアル素材（public/training-visuals）がある項目だけ、画像＋本文＋出典を先頭に表示 */}
+                  <TrainingVisualSlide slides={visualSlides} slideNo={slideIndex + 1} />
                   {slideIndex === 0 && (
                     <div className="space-y-4">
                       <GenreVisualIllustration genre={material.genre} />
@@ -816,7 +841,7 @@ export function TrainingScreen() {
                             </p>
                           </div>
                         </div>
-                        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
+                        <div className="mb-3 flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
                           {PRACTICE_TABS.map((tab) => {
                             const Icon = tab.icon;
                             const active = slide5PracticeTab === tab.id;
@@ -905,7 +930,7 @@ export function TrainingScreen() {
                   </div>
                 </div>
 
-                <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+                <div className="mb-4 flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
                   {PRACTICE_TABS.map((tab) => {
                     const Icon = tab.icon;
                     const active = practiceTab === tab.id;

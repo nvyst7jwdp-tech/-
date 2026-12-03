@@ -442,16 +442,16 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
   },
   {
     productId: "prod-3-1",
-    productName: "USENでんき",
+    productName: "U-POWER",
     genre: "USEN関連",
-    differentiation: [{"rival": "大手地域電力（標準プラン）", "winPoint": "単価見直し・窓口統合", "difference": "送配電網や停電リスクは全く同じまま、USEN光やUSEN MUSIC等と窓口をまとめて店舗固定費を削減できる。"}, {"rival": "エネパル（パルパワー）", "winPoint": "USENサービス連携", "difference": "USEN商材（光・BGM・決済）を既に導入している店舗なら管理一本化の観点でUSENでんきが提案しやすい。"}],
+    differentiation: [{"rival": "大手地域電力（標準プラン）", "winPoint": "単価見直し・窓口統合", "difference": "送配電網や停電リスクは全く同じまま、USEN光やUSEN MUSIC等と窓口をまとめて店舗固定費を削減できる。"}, {"rival": "エネパル（パルパワー）", "winPoint": "USENサービス連携", "difference": "USEN商材（光・BGM・決済）を既に導入している店舗なら管理一本化の観点でU-POWERが提案しやすい。"}],
     solvedIssues: ["電気・ネット・BGM・決済など店舗インフラの契約と請求先がバラバラで管理が大変", "個人向け音楽サブスクの無断商用利用や家庭用Wi-Fi流用のリスクを抱えている", "キャッシュレス未対応や高い決済手数料による機会損失・利益圧迫"],
     scaleAndStats: "60年以上の店舗BGM実績を持つUSENグループの店舗向けインフラ商材。全国多数の飲食店・美容室・小売店で導入が進む定番ラインアップ。",
     strengths: ["店舗運営に必要なインフラをUSENブランドでワンストップ整備できる", "著作権処理（BGM）や業務/来客分離（Wi-Fi）など店舗特化のコンプライアンス・安全性", "固定費削減（でんき・光・手数料）と顧客体験向上を同時に提案可能"],
     convenience: ["問い合わせ窓口・請求の一本化でオーナーの管理工数を削減", "光回線の転用/事変やLTE版BGMなど既存環境を活かした手軽な導入", "店舗規模や業態に合わせた柔軟なプラン選択"],
     pricingAndCampaigns: ["各サービスごとに店舗向け特別プラン・月額0円オプション・セット提案を用意", "最新のキャンペーン・手数料率・縛り条件は公式/自社提案資料を事前確認"],
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
-    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がUSENでんき＋USEN PAY切替で固定費と決済手数料を同時見直し"],
+    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "店舗・法人向け新電力！設備工事なしで電気代の固定費削減を狙う",
     overview:
@@ -503,7 +503,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       {
         id: "q-3-1-1",
         aspect: "契約主体",
-        question: "USENでんきの提案前に必ず確認すべき対象外条件はどれですか？",
+        question: "U-POWERの提案前に必ず確認すべき対象外条件はどれですか？",
         choices: [
           "店舗の座席数が20席未満か",
           "ビル一括受電でテナント側が電力会社を選べない物件でないか",
@@ -516,7 +516,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       {
         id: "q-3-1-2",
         aspect: "提案手順",
-        question: "USENでんきの正確なメリット提示のために最初に回収すべき資料はどれですか？",
+        question: "U-POWERの正確なメリット提示のために最初に回収すべき資料はどれですか？",
         choices: [
           "メニュー表",
           "直近の電気利用明細（検針票）",
@@ -541,9 +541,9 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "USENでんき 公式ページ（U-POWER）", summary: "低圧・高圧・GREENプラン・取次/供給元の公式情報", url: "https://u-power.jp/service/usendenki/" },
-      { platform: "Google", title: "Google検索：USENでんき 評判 料金", summary: "導入店舗の評判や電力切替のポイントを確認", url: "https://www.google.com/search?q=USEN%E3%81%A7%E3%82%93%E3%81%8D+%E8%A9%95%E5%88%A4" },
-      { platform: "Yahoo!", title: "Yahoo!検索：USENでんき 新電力", summary: "Yahoo!での検索情報・よくある疑問を確認", url: "https://search.yahoo.co.jp/search?p=USEN%E3%81%A7%E3%82%93%E3%81%8D" },
+      { platform: "公式サイト", title: "U-POWER 公式ページ（旧表記：USENでんき）", summary: "低圧・高圧・GREENプラン・取次/供給元の公式情報", url: "https://u-power.jp/service/usendenki/" },
+      { platform: "Google", title: "Google検索：U-POWER（USENでんき）評判 料金", summary: "導入店舗の評判や電力切替のポイントを確認", url: "https://www.google.com/search?q=USEN%E3%81%A7%E3%82%93%E3%81%8D+%E8%A9%95%E5%88%A4" },
+      { platform: "Yahoo!", title: "Yahoo!検索：U-POWER（USENでんき）新電力", summary: "Yahoo!での検索情報・よくある疑問を確認", url: "https://search.yahoo.co.jp/search?p=USEN%E3%81%A7%E3%82%93%E3%81%8D" },
       { platform: "YouTube", title: "YouTube検索：新電力 店舗 電気代削減", summary: "店舗向け新電力の見直し解説動画を確認", url: "https://www.youtube.com/results?search_query=USEN%E3%81%A7%E3%82%93%E3%81%8D" },
       { platform: "Instagram", title: "Instagram：#電気代節約", summary: "店舗の節電・固定費見直し投稿を確認", url: "https://www.instagram.com/explore/tags/%E9%9B%BB%E6%B0%97%E4%BB%A3%E7%AF%80%E7%B4%84/" },
       { platform: "TikTok", title: "TikTok：店舗 電気代", summary: "飲食店オーナーの固定費対策動画を確認", url: "https://www.tiktok.com/search?q=%E5%BA%97%E8%88%97%20%E9%9B%BB%E6%B0%97%E4%BB%A3" },
@@ -562,7 +562,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     convenience: ["問い合わせ窓口・請求の一本化でオーナーの管理工数を削減", "光回線の転用/事変やLTE版BGMなど既存環境を活かした手軽な導入", "店舗規模や業態に合わせた柔軟なプラン選択"],
     pricingAndCampaigns: ["各サービスごとに店舗向け特別プラン・月額0円オプション・セット提案を用意", "最新のキャンペーン・手数料率・縛り条件は公式/自社提案資料を事前確認"],
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
-    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がUSENでんき＋USEN PAY切替で固定費と決済手数料を同時見直し"],
+    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "店舗・法人向け1Gbps光コラボ！転用・事業者変更なら工事不要で乗換可能",
     overview:
@@ -668,7 +668,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     convenience: ["問い合わせ窓口・請求の一本化でオーナーの管理工数を削減", "光回線の転用/事変やLTE版BGMなど既存環境を活かした手軽な導入", "店舗規模や業態に合わせた柔軟なプラン選択"],
     pricingAndCampaigns: ["各サービスごとに店舗向け特別プラン・月額0円オプション・セット提案を用意", "最新のキャンペーン・手数料率・縛り条件は公式/自社提案資料を事前確認"],
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
-    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がUSENでんき＋USEN PAY切替で固定費と決済手数料を同時見直し"],
+    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "店舗業務ネットと来店客Free Wi-Fiを安全に分離する業務用Wi-Fi",
     overview:
@@ -779,7 +779,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     convenience: ["問い合わせ窓口・請求の一本化でオーナーの管理工数を削減", "光回線の転用/事変やLTE版BGMなど既存環境を活かした手軽な導入", "店舗規模や業態に合わせた柔軟なプラン選択"],
     pricingAndCampaigns: ["各サービスごとに店舗向け特別プラン・月額0円オプション・セット提案を用意", "最新のキャンペーン・手数料率・縛り条件は公式/自社提案資料を事前確認"],
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
-    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がUSENでんき＋USEN PAY切替で固定費と決済手数料を同時見直し"],
+    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "主要56種のキャッシュレスに1台対応！手数料2.99%〜のオールインワン決済",
     overview:
@@ -880,7 +880,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     convenience: ["問い合わせ窓口・請求の一本化でオーナーの管理工数を削減", "光回線の転用/事変やLTE版BGMなど既存環境を活かした手軽な導入", "店舗規模や業態に合わせた柔軟なプラン選択"],
     pricingAndCampaigns: ["各サービスごとに店舗向け特別プラン・月額0円オプション・セット提案を用意", "最新のキャンペーン・手数料率・縛り条件は公式/自社提案資料を事前確認"],
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
-    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がUSENでんき＋USEN PAY切替で固定費と決済手数料を同時見直し"],
+    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "著作権処理済み約600CHの店舗BGM！店内Wi-Fiを活用して手軽に導入",
     overview:
@@ -991,7 +991,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     convenience: ["問い合わせ窓口・請求の一本化でオーナーの管理工数を削減", "光回線の転用/事変やLTE版BGMなど既存環境を活かした手軽な導入", "店舗規模や業態に合わせた柔軟なプラン選択"],
     pricingAndCampaigns: ["各サービスごとに店舗向け特別プラン・月額0円オプション・セット提案を用意", "最新のキャンペーン・手数料率・縛り条件は公式/自社提案資料を事前確認"],
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
-    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がUSENでんき＋USEN PAY切替で固定費と決済手数料を同時見直し"],
+    caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "Wi-Fi工事一切不要！電源だけで即使えるLTE通信内蔵の店舗BGM",
     overview:

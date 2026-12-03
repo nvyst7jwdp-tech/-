@@ -10,13 +10,21 @@ import {
   SetupRequiredScreen,
 } from "./components/StatusScreens";
 import { AppShell } from "./components/AppShell";
-import { AdminPanel } from "./components/AdminPanel";
+import { MenuScreen } from "./components/MenuScreen";
 import { TodayScreen } from "./components/TodayScreen";
 import { StoresScreen } from "./components/StoresScreen";
 import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
 import { TrainingScreen } from "./components/TrainingScreen";
 import { PublicPreviewShell } from "./components/PublicPreviewShell";
+
+const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "menu"];
+
+function readTabFromHash(): AppTab {
+  if (typeof window === "undefined") return "today";
+  const h = window.location.hash.replace(/^#/, "") as AppTab;
+  return APP_TABS.includes(h) ? h : "today";
+}
 
 export default function App() {
   const isPublicPreview =
@@ -28,7 +36,7 @@ export default function App() {
 
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState<AppTab>("today");
+  const [activeTab, setActiveTab] = useState<AppTab>(readTabFromHash);
   const todayAnimatedRef = useRef(false);
 
   const reloadProfile = async (uid: string) => {
@@ -54,6 +62,21 @@ export default function App() {
       }
     });
     return () => unsub();
+  }, []);
+
+  // 表示中のタブを URL の #ハッシュに反映（再読み込みしても同じタブに戻れる・タブ単位でリンク共有できる）
+  useEffect(() => {
+    const nextHash = activeTab === "today" ? "" : `#${activeTab}`;
+    if (window.location.hash !== nextHash) {
+      const url = `${window.location.pathname}${window.location.search}${nextHash}`;
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onHashChange = () => setActiveTab(readTabFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
   useEffect(() => {
@@ -114,9 +137,15 @@ export default function App() {
       ) : activeTab === "recording" ? (
         <RecordingScreen profile={profile} />
       ) : activeTab === "training" ? (
-        <TrainingScreen />
-      ) : activeTab === "menu" && profile.role === "admin" ? (
-        <AdminPanel currentAdmin={profile} />
+        <TrainingScreen key={profile.uid} uid={profile.uid} />
+      ) : activeTab === "menu" ? (
+        <MenuScreen
+          profile={profile}
+          onLogout={() => {
+            setActiveTab("today");
+            void logoutUser();
+          }}
+        />
       ) : (
         <section className="rounded-2xl border-2 border-[#D5CEC0] bg-white p-5">
           <p className="text-xs font-extrabold text-[#B93818]">準備中（次のフェーズで追加）</p>
