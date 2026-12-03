@@ -1,5 +1,7 @@
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -13,6 +15,7 @@ import type { UserProfile } from "../types/gurupo";
 import type { CustomerStatus } from "../components/CustomerMap";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { normalizeProductNameList } from "../data/productMaster";
+import { MEMO_MAX_COUNT, MEMO_MAX_LENGTH, newMemoId, normalizeMemos, type StoreMemo } from "../lib/storeMemo";
 
 export interface StoreRecord {
   id: string;
@@ -36,6 +39,8 @@ export interface StoreRecord {
   lastInterviewOutcome?: string;
   isFollowUp?: boolean;
   contractProducts?: string[];
+  /** 利用者が書いたメモ（追記式・新しい順）。situation はシステムの自動文用。 */
+  memos: StoreMemo[];
   createdAt: string;
 }
 
@@ -165,6 +170,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         contractProducts: Array.isArray(data.contractProducts)
           ? normalizeProductNameList(data.contractProducts.map(String))
           : [],
+        memos: normalizeMemos(data.memos),
         createdAt: String(data.createdAt ?? ""),
       };
     })
@@ -188,6 +194,8 @@ export async function createStore(
     interviewerUid?: string;
     interviewerName?: string;
     contractDate?: string;
+    /** 登録時のメモ（任意）。あれば memos の1件目になる。situation には入れない。 */
+    memo?: string;
   },
   mapsApiKey: string
 ): Promise<StoreRecord> {
@@ -200,6 +208,10 @@ export async function createStore(
     lng = coords?.lng ?? null;
   }
   const createdAt = new Date().toISOString();
+  const memoText = (input.memo ?? "").trim().slice(0, MEMO_MAX_LENGTH);
+  const memos: StoreMemo[] = memoText
+    ? [{ id: newMemoId(), text: memoText, authorUid: profile.uid, authorName: profile.name, createdAt }]
+    : [];
   const payload = {
     name: input.name.trim(),
     address: input.address.trim(),
@@ -222,6 +234,7 @@ export async function createStore(
       input.status === "アポ獲得" ? input.interviewerName ?? profile.name : "",
     contractDate:
       input.status === "契約済み" ? input.contractDate ?? "" : "",
+    memos,
     createdAt,
   };
   const docRef = await addDoc(collection(db, "stores"), payload);
@@ -255,6 +268,35 @@ export async function updateStoreStatus(
       patch.status === "契約済み" ? patch.contractDate ?? "" : "",
     ...(patch.contractProducts !== undefined ? { contractProducts: patch.contractProducts } : {}),
   });
+}
+
+/** メモを1件追記する。arrayUnion なので、取材完了やステータス変更と重なっても他の項目やメモを消さない。 */
+export async function appendStoreMemo(
+  profile: UserProfile,
+  storeId: string,
+  rawText: string,
+  currentCount: number
+): Promise<StoreMemo> {
+  if (!db) throw new Error("データベースに接続できません。");
+  const text = rawText.trim();
+  if (!text) throw new Error("メモが空です。");
+  if (text.length > MEMO_MAX_LENGTH) throw new Error(`メモは${MEMO_MAX_LENGTH}文字までです。`);
+  if (currentCount >= MEMO_MAX_COUNT) throw new Error(`この店舗のメモは${MEMO_MAX_COUNT}件までです。`);
+  const memo: StoreMemo = {
+    id: newMemoId(),
+    text,
+    authorUid: profile.uid,
+    authorName: profile.name,
+    createdAt: new Date().toISOString(),
+  };
+  await updateDoc(doc(db, "stores", storeId), { memos: arrayUnion(memo) });
+  return memo;
+}
+
+/** メモを1件消す。保存されている通りの内容を渡す（arrayRemove は内容の完全一致で消す）。 */
+export async function deleteStoreMemo(storeId: string, memo: StoreMemo): Promise<void> {
+  if (!db) throw new Error("データベースに接続できません。");
+  await updateDoc(doc(db, "stores", storeId), { memos: arrayRemove(memo) });
 }
 
 export async function deleteStore(storeId: string): Promise<void> {

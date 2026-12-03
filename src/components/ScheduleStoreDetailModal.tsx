@@ -9,6 +9,7 @@ import { buildStoreRouteHref } from "../lib/storeRoute";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { ModalPortal } from "./ModalPortal";
+import { formatMemoDate, getLegacyNote } from "../lib/storeMemo";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 
 type DetailTab = "status" | "sales" | "photos" | "reviews";
@@ -223,14 +224,29 @@ export function ScheduleStoreDetailModal({
                   </span>
                 </div>
               )}
-              {storeRecord?.situation && (
-                <div className="rounded-control bg-surface p-2.5">
-                  <p className="text-[11px] font-extrabold text-sub">備考・メモ</p>
-                  <p className="mt-1 whitespace-pre-line font-bold text-ink">
-                    {storeRecord.situation}
-                  </p>
+              {(storeRecord?.memos?.length ?? 0) > 0 || getLegacyNote(storeRecord?.situation) ? (
+                <div className="space-y-1.5 rounded-control bg-surface p-2.5">
+                  <p className="text-[11px] font-extrabold text-sub">メモ</p>
+                  {(storeRecord?.memos ?? []).slice(0, 3).map((m) => (
+                    <div key={m.id} className="rounded-badge bg-canvas px-2.5 py-1.5">
+                      <p className="text-[11px] font-bold text-sub">
+                        {m.authorName || "名前なし"}　{formatMemoDate(m.createdAt)}
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-line break-words font-bold text-ink">{m.text}</p>
+                    </div>
+                  ))}
+                  {(storeRecord?.memos?.length ?? 0) > 3 && (
+                    <p className="text-[11px] font-bold text-sub">
+                      ほか{(storeRecord?.memos?.length ?? 0) - 3}件は顧客タブで見られます
+                    </p>
+                  )}
+                  {getLegacyNote(storeRecord?.situation) && (
+                    <p className="whitespace-pre-line break-words font-bold text-ink">
+                      {getLegacyNote(storeRecord?.situation)}
+                    </p>
+                  )}
                 </div>
-              )}
+              ) : null}
             </div>
           )}
 

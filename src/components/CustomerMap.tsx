@@ -270,6 +270,7 @@ export function CustomerMap({
   candidates = [],
   registeredPlaceIds,
   onRegisterCandidate,
+  renderCustomerMemo,
   registeringPlaceId,
   focusTarget,
   focusCandidateTarget,
@@ -305,8 +306,11 @@ export function CustomerMap({
       time: string;
       interviewerUid: string;
       interviewerName: string;
-    }
+    },
+    memo?: string
   ) => void;
+  /** 登録済みピンの詳細に出すメモ欄（親が権限と保存を持つ）。無いときは従来の memo 表示 */
+  renderCustomerMemo?: (customer: CustomerPin) => React.ReactNode;
   teamMembers?: { uid: string; name: string }[];
   defaultInterviewerUid?: string;
   existingStores?: StoreRecord[];
@@ -363,11 +367,16 @@ export function CustomerMap({
   const [candApptTime, setCandApptTime] = useState("");
   const [candInterviewerUid, setCandInterviewerUid] = useState(defaultInterviewerUid);
   const [candError, setCandError] = useState("");
+  const [candMemo, setCandMemo] = useState("");
   const [candWarning, setCandWarning] = useState<AppointmentConflictWarning | null>(null);
   const [richPhotos, setRichPhotos] = useState<CategorizedStorePhoto[]>([]);
   const [richReviews, setRichReviews] = useState<ExternalReviewSource[]>([]);
   const [loadingRich, setLoadingRich] = useState(false);
   const [detailExpanded, setDetailExpanded] = useState(false);
+
+  useEffect(() => {
+    setCandMemo("");
+  }, [selectedKey?.kind, selectedKey?.id]);
 
   const selectedCustomer =
     selectedKey?.kind === "customer"
@@ -895,11 +904,13 @@ export function CustomerMap({
             </p>
           )}
 
-          {selectedCustomer.memo && (
-            <p className="mt-2 rounded-control bg-canvas px-3 py-2 text-xs font-medium text-sub">
-              {selectedCustomer.memo}
-            </p>
-          )}
+          {renderCustomerMemo
+            ? renderCustomerMemo(selectedCustomer)
+            : selectedCustomer.memo && (
+                <p className="mt-2 rounded-control bg-canvas px-3 py-2 text-xs font-medium text-sub">
+                  {selectedCustomer.memo}
+                </p>
+              )}
 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <a
@@ -1094,6 +1105,22 @@ export function CustomerMap({
                   </p>
                 </div>
               )}
+              {!registeredPlaceIds?.has(selectedCandidate.placeId) && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-extrabold text-sub" htmlFor="cand-memo">
+                    メモ（任意）
+                  </label>
+                  <textarea
+                    id="cand-memo"
+                    value={candMemo}
+                    onChange={(e) => setCandMemo(e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="担当者名や、次に行く人への注意など。あとからも足せます"
+                    className="w-full rounded-badge border-2 border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink focus:border-main focus:outline-none"
+                  />
+                </div>
+              )}
               {candError && (
                 <p className="text-xs font-extrabold text-error-text">{candError}</p>
               )}
@@ -1122,7 +1149,8 @@ export function CustomerMap({
                             interviewerName: matched?.name || salesRepName,
                           };
                         })()
-                      : undefined
+                      : undefined,
+                    candMemo.trim()
                   );
                 }}
                 className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-extrabold text-white transition-opacity duration-100 active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"

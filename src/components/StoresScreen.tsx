@@ -29,8 +29,10 @@ import {
   type PlaceCandidatePin,
 } from "./CustomerMap";
 import {
+  appendStoreMemo,
   createStore,
   deleteStore,
+  deleteStoreMemo,
   fetchStores,
   fetchTeamMembers,
   parseJapaneseAddress,
@@ -40,6 +42,8 @@ import {
 } from "../services/storesService";
 import { estimateTravelMinutes } from "../services/travelTimeService";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
+import { StoreMemoPanel } from "./StoreMemoPanel";
+import { MEMO_MAX_LENGTH, getLegacyNote, type StoreMemo } from "../lib/storeMemo";
 import { ModalPortal } from "./ModalPortal";
 import {
   RESTAURANT_GENRES,
@@ -347,7 +351,10 @@ export function StoresScreen({
     return scopedStores.filter((s) => {
       const matchStatus = statusFilter === "すべて" || s.status === statusFilter;
       const matchQuery =
-        !q || s.name.toLowerCase().includes(q) || s.address.toLowerCase().includes(q);
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.address.toLowerCase().includes(q) ||
+        s.memos.some((m) => m.text.toLowerCase().includes(q));
       const parsed = parseJapaneseAddress(s.address);
       const matchPref = prefFilter === "すべて" || parsed.prefecture === prefFilter;
       const matchCity = cityFilter === "すべて" || parsed.city === cityFilter;
@@ -642,7 +649,8 @@ export function StoresScreen({
       time: string;
       interviewerUid?: string;
       interviewerName?: string;
-    }
+    },
+    memoOverride?: string
   ) => {
     if (registeredPlaceIds.has(candidate.placeId)) return;
     if (chosenStatus === "アポ獲得" && (!appointment?.date || !appointment?.time)) {
@@ -663,7 +671,9 @@ export function StoresScreen({
           name: candidate.name,
           address: candidate.address,
           phone: candidate.phone ?? "",
-          situation: (candidateNoteMap[candidate.placeId] ?? "").trim() || `周辺検索から「${chosenStatus}」で登録（${resolvedGenre}）`,
+          // situation はシステムの自動文。利用者のメモは memos の1件目として保存する
+          situation: `周辺検索から「${chosenStatus}」で登録（${resolvedGenre}）`,
+          memo: (memoOverride ?? candidateNoteMap[candidate.placeId] ?? "").trim(),
           status: chosenStatus,
           lat: candidate.lat,
           lng: candidate.lng,
@@ -702,6 +712,38 @@ export function StoresScreen({
     } finally {
       setDeletingBusy(false);
     }
+  };
+
+  const handleAddMemo = async (storeId: string, text: string) => {
+    const target = stores.find((s) => s.id === storeId);
+    const memo = await appendStoreMemo(profile, storeId, text, target?.memos.length ?? 0);
+    setStores((prev) => prev.map((s) => (s.id === storeId ? { ...s, memos: [memo, ...s.memos] } : s)));
+    showToast("メモを追加しました");
+  };
+
+  const handleDeleteMemo = async (storeId: string, memo: StoreMemo) => {
+    await deleteStoreMemo(storeId, memo);
+    setStores((prev) =>
+      prev.map((s) => (s.id === storeId ? { ...s, memos: s.memos.filter((m) => m.id !== memo.id) } : s))
+    );
+    showToast("メモを削除しました");
+  };
+
+  // 顧客のメモ欄。追記は stores の更新条件（canEditStore）、削除は本人のメモかリーダーだけ
+  const renderMemoPanel = (storeId: string) => {
+    const store = stores.find((s) => s.id === storeId);
+    if (!store) return null;
+    return (
+      <StoreMemoPanel
+        key={`memo-${store.id}`}
+        memos={store.memos}
+        legacyNote={getLegacyNote(store.situation)}
+        canWrite={canEditStore(store)}
+        canDeleteMemo={(m) => isLeader || (m.authorUid !== "" && m.authorUid === profile.uid)}
+        onAdd={(text) => handleAddMemo(store.id, text)}
+        onDelete={(m) => handleDeleteMemo(store.id, m)}
+      />
+    );
   };
 
   const openEditor = (store: StoreRecord) => {
@@ -987,6 +1029,7 @@ export function StoresScreen({
                 apiKey={mapsApiKey}
                 geminiApiKey={geminiApiKey}
                 salesRepName={profile.name}
+                renderCustomerMemo={(pin) => renderMemoPanel(pin.id)}
               />
               <ModalPortal>
               <section
@@ -1121,11 +1164,7 @@ export function StoresScreen({
                       ))}
                     </div>
                   )}
-                  {store.situation && (
-                    <p className="mt-1.5 rounded-badge bg-canvas px-2.5 py-1.5 text-xs font-medium text-sub">
-                      状況：{store.situation}
-                    </p>
-                  )}
+                  {renderMemoPanel(store.id)}
                   <div
                     className={`mt-3 grid gap-1.5 ${canEditStore(store) ? "grid-cols-4" : "grid-cols-3"}`}
                   >
@@ -1315,8 +1354,8 @@ export function StoresScreen({
               teamMembers={teamMembers}
               defaultInterviewerUid={profile.uid}
               existingStores={stores}
-              onRegisterCandidate={(cand, chosenStatus, appt) =>
-                void handleRegisterCandidate(cand, chosenStatus, appt)
+              onRegisterCandidate={(cand, chosenStatus, appt, memo) =>
+                void handleRegisterCandidate(cand, chosenStatus, appt, memo)
               }
               registeringPlaceId={registeringPlaceId}
               showLegend
@@ -1859,8 +1898,16 @@ export function StoresScreen({
                             </div>
                           )}
                           <div className="mt-2">
-                        <input
-                          type="text"
+                        <label
+                          htmlFor={`cand-note-${cand.placeId}`}
+                          className="mb-1 block text-[11px] font-extrabold text-sub"
+                        >
+                          メモ（任意）
+                        </label>
+                        <textarea
+                          id={`cand-note-${cand.placeId}`}
+                          rows={2}
+                          maxLength={MEMO_MAX_LENGTH}
                           value={candidateNoteMap[cand.placeId] ?? ""}
                           onChange={(e) =>
                             setCandidateNoteMap((prev) => ({
@@ -1868,8 +1915,8 @@ export function StoresScreen({
                               [cand.placeId]: e.target.value,
                             }))
                           }
-                          placeholder="備考（任意：担当者名やメモなど）"
-                          className="min-h-[36px] w-full rounded-badge border border-line-strong bg-surface px-2.5 text-xs font-bold text-ink focus:border-main focus:outline-none"
+                          placeholder="担当者名や、次に行く人への注意など。あとからも足せます"
+                          className="w-full rounded-badge border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink focus:border-main focus:outline-none"
                         />
                       </div>
                       {candErr && (
