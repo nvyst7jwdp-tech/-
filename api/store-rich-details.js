@@ -1,3 +1,14 @@
+import {
+  GEMINI_GROUNDED_MODEL_POOL,
+  buildThinkingConfig,
+  fetchJsonWithTimeout,
+  stripJsonFence,
+} from "./_lib/geminiModels.js";
+
+// 1回のAI呼び出しの上限。検索連携つきなので少し長め。Vercel の既定上限より前に自分で切る
+const PER_CALL_TIMEOUT_MS = 45 * 1000;
+const TOTAL_DEADLINE_MS = 100 * 1000;
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -54,38 +65,40 @@ export default async function handler(req, res) {
   ]
 }`;
 
-    const MODEL_POOL = [
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
-      "gemini-2.0-flash",
-      "gemini-2.0-flash-lite",
-      "gemini-3-flash",
-      "gemini-2.5-pro",
-    ];
+    // Google 検索連携つき。無料枠で使えるのは gemini-2.5-flash-lite のみ（定義は api/_lib/geminiModels.js）
+    const MODEL_POOL = GEMINI_GROUNDED_MODEL_POOL;
+    const deadlineAt = Date.now() + TOTAL_DEADLINE_MS;
     const callModel = async (modelName) => {
       const clean = modelName.replace(/^models\//, "");
-      const is25Or3 = /gemini-2\.5|gemini-3/i.test(clean);
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            tools: [{ google_search: {} }],
-            generationConfig: {
-              temperature: 0.1,
-              ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-            },
-          }),
-        }
-      );
-      const data = await r.json();
-      return { ok: r.ok, data };
+      const thinking = buildThinkingConfig(clean);
+      try {
+        const r = await fetchJsonWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              tools: [{ google_search: {} }],
+              generationConfig: {
+                temperature: 0.1,
+                // thinkingBudget は Gemini 3 以降で非推奨。thinkingLevel を使う（2.5-flash-lite は指定なし）
+                ...(thinking ? { thinkingConfig: thinking } : {}),
+              },
+            }),
+          },
+          Math.max(1000, Math.min(PER_CALL_TIMEOUT_MS, deadlineAt - Date.now()))
+        );
+        return { ok: r.ok, data: r.data };
+      } catch {
+        // 時間切れ・通信失敗は次のモデルへ
+        return { ok: false, data: {} };
+      }
     };
 
     let resp = { ok: false, data: {} };
     for (const m of MODEL_POOL) {
+      if (Date.now() >= deadlineAt) break;
       resp = await callModel(m);
       if (resp.ok) break;
     }
@@ -93,12 +106,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ photos: [], reviewSources: [] });
     }
 
-    const rawText = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const cleaned = rawText
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/```\s*$/i, "")
-      .trim();
+    const cleaned = stripJsonFence(resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || "");
 
     let parsed = {};
     try {

@@ -25,6 +25,7 @@ import {
   type HomeData,
 } from "../services/homeDataService";
 import { KpiTrendChart } from "./KpiTrendChart";
+import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { buildStoreRouteHref } from "../lib/storeRoute";
@@ -821,6 +822,7 @@ export function TodayScreen({
 
       {/* お知らせ一覧・投稿モーダル */}
       {showAnnouncementList && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -928,6 +930,7 @@ export function TodayScreen({
             )}
           </div>
         </div>
+        </ModalPortal>
       )}
 
 

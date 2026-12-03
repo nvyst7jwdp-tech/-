@@ -2,8 +2,11 @@ import {
   buildModelGenerationConfig,
   getPrioritizedGeminiModels,
   isQuotaOrRateLimit,
+  isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
+const CALL_TIMEOUT_MS = 60_000; // 1回のAI呼び出しの上限
+
 export interface PlaceSalesDetails {
   placeId?: string;
   name: string;
@@ -142,24 +145,47 @@ ${salesRepName || "ぐるポ営業担当"}
     modelName: string
   ): Promise<{ ok: boolean; status: number; data: GeminiResp }> {
     const cleanModel = modelName.replace(/^models\//, "");
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        cleanModel
-      )}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: buildModelGenerationConfig(cleanModel, {
-            temperature: 0.4,
-            responseMimeType: "application/json",
+    // 応答が返らないまま固まらないよう、1回の呼び出しに上限を付ける
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          cleanModel
+        )}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          signal: ctrl.signal,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: buildModelGenerationConfig(cleanModel, {
+              temperature: 0.4,
+              responseMimeType: "application/json",
+            }),
           }),
-        }),
+        }
+      );
+      // 本文の読み取り完了までタイマーを有効にする。HTML が返っても例外にしない
+      const text = await res.text();
+      let data: GeminiResp = {};
+      try {
+        data = text ? (JSON.parse(text) as GeminiResp) : {};
+      } catch {
+        data = { error: { message: "AIの応答を読み取れませんでした。" } };
       }
-    );
-    const data = (await res.json()) as GeminiResp;
-    return { ok: res.ok, status: res.status, data };
+      return { ok: res.ok, status: res.status, data };
+    } catch (e) {
+      const aborted = e instanceof DOMException && e.name === "AbortError";
+      return {
+        ok: false,
+        status: aborted ? 408 : 500,
+        data: { error: { message: aborted ? "AIの応答がタイムアウトしました。" : "Gemini API呼び出しに失敗しました。" } },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function rankFallbackModel(name: string): number {
@@ -199,21 +225,26 @@ ${salesRepName || "ぐるポ営業担当"}
   if (!succeeded) {
     try {
       const listRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+        { signal: AbortSignal.timeout(20_000) }
       );
       if (listRes.ok) {
-        const listJson = (await listRes.json()) as {
-          models?: { name?: string; supportedGenerationMethods?: string[] }[];
-        };
+        let listJson: { models?: { name?: string; supportedGenerationMethods?: string[] }[] } = {};
+        try {
+          const listText = await listRes.text();
+          listJson = listText ? (JSON.parse(listText) as typeof listJson) : {};
+        } catch {
+          listJson = {};
+        }
         const candidates = (listJson.models ?? [])
           .filter(
             (m) =>
               m.name &&
               m.supportedGenerationMethods?.includes("generateContent") &&
-              !/gemini-3\.8-flash$/i.test(m.name) &&
-              !/(embedding|imagen|veo|tts|aqa)/i.test(m.name)
+              isUsableDiscoveredModel(m.name)
           )
-          .map((m) => m.name as string)
+          .map((m) => (m.name as string).replace(/^models\//, ""))
+          .filter((m) => !poolModels.includes(m))
           .sort((a, b) => rankFallbackModel(a) - rankFallbackModel(b));
 
         for (const candidateModel of candidates.slice(0, 6)) {

@@ -8,6 +8,7 @@ import type { StoreRecord } from "../services/storesService";
 import { buildStoreRouteHref } from "../lib/storeRoute";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
+import { ModalPortal } from "./ModalPortal";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 
 type DetailTab = "status" | "sales" | "photos" | "reviews";
@@ -58,6 +59,7 @@ export function ScheduleStoreDetailModal({
   const routeHref = buildStoreRouteHref(storeName, resolvedAddress, storeRecord);
 
   return (
+    <ModalPortal>
     <div
       role="dialog"
       aria-modal="true"
@@ -267,5 +269,6 @@ export function ScheduleStoreDetailModal({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

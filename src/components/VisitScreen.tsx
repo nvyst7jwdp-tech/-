@@ -24,6 +24,7 @@ import {
 } from "../services/visitCalendarService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
+import { ModalPortal } from "./ModalPortal";
 import {
   buildGoogleCalendarTemplateUrl,
   createGoogleCalendarEvent,
@@ -666,6 +667,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
 
       {/* 予定削除確認モーダル */}
       {deletingEvent && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -706,10 +708,12 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* 手動予定追加モーダル */}
       {showAddModal && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -769,10 +773,12 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             </button>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* 予定日時変更モーダル */}
       {editingEvent && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -826,6 +832,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             </button>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* 店舗詳細モーダル（ステータス・営業情報パネル・写真・口コミ） */}

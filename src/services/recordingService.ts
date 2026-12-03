@@ -31,6 +31,7 @@ import type { UserProfile } from "../types/gurupo";
 import {
   buildModelGenerationConfig,
   getPrioritizedGeminiModels,
+  isUsableDiscoveredModel,
   isQuotaOrRateLimit,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
@@ -918,8 +919,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
               (m) =>
                 m.name &&
                 m.supportedGenerationMethods?.includes("generateContent") &&
-                /(flash|pro)/i.test(m.name) &&
-                !/(embedding|imagen|veo|tts|aqa|vision)/i.test(m.name)
+                isUsableDiscoveredModel(m.name)
             )
             .map((m) => (m.name as string).replace(/^models\//, ""));
           const poolSet = new Set(getPrioritizedGeminiModels());

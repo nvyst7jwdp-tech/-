@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { ModalPortal } from "./ModalPortal";
 import type {
   CategorizedStorePhoto,
   ExternalReviewSource,
@@ -269,6 +270,7 @@ export function StoreRichMediaSection({
 
       {/* 写真1枚ずつ拡大ライトボックス */}
       {lightboxIndex !== null && visiblePhotos[lightboxIndex] && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -320,6 +322,7 @@ export function StoreRichMediaSection({
             </button>
           </div>
         </div>
+        </ModalPortal>
       )}
     </section>
   );

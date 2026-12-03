@@ -1,14 +1,15 @@
+// モデル名・順番・思考設定は api/_lib/geminiModels.js が唯一の定義（サーバーと共通）。
+import {
+  allowsLongOutput,
+  buildThinkingConfig,
+  GEMINI_MODEL_POOL,
+  isUsableDiscoveredModel,
+} from "../../api/_lib/geminiModels.js";
+
+export { GEMINI_MODEL_POOL, isUsableDiscoveredModel };
+
 const COOLDOWN_STORAGE_KEY = "gurupo_gemini_model_cooldown_v1";
 const COOLDOWN_MS = 60 * 60 * 1000; // 60分
-
-export const GEMINI_MODEL_POOL = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-3-flash",
-  "gemini-2.5-pro",
-] as const;
 
 const memoryCooldown: Record<string, number> = {};
 
@@ -79,12 +80,13 @@ export function buildModelGenerationConfig(
   modelName: string,
   opts: { temperature?: number; responseMimeType?: string; maxTokens25?: number }
 ): Record<string, unknown> {
-  const clean = modelName.replace(/^models\//, "");
-  const is25Or3 = /gemini-2\.5|gemini-3/i.test(clean);
+  const thinking = buildThinkingConfig(modelName);
   return {
+    // Gemini 3 以降は temperature が無視される（エラーにはならない）。2.5 以前向けに残している
     ...(typeof opts.temperature === "number" ? { temperature: opts.temperature } : {}),
-    ...(opts.maxTokens25 ? { maxOutputTokens: is25Or3 ? opts.maxTokens25 : 8192 } : {}),
+    ...(opts.maxTokens25 ? { maxOutputTokens: allowsLongOutput(modelName) ? opts.maxTokens25 : 8192 } : {}),
     ...(opts.responseMimeType ? { responseMimeType: opts.responseMimeType } : {}),
-    ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+    // thinkingBudget は Gemini 3 以降で非推奨（Gemini 4 では 400 エラー）。thinkingLevel を使う
+    ...(thinking ? { thinkingConfig: thinking } : {}),
   };
 }

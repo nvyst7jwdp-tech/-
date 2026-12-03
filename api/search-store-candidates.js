@@ -1,3 +1,14 @@
+import {
+  GEMINI_GROUNDED_MODEL_POOL,
+  buildThinkingConfig,
+  fetchJsonWithTimeout,
+  stripJsonFence,
+} from "./_lib/geminiModels.js";
+
+// 1回のAI呼び出しの上限と全体の上限（検索連携つき）
+const PER_CALL_TIMEOUT_MS = 30 * 1000;
+const TOTAL_DEADLINE_MS = 70 * 1000;
+
 export default async function handler(req, res) {
   if (req.method !== "POST" && req.method !== "GET") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -31,38 +42,46 @@ export default async function handler(req, res) {
   }
 ]`;
 
+    const deadlineAt = Date.now() + TOTAL_DEADLINE_MS;
     const callSearchModel = async (modelName) => {
       const clean = modelName.replace(/^models\//, "");
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.1 },
-          }),
-        }
-      );
-      const data = await r.json();
-      return { ok: r.ok, data };
+      const thinking = buildThinkingConfig(clean);
+      try {
+        const r = await fetchJsonWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              tools: [{ google_search: {} }],
+              generationConfig: {
+                temperature: 0.1,
+                ...(thinking ? { thinkingConfig: thinking } : {}),
+              },
+            }),
+          },
+          Math.max(1000, Math.min(PER_CALL_TIMEOUT_MS, deadlineAt - Date.now()))
+        );
+        return { ok: r.ok, data: r.data };
+      } catch {
+        // 時間切れ・通信失敗は次のモデルへ
+        return { ok: false, data: {} };
+      }
     };
 
-    let resp = await callSearchModel("gemini-2.5-flash");
-    if (!resp.ok) {
-      resp = await callSearchModel("gemini-3.8-flash");
+    // Google 検索連携つき。無料枠で使えるのは gemini-2.5-flash-lite のみ（定義は api/_lib/geminiModels.js）
+    let resp = { ok: false, data: {} };
+    for (const m of GEMINI_GROUNDED_MODEL_POOL) {
+      if (Date.now() >= deadlineAt) break;
+      resp = await callSearchModel(m);
+      if (resp.ok) break;
     }
     if (!resp.ok) {
       return res.status(200).json({ candidates: [] });
     }
 
-    const rawText = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const cleaned = rawText
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/```\s*$/i, "")
-      .trim();
+    const cleaned = stripJsonFence(resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || "");
 
     let list = [];
     try {

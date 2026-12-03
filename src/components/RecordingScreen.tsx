@@ -1833,6 +1833,7 @@ export function RecordingScreen({
         })()}
 
         {confirmDeleteId === selectedDetail.id && (
+          <ModalPortal>
           <div
             role="dialog"
             aria-modal="true"
@@ -1863,6 +1864,7 @@ export function RecordingScreen({
               </div>
             </div>
           </div>
+          </ModalPortal>
         )}
       </div>
     );
@@ -1875,7 +1877,7 @@ export function RecordingScreen({
     <div className="space-y-5">
       {sessionTopBanner}
         {storeFilter && (
-          <div className="sticky top-0 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
+          <div className="sticky -top-2 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
             <p className="min-w-0 truncate text-xs font-extrabold text-ink">
               店舗：{storeFilter.name.trim() || "この店舗"} の取材記録
             </p>

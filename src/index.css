@@ -57,8 +57,28 @@ body {
   background-color: var(--color-canvas);
   color: var(--color-ink);
   touch-action: manipulation;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
+}
+
+/* ログイン後（html.gurupo-app-lock）：ページ全体ではなく内側の容器だけをスクロールさせる。
+   iOS Safari ではページのラバーバンドで position:fixed の下部ナビが一緒に動くため。 */
+html.gurupo-app-lock,
+html.gurupo-app-lock body,
+html.gurupo-app-lock #root {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.gurupo-app-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media screen and (max-width: 1024px) {

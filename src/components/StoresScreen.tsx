@@ -40,6 +40,7 @@ import {
 } from "../services/storesService";
 import { estimateTravelMinutes } from "../services/travelTimeService";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
+import { ModalPortal } from "./ModalPortal";
 import {
   RESTAURANT_GENRES,
   fetchStoreRichDetails,
@@ -987,6 +988,7 @@ export function StoresScreen({
                 geminiApiKey={geminiApiKey}
                 salesRepName={profile.name}
               />
+              <ModalPortal>
               <section
                 aria-label="顧客一覧シート"
                 style={{
@@ -1030,6 +1032,7 @@ export function StoresScreen({
                   </div>
                 )}
               </section>
+              </ModalPortal>
             </div>
           ) : filteredCustomers.length === 0 ? (
             <div className="rounded-card border border-line bg-surface p-5 text-center text-xs font-bold text-sub">
@@ -1332,6 +1335,7 @@ export function StoresScreen({
               salesRepName={profile.name}
             />
 
+            <ModalPortal>
             <section
               aria-label="周辺検索候補リスト"
               style={{
@@ -1951,12 +1955,14 @@ export function StoresScreen({
                 </div>
               )}
             </section>
+            </ModalPortal>
           </div>
         </div>
       )}
 
       {/* ステータス変更モーダル（契約金額削除・アポ獲得時日時必須） */}
       {editingStore && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -2111,10 +2117,12 @@ export function StoresScreen({
             </button>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* 削除確認モーダル */}
       {deletingStore && (
+        <ModalPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -2145,6 +2153,7 @@ export function StoresScreen({
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -5,13 +5,13 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-delivery",
     productName: "デリバリー全般",
     genre: "デリバリー",
-    differentiation: [{"rival": "出前館 vs Uber Eats", "winPoint": "客層の違い", "difference": "出前館はファミリー・住宅街＆専用LTE端末。Uber Eatsは都市部単身・インバウンド・POS連携＆テイクアウトに強み。"}, {"rival": "Rocket Now vs 既存2社", "winPoint": "ユーザー送料0円", "difference": "Rocket Nowはユーザー送料・サービス料0円＆店舗初期/タブレット0円。ただし対応エリア拡大中のため事前判定が必須。"}],
+    differentiation: [{"rival": "出前館 vs Uber Eats", "winPoint": "客層の違い", "difference": "出前館はファミリー・住宅街＆専用LTE端末。Uber Eatsは都市部単身・インバウンド・POS連携＆テイクアウトに強み。"}, {"rival": "Rocket Now vs 既存2社", "winPoint": "Rocket Nowの公式条件では送料の負担なし", "difference": "Rocket Nowの公式条件では、ユーザー送料・サービス料、店舗の初期費用・タブレット費用の負担なし（各項目で確認）。ただし対応エリア拡大中のため事前判定が必須。"}],
     isGenreOverview: true,
-    tagline: "出前館・Uber Eats・Rocket Now の違いと最適な併売・使い分け戦略",
+    tagline: "出前館・Uber Eats・Rocket Now の違いと併売・使い分け",
     overview:
-      "飲食店の客席キャパシティに縛られず売上を上乗せする「フードデリバリー」全般の比較研修。自社で配達員を雇わずにプラットフォームの配達網を活用し、雨天・夜間・アイドルタイムの売上底上げを実現する。",
+      "飲食店向けフードデリバリー（出前館・Uber Eats・Rocket Now）の比較研修。自社で配達員を雇わず、プラットフォームの配達網を使う。雨天・夜間・アイドルタイムの売り方は、各項目の公式情報と合わせて確認する。",
     keyPoints: [
-      "出前館（ファミリー層・専用LTE端末）／Uber Eats（都市部単身・テイクアウト・POS連携）／Rocket Now（ユーザー送料0円・初期0円）の3軸",
+      "出前館（ファミリー層・専用LTE端末）／Uber Eats（都市部単身・テイクアウト・POS連携）／Rocket Now（Rocket Nowの公式条件では、ユーザー送料・初期費用の負担なし）の3軸",
       "厨房キャパシティと店内同価格要件の確認が成約後の離脱防止のカギ",
       "複数プラットフォームの併売により同じ食材・同じ厨房で販路を二重化可能",
     ],
@@ -21,9 +21,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "自前で配達バイクやアルバイトを抱える採用・労務・保険コストが重い",
     ],
     scaleAndStats:
-      "国内フードデリバリー市場は都市部を中心に定着。出前館・Uber Eatsは全国主要都市を広くカバーし、Rocket Nowはユーザー送料0円を武器にエリア拡大中（対応エリアは要事前確認）。",
+      "国内フードデリバリー市場は都市部を中心に定着。出前館・Uber Eatsは全国の主要都市を広くカバーし、Rocket Nowはエリア拡大中（対応エリアと、送料・初期費用のRocket Now公式条件は各項目で要確認）。",
     strengths: [
-      "初期固定費を抑え、注文が入った分だけの成果報酬中心で始められる",
+      "初期固定費を抑え、注文が入った分の成果報酬を中心に始められる",
       "同じ厨房・同じ仕入れ食材で新しい売上チャネルを追加できる",
       "客層の違い（ファミリー vs 単身・インバウンド vs 価格重視）を活かした併売が可能",
     ],
@@ -33,9 +33,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "テイクアウト事前決済チャネルとしても活用できる（Uber Eats等）",
     ],
     pricingAndCampaigns: [
-      "出前館：初期・月額固定費0円、LTEタブレット月額2,000円（税抜）、1年自動更新・違約金なし",
+      "出前館：出前館の公式条件では、初期費用・月額固定費の負担なし。LTEタブレット月額2,000円（税抜）、1年自動更新・違約金なし（各項目で確認）",
       "Uber Eats：掲載・Uber Direct・POS連携対応（最新手数料率は公式/自社資料要確認）",
-      "Rocket Now：登録費・初期費用・タブレットレンタル0円、ユーザー送料・サービス料0円",
+      "Rocket Now：Rocket Nowの公式条件では、登録費・初期費用・タブレットレンタル、ユーザー送料・サービス料の負担なし（各項目で確認）",
     ],
     requirements: [
       "飲食店営業許可証（名義・有効期限が一致するもの）",
@@ -45,13 +45,13 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     flowSteps: [
       "現在のデリバリー状況とエリア・客層をヒアリング",
       "厨房キャパ・同価格要件・端末スペースを確認",
-      "最適な1社または複数社を選定し書類3点準備",
+      "条件に合う1社または複数社を選び、書類3点を準備",
       "審査・端末到着後、テスト受注を経て販売開始",
     ],
     caseStudies: [
       "駅近の居酒屋がランチ・深夜帯にUber Eats＋出前館を導入し、客席稼働外の売上を追加",
       "住宅街の定食屋が出前館でファミリー向けセットメニューを展開し雨天売上を補完",
-      "新規開店の専門店がRocket Nowで初期費用0円から宅配認知を獲得",
+      "新規開店の専門店がRocket Nowで宅配の案内を始めた例（Rocket Nowの公式条件は各項目で確認）",
     ],
     cautions: [
       "ピークタイムの調理遅延は低評価レビューやキャンセルに直結するためメニュー絞り込みが重要",
@@ -81,7 +81,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       },
       {
         question: "「結局どの会社から始めるのがいいですか？」",
-        counterTalk: "都市部・単身・インバウンドならUber Eats、ファミリー・住宅街なら出前館、初期・タブレット0円＆送料無料訴求の対応エリア内ならRocket Nowという形で立地と客層で選べます。",
+        counterTalk: "都市部・単身・インバウンドならUber Eats、ファミリー・住宅街なら出前館、対応エリア内で初期費用や送料の条件を確認したうえでRocket Now、という形で立地と客層で選べます。",
         checkPoint: "店舗立地の商圏特性と既存導入社数を確認",
       },
       {
@@ -117,7 +117,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
         aspect: "併売メリット",
         question: "既に出前館を導入済みの店舗にUber EatsやRocket Nowを追加提案する合理的な理由はどれですか？",
         choices: [
-          "同じ厨房・食材で異なるユーザー層（単身・インバウンド・送料0円層）へ販路を広げられるから",
+          "同じ厨房・食材で異なるユーザー層（単身・インバウンドなど）へ販路を広げられるから",
           "1つのタブレットに全社アプリを入れられるから",
           "手数料が0%になるから",
           "調理が不要になるから",
@@ -127,9 +127,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "出前館 出店のご案内", summary: "初期・月額0円、LTEタブレット条件", url: "https://service.demae-can.co.jp/restaurant/" },
+      { platform: "公式サイト", title: "出前館 出店のご案内", summary: "出前館の公式条件では、初期・月額固定費の負担なし。LTEタブレット条件", url: "https://service.demae-can.co.jp/restaurant/" },
       { platform: "公式サイト", title: "Uber Eats 加盟店公式ページ", summary: "掲載・Uber Direct・POS統合案内", url: "https://merchants.ubereats.com/jp/ja/" },
-      { platform: "公式サイト", title: "Rocket Now 加盟店公式ページ", summary: "ユーザー送料0円・店舗0円条件", url: "https://www.rocketnow.co.jp/merchant/" },
+      { platform: "公式サイト", title: "Rocket Now 加盟店公式ページ", summary: "Rocket Nowの公式条件では、ユーザー送料・店舗初期費用の負担なし", url: "https://www.rocketnow.co.jp/merchant/" },
       { platform: "YouTube", title: "飲食店のデリバリー必勝法（YouTube）", summary: "複数プラットフォーム運用の基本解説", url: "https://www.youtube.com/watch?v=ZfEWhQB6bro" },
       { platform: "Google", title: "Google検索：飲食店 デリバリー 比較 出前館 Uber", summary: "最新の加盟店手数料・比較記事を確認", url: "https://www.google.com/search?q=%E9%A3%B2%E9%A3%9F%E5%BA%97+%E3%83%87%E3%83%AA%E3%83%90%E3%83%AA%E3%83%BC+%E6%AF%94%E8%BC%83" },
     ],
@@ -140,11 +140,11 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-usen",
     productName: "USEN関連全般",
     genre: "USEN関連",
-    differentiation: [{"rival": "USEN一括 vs 個別他社契約", "winPoint": "窓口一本化", "difference": "電気・光・Wi-Fi・決済・BGMを別会社で契約するより請求と保守窓口を一本化でき、店舗オーナーの管理工数を大幅に削減。"}, {"rival": "USEN MUSIC（Wi-Fi vs LTE）", "winPoint": "回線不要対応", "difference": "店内Wi-Fiが安定していればWi-Fiプラン、Wi-Fiがない・不安定なら電源だけで使えるLTEプランを選択可能。"}],
+    differentiation: [{"rival": "USEN一括 vs 個別他社契約", "winPoint": "窓口一本化", "difference": "電気・光・Wi-Fi・決済・BGMを別会社で契約するより、請求と保守窓口を一本化できる。"}, {"rival": "USEN MUSIC（Wi-Fi vs LTE）", "winPoint": "回線不要対応", "difference": "店内Wi-Fiが安定していればWi-Fiプラン、Wi-Fiがない・不安定なら電源だけで使えるLTEプランを選択可能。"}],
     isGenreOverview: true,
-    tagline: "電気・光・Wi-Fi・決済・BGMをUSENで一括最適化！店舗インフラの総合提案",
+    tagline: "電気・光・Wi-Fi・決済・BGMをUSENでまとめて案内。店舗インフラの提案",
     overview:
-      "店舗運営に欠かせない「U-POWER」「USEN光 plus」「U-SPOT biz」「USEN PAY」「USEN MUSIC（Wi-Fi/LTE）」をまとめて提案できるUSEN関連商材の全体マップ。窓口を一本化しながら、固定費削減と売上・顧客満足度アップを同時に実現できる。",
+      "「U-POWER」「USEN光 plus」「U-SPOT biz」「USEN PAY」「USEN MUSIC（Wi-Fi/LTE）」をまとめて案内できるUSEN関連商材の全体整理。窓口の一本化や各サービスの条件は、各項目の公式情報で確認する。",
     keyPoints: [
       "インフラ土台（USEN光 plus／U-POWER）＋来店客体験（U-SPOT biz／USEN MUSIC）＋会計（USEN PAY）",
       "1商材のヒアリングから「他にも固定費や著作権リスク・キャッシュレス課題がないか」横展開しやすい",
@@ -159,12 +159,12 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "USENは60年以上の店舗BGM実績を持ち、全国多数の飲食店・美容室・小売店で導入。USEN PAYは最大56種の決済に対応、USEN光 plusは最大1Gbps対応。",
     strengths: [
       "店舗運営の主要インフラを1つのブランド・サポート窓口で完結できる",
-      "著作権処理済み約600CHのBGMや業務・来客分離Wi-Fiなど店舗特化の安心設計",
+      "著作権処理済み約600CHのBGMや、業務用と来客用を分けられるWi-Fiなど、店舗向けの構成がある",
       "固定費削減（でんき・光・決済手数料）と店舗価値向上を同時に提案可能",
     ],
     convenience: [
       "転用/事業者変更なら光回線は工事不要（USEN光 plus）",
-      "Wi-Fiがない店でもLTEプランのBGMなら電源だけで即日開始可能",
+      "Wi-Fiがない店でも、LTEプランのBGMなら電源があれば利用を開始できる（開通条件は各項目で確認）",
       "USEN PAY 1台でクレカ・電子マネー・QRをまとめて処理",
     ],
     pricingAndCampaigns: [
@@ -180,7 +180,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     flowSteps: [
       "店舗のインフラ棚卸し（電気・回線・Wi-Fi・決済・BGM）",
       "最も課題が深い1商材をフックに明細・環境を確認",
-      "関連商材のセット/追加提案で一括最適化",
+      "関連商材のセット/追加提案でまとめて案内",
       "各サービス申込・開通・サポート窓口一本化",
     ],
     caseStudies: [
@@ -205,7 +205,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     ],
     notRecommendedFor: [
       "ビルオーナー一括管理で電気・回線ともに自由変更が一切できない物件（BGM/決済のみ提案）",
-      "全契約が最新の法人最安条件で見直し済みで不満ゼロの店舗",
+      "料金の見直しが済んでいて、変更の希望がない店舗",
     ],
     faqCounters: [
       {
@@ -215,7 +215,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       },
       {
         question: "「とりあえず1つだけお願いすることはできますか？」",
-        counterTalk: "もちろんです。まずは一番メリットが大きい1つから始めて、必要に応じて後から追加できます。",
+        counterTalk: "もちろんです。まずは必要なものから1つ始めて、必要に応じて後から追加できます。",
         checkPoint: "無理な抱き合わせ感を出さず優先順位を付ける",
       },
     ],
@@ -261,7 +261,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "U-POWER 公式（旧表記：USENでんき）", summary: "店舗向け新電力案内", url: "https://u-power.jp/service/usendenki/" },
+      { platform: "公式サイト", title: "U-POWER 公式（交付書面ページ。サービス名として USEN でんきの記載あり）", summary: "店舗向け新電力案内", url: "https://u-power.jp/service/usendenki/" },
       { platform: "公式サイト", title: "USEN光 plus 公式", summary: "法人・店舗光コラボ案内", url: "https://usen-networks.ne.jp/hikariplus/" },
       { platform: "公式サイト", title: "U-SPOT biz 公式", summary: "業務用Wi-Fi案内", url: "https://usen-networks.ne.jp/spot/" },
       { platform: "公式サイト", title: "USEN PAY 公式", summary: "56種対応キャッシュレス決済", url: "https://usen.com/service/payment/u-pay/" },
@@ -275,14 +275,14 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-fiber",
     productName: "光回線・インターネット全般",
     genre: "光回線・インターネット",
-    differentiation: [{"rival": "独自回線 vs 光コラボ", "winPoint": "速度 vs エリア", "difference": "eo光・BBIQ・コミュファ・au光は独自網で高速だがエリア限定。ドコモ光・SB光・TCOMはNTT網で全国対応＆スマホ割が豊富。"}, {"rival": "光回線 vs 無線（SBair/Go-Fi）", "winPoint": "工事可否・携帯性", "difference": "速度と安定性は光回線が圧倒的。工事不可賃貸ならSBair、外出先でも使いたいならポケットWi-Fi（Go-Fi）で使い分け。"}],
+    differentiation: [{"rival": "独自回線 vs 光コラボ", "winPoint": "速度 vs エリア", "difference": "eo光・BBIQ・コミュファ・au光は独自網で、提供エリアは限定。ドコモ光・SB光・TCOMはNTT網で広く提供され、スマホセット割の案内がある。"}, {"rival": "光回線 vs 無線（SBair/Go-Fi）", "winPoint": "工事可否・携帯性", "difference": "据え置きの光回線は、工事ができる物件では速度や安定性を重視する選択肢になる。工事ができない賃貸ならSBair、外出先でも使うならポケットWi-Fi（Go-Fi）など、条件で使い分ける。"}],
     isGenreOverview: true,
-    tagline: "19商材の正しい選び方！『新規・転用・事業者変更』とエリア×スマホ割の完全マップ",
+    tagline: "19商材の選び方。『新規・転用・事業者変更』とエリア×スマホ割の整理",
     overview:
-      "商材マスタ最多の19商材を誇る「光回線・インターネット」ジャンルの総まとめ。重要なのは『①現在の契約区分（新規／転用／事業者変更）』『②提供エリア（独自回線＝関東東北中心au光／関西eo光／東海コミファ光／九州BBIQ vs 全国NTT系）』『③スマホキャリア割（ドコモ／au・UQ／ソフトバンク・ワイモバ）』『④工事不可物件（SBair／Go-Fi）』の4軸で瞬時に絞り込むこと。",
+      "「光回線・インターネット」ジャンルは、この研修で19商材を扱う。確認の軸は『①現在の契約区分（新規／転用／事業者変更）』『②提供エリア（独自回線＝関東東北中心au光／関西eo光／東海コミファ光／九州BBIQ vs 全国NTT系）』『③スマホキャリア割（ドコモ／au・UQ／ソフトバンク・ワイモバ）』『④工事不可物件（SBair／Go-Fi）』の4つ。",
     keyPoints: [
       "区分判定：未契約・独自回線からは「新規」／フレッツからは「転用」／光コラボ間は「事業者変更」",
-      "独自回線（eo光・BBIQ・コミュファ光・au光）は速度が速いがエリア限定",
+      "独自回線（eo光・BBIQ・コミュファ光・au光）は提供エリアが限定される",
       "工事不可・即日利用ニーズにはホームルーター（SBair）やポケットWi-Fi（Go-Fi）で対応",
     ],
     solvedIssues: [
@@ -293,17 +293,17 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     scaleAndStats:
       "全19商材が「独自回線（4系列）」「光コラボ（ドコモ光・SB光・TCOM/TNC）」「NTT純正（フレッツ光ネクスト）」「工事不要無線（SBair・Go-Fi）」に整理される。",
     strengths: [
-      "全国どのエリア・どのスマホキャリア・工事可否状況にも対応できるフルラインナップ",
-      "転用・事業者変更なら工事不要・ネット不通期間なしで切り替え可能",
-      "法人電話・固定IPには光ネクスト、個人コスパにはセット割と最適解を出せる",
+      "エリア・スマホキャリア・工事の可否に応じて候補を選べるラインナップがある",
+      "転用・事業者変更は工事が不要な場合が多い（条件と切り替え手順は各項目で確認）",
+      "法人電話・固定IPには光ネクスト、セット割の案内は各社の公式条件で確認する",
     ],
     convenience: [
       "プロバイダ一体型（光コラボ・独自回線）で請求が一本化",
-      "IPv6（v6プラス等）対応ルーターで混雑時間帯も快適",
+      "IPv6（v6プラス等）対応ルーターの案内がある（対応は各社で確認）",
       "転用・事業者変更承諾番号はWeb/電話で数分取得（有効15日間）",
     ],
     pricingAndCampaigns: [
-      "各社で工事費実質無料・他社違約金還元・キャッシュバック（OCN/GMO/TCOM等）が展開",
+      "各社で工事費の負担軽減・他社違約金還元・キャッシュバック（OCN/GMO/TCOM等）の案内がある（条件・期間は公式で確認）",
       "10Gプランは1Gに近いスタート割が適用されるキャンペーンが多い",
     ],
     requirements: [
@@ -313,7 +313,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     ],
     flowSteps: [
       "現回線（未契約/フレッツ/光コラボ/独自）を確認し区分確定",
-      "住所エリア＆スマホキャリアから最適回線を選定",
+      "住所エリアとスマホキャリアから、合う回線を選ぶ",
       "承諾番号取得（転用/事変）または工事許可確認（新規）",
       "申込・開通・旧プロバイダ/機器返却フォロー",
     ],
@@ -344,7 +344,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「種類が多すぎてどれが一番いいのか分かりません」",
-        counterTalk: "お住まいの地域と今お使いのスマホ会社、そして今のネット契約の3つを教えていただければ、一番速くて安くなる候補は1〜2つに絞れますよ。",
+        counterTalk: "お住まいの地域と今お使いのスマホ会社、そして今のネット契約の3つを教えていただければ、条件に合う候補を1〜2つに絞れますよ。",
         checkPoint: "住所（地域）・スマホキャリア・現行回線の3点を必ず聞く",
       },
       {
@@ -367,13 +367,13 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
         aspect: "エリア知識",
         question: "関西＝eo光、東海＝コミュファ光、九州＝BBIQのような「地域限定独自回線」の特徴はどれですか？",
         choices: [
-          "提供エリアは限定されるが、独自網のため速度が速く電気・スマホセット割も強い",
+          "提供エリアは限定されるが、独自の光ファイバー網で提供され、電気・スマホのセット割がある場合がある",
           "全国47都道府県どこでも引ける",
           "すべて最大10Mbps",
           "工事不要のモバイルルーター",
         ],
         answerIndex: 0,
-        explanation: "地域密着の独自ファイバー網で高品質な通信と地域セット割が強みです。",
+        explanation: "地域の独自ファイバー網で提供され、電気・スマホのセット割がある場合がある。詳細は各項目の公式情報で確認する。",
       },
       {
         id: "q-ov-fiber-3",
@@ -403,13 +403,13 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-aircon",
     productName: "エアコン全般",
     genre: "エアコン",
-    differentiation: [{"rival": "ダイキン vs 三菱電機", "winPoint": "保守網 vs 気流センサー", "difference": "ダイキン（スカイエア）は空調専業トップの保守網と猛暑冷房。三菱（Mr.SLIM）はムーブアイ人感センサーと寒冷地ズバ暖が強み。"}, {"rival": "日立 vs 東芝（日本キヤリア）", "winPoint": "省エネ vs コスパ", "difference": "日立（省エネの達人）はバランス型省エネ機、東芝（日本キヤリア）は複数台入替でも導入コストを抑えやすい。"}],
+    differentiation: [{"rival": "ダイキン vs 三菱電機", "winPoint": "保守網 vs 気流センサー", "difference": "ダイキンはスカイエアなど店舗・オフィス向けシリーズ、三菱電機はMr.SLIM（ムーブアイ人感センサー、寒冷地向けズバ暖など）を展開。詳細は各項目の公式情報で確認。"}, {"rival": "日立 vs 東芝（日本キヤリア）", "winPoint": "省エネ vs コスパ", "difference": "日立は「省エネの達人」シリーズ、東芝ブランドは日本キヤリアが展開。メーカーごとの特徴は各項目で公式情報をもとに確認。"}],
     isGenreOverview: true,
-    tagline: "日立・三菱・ダイキン・東芝（日本キヤリア）4大メーカー比較＆リース更新提案",
+    tagline: "日立・三菱電機・ダイキン・東芝（日本キヤリア）の業務用エアコン比較と更新提案",
     overview:
-      "飲食店・オフィス・サロン向けの業務用パッケージエアコン4メーカー（日立「省エネの達人」、三菱電機「Mr.SLIM」、ダイキン「スカイエア」、東芝ブランド「日本キヤリア」）の比較研修。10年以上経過した旧型機を省エネ機へ更新することで、真夏・真冬の突然死リスクをなくしつつ毎月の電気代を削減する。",
+      "店舗・オフィス用（業務用）エアコン。日立「省エネの達人」、三菱電機「Mr.SLIM」、ダイキン「スカイエア」、東芝ブランド「日本キヤリア」を取り上げる。メーカーごとの特徴は各項目で公式情報をもとに確認する。",
     keyPoints: [
-      "ダイキン（空調専業・保守網）／三菱（人感センサー・ズバ暖）／日立（省エネの達人）／東芝＝日本キヤリア（コストバランス）",
+      "ダイキン（スカイエア）／三菱電機（Mr.SLIM・ズバ暖など）／日立（省エネの達人）／東芝ブランド（日本キヤリア）。特徴は各項目の公式情報で確認",
       "10年超の旧型機は電気代上昇と修理部品終了（生産終了後約10年）が最大の提案フック",
       "テナント物件は必ず「大家所有か店舗所有か」を現地調査前に確認する",
     ],
@@ -421,9 +421,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     scaleAndStats:
       "業務用エアコンの設計寿命・部品保有期間の目安は約10年。10年超の機器を更新すると最新インバーター制御・R32冷媒機により消費電力の大幅改善が期待できる（現地機種による）。",
     strengths: [
-      "主要4メーカーから店舗の要望（予算・寒冷地・快適センサー・ブランド）に合わせて最適選定可能",
-      "リース活用により初期費用0円・経費平準化で提案しやすい",
-      "省エネ効果と快適性向上で店舗の顧客満足度・スタッフ環境も改善",
+      "日立・三菱電機・ダイキン・東芝（日本キヤリア）から、予算や設置条件に合わせて候補を比較できる",
+      "一括購入のほか、メーカー公式ではリースによる月額払いの案内がある（契約には審査あり。自社の取次条件は要確認）。",
+      "更新時は省エネ性能や室内の快適性を、公式仕様と現地条件で確認する",
     ],
     convenience: [
       "定休日や営業時間外に合わせた短期入替工事が可能",
@@ -446,9 +446,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "見積・リース試算提示後に契約・入替工事",
     ],
     caseStudies: [
-      "13年使った飲食店が真夏前の5月にダイキンへリース更新し、エラー停止不安を解消",
+      "設置から13年の飲食店が、夏季前にダイキンへリースで更新した例",
       "席の温度ムラに悩む美容室が三菱Mr.SLIM（ムーブアイ）へ更新し快適性を改善",
-      "複数台一括入替のオフィスが日本キヤリア（東芝）で導入コストを抑制",
+      "複数台を一括で日本キヤリア（東芝ブランド）へ更新したオフィスの例",
     ],
     cautions: [
       "賃貸物件で大家所有設備の場合、テナント側で勝手に入れ替え・リース契約はできない",
@@ -473,12 +473,12 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「まだ冷えているので壊れてからでいいのでは？」",
-        counterTalk: "壊れるのは一番稼働する7〜8月や真冬が多く、その時期は業者もメーカーも混み合って数週間エアコンなし営業になりかねません。部品保有期間も約10年ですので早めの点検・見積だけでもしておくのが安全です。",
+        counterTalk: "繁忙期は修理の依頼が集中し、手配に時間がかかることがある。部品の保有期間の目安は約10年とされるため、点検や見積の時期を事前に確認する。",
         checkPoint: "室外機の製造年ラベルを確認させてもらう",
       },
       {
         question: "「どのメーカーを選べばいいか迷います」",
-        counterTalk: "安心・保守網ならダイキン、気流センサー・寒冷地なら三菱、省エネの達人シリーズなら日立、複数台のコスパなら東芝（日本キヤリア）と特徴が明確ですので、お店の広さとご予算に合う見積を比較いただけます。",
+        counterTalk: "ダイキン、三菱電機、日立、東芝（日本キヤリア）でシリーズや機能が異なるため、店舗の条件と公式情報を照合して見積を比較する。",
         checkPoint: "重視ポイント（価格・快適性・ブランド）を確認",
       },
     ],
@@ -526,15 +526,15 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-card",
     productName: "クレジットカード全般",
     genre: "クレジットカード",
-    differentiation: [{"rival": "プラチナビジネス vs 個人プラチナ", "winPoint": "初年度無料・書類不要", "difference": "ビジネス版は初年度年会費無料・決算書/登記簿不要・事業決済向け。個人版はプライベート旅行・コンシェルジュ重視。"}, {"rival": "プラチナビジネス vs コバルト", "winPoint": "特典 vs 維持費ゼロ", "difference": "マイル・空港ラウンジ重視ならプラチナビジネス（2年目3.3万円）。維持費0円で経費分離・追加9枚無料ならコバルト。"}],
+    differentiation: [{"rival": "プラチナビジネス vs 個人プラチナ", "winPoint": "初年度無料・書類不要", "difference": "ビジネス版は初年度年会費無料・決算書/登記簿不要・事業決済向け。個人版はプライベート旅行・コンシェルジュ重視。"}, {"rival": "プラチナビジネス vs コバルト", "winPoint": "特典 vs 年会費の負担", "difference": "マイル・空港ラウンジを重視するならプラチナビジネス（2年目3.3万円）。セゾンコバルトの公式条件では、追加カード9枚まで年会費がかからない（各項目で確認）。経費の口座分けに使える。"}],
     isGenreOverview: true,
-    tagline: "セゾンプラチナ（個人/ビジネス）＆コバルトの出し分け！書類不要の事業決済革命",
+    tagline: "セゾンプラチナ（個人/ビジネス）とコバルトの出し分け。ビジネス券種は決算書・登記簿謄本が不要（公式条件）",
     overview:
-      "セゾン・アメリカン・エキスプレス・カード3券種（個人プラチナ／プラチナ・ビジネス／コバルト・ビジネス）の比較研修。個人事業主・中小企業オーナーに対し、決算書・登記簿謄本不要で申込可能なビジネスカードの利便性と、利用額・目的に応じた3券種の最適な出し分けを学ぶ。",
+      "セゾン・アメリカン・エキスプレス・カード3券種（個人プラチナ／プラチナ・ビジネス／コバルト・ビジネス）の比較研修。個人事業主・中小企業オーナーに対し、決算書・登記簿謄本不要で申し込めるビジネスカード（公式条件）と、利用額・目的に応じた3券種の出し分けを学ぶ。",
     keyPoints: [
       "個人プラチナ（年会費33,000円税込）：プライベート旅行・コンシェルジュ・個人利用向け",
       "プラチナ・ビジネス（初年度無料／2年目33,000円税込）：決算書不要・JALマイル最大1.125%・事業決済向け",
-      "コバルト・ビジネス（年会費永年無料）：追加カード9枚無料・Web/クラウド4倍・維持費ゼロで経費分離",
+      "コバルト・ビジネス（年会費永年無料）：Web/クラウド4倍。追加カード9枚まで年会費がかからない（公式条件は各項目で確認）。経費の口座分けに使える",
     ],
     solvedIssues: [
       "開業直後で決算書・登記簿がなくビジネスカードを作れないと思っている",
@@ -542,11 +542,11 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "仕入れ・広告費・税金の支払いでポイントやマイルを取りこぼしている",
     ],
     scaleAndStats:
-      "クレディセゾン×American Express提携の人気ビジネスカード群。プラチナ・ビジネスは初年度年会費無料かつ書類不要で個人事業主から法人まで幅広く支持されている。",
+      "クレディセゾン×American Express提携のビジネスカード。プラチナ・ビジネスは初年度年会費無料かつ書類不要（公式条件。対象は各項目で確認）。",
     strengths: [
       "ビジネス2券種は決算書・登記簿謄本が不要で開業1年目から申込可能",
       "永久不滅ポイントで有効期限を気にせず貯められる",
-      "コバルトは永年無料、プラチナビジネスは初年度無料で提案のハードルが極めて低い",
+      "コバルトは年会費永年無料、プラチナビジネスは初年度年会費無料（公式条件は各項目で確認）",
     ],
     convenience: [
       "会計ソフト連携で経費明細の自動取り込みが簡単",
@@ -565,13 +565,13 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     ],
     flowSteps: [
       "利用目的（個人 vs 事業）と月間決済規模をヒアリング",
-      "3券種から最適な1枚を提案（特典重視 vs 維持費ゼロ）",
+      "3券種から1枚を提案（特典重視 vs セゾンコバルトの公式条件では年会費の負担なし）",
       "Web専用フォームから申込（書類不要）",
       "審査完了・カード到着後、仕入れ/固定費決済を登録",
     ],
     caseStudies: [
       "月間仕入れ30万円の飲食店オーナーがプラチナ・ビジネスを初年度無料で導入しJALマイルを獲得",
-      "副業・フリーランスが開業時にコバルトを作り、追加カード含め0円で経費口座と完全分離",
+      "副業・フリーランスが開業時にコバルトを作り、追加カードを含めて年会費の負担なく経費口座と分けた例",
       "出張が多い経営者が個人プラチナで空港ラウンジと24時間コンシェルジュを活用",
     ],
     cautions: [
@@ -596,7 +596,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「3つのうちどれを選べばいいですか？」",
-        counterTalk: "維持費0円で経費分離したいなら『コバルト』、仕入れや固定費でマイル・ラウンジ特典も欲しいなら初年度無料の『プラチナ・ビジネス』、完全にプライベート旅行重視なら『個人プラチナ』が最適です。",
+        counterTalk: "セゾンコバルトの公式条件では年会費の負担がなく、経費を分けたいなら『コバルト』、仕入れや固定費でマイル・ラウンジ特典も欲しいなら初年度年会費無料の『プラチナ・ビジネス』、プライベート旅行を重視するなら『個人プラチナ』（各公式条件は各項目で確認）。",
         checkPoint: "月間決済見込み額と旅行・出張有無を確認",
       },
       {
@@ -643,7 +643,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
           "ポケットWi-Fi",
         ],
         answerIndex: 0,
-        explanation: "初年度無料で特典・マイル還元を最大化できるプラチナ・ビジネスが適しています。",
+        explanation: "初年度年会費無料で、特典・マイル還元を案内できるプラチナ・ビジネスが候補になります（条件は公式で確認）。",
       },
     ],
     references: [
@@ -659,7 +659,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-electric",
     productName: "電気全般",
     genre: "電気",
-    differentiation: [{"rival": "エネパル vs ドコモ電気", "winPoint": "大容量/動力 vs ポイント", "difference": "エネパル（パルパワー）は店舗の従量電灯大容量や動力一律に対応。ドコモ電気はdカード併用でdポイント還元＆縛りなし。"}, {"rival": "エネパル/ドコモ vs アルカナ", "winPoint": "基本料金0円シンプル", "difference": "アルカナおうち電気は基本料金0円等のシンプル設計で、家庭・小規模のスイッチング切替で比較提案しやすい。"}],
+    differentiation: [{"rival": "エネパル vs ドコモ電気", "winPoint": "大容量/動力 vs ポイント", "difference": "エネパル（パルパワー）は店舗の従量電灯大容量や動力一律に対応。ドコモ電気はdカード併用でdポイント還元＆縛りなし。"}, {"rival": "エネパル/ドコモ vs アルカナ", "winPoint": "基本料金の負担", "difference": "アルカナおうち電気の公式条件では、基本料金の負担なしなどのシンプルな料金案内がある（各項目で確認）。家庭・小規模のスイッチング切替で比較提案しやすい。"}],
     isGenreOverview: true,
     tagline: "エネパル（従量電灯・動力）・ドコモ電気・アルカナおうち電気の使い分けと検針票の見方",
     overview:
@@ -667,7 +667,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     keyPoints: [
       "大容量店舗・飲食店（従量電灯＋動力）：エネパル「パルパワー」で単価見直し",
       "ドコモ・dカード経済圏の個人/小規模：ドコモでんき（dポイント還元・縛りなし）",
-      "基本料金0円などのシンプル切替（家庭・小規模）：アルカナおうち電気（スイッチング）",
+      "アルカナおうち電気の公式条件では基本料金の負担なし、などのシンプルな切替（家庭・小規模・スイッチング。各項目で確認）",
     ],
     solvedIssues: [
       "大手電力会社の標準プランのまま放置して高い固定費を払い続けている",
@@ -677,19 +677,19 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     scaleAndStats:
       "電力小売全面自由化以降、スマートメーター普及により原則工事不要で切り替え可能。全契約とも「供給地点特定番号（22桁）」の明細確認がスタートライン。",
     strengths: [
-      "設備工事や停電を伴わずに固定費削減・ポイント還元を実現できる",
+      "設備工事や停電を伴わずに切り替えを申し込め、料金やポイントは公式条件と試算で確認する",
       "飲食店の2大契約（従量電灯＋動力）の両方に対応できるラインナップ",
-      "縛りなし（ドコモでんき）や基本料金0円（アルカナ）など顧客ニーズ別の提案が可能",
+      "契約期間の縛りなし（ドコモでんきの公式条件）や、基本料金の負担なし（アルカナおうち電気の公式条件）など、条件に応じた提案が可能（各項目で確認）",
     ],
     convenience: [
       "現在の電力会社への解約連絡は原則切替先が代行（スイッチング）",
-      "検針票またはWeb明細のスクリーンショットだけで事前試算が可能",
+      "検針票またはWeb明細のスクリーンショットがあれば、事前に試算できる",
       "スマートメーター未設置でも地域電力会社が無料で交換対応",
     ],
     pricingAndCampaigns: [
       "エネパル（パルパワー）：従量電灯使用量帯（500/1000/1500kWh）と動力一律プラン",
       "ドコモでんき：Basic / Green（dポイント還元、契約期間縛り・解約金なし）",
-      "アルカナおうち電気：基本料金0円等のシンプルプラン（スイッチング対象）",
+      "アルカナおうち電気：アルカナの公式条件では基本料金の負担なし、などのシンプルプラン（スイッチング対象。各項目で確認）",
     ],
     requirements: [
       "直近の電気検針票またはWeb明細（お客様番号・供給地点特定番号22桁・契約種別・kWh）",
@@ -699,7 +699,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     flowSteps: [
       "検針票（従量電灯＋動力があれば2枚）を撮影・回収",
       "ビル一括受電や特殊オール電化契約でないか確認",
-      "使用量とポイント志向に合わせて最適商材を試算提示",
+      "使用量とポイントの好みに合わせて、合う商材を試算して見せる",
       "切替申込・次回検針日から自動切替",
     ],
     caseStudies: [
@@ -713,7 +713,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "アルカナ（スイッチング）は引っ越し先の新規契約ではなく現住所の切替が前提",
     ],
     metrics: [
-      { label: "工事不要の導入しやすさ", score: 94, note: "検針票だけで切替可能", color: "emerald" },
+      { label: "工事不要の導入しやすさ", score: 94, note: "検針票があれば試算できる（切替の手続きは公式で確認）", color: "emerald" },
       { label: "店舗・家庭のカバー範囲", score: 90, note: "動力・大容量・ポイント還元まで網羅", color: "indigo" },
       { label: "明細確認・試算の必須度", score: 95, note: "試算なしの口頭提案はNG", color: "rose" },
     ],
@@ -777,7 +777,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     references: [
       { platform: "公式サイト", title: "エネパル「パルパワー」公式", summary: "従量電灯・動力プラン", url: "https://enepal.co.jp/palpower-energy/" },
       { platform: "公式サイト", title: "ドコモでんき 公式", summary: "dポイント還元・Basic/Green", url: "https://denki.docomo.ne.jp/" },
-      { platform: "公式サイト", title: "アルカナエナジー 公式", summary: "おうち電気・基本料金0円案内", url: "https://arcana-energy.co.jp/" },
+      { platform: "公式サイト", title: "アルカナエナジー 公式", summary: "おうち電気・アルカナの公式条件では基本料金の負担なし", url: "https://arcana-energy.co.jp/" },
     ],
     checkedDate: "2026-11-29",
     needsConfirmation: ["各社最新のエリア別単価表・燃料費調整額上限有無"],
@@ -786,16 +786,16 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-realestate",
     productName: "不動産・売却関連全般",
     genre: "不動産・売却関連",
-    differentiation: [{"rival": "いえかつLIFE vs リビンマッチ", "winPoint": "訳あり vs 全国網羅", "difference": "いえかつLIFEは仲介/買取/リースバック3方式＆再建築不可等の訳あり強い。リビンマッチは全国・全種別で地方物件も強い。"}, {"rival": "ズバット vs Re-Guide / 保険マンモス", "winPoint": "6社厳選 vs 収益/相談", "difference": "ズバットはISO27001＆最大6社厳選。Re-Guideは机上査定や収益物件向け。保険マンモスは不動産査定ではなくFP無料保険相談。"}],
+    differentiation: [{"rival": "いえかつLIFE vs リビンマッチ", "winPoint": "訳あり vs 全国網羅", "difference": "いえかつLIFEは仲介/買取/リースバック3方式＆再建築不可等の訳あり強い。リビンマッチは全国・全種別で地方物件も強い。"}, {"rival": "ズバット vs Re-Guide / 保険マンモス", "winPoint": "6社厳選 vs 収益/相談", "difference": "ズバットは運営会社がISO27001を取得、査定依頼先は最大6社。Re-Guideは机上査定や収益物件向け。保険マンモスは不動産査定ではなくFPによる保険相談（利用料の条件は公式で確認）。"}],
     isGenreOverview: true,
     tagline: "一括査定4サイト（いえかつLIFE/リビン/ズバット/Re-Guide）＋保険マンモスの正しい使い分け",
     overview:
-      "不動産売却の一括査定4商材と、ライフイベント時の家計・保険見直し「保険マンモス」をまとめたジャンル研修。物件のエリア・種別・事情（訳あり／全国地方／投資収益／セキュリティ重視）に応じて最適な査定サイトを選び分け、相続や売買に伴うお金の相談には保険マンモスをつなぐ。",
+      "不動産売却の一括査定4商材と、ライフイベント時の家計・保険見直し「保険マンモス」をまとめたジャンル研修。物件のエリア・種別・事情（訳あり／全国地方／投資収益／セキュリティ重視）に応じて査定サイトを使い分け、相続や売買に伴うお金の相談には保険マンモスをつなぐ。",
     keyPoints: [
       "リビンマッチ：全国・全種別対応＆提携社数多数（迷ったら＆地方物件）",
       "いえかつLIFE：仲介・買取・リースバックの3方式対応＆訳あり物件（再建築不可/底地等）に強い",
-      "ズバット不動産売却：ISO27001取得＆最大6社に絞った安心比較",
-      "Re-Guide：簡易査定（机上）や投資・収益物件に強い／保険マンモス：FP無料保険相談（査定ではない）",
+      "ズバット不動産売却：運営会社がISO27001を取得、査定依頼先は最大6社（公式案内）",
+      "Re-Guide：簡易査定（机上）や投資・収益物件向け／保険マンモス：FPによる保険相談（査定ではない。利用料の条件は公式で確認）",
     ],
     solvedIssues: [
       "1社の不動産会社だけに査定を頼んで相場より安く売ってしまうリスク",
@@ -803,19 +803,19 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "不動産売買や独立のタイミングで保険・固定費の相談先がない",
     ],
     scaleAndStats:
-      "不動産査定は会社ごとに査定額が数百万円単位で変わることがあり、複数社比較が標準。査定依頼自体は全サービス完全無料。",
+      "不動産査定は会社ごとに査定額が変わることがあり、複数社比較が一般的。査定依頼の利用料はかからない（条件は各公式で確認）。",
     strengths: [
       "物件の性質（訳あり／地方／投資用／セキュリティ重視）に合わせて使い分けできる",
       "仲介だけでなく「買取」「リースバック」「簡易査定」など多様な売却ニーズに対応",
       "保険マンモスを含めライフイベントの周辺相談までカバー",
     ],
     convenience: [
-      "最短45秒〜58秒のオンライン入力で複数社に同時査定依頼が可能",
-      "無料で自宅や店舗にいながら複数社の見積比較ができる",
+      "オンライン入力で複数社に同時に査定を依頼できる（所要時間は各公式で確認）",
+      "自宅や店舗にいながら複数社の見積比較ができる（利用料の条件は各公式で確認）",
       "まず価格だけ知りたい場合は簡易査定（机上）も選べる",
     ],
     pricingAndCampaigns: [
-      "一括査定4サイト・保険マンモスともに相談・査定依頼は完全無料",
+      "一括査定4サイト・保険マンモスともに、相談・査定依頼の利用料はかからない（条件は各公式で確認）",
       "実際に不動産を売却成約した際のみ不動産会社へ規定の仲介手数料等が発生",
     ],
     requirements: [
@@ -826,22 +826,22 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     flowSteps: [
       "相談目的（不動産売却査定 vs 保険/FP相談）を切り分け",
       "物件の地域・特殊事情（訳あり/投資/居住用）を確認",
-      "最適な1〜2サービスを選定し連絡条件を合意",
+      "合う1〜2サービスを選び、連絡の条件を決める",
       "フォーム入力・各社査定比較（またはFP面談）",
     ],
     caseStudies: [
       "地方の相続戸建てを「リビンマッチ」で地元密着社と大手社を比較して売却",
       "資金化後も住み続けたい所有者が「いえかつLIFE」のリースバック査定を比較",
-      "住宅購入・店舗開業オーナーが「保険マンモス」で保障と固定費を無料見直し",
+      "住宅購入・店舗開業オーナーが「保険マンモス」で保障と固定費の相談をした例（利用料の条件は公式で確認）",
     ],
     cautions: [
-      "「保険マンモス」は不動産査定ではなくFPによる無料保険相談である点を混同しない",
+      "「保険マンモス」は不動産査定ではなくFPによる保険相談である点を混同しない（利用料の条件は公式で確認）",
       "一括査定は複数社から電話・メール確認が来ることを必ず事前に説明しておく",
       "プレゼント目的だけの冷やかしや所有権のない賃貸入居者の申込は不可",
     ],
     metrics: [
       { label: "物件タイプ別の対応幅", score: 94, note: "一般・訳あり・地方・投資を全網羅", color: "indigo" },
-      { label: "利用者の無料メリット", score: 96, note: "査定・FP相談すべて無料", color: "emerald" },
+      { label: "利用者の利用料", score: 96, note: "査定・FP相談の利用料は各公式で確認", color: "emerald" },
       { label: "事前同意（電話連絡）の重要度", score: 86, note: "複数社連絡の事前説明でクレーム防止", color: "amber" },
     ],
     recommendedFor: [
@@ -856,12 +856,12 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「査定したら絶対に売らないといけませんか？」",
-        counterTalk: "いいえ、査定はあくまで今の価値や相場を知るための無料サービスですので、金額に納得できなければ売らずに持ち続ける選択も全く問題ありません。",
-        checkPoint: "「相場確認だけでも無料」とハードルを下げる",
+        counterTalk: "いいえ、査定は今の価値や相場を知るための依頼です。利用料の条件は公式で確認し、金額に納得できなければ売らずに持ち続ける選択もできます。",
+        checkPoint: "査定は相場を確認するための依頼であることと、利用料の条件は公式で確認することを伝える",
       },
       {
         question: "「4つの査定サイトはどう違うんですか？」",
-        counterTalk: "地方や幅広い物件なら『リビンマッチ』、訳あり物件やリースバックなら『いえかつLIFE』、最大6社でセキュリティ重視なら『ズバット』、収益物件や机上査定なら『Re-Guide』が向いています。",
+        counterTalk: "地方や幅広い物件なら『リビンマッチ』、訳あり物件やリースバックなら『いえかつLIFE』、査定依頼先を最大6社に絞るなら『ズバット』（運営会社がISO27001を取得）、収益物件や机上査定なら『Re-Guide』が候補になります。",
         checkPoint: "物件所在地と事情（住み続けたいか/すぐ現金化か）を聞く",
       },
     ],
@@ -869,15 +869,15 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       {
         id: "q-ov-re-1",
         aspect: "商材分類注意",
-        question: "不動産・売却関連ジャンルに入っていますが、実態が「FPによる無料保険相談」である商材はどれですか？",
+        question: "不動産・売却関連ジャンルに入っていますが、実態が「公式案内では無料の保険相談」である商材はどれですか？",
         choices: ["保険マンモス", "リビンマッチ", "いえかつLIFE", "ズバット不動産売却"],
         answerIndex: 0,
-        explanation: "保険マンモスはFP紹介による無料保険相談サービスです。",
+        explanation: "保険マンモスはFP紹介による、公式案内では無料の保険相談サービスです。",
       },
       {
         id: "q-ov-re-2",
         aspect: "3方式査定",
-        question: "「仲介」「業者買取」「リースバック」の3つの査定方法を選べ、訳あり物件にも強いのはどれですか？",
+        question: "「仲介」「業者買取」「リースバック」の3つの査定方法を選べるのはどれですか？",
         choices: ["いえかつLIFE", "Re-Guide", "スマモニ", "Lenovo Pro"],
         answerIndex: 0,
         explanation: "いえかつLIFEが仲介・買取・リースバックの3方式に対応しています。",
@@ -899,9 +899,9 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     references: [
       { platform: "公式サイト", title: "いえカツLIFE 公式", summary: "仲介・買取・リースバック査定", url: "https://iekatu-life.com/" },
       { platform: "公式サイト", title: "リビンマッチ 公式", summary: "全国・全種別不動産一括査定", url: "https://www.lvnmatch.jp/" },
-      { platform: "公式サイト", title: "ズバット不動産売却 公式", summary: "最大6社・ISO27001取得", url: "https://sumikamatch.jp/" },
+      { platform: "公式サイト", title: "ズバット不動産売却 公式", summary: "最大6社・運営会社がISO27001を取得", url: "https://sumikamatch.jp/" },
       { platform: "公式サイト", title: "RE-Guide 公式", summary: "不動産一括査定・収益物件", url: "https://www.re-guide.jp/assess/" },
-      { platform: "公式サイト", title: "保険マンモス 公式", summary: "無料FP保険相談", url: "https://hoken-mammoth.com/leads/" },
+      { platform: "公式サイト", title: "保険マンモス 公式", summary: "公式案内では無料の保険相談", url: "https://hoken-mammoth.com/leads/" },
     ],
     checkedDate: "2026-11-29",
     needsConfirmation: ["各社成果承認条件・対象外条件"],
@@ -910,13 +910,13 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     productId: "overview-other",
     productName: "その他全般",
     genre: "その他",
-    differentiation: [{"rival": "ドコモSMTB法人口座 vs メガバンク", "winPoint": "免許証のみ最短翌日", "difference": "メガバンクは登記簿・印鑑証明・面談で数週間かかるが、ドコモSMTBネット銀行は運転免許証のみで最短翌日オンライン開設。"}, {"rival": "スマモニ vs ポケットリサーチ", "winPoint": "美容 vs 幅広いお試し", "difference": "スマモニは美容・エステ中心、ポケットリサーチは健康サプリや男性向け含め幅広いモニター案件を扱う。"}],
+    differentiation: [{"rival": "ドコモSMTB法人口座 vs メガバンク", "winPoint": "公式案内では免許証のみ・審査あり・最短翌日", "difference": "メガバンクでは登記簿・印鑑証明・面談が必要になることが多い。ドコモSMTBネット銀行（オンラインで、代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日）。"}, {"rival": "スマモニ vs ポケットリサーチ", "winPoint": "美容 vs 幅広いお試し", "difference": "スマモニは美容・エステ中心、ポケットリサーチは健康サプリや男性向け含め幅広いモニター案件を扱う。"}],
     isGenreOverview: true,
     tagline: "法人PC・銀行口座・ウォーターサーバー・覆面モニター5商材のフック活用術",
     overview:
       "「Lenovo Pro 法人会員登録」「ドコモSMTBネット銀行」「プレミアムウォーター」「スマモニ」「ポケットリサーチ」の5商材をまとめた総合研修。飲食店のメインインフラ提案の合間に、法人の経費・口座・福利厚生ニーズや、個人スタッフ向けの無料登録・お小遣いニーズへ柔軟に提案を広げる。",
     keyPoints: [
-      "法人・店舗オーナー向け：Lenovo Pro（無料登録でPC割引）／ドコモSMTBネット銀行（運転免許証のみで最短翌日法人口座）／プレミアムウォーター（請求書払い可）",
+      "法人・店舗オーナー向け：Lenovo Pro（無料登録でPC割引）／ドコモSMTBネット銀行（オンラインで、代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日）／プレミアムウォーター（請求書払い可）",
       "個人・スタッフ・副業層向け：ドコモSMTBネット銀行「ドコモの銀行」（dポイント特典）／スマモニ（美容モニター）／ポケットリサーチ（幅広いお試しモニター）",
       "いずれも「登録無料」または「お試ししやすい導線」があるため会話のフックにしやすい",
     ],
@@ -933,12 +933,12 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "公式情報・キャンペーンが明確で説明しやすい",
     ],
     convenience: [
-      "ドコモSMTB法人口座は代表者の運転免許証のみでオンライン完結・最短翌日開設",
-      "Lenovo Proは無料登録だけで会員価格＆専任サポートが使える",
+      "ドコモSMTBネット銀行（オンラインで、代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日）",
+      "Lenovo Proは、公式案内では登録・年会費なし。会員価格と専任サポートがある",
       "プレミアムウォーターは法人請求書払い対応",
     ],
     pricingAndCampaigns: [
-      "Lenovo Pro：登録・年会費無料、初回購入1台5,000円OFF等",
+      "Lenovo Pro：登録・年会費無料、初回購入1台5,000円OFF等（実施中の公式特典。期間は公式で確認）",
       "ドコモSMTBネット銀行：個人「ドコモの銀行」dカード引落特典（GOLD＋1.0%等）・法人定期預金キャンペーン等",
       "スマモニ / ポケットリサーチ：登録・利用無料（電話セミナー参加あり）",
       "プレミアムウォーター：法人プランあり（サーバーレンタル料込み・最低利用期間要確認）",
@@ -955,7 +955,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "公式導線から登録・申込",
     ],
     caseStudies: [
-      "新規開業オーナーが登記簿不要・最短翌日のドコモSMTBネット銀行法人口座＋Lenovo Proを開設",
+      "新規開業オーナーが、ドコモSMTBネット銀行（オンラインで、代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日）の法人口座と Lenovo Pro を開設した例",
       "美容室が待合室にプレミアムウォーター法人プラン（請求書払い）を導入",
       "美容に関心の高いスタッフがスマモニの無料登録・電話セミナーに参加",
     ],
@@ -981,12 +981,12 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「ドコモSMTBネット銀行って住信SBIネット銀行と関係ありますか？」",
-        counterTalk: "はい、住信SBIネット銀行が2026年8月3日に社名変更して誕生した銀行です。口座番号等はそのまま引き継がれ、個人は『ドコモの銀行』としてdポイント特典が充実、法人は免許証だけで最短翌日開設できるのが強みです。",
+        counterTalk: "はい、住信SBIネット銀行が2026年8月3日に社名変更して誕生した銀行です。口座番号等はそのまま引き継がれます。個人は『ドコモの銀行』としてdポイント特典の案内があり、法人はドコモSMTBネット銀行（オンラインで、代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日）です。",
         checkPoint: "社名変更の背景と新銀行名での振込指定を正確に案内",
       },
       {
         question: "「モニター系（スマモニ/ポケットリサーチ）は本当に無料ですか？」",
-        counterTalk: "登録・利用料は無料です。覆面調査のルール説明のための電話セミナーに参加したうえで、自分のやりたい案件だけ選んで取り組めます。",
+        counterTalk: "公式案内では、登録・利用料は無料です。覆面調査のルール説明のための電話セミナーに参加したうえで、自分のやりたい案件だけ選んで取り組めます。",
         checkPoint: "電話セミナー参加の流れを事前に説明",
       },
     ],
@@ -1010,20 +1010,20 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
           "店舗のメニュー表",
         ],
         answerIndex: 0,
-        explanation: "公式ページ通り、代表者の運転免許証のみで登記簿謄本・印鑑証明書不要・最短翌日開設可能です。",
+        explanation: "ドコモSMTBネット銀行（オンラインで、代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日）。",
       },
       {
         id: "q-ov-oth-3",
         aspect: "PC法人登録",
         question: "Lenovo Proの法人会員登録にかかる年会費はいくらですか？",
-        choices: ["完全無料", "11,000円", "33,000円", "55,000円"],
+        choices: ["かからない（登録・年会費なし）", "11,000円", "33,000円", "55,000円"],
         answerIndex: 0,
-        explanation: "Lenovo Pro法人会員は登録・年会費ともに完全無料です。",
+        explanation: "Lenovo Pro法人会員は、登録・年会費はかからない（公式案内）。",
       },
     ],
     references: [
       { platform: "公式サイト", title: "ドコモSMTBネット銀行 公式", summary: "社名変更・個人/法人サービス案内", url: "https://www.netbk.co.jp/contents/" },
-      { platform: "公式サイト", title: "ドコモSMTBネット銀行 法人口座", summary: "最短翌日・免許証のみ開設案内", url: "https://www.netbk.co.jp/contents/hojin/" },
+      { platform: "公式サイト", title: "ドコモSMTBネット銀行 法人口座", summary: "オンライン・代表者が取引担当者の場合。公式案内では必要書類は運転免許証のみ。審査あり、最短翌日", url: "https://www.netbk.co.jp/contents/hojin/" },
       { platform: "公式サイト", title: "Lenovo Pro 法人専用ストア", summary: "無料登録・法人割引", url: "https://www.lenovo.com/jp/ja/business/benefits/" },
       { platform: "公式サイト", title: "プレミアムウォーター 法人プラン", summary: "法人請求書払い案内", url: "https://premium-water.net/price/corporate-plan/" },
       { platform: "公式サイト", title: "スマモニ / ポケットリサーチ", summary: "モニターサイト公式", url: "https://sm-mn.jp/" },

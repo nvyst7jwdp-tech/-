@@ -39,8 +39,16 @@ export function AppShell({
     });
   }, []);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("gurupo-app-lock");
+    return () => {
+      root.classList.remove("gurupo-app-lock");
+    };
+  }, []);
+
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
+    <div className="flex h-full flex-col overflow-hidden bg-canvas text-ink">
       {session.toastMsg && (
         <div
           role="status"
@@ -51,73 +59,65 @@ export function AppShell({
         </div>
       )}
 
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-canvas shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
-        {((session.pendingResume && !session.isSessionActive) ||
-          (session.isSessionActive && activeTab !== "recording")) && (
-        <header
-          className={`${
-            // 取材進行中の「戻る」バーだけ上に固定する。再開確認だけのときは固定せず、取材タブの絞り込みバナー（sticky top-0）を隠さない
-            session.isSessionActive ? "sticky top-0 z-30" : ""
-          } border-b-2 border-line bg-surface px-4 py-2`}
-        >
-
-          {session.pendingResume && !session.isSessionActive && (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-control border-2 border-main bg-main-soft px-3 py-2 text-xs">
-              <div className="min-w-0">
-                <p className="font-extrabold text-main-text">途中の取材を再開しますか？</p>
-                <p className="truncate text-[11px] font-bold text-ink">
-                  ステップ{session.pendingResume.activeStep}
-                  {session.pendingResume.sessionStore
-                    ? `：${session.pendingResume.sessionStore.name}`
-                    : ""}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={discardResumeInterview}
-                  className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-extrabold text-sub"
-                >
-                  破棄
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    confirmResumeInterview(profile);
-                    onTabChange("recording");
-                  }}
-                  className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-extrabold text-white"
-                >
-                  再開する
-                </button>
-              </div>
-            </div>
-          )}
-
-          {session.isSessionActive && activeTab !== "recording" && (
-            <button
-              type="button"
-              onClick={() => onTabChange("recording")}
-              className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-extrabold text-white shadow-card ${
-                session.isRecording ? "bg-success" : "bg-accent"
-              }`}
-            >
-              <span className="flex items-center gap-1.5">
-                {session.isRecording && (
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-success-soft" />
-                )}
-                <span>
-                  取材進行中（ステップ{session.activeStep}
-                  {session.sessionStore ? `：${session.sessionStore.name}` : ""}）
-                </span>
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-hidden bg-canvas shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
+        {session.isSessionActive && activeTab !== "recording" && (
+        <header className="sticky top-0 z-30 border-b-2 border-line bg-surface px-4 py-2">
+          <button
+            type="button"
+            onClick={() => onTabChange("recording")}
+            className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-extrabold text-white shadow-card ${
+              session.isRecording ? "bg-success" : "bg-accent"
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              {session.isRecording && (
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-success-soft" />
+              )}
+              <span>
+                取材進行中（ステップ{session.activeStep}
+                {session.sessionStore ? `：${session.sessionStore.name}` : ""}）
               </span>
-              <span className="underline">取材画面に戻る</span>
-            </button>
-          )}
+            </span>
+            <span className="underline">取材画面に戻る</span>
+          </button>
         </header>
         )}
 
-        <main className="flex-1 px-3 pb-24 pt-2">
+        <main className="gurupo-app-scroll relative min-h-0 flex-1 px-3 pb-4 pt-2">
+          {session.pendingResume && !session.isSessionActive && (
+            <header className="-mx-3 -mt-2 mb-2 border-b-2 border-line bg-surface px-4 py-2">
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-control border-2 border-main bg-main-soft px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <p className="font-extrabold text-main-text">途中の取材を再開しますか？</p>
+                  <p className="truncate text-[11px] font-bold text-ink">
+                    ステップ{session.pendingResume.activeStep}
+                    {session.pendingResume.sessionStore
+                      ? `：${session.pendingResume.sessionStore.name}`
+                      : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={discardResumeInterview}
+                    className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-extrabold text-sub"
+                  >
+                    破棄
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      confirmResumeInterview(profile);
+                      onTabChange("recording");
+                    }}
+                    className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-extrabold text-white"
+                  >
+                    再開する
+                  </button>
+                </div>
+              </div>
+            </header>
+          )}
           <div key={activeTab} className="gurupo-screen-enter">
             {children}
           </div>
@@ -125,7 +125,7 @@ export function AppShell({
 
         <nav
           aria-label="下部ナビゲーション"
-          className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+          className="z-30 w-full shrink-0 touch-none border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
         >
           <div className="grid grid-cols-7 gap-0">
             {NAV_ITEMS.map((item) => {

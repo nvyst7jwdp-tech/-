@@ -1,8 +1,20 @@
+import {
+  GEMINI_MODEL_POOL,
+  allowsLongOutput,
+  buildThinkingConfig,
+  fetchJsonWithTimeout,
+  parseJsonSafe,
+  stripJsonFence,
+  isUsableDiscoveredModel,
+} from "./_lib/geminiModels.js";
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Vercel の関数時間（Fluid compute 既定 300 秒）より前に、自分で打ち切って JSON のエラーを返すための上限。
+// Vercel の関数時間（api/analyze-recording.js の maxDuration 300 秒）より前に、自分で打ち切って JSON のエラーを返す。
+// 先頭モデルは長い取材でも時間切れしにくいよう 190 秒。後続は残り時間で縮める。全体は 270 秒で止め、300 秒までの余裕を残す。
+const FIRST_CALL_TIMEOUT_MS = 190 * 1000;
 const PER_CALL_TIMEOUT_MS = 120 * 1000;
-const TOTAL_DEADLINE_MS = 240 * 1000;
+const TOTAL_DEADLINE_MS = 270 * 1000;
 
 // finishReason が STOP 以外（MAX_TOKENS＝出力が途中で切れた、SAFETY など）の結果は使わず次のモデルへ回す
 function badFinishMessage(data) {
@@ -13,6 +25,43 @@ function badFinishMessage(data) {
       : `AIの応答が途中で終了しました（${reason}）。`;
   }
   return "";
+}
+
+const UNREADABLE_AI_MESSAGE = "AIの応答を読み取れませんでした。";
+const EMPTY_AI_MESSAGE = "AIの応答が空でした。";
+const DEADLINE_AI_MESSAGE = "AI解析が時間内に終わりませんでした。";
+// 次のモデルを呼ぶのに必要な最低の残り時間。これ未満なら打ち切る
+const MIN_CALL_REMAINING_MS = 15 * 1000;
+
+/** 200 でも本文が空・JSON化できない・候補が無い応答は失敗として次のモデルへ回す */
+function extractUsableAnalysis(data) {
+  const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+  if (candidates.length === 0) {
+    return { ok: false, message: UNREADABLE_AI_MESSAGE };
+  }
+  const bad = badFinishMessage(data);
+  if (bad) return { ok: false, message: bad };
+  const cleaned = stripJsonFence(candidates[0]?.content?.parts?.[0]?.text || "");
+  if (!cleaned) return { ok: false, message: EMPTY_AI_MESSAGE };
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, message: UNREADABLE_AI_MESSAGE };
+    }
+    return { ok: true, parsed };
+  } catch {
+    return { ok: false, message: UNREADABLE_AI_MESSAGE };
+  }
+}
+
+/** 英語の JSON エラー文を画面に出さない */
+function toUserErrorMessage(msg, fallback = "音声のAI解析に失敗しました。") {
+  const s = String(msg || "").trim();
+  if (!s) return fallback;
+  if (/unexpected end of json input|syntaxerror|json.parse/i.test(s)) {
+    return UNREADABLE_AI_MESSAGE;
+  }
+  return s;
 }
 
 function isTransient(status, msg) {
@@ -54,6 +103,7 @@ async function analyzeBufferWithGemini({
   recordingType,
   durationSec,
   geminiApiKey,
+  deadlineAt: deadlineAtArg,
 }) {
   const key = String(geminiApiKey || "").trim();
   if (!key) {
@@ -204,25 +254,23 @@ async function analyzeBufferWithGemini({
   }
 }`;
 
-  const MODEL_POOL = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemini-3-flash",
-    "gemini-2.5-pro",
-  ];
+  // モデル名と順番は api/_lib/geminiModels.js（唯一の定義）
+  const MODEL_POOL = GEMINI_MODEL_POOL;
 
-  const deadlineAt = Date.now() + TOTAL_DEADLINE_MS;
+  // 期限はハンドラ先頭の startedAt+270秒を使う。渡されなければここから 270 秒
+  const deadlineAt = Number(deadlineAtArg) > 0 ? Number(deadlineAtArg) : Date.now() + TOTAL_DEADLINE_MS;
+  const hasTimeForAnotherCall = () => deadlineAt - Date.now() >= MIN_CALL_REMAINING_MS;
 
-  async function callModel(modelName) {
+  function callTimeoutMs(isPrimary) {
+    const preferred = isPrimary ? FIRST_CALL_TIMEOUT_MS : PER_CALL_TIMEOUT_MS;
+    return Math.max(1000, Math.min(preferred, deadlineAt - Date.now()));
+  }
+
+  async function callModel(modelName, isPrimary = false) {
     const clean = modelName.replace(/^models\//, "");
-    const is25Or3 = /gemini-2\.5|gemini-3/i.test(clean);
+    const thinking = buildThinkingConfig(clean);
     const ctrl = new AbortController();
-    const timer = setTimeout(
-      () => ctrl.abort(),
-      Math.max(1000, Math.min(PER_CALL_TIMEOUT_MS, deadlineAt - Date.now()))
-    );
+    const timer = setTimeout(() => ctrl.abort(), callTimeoutMs(isPrimary));
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -243,14 +291,16 @@ async function analyzeBufferWithGemini({
             ],
             generationConfig: {
               temperature: 0.3,
-              maxOutputTokens: is25Or3 ? 32768 : 8192,
+              maxOutputTokens: allowsLongOutput(clean) ? 32768 : 8192,
               responseMimeType: "application/json",
-              ...(is25Or3 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              // thinkingBudget は Gemini 3 以降で非推奨。モデルごとの thinkingLevel を使う
+              ...(thinking ? { thinkingConfig: thinking } : {}),
             },
           }),
         }
       );
-      const data = await res.json();
+      // 本文の読み取りまで同じ制限で守り、HTML が返っても例外にしない
+      const data = parseJsonSafe(await res.text());
       return { ok: res.ok, status: res.status, data };
     } catch (e) {
       const aborted = e && e.name === "AbortError";
@@ -270,45 +320,58 @@ async function analyzeBufferWithGemini({
     }
   }
 
-  let json = {};
+  let parsed = null;
   let succeeded = false;
   let lastMsg = "";
 
+  let isPrimary = true;
   for (const m of MODEL_POOL) {
-    if (Date.now() >= deadlineAt) {
-      lastMsg = lastMsg || "AI解析が時間内に終わりませんでした。";
+    if (!hasTimeForAnotherCall()) {
+      lastMsg = DEADLINE_AI_MESSAGE;
       break;
     }
-    const attempt = await callModel(m);
+    const attempt = await callModel(m, isPrimary);
+    const usable = attempt.ok ? extractUsableAnalysis(attempt.data) : null;
+    if (usable?.ok) {
+      parsed = usable.parsed;
+      succeeded = true;
+      break;
+    }
     if (attempt.ok) {
-      const bad = badFinishMessage(attempt.data);
-      if (!bad) {
-        json = attempt.data;
-        succeeded = true;
-        break;
-      }
-      lastMsg = bad;
+      lastMsg = usable.message;
+      isPrimary = false;
       continue;
     }
-    lastMsg = attempt.data?.error?.message || "Gemini API呼び出し失敗";
-    if (attempt.status === 503 && Date.now() < deadlineAt) {
+    lastMsg = attempt.data?.error?.message || "Gemini API呼び出しに失敗しました。";
+    if (attempt.status === 503 && hasTimeForAnotherCall()) {
       await sleep(700);
-      const retrySame = await callModel(m);
-      if (retrySame.ok && !badFinishMessage(retrySame.data)) {
-        json = retrySame.data;
-        succeeded = true;
-        break;
+      if (hasTimeForAnotherCall()) {
+        const retrySame = await callModel(m, isPrimary);
+        const retryUsable = retrySame.ok ? extractUsableAnalysis(retrySame.data) : null;
+        if (retryUsable?.ok) {
+          parsed = retryUsable.parsed;
+          succeeded = true;
+          break;
+        }
+        if (retrySame.ok) {
+          lastMsg = retryUsable.message;
+        } else {
+          lastMsg = retrySame.data?.error?.message || lastMsg;
+        }
       }
     }
+    isPrimary = false;
   }
 
-  if (!succeeded && Date.now() < deadlineAt) {
+  if (!succeeded && hasTimeForAnotherCall()) {
     try {
-      const listRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+      const listRes = await fetchJsonWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+        {},
+        Math.max(1000, Math.min(20_000, deadlineAt - Date.now()))
       );
       if (listRes.ok) {
-        const listJson = await listRes.json();
+        const listJson = listRes.data || {};
         const poolSet = new Set(MODEL_POOL);
         const fallbacks = (listJson.models || [])
           .filter(
@@ -316,21 +379,24 @@ async function analyzeBufferWithGemini({
               m.name &&
               Array.isArray(m.supportedGenerationMethods) &&
               m.supportedGenerationMethods.includes("generateContent") &&
-              /(flash|pro)/i.test(m.name) &&
-              !/(embedding|imagen|veo|tts|aqa|vision)/i.test(m.name)
+              isUsableDiscoveredModel(m.name)
           )
           .map((m) => m.name.replace(/^models\//, ""))
           .filter((m) => !poolSet.has(m));
 
-        for (const m of fallbacks.slice(0, 8)) {
-          if (Date.now() >= deadlineAt) break;
+        for (const m of fallbacks.slice(0, 3)) {
+          if (!hasTimeForAnotherCall()) {
+            lastMsg = DEADLINE_AI_MESSAGE;
+            break;
+          }
           const retry = await callModel(m);
-          if (retry.ok && !badFinishMessage(retry.data)) {
-            json = retry.data;
+          const usable = retry.ok ? extractUsableAnalysis(retry.data) : null;
+          if (usable?.ok) {
+            parsed = usable.parsed;
             succeeded = true;
             break;
           }
-          lastMsg = retry.data?.error?.message || badFinishMessage(retry.data) || lastMsg;
+          lastMsg = (usable && usable.message) || retry.data?.error?.message || lastMsg;
         }
       }
     } catch {
@@ -338,18 +404,10 @@ async function analyzeBufferWithGemini({
     }
   }
 
-  if (!succeeded) {
-    throw new Error(lastMsg || "音声のAI解析に失敗しました。");
+  if (!succeeded || !parsed) {
+    throw new Error(toUserErrorMessage(lastMsg));
   }
 
-  const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  const cleaned = rawText
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-
-  const parsed = JSON.parse(cleaned);
   const transcriptTurns = Array.isArray(parsed.transcriptTurns)
     ? parsed.transcriptTurns
         .filter((t) => t && typeof t === "object" && String(t.text || "").trim())
@@ -451,6 +509,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + TOTAL_DEADLINE_MS;
+
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     const {
@@ -479,12 +540,26 @@ export default async function handler(req, res) {
       const b64 = idx >= 0 ? audioUrl.slice(idx + 1) : "";
       if (b64) audioParts.push({ base64Audio: b64, mimeType: mimeType || "audio/webm" });
     } else if (typeof audioUrl === "string" && audioUrl.length > 0) {
-      const audioRes = await fetch(audioUrl);
-      if (!audioRes.ok) {
-        return res.status(502).json({ error: "音声ファイルの取得に失敗しました。" });
+      // ヘッダー到着だけでなく本文（arrayBuffer）まで含めて 30 秒で打ち切る
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 30_000);
+      try {
+        const audioRes = await fetch(audioUrl, { signal: ctrl.signal });
+        if (!audioRes.ok) {
+          return res.status(502).json({ error: "音声ファイルの取得に失敗しました。" });
+        }
+        const arrayBuf = await audioRes.arrayBuffer();
+        audioParts.push({ base64Audio: Buffer.from(arrayBuf).toString("base64"), mimeType: mimeType || "audio/webm" });
+      } catch (e) {
+        const aborted = e && e.name === "AbortError";
+        return res.status(502).json({
+          error: aborted
+            ? "音声ファイルの取得が時間内に終わりませんでした。"
+            : "音声ファイルの取得に失敗しました。",
+        });
+      } finally {
+        clearTimeout(timer);
       }
-      const arrayBuf = await audioRes.arrayBuffer();
-      audioParts.push({ base64Audio: Buffer.from(arrayBuf).toString("base64"), mimeType: mimeType || "audio/webm" });
     }
 
     if (audioParts.length === 0) {
@@ -501,11 +576,15 @@ export default async function handler(req, res) {
       recordingType: recordingType || "full",
       durationSec: Number(durationSec || 0),
       geminiApiKey,
+      deadlineAt,
     });
 
     return res.status(200).json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "サーバー解析に失敗しました。";
+    const message = toUserErrorMessage(
+      err instanceof Error ? err.message : "",
+      "サーバー解析に失敗しました。"
+    );
     return res.status(500).json({ error: message });
   }
 }
