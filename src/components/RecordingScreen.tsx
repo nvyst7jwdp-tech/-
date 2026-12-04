@@ -89,6 +89,7 @@ import {
 } from "../services/placesService";
 import {
   beginInterviewSessionState,
+  BLOCKED_START_ACTIVE_MESSAGE,
   cancelInterviewSessionState,
   confirmResumeInterview,
   discardResumeInterview,
@@ -268,7 +269,7 @@ function ShortcutSetupGuide({ variant }: { variant: "session" | "list" }) {
       </div>
       {variant === "session" ? (
         <p className="text-xs font-medium text-sub">
-          作り終わったら、上の「録音アプリを開く」から録音を始められます。
+          録音はぐるポの中で自動的に始まります。ボイスメモで録った音声は、あとから「録音を取り込む」で選べます。
         </p>
       ) : null}
     </div>
@@ -323,7 +324,7 @@ function ExternalRecorderGuide({
             const opened = openGurupoRecordShortcut();
             showAppToast(
               opened
-                ? "録音アプリを開きます。入っていないときはボイスメモで録音してください。"
+                ? "ボイスメモを開きます（任意）。録った音声は、戻ってから「録音を取り込む」で選べます。"
                 : "ショートカットを開けませんでした。ボイスメモで録音してください。"
             );
           }}
@@ -1096,7 +1097,7 @@ export function RecordingScreen({
             <span>録音が止まっています。それまでの音声は保存されています。「続きを録音」で続きから録音できます。</span>
             <button
               type="button"
-              onClick={() => switchToInAppRecording(profile, step === 3 ? "interview" : "closing")}
+              onClick={() => switchToInAppRecording(profile, session.recordingSegment === "closing" ? "closing" : "interview")}
               className="min-h-[44px] shrink-0 rounded-control bg-success px-3 py-1.5 text-xs font-semibold text-white"
             >
               続きを録音
@@ -1538,13 +1539,15 @@ export function RecordingScreen({
               </button>
               <button
                 type="button"
+                disabled={session.finishInProgress}
                 onClick={() => {
                   const finishedId = session.sessionStore?.id || startedStoreId;
-                  finishInterviewNonBlocking(profile);
+                  // 二重タップの2回目は無視する（録音が2件できるのを防ぐ。gurupo-inapprec2）
+                  if (!finishInterviewNonBlocking(profile)) return;
                   if (finishedId) proposeNextAfter(finishedId);
                   void reloadAppts();
                 }}
-                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80"
+                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
               >
                 <span>
                   {session.importedFileName || session.recordingMode === "inapp" || session.isRecording
@@ -2388,6 +2391,18 @@ export function RecordingScreen({
           {displayError}
         </p>
       )}
+      {session.isSessionActive && session.errorMsg === BLOCKED_START_ACTIVE_MESSAGE ? (
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedDetailId(null);
+            setSessionViewMode("flow");
+          }}
+          className="min-h-[44px] w-full rounded-control border-2 border-main bg-surface text-xs font-semibold text-main-text active:opacity-80"
+        >
+          進行中の取材に戻る
+        </button>
+      ) : null}
 
       <section className="space-y-3 rounded-card border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
@@ -2430,9 +2445,9 @@ export function RecordingScreen({
             <button
               type="button"
               onClick={() => {
+                // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
+                if (!beginInterviewSessionState(profile, null)) return;
                 setSessionViewMode("flow");
-                beginInterviewSessionState(profile, null);
-                // 取材開始ではアプリの外へ飛ばさず、ぐるポの中で録音を始める（gurupo-inapprec）
               }}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white"
             >
@@ -2785,7 +2800,7 @@ export function RecordingScreen({
                 )}
               </div>
               <p className="text-xs font-medium text-sub">
-                取材の分析結果・タスクはこの店舗に紐づきます。開始すると録音アプリ（またはボイスメモ）で録音します。停止と取り込みは手動です。
+                取材の分析結果・タスクはこの店舗に紐づきます。開始すると、ぐるポの中で録音が始まります。アプリの外には移動しません。
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -2800,8 +2815,9 @@ export function RecordingScreen({
                   onClick={() => {
                     const target = confirmStartStore;
                     setConfirmStartStore(null);
+                    // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
+                    if (!beginInterviewSessionState(profile, target)) return;
                     setSessionViewMode("flow");
-                    beginInterviewSessionState(profile, target);
                     if (target.id) {
                       rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
                       clearProposedNext(profile.uid);

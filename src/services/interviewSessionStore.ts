@@ -78,6 +78,8 @@ export interface InterviewSessionState {
   wasInterrupted: boolean;
   closingStopped: boolean;
   uploadingAudio: boolean;
+  /** 完了処理の最中（二重タップ防止。gurupo-inapprec2） */
+  finishInProgress: boolean;
   errorMsg: string;
   statusMsg: string;
   toastMsg: string;
@@ -154,6 +156,7 @@ let state: InterviewSessionState = {
   wasInterrupted: Boolean(initialDraft?.wasInterrupted),
   closingStopped: initialDraft?.activeStep === 5,
   uploadingAudio: false,
+  finishInProgress: false,
   errorMsg: "",
   statusMsg: "",
   toastMsg: "",
@@ -298,6 +301,12 @@ function setState(patch: Partial<InterviewSessionState>) {
   state = { ...state, ...patch };
   persistSessionToStorage();
   listeners.forEach((fn) => fn());
+}
+
+/** 完了の二重タップ防止・録音中の別店舗開始の防止（目印: gurupo-inapprec2）。 */
+export const INAPPREC2_MARKER = "gurupo-inapprec2";
+if (typeof globalThis !== "undefined") {
+  (globalThis as unknown as Record<string, unknown>).__gurupoInapprec2 = INAPPREC2_MARKER;
 }
 
 /** アプリ内録音を標準にする変更（目印: gurupo-inapprec）。取材開始でショートカットへ飛ばない。 */
@@ -467,7 +476,8 @@ export function confirmResumeInterview(profile: UserProfile): void {
   // 録音の開始自体は、前回のチャンクを読み終えてから（gurupo-inapprec）。
   // 取り込んだ録音があるときは、二重にしないためアプリ内録音を始めない。
   if (state.recordingMode === "inapp" && !draft.importedFileName && !state.isRecording) {
-    void startSessionRecording(draft.activeStep === 4 ? "closing" : "interview", true, restored);
+    // 続きは、止まっていたときの区分（前半 interview／後半 closing）に入れる。ステップ番号では決めない（gurupo-inapprec2）
+    void startSessionRecording(draft.recordingSegment === "closing" ? "closing" : "interview", true, restored);
   } else {
     void restored;
   }
@@ -784,11 +794,35 @@ function saveSegmentInBackground(params: {
     });
 }
 
+export const BLOCKED_START_ACTIVE_MESSAGE =
+  "いま進行中の取材があります。先に今の取材を完了するか、中断してください。音声は消していません。";
+export const BLOCKED_START_RESUME_MESSAGE =
+  "途中の取材が残っています。先に「再開する」か「破棄する」を選んでください。音声は消していません。";
+
+/** 進行中の取材、または途中の取材（再開待ち）があるか。あるときは新しい取材を始めない。 */
+export function hasUnfinishedInterview(): boolean {
+  return Boolean(
+    state.isSessionActive ||
+      state.pendingResume ||
+      state.isRecording ||
+      startingRecording ||
+      interviewAudioBlobs.length > 0 ||
+      closingAudioBlobs.length > 0
+  );
+}
+
+/** @returns 取材を始めたら true。進行中・再開待ちの取材があるときは何も消さずに false */
 export function beginInterviewSessionState(
   profile: UserProfile,
   store: ScheduledInterviewStore | null
-): void {
+): boolean {
   currentProfile = profile;
+  if (hasUnfinishedInterview()) {
+    setState({
+      errorMsg: state.isSessionActive || state.isRecording ? BLOCKED_START_ACTIVE_MESSAGE : BLOCKED_START_RESUME_MESSAGE,
+    });
+    return false;
+  }
   interviewAudioBlobs = [];
   interviewDurationSec = 0;
   closingAudioBlobs = [];
@@ -820,6 +854,7 @@ export function beginInterviewSessionState(
   });
   // ボタンを押した操作の流れの中でマイクを取りに行く（iOS は操作から離れると許可を出さないことがある）
   void startSessionRecording("interview", false, clearedChunks);
+  return true;
 }
 
 export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep): void {
@@ -888,8 +923,15 @@ export function cancelInterviewSessionState(): void {
   });
 }
 
-export function finishInterviewNonBlocking(profile: UserProfile): void {
+/** 完了処理の最中フラグ（同期で立てる）。二重タップで録音が2件できるのを防ぐ（gurupo-inapprec2） */
+let finishInProgress = false;
+
+/** @returns 完了処理を始めたら true。すでに完了中、または進行中の取材がなければ false */
+export function finishInterviewNonBlocking(profile: UserProfile): boolean {
   currentProfile = profile;
+  if (finishInProgress || !state.isSessionActive) return false;
+  finishInProgress = true;
+  setState({ finishInProgress: true });
   const st = state.sessionStore;
   const chosenOutcome = state.outcome;
   const chosenProposed = state.proposedProducts;
@@ -946,6 +988,7 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
 
   // バックグラウンドで前半＋後半を結合して「全体」音声＆文字起こしを保存
   void stopPromise.then(async (activeRes) => {
+   try {
     const [recInterview, recClosing] = await Promise.all([
       getActiveSegmentBlob("interview"),
       getActiveSegmentBlob("closing"),
@@ -994,7 +1037,15 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
       selectedProducts: chosenProposed,
       contractProducts: chosenContract,
     });
+   } finally {
+     finishInProgress = false;
+     setState({ finishInProgress: false });
+   }
+  }).catch(() => {
+    finishInProgress = false;
+    setState({ finishInProgress: false });
   });
+  return true;
 }
 
 export function switchToInAppRecording(profile: UserProfile, segment: RecordingSegment = "interview"): void {
