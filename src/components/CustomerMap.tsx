@@ -1001,6 +1001,7 @@ export function CustomerMap({
           salesRepName={salesRepName}
           profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
           registeredStoreId={selectedCustomer.id}
+          registeredStoreStatus={selectedCustomer.status}
           onHandlingClaimed={onHandlingClaimed}
         />
       )}

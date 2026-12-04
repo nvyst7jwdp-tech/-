@@ -13,7 +13,8 @@ import {
   Mail,
 } from "lucide-react";
 import { fetchPlaceSalesDetails } from "../services/placesService";
-import type { HandlingInfo } from "../lib/contactHandling";
+import { canCopyForStatus, type HandlingInfo } from "../lib/contactHandling";
+import type { CustomerStatus } from "./CustomerMap";
 import { claimStoreHandling } from "../services/storesService";
 import {
   buildInstagramSearchUrl,
@@ -61,6 +62,7 @@ export function SalesInsightPanel({
   salesRepName,
   profile,
   registeredStoreId,
+  registeredStoreStatus,
   onHandlingClaimed,
 }: {
   target: SalesInsightTarget;
@@ -71,6 +73,8 @@ export function SalesInsightPanel({
   profile?: { uid: string; name: string };
   /** 登録済み顧客の stores ドキュメントID。未登録の候補店では渡さない */
   registeredStoreId?: string;
+  /** 登録済み顧客の保存済みステータス。コピー不可のステータスならコピーを止める。未登録では渡さない */
+  registeredStoreStatus?: CustomerStatus;
   /** 対応中を記録できた直後に呼ぶ。呼び出し元の画面データを更新してバッジをすぐ出すため */
   onHandlingClaimed?: (storeId: string, handling: HandlingInfo) => void;
 }) {
@@ -166,7 +170,11 @@ export function SalesInsightPanel({
     };
   }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, salesRepName, reloadNonce]);
 
+  const copyBlocked =
+    registeredStoreStatus !== undefined && !canCopyForStatus(registeredStoreStatus);
+
   const handleCopy = async (mode: "dm" | "email" | "teleapo", text: string) => {
+    if (copyBlocked) return;
     setHandlingNotice("");
     setHandlingFailed(false);
     // 登録済み顧客かつログインユーザーが分かるときだけ「対応中」を記録する
@@ -385,8 +393,9 @@ export function SalesInsightPanel({
                       </p>
                       <button
                         type="button"
+                        disabled={copyBlocked}
                         onClick={() => void handleCopy("dm", insight.instagramDm)}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white ${
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white disabled:opacity-40 ${
                           copiedMode === "dm" ? "bg-success" : "bg-main"
                         }`}
                       >
@@ -401,6 +410,11 @@ export function SalesInsightPanel({
                     <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
                       {insight.instagramDm}
                     </pre>
+                    {copyBlocked && (
+                      <p className="text-[11px] font-medium text-sub">
+                        このステータスの店はコピーできません（アポ獲得・契約済みなど）
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -412,13 +426,14 @@ export function SalesInsightPanel({
                       </p>
                       <button
                         type="button"
+                        disabled={copyBlocked}
                         onClick={() =>
                           void handleCopy(
                             "email",
                             `件名: ${insight.emailSubject}\n\n${insight.emailBody}`
                           )
                         }
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white ${
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white disabled:opacity-40 ${
                           copiedMode === "email" ? "bg-success" : "bg-accent"
                         }`}
                       >
@@ -436,6 +451,11 @@ export function SalesInsightPanel({
                     <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
                       {insight.emailBody}
                     </pre>
+                    {copyBlocked && (
+                      <p className="text-[11px] font-medium text-sub">
+                        このステータスの店はコピーできません（アポ獲得・契約済みなど）
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -447,8 +467,9 @@ export function SalesInsightPanel({
                       </p>
                       <button
                         type="button"
+                        disabled={copyBlocked}
                         onClick={() => void handleCopy("teleapo", insight.teleapoScript)}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white ${
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white disabled:opacity-40 ${
                           copiedMode === "teleapo" ? "bg-success" : "bg-accent"
                         }`}
                       >
@@ -463,6 +484,11 @@ export function SalesInsightPanel({
                     <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
                       {insight.teleapoScript}
                     </pre>
+                    {copyBlocked && (
+                      <p className="text-[11px] font-medium text-sub">
+                        このステータスの店はコピーできません（アポ獲得・契約済みなど）
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
