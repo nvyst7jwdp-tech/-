@@ -60,7 +60,7 @@ import { SalesInsightPanel } from "./SalesInsightPanel";
 import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
-import type { HandlingInfo } from "../lib/contactHandling";
+import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
 import { Toast, useToast } from "./Toast";
@@ -92,6 +92,9 @@ export function StoresScreen({
   // firestore.rules の stores 更新条件（leader / 登録者 / 取材担当）と同じ
   const canEditStore = (s: { ownerUid?: string; interviewerUid?: string }) =>
     isLeader || s.ownerUid === profile.uid || s.interviewerUid === profile.uid;
+  // ステータス変更は担当者（登録者／取材担当）かリーダーだけ。コピーして対応中にしただけの人は不可（画面のみの制御）
+  const canChangeStatus = (s: Pick<StoreRecord, "ownerUid" | "interviewerUid">) =>
+    isLeader || isStoreAssignee(s, profile.uid);
 
   // 「顧客（登録済み）」と「店舗（周辺検索の未登録候補）」を明確に分離
   const [sectionTab, setSectionTab] = useState<"customers" | "prospects">(fixedSection ?? "customers");
@@ -753,6 +756,7 @@ export function StoresScreen({
   };
 
   const openEditor = (store: StoreRecord) => {
+    if (!canChangeStatus(store)) return;
     setEditingStore(store);
     setEditStatus(store.status);
     setEditApptDate(store.appointmentDate || "");
@@ -1172,7 +1176,7 @@ export function StoresScreen({
                   )}
                   {renderMemoPanel(store.id)}
                   <div
-                    className={`mt-3 grid gap-1.5 ${canEditStore(store) ? "grid-cols-4" : "grid-cols-3"}`}
+                    className={`mt-3 grid gap-1.5 ${canChangeStatus(store) ? "grid-cols-4" : "grid-cols-3"}`}
                   >
                     <button
                       type="button"
@@ -1196,7 +1200,7 @@ export function StoresScreen({
                       <Sparkles className="h-3.5 w-3.5 text-main-text" />
                       <span>営業情報</span>
                     </button>
-                    {canEditStore(store) && (
+                    {canChangeStatus(store) && (
                       <button
                         type="button"
                         onClick={() => openEditor(store)}
@@ -1217,6 +1221,13 @@ export function StoresScreen({
                       訪問記録
                     </button>
                   </div>
+                  {isHandlingActive(store, nowTick) &&
+                    store.handlingUid === profile.uid &&
+                    !canChangeStatus(store) && (
+                      <p className="mt-1.5 text-[11px] text-sub">
+                        ステータスの変更は担当者のみです
+                      </p>
+                    )}
                   {selectedListStoreId === store.id && (
                     <div className="mt-3">
                       <SalesInsightPanel
