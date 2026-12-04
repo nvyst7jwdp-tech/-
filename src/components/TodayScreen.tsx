@@ -38,7 +38,17 @@ import {
   pickCurrentAndNextInterview,
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
+import {
+  fetchScheduledInterviews,
+  type ScheduledInterviewStore,
+} from "../services/recordingService";
 import { Toast, useToast } from "./Toast";
+
+/** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
+const GURUPO_NEXT_PICK3 = "gurupo-next-pick3";
+if (typeof globalThis !== "undefined") {
+  (globalThis as unknown as Record<string, unknown>).__gurupoNextPick3 = GURUPO_NEXT_PICK3;
+}
 
 const EMPTY_HOME_DATA: HomeData = {
   selectedDate: getTodayDateString(),
@@ -91,6 +101,7 @@ export function TodayScreen({
   const [savingAnn, setSavingAnn] = useState(false);
   const [notice, showTempNotice] = useToast(2000);
   const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
+  const [scheduledInterviews, setScheduledInterviews] = useState<ScheduledInterviewStore[]>([]);
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<{ storeName: string; storeId?: string } | null>(null);
   // 遅れバッジ用に1分ごとに時刻を更新する（時刻経過だけでは今の予定を外さない）
   const [nowMin, setNowMin] = useState(() => {
@@ -119,6 +130,9 @@ export function TodayScreen({
     let active = true;
     setLoading(true);
     void fetchStores(profile).then((s) => { if (active) setStoresCache(s); }).catch(() => {});
+    void fetchScheduledInterviews(profile)
+      .then((list) => { if (active) setScheduledInterviews(list); })
+      .catch(() => { if (active) setScheduledInterviews([]); });
     fetchHomeData(profile, selectedDate)
       .then((res) => {
         if (active) setData(res);
@@ -195,7 +209,8 @@ export function TodayScreen({
   const heroPool =
     isLeader && myInterviewSchedules.length > 0 ? myInterviewSchedules : interviewSchedules;
   const startedStoreId = isTodaySelected ? readStartedInterviewId(todayStr, profile.uid) : null;
-  const homeNextPick = pickCurrentAndNextInterview(
+  // 最上部の「次の予定」は、選んでいる日の取材アポ・再対応だけ（手動の訪問は含めない）。
+  const heroPick = pickCurrentAndNextInterview(
     isPastDateSelected ? [] : heroPool,
     (x) => ({
       id: x.id.startsWith("appt-") ? x.id.slice(5) : x.id,
@@ -205,7 +220,18 @@ export function TodayScreen({
     }),
     { startedId: startedStoreId }
   );
-  const heroSchedule = homeNextPick.current;
+  const heroSchedule = heroPick.current;
+  // 「次は」は取材タブと同じ全日付の未完了一覧を使う（当日の日付で上書きしない）。
+  const homeNextPick = pickCurrentAndNextInterview(
+    isTodaySelected ? scheduledInterviews : [],
+    (s) => ({
+      id: s.id,
+      appointmentDate: s.appointmentDate,
+      appointmentTime: s.appointmentTime,
+      storeName: s.name,
+    }),
+    { startedId: startedStoreId }
+  );
   const otherSchedules = heroSchedule
     ? data.schedules.filter((x) => x.id !== heroSchedule.id)
     : data.schedules;
@@ -432,26 +458,23 @@ export function TodayScreen({
           )}
           {isTodaySelected && homeNextPick.started && homeNextPick.next && (
             <section
-              className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
+              className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} ${GURUPO_NEXT_PICK3} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
               aria-label="次の取材先"
             >
               <div className="px-4 py-3">
                 <p className="text-xs font-medium text-sub">次の取材先</p>
                 <p className="mt-0.5 text-sm font-semibold text-ink">
-                  次は{homeNextPick.next.storeName}
-                  {homeNextPick.next.time ? (
-                    <span className="ml-1 text-xs font-medium text-sub">（{homeNextPick.next.time}）</span>
+                  次は{homeNextPick.next.name}
+                  {(homeNextPick.next.appointmentDate || homeNextPick.next.appointmentTime) ? (
+                    <span className="ml-1 text-xs font-medium text-sub">
+                      （{homeNextPick.next.appointmentDate !== todayStr ? `${homeNextPick.next.appointmentDate} ` : ""}{homeNextPick.next.appointmentTime}）
+                    </span>
                   ) : null}
                 </p>
                 {onStartInterview && (
                   <button
                     type="button"
-                    onClick={() => {
-                      const sid = homeNextPick.next!.id.startsWith("appt-")
-                        ? homeNextPick.next!.id.slice(5)
-                        : homeNextPick.next!.id;
-                      onStartInterview(sid, false);
-                    }}
+                    onClick={() => onStartInterview(homeNextPick.next!.id, false)}
                     className="mt-2 min-h-[44px] w-full rounded-control bg-main text-xs font-semibold text-on-main"
                   >
                     この取材先を開く

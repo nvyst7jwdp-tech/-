@@ -246,5 +246,29 @@ await test("完了後の次は日付付きで保存し、翌日は消える", ()
   eq(readProposedNextId("2026-12-05", "uid-a"), null);
 });
 
+await test("QA: ホームの「次は」も全日付の未完了一覧を使う（当日の日付で上書きしない）", () => {
+  // バグ再現：ホームが当日分だけを渡し、appointmentDate を selectedDate で上書きすると「朝の店」になる
+  const todayOnlyForced = [morning, noon, evening].map((s) => ({
+    ...s,
+    appointmentDate: "2026-12-04",
+  }));
+  const homeWrong = pickCurrentAndNextInterview(todayOnlyForced, get, { startedId: "noon" });
+  eq(homeWrong.next?.id, "morning", "当日分だけだと次は朝の店になってしまう");
+
+  // 修正後：取材タブと同じ全日付の未完了一覧を渡すと、開始中も完了後も「昨日の店」
+  const allDates = qaSet;
+  const homeRight = pickCurrentAndNextInterview(allDates, get, { startedId: "noon" });
+  const tabRight = pickCurrentAndNextInterview(allDates, get, { startedId: "noon" });
+  const afterRight = pickCurrentAndNextInterview(
+    allDates.filter((s) => s.id !== "noon"),
+    get,
+    { startedId: "noon" }
+  );
+  eq(homeRight.next?.id, "eve-yest");
+  eq(homeRight.next?.appointmentDate, "2026-12-03");
+  eq(tabRight.next?.id, homeRight.next?.id, "ホームと取材タブの「次は」が同じ店になる");
+  eq(afterRight.next?.id, homeRight.next?.id, "完了後も同じ店");
+});
+
 console.log(`\n${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed) process.exit(1);
