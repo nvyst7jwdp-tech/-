@@ -151,7 +151,8 @@ function ExternalRecorderGuide({
     event.target.value = "";
     if (!file) return;
     if (finishOnPick) {
-      void finishInterviewWithImportedFile(profile, file).then(() => {
+      void finishInterviewWithImportedFile(profile, file).then((finished) => {
+        if (!finished) return;
         onAfterFinish?.();
       });
     } else {
@@ -843,16 +844,17 @@ export function RecordingScreen({
             setSelectedDetailId(null);
             setSessionViewMode("flow");
           }}
-          className={`min-h-[38px] rounded-control text-xs font-semibold ${
+          className={`flex min-h-[44px] flex-wrap items-center justify-center px-1 text-xs font-semibold rounded-control ${
             sessionViewMode === "flow" ? "bg-accent text-white" : "text-sub"
           }`}
         >
-          進行中の取材（ステップ{session.activeStep}）
+          <span className="whitespace-nowrap">進行中の取材</span>
+          <span className="whitespace-nowrap">（ステップ{session.activeStep}）</span>
         </button>
         <button
           type="button"
           onClick={() => setSessionViewMode("list")}
-          className={`min-h-[38px] rounded-control text-xs font-semibold ${
+          className={`flex min-h-[44px] items-center justify-center whitespace-nowrap px-1 text-xs font-semibold rounded-control ${
             sessionViewMode === "list" ? "bg-main text-white" : "text-sub"
           }`}
         >
@@ -1345,7 +1347,8 @@ export function RecordingScreen({
                     const file = event.target.files?.[0];
                     event.target.value = "";
                     if (!file) return;
-                    void finishInterviewWithImportedFile(profile, file).then(() => {
+                    void finishInterviewWithImportedFile(profile, file).then((finished) => {
+        if (!finished) return;
                       const finishedId = session.sessionStore?.id || startedStoreId;
                       if (finishedId) proposeNextAfter(finishedId);
                       void reloadAppts();
@@ -2262,12 +2265,8 @@ export function RecordingScreen({
               onClick={() => {
                 setSessionViewMode("flow");
                 beginInterviewSessionState(profile, null);
-                const opened = openGurupoRecordShortcut();
-                showAppToast(
-                  opened
-                    ? "録音アプリを開きます。入っていないときはボイスメモで録音してください。"
-                    : "本体の録音アプリで録音し、終わったら取り込んでください。"
-                );
+                // 開始時は通知を出さない（画面上部の通知がガイドの本文を隠すため。gurupo-extrec2）
+                openGurupoRecordShortcut();
               }}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white"
             >
@@ -2645,12 +2644,8 @@ export function RecordingScreen({
                       rememberStartedInterview(target.id, getLocalTodayYmd());
                       setNextAfterDone(null);
                     }
-                    const opened = openGurupoRecordShortcut();
-                    showAppToast(
-                      opened
-                        ? "録音アプリを開きます。入っていないときはボイスメモで録音してください。"
-                        : "本体の録音アプリで録音し、終わったら取り込んでください。"
-                    );
+                    // 開始時は通知を出さない（画面上部の通知がガイドの本文を隠すため。gurupo-extrec2）
+                    openGurupoRecordShortcut();
                   }}
                   className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white"
                 >

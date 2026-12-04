@@ -1,5 +1,10 @@
 import { mergeAudioBlobsToWav } from "../lib/audioMerge";
-import { getImportedAudioDurationSec, normalizeImportedAudioMime } from "../lib/externalRecorder";
+import {
+  getImportedAudioDurationSec,
+  isImportableAudioFile,
+  normalizeImportedAudioMime,
+  UNSUPPORTED_IMPORT_MESSAGE,
+} from "../lib/externalRecorder";
 import {
   appendActiveChunk,
   clearActiveChunks,
@@ -948,12 +953,52 @@ export function switchToInAppRecording(profile: UserProfile, segment: RecordingS
   }
 }
 
-export async function importExternalSessionAudio(profile: UserProfile, file: File): Promise<void> {
-  currentProfile = profile;
+/**
+ * 外部録音の取り込み中フラグ（gurupo-extrec2）。
+ * 録音の長さを取る処理（最大4秒）より前に、同期的に立てる。
+ * 続けて選んだとき・change が同時に2回起きたときも、2件目はここで止める。
+ */
+let externalImportInFlight = false;
+
+const IMPORT_IN_FLIGHT_MESSAGE = "録音を取り込んでいます。終わるまでお待ちください。";
+const ALREADY_IMPORTED_MESSAGE =
+  "この取材には、すでに録音が取り込まれています。ステップ5で結果を選んで「取材を完了して保存」を押すと、その録音に結果がひも付きます。";
+
+function checkImportedFile(file: File): boolean {
   if (!file || file.size <= 0) {
     setState({ errorMsg: "音声ファイルを選べませんでした。" });
+    return false;
+  }
+  if (!isImportableAudioFile(file)) {
+    setState({ errorMsg: UNSUPPORTED_IMPORT_MESSAGE });
+    return false;
+  }
+  return true;
+}
+
+export async function importExternalSessionAudio(profile: UserProfile, file: File): Promise<void> {
+  currentProfile = profile;
+  if (externalImportInFlight) {
+    setState({ errorMsg: IMPORT_IN_FLIGHT_MESSAGE });
     return;
   }
+  if (state.activeRecordingId) {
+    setState({ errorMsg: ALREADY_IMPORTED_MESSAGE });
+    return;
+  }
+  if (!checkImportedFile(file)) return;
+  // await の前に同期でロックする
+  externalImportInFlight = true;
+  setState({ uploadingAudio: true, errorMsg: "" });
+  try {
+    await importExternalSessionAudioLocked(profile, file);
+  } finally {
+    externalImportInFlight = false;
+    setState({ uploadingAudio: false });
+  }
+}
+
+async function importExternalSessionAudioLocked(profile: UserProfile, file: File): Promise<void> {
   const mimeType = normalizeImportedAudioMime(file);
   let durationSec = 0;
   try {
@@ -965,12 +1010,6 @@ export async function importExternalSessionAudio(profile: UserProfile, file: Fil
   const store = state.sessionStore;
   const suffix = "取材（全体）";
   const title = store ? `${store.name} ${suffix}` : suffix;
-
-  setState({
-    uploadingAudio: true,
-    errorMsg: "",
-    importedFileName: file.name,
-  });
 
   try {
     const saved = await uploadRecordingOnly({
@@ -993,22 +1032,37 @@ export async function importExternalSessionAudio(profile: UserProfile, file: Fil
   } catch (err) {
     setState({
       errorMsg: err instanceof Error ? err.message : "録音の取り込みに失敗しました。",
+      importedFileName: "",
     });
+  }
+}
+
+/** @returns 取材を完了できたとき（録音の保存に成功したとき）true */
+export async function finishInterviewWithImportedFile(
+  profile: UserProfile,
+  file: File
+): Promise<boolean> {
+  currentProfile = profile;
+  if (externalImportInFlight) {
+    setState({ errorMsg: IMPORT_IN_FLIGHT_MESSAGE });
+    return false;
+  }
+  if (!checkImportedFile(file)) return false;
+  // await の前に同期でロックする（gurupo-extrec2）
+  externalImportInFlight = true;
+  setState({ uploadingAudio: true, errorMsg: "" });
+  try {
+    return await finishInterviewWithImportedFileLocked(profile, file);
   } finally {
+    externalImportInFlight = false;
     setState({ uploadingAudio: false });
   }
 }
 
-export async function finishInterviewWithImportedFile(
+async function finishInterviewWithImportedFileLocked(
   profile: UserProfile,
   file: File
-): Promise<void> {
-  currentProfile = profile;
-  if (!file || file.size <= 0) {
-    setState({ errorMsg: "音声ファイルを選べませんでした。" });
-    return;
-  }
-
+): Promise<boolean> {
   const st = state.sessionStore;
   const chosenOutcome = state.outcome;
   const chosenProposed = state.proposedProducts;
@@ -1021,6 +1075,35 @@ export async function finishInterviewWithImportedFile(
     durationSec = await getImportedAudioDurationSec(file);
   } catch {
     durationSec = 0;
+  }
+
+  // 進行中に取り込んだ録音がすでにあれば、その録音に結果をひも付ける（二重に作らない）
+  let recordingIdForOutcome: string | null = state.importedFileName ? state.activeRecordingId : null;
+  if (!recordingIdForOutcome) {
+    const suffix = "取材（全体）";
+    const title = st ? `${st.name} ${suffix}` : suffix;
+    try {
+      const saved = await uploadRecordingOnly({
+        profile,
+        audioBlob: file,
+        analysisBlobs: [file],
+        mimeType,
+        durationSec: Math.max(1, durationSec),
+        title,
+        recordingType: "full",
+        storeId: st?.id,
+        storeName: st?.name,
+      });
+      recordingIdForOutcome = saved.id;
+    } catch (err) {
+      // 保存できなかったときは取材を閉じない。再開できる状態のまま残す（gurupo-extrec2）
+      setState({
+        errorMsg:
+          (err instanceof Error ? err.message : "録音の取り込みに失敗しました。") +
+          " 取材はそのまま残っています。もう一度お試しください。",
+      });
+      return false;
+    }
   }
 
   if (state.isRecording) {
@@ -1048,7 +1131,6 @@ export async function finishInterviewWithImportedFile(
     closingStopped: false,
     recordingMode: "external",
     importedFileName: file.name,
-    uploadingAudio: true,
     errorMsg: "",
     statusMsg: `「${st ? st.name : "取材"}」の録音を取り込み、保存しています。`,
   });
@@ -1069,24 +1151,10 @@ export async function finishInterviewWithImportedFile(
     });
   }
 
-  const suffix = "取材（全体）";
-  const title = st ? `${st.name} ${suffix}` : suffix;
-
   try {
-    const saved = await uploadRecordingOnly({
-      profile,
-      audioBlob: file,
-      analysisBlobs: [file],
-      mimeType,
-      durationSec: Math.max(1, durationSec),
-      title,
-      recordingType: "full",
-      storeId: st?.id,
-      storeName: st?.name,
-    });
     await completeInterviewOutcome({
       profile,
-      recordingId: saved.id,
+      recordingId: recordingIdForOutcome,
       storeId: st?.id,
       storeName: st?.name,
       outcome: chosenOutcome,
@@ -1101,9 +1169,8 @@ export async function finishInterviewWithImportedFile(
     });
   } catch (err) {
     setState({
-      errorMsg: err instanceof Error ? err.message : "録音の取り込みに失敗しました。",
+      errorMsg: err instanceof Error ? err.message : "取材結果の保存に失敗しました。",
     });
-  } finally {
-    setState({ uploadingAudio: false });
   }
+  return true;
 }

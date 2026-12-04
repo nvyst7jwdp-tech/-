@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { prepareAnalysisAudioParts } from "../lib/audioMerge";
+import { resolveAnalysisAudioMime } from "../lib/externalRecorder";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { appointmentSortKey } from "../lib/interviewNextPick";
 import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
@@ -635,6 +636,8 @@ async function analyzeDirectlyWithGeminiClient(params: {
   onProgress?: (p: { stage: "upload" | "analyze"; partsTotal: number; partsDone: number }) => void;
   /** 解析全体の時間切れ（中断）用 */
   signal?: AbortSignal;
+  /** 保存時の recordings.mimeType。Blob に種類がないときの基準にする */
+  mimeType: string;
 }): Promise<AnalysisApiResponse> {
   const key = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
   if (!key) {
@@ -650,7 +653,8 @@ async function analyzeDirectlyWithGeminiClient(params: {
     params.onProgress?.({ stage: "upload", partsTotal: params.rawBlobs.length, partsDone: 0 });
     const uploaded = await Promise.all(
       params.rawBlobs.map((b) =>
-        uploadBlobToGeminiFilesApi(b, b.type || "audio/webm", key, params.signal)
+        // 保存時と同じMIMEで解析に渡す（gurupo-extrec2）
+        uploadBlobToGeminiFilesApi(b, resolveAnalysisAudioMime(b, params.mimeType), key, params.signal)
       )
     );
     if (uploaded.every((u) => u !== null)) {
@@ -663,7 +667,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
   if (mediaParts.length === 0) {
     mediaParts = params.audioParts.map((pt) => ({
       inlineData: {
-        mimeType: (pt.mimeType || "audio/webm").split(";")[0].trim(),
+        mimeType: resolveAnalysisAudioMime({ type: pt.mimeType }, params.mimeType),
         data: pt.base64Audio,
       },
     }));
@@ -1055,6 +1059,7 @@ export async function runBackgroundServerAnalysis(params: {
         recordingType: params.recordingType,
         onProgress: (p) => updateAnalysisProgress(params.recordingId, p),
         signal: deadline.signal,
+        mimeType: params.mimeType,
       });
     } else {
       updateAnalysisProgress(params.recordingId, {
@@ -1069,7 +1074,8 @@ export async function runBackgroundServerAnalysis(params: {
           const du = await blobToDataUrl(b);
           const idx = du.indexOf(",");
           const b64 = idx >= 0 ? du.slice(idx + 1) : "";
-          if (b64) parts.push({ base64Audio: b64, mimeType: b.type || params.mimeType });
+          // 保存時と同じMIMEで解析に渡す（gurupo-extrec2）
+          if (b64) parts.push({ base64Audio: b64, mimeType: resolveAnalysisAudioMime(b, params.mimeType) });
         }
       }
       const res = await fetchTextWithTimeout(
@@ -1211,7 +1217,8 @@ export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
   const localBlob = await getLocalAudio(rec.id);
   if (localBlob) {
     rawBlobs = [localBlob];
-    mimeType = localBlob.type || mimeType;
+    // 再解析でも保存時と同じMIMEにそろえる（gurupo-extrec2）
+    mimeType = resolveAnalysisAudioMime(localBlob, mimeType);
   } else if (!rec.audioUrl) {
     throw new Error(
       "この端末には音声が残っていないため再解析できません。録音した端末で開いて再解析するか、録り直してください。"
