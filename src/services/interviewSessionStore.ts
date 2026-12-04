@@ -1,8 +1,8 @@
 import { mergeAudioBlobsToWav } from "../lib/audioMerge";
 import {
   getImportedAudioDurationSec,
-  isImportableAudioFile,
-  normalizeImportedAudioMime,
+  isImportableAudioFileAsync,
+  resolveImportedAudioMimeAsync,
   UNSUPPORTED_IMPORT_MESSAGE,
 } from "../lib/externalRecorder";
 import {
@@ -172,8 +172,10 @@ let timerId: number | null = null;
 let toastTimerId: number | null = null;
 let currentProfile: UserProfile | null = null;
 let stopResolver: ((res: { blob: Blob; durationSec: number } | null) => void) | null = null;
-let wakeLockSentinel: { release: () => Promise<void> } | null = null;
+let wakeLockSentinel: WakeLockSentinelLike | null = null;
 let lifecycleBound = false;
+/** マイク許可の待ち中に二重に録音を始めないためのフラグ */
+let startingRecording = false;
 let segmentStartedAtMs = 0;
 let baseElapsedSec = 0;
 let keepaliveAudioEl: HTMLAudioElement | null = null;
@@ -298,13 +300,29 @@ function setState(patch: Partial<InterviewSessionState>) {
   listeners.forEach((fn) => fn());
 }
 
+/** アプリ内録音を標準にする変更（目印: gurupo-inapprec）。取材開始でショートカットへ飛ばない。 */
+export const INAPPREC_MARKER = "gurupo-inapprec";
+if (typeof globalThis !== "undefined") {
+  (globalThis as unknown as Record<string, unknown>).__gurupoInapprec = INAPPREC_MARKER;
+}
+
+type WakeLockSentinelLike = {
+  release: () => Promise<void>;
+  addEventListener?: (type: "release", listener: () => void) => void;
+};
+
 async function acquireWakeLock(): Promise<void> {
   if (typeof navigator === "undefined") return;
-  const wl = (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+  const wl = (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<WakeLockSentinelLike> } }).wakeLock;
   if (!wl || typeof wl.request !== "function") return;
   try {
     if (wakeLockSentinel) return;
-    wakeLockSentinel = await wl.request("screen");
+    const sentinel = await wl.request("screen");
+    wakeLockSentinel = sentinel;
+    // 画面が一度隠れるとロックは外れる。戻ったときに取り直せるよう参照を捨てる
+    sentinel.addEventListener?.("release", () => {
+      if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+    });
   } catch {
     wakeLockSentinel = null;
   }
@@ -334,6 +352,26 @@ function ensureLifecycleListeners(): void {
 
   const tryResumeOnReturn = () => {
     if (state.isRecording) {
+      const tracks = mediaStream?.getAudioTracks() ?? [];
+      // muted は一時的なことがあり、録音が続いているのに止めてしまうので ended だけを見る
+      const dead = tracks.length > 0 && tracks.every((t) => t.readyState === "ended");
+      const recorderStopped = !mediaRecorder || mediaRecorder.state === "inactive";
+      if (dead || recorderStopped) {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          try {
+            mediaRecorder.stop();
+          } catch {
+            // ignore
+          }
+        } else {
+          setState({
+            isRecording: false,
+            wasInterrupted: true,
+            statusMsg: "録音が止まりました。それまでの音声は保存されています。「続きを録音」を押すと続きから録音します。",
+          });
+        }
+        return;
+      }
       void acquireWakeLock();
       startSilentAudioKeepalive(state.sessionStore?.name);
       if (segmentStartedAtMs > 0) {
@@ -344,15 +382,9 @@ function ensureLifecycleListeners(): void {
       }
       return;
     }
-    if (
-      state.isSessionActive &&
-      state.recordingMode === "inapp" &&
-      (state.activeStep === 3 || state.activeStep === 4 || state.activeStep === 5) &&
-      state.wasInterrupted &&
-      currentProfile
-    ) {
-      void startSessionRecording(currentProfile, state.recordingSegment, true);
-    }
+    // 戻ってきたときに自動で録音を再開しない。iOS は操作なしのマイク再開を断ることがあり、
+    // 再開できたかどうかも分からないため、「続きを録音」ボタンで本人に押してもらう（gurupo-inapprec）。
+    void currentProfile;
   };
 
   document.addEventListener("visibilitychange", () => {
@@ -391,9 +423,9 @@ export function subscribeInterviewSession(fn: () => void): () => void {
 }
 
 export function confirmResumeInterview(profile: UserProfile): void {
+  currentProfile = profile;
   const draft = state.pendingResume;
   if (!draft) return;
-  currentProfile = profile;
   interviewDurationSec = draft.interviewDurationSec ?? 0;
   closingDurationSec = draft.closingDurationSec ?? 0;
 
@@ -418,8 +450,8 @@ export function confirmResumeInterview(profile: UserProfile): void {
     importedFileName: draft.importedFileName ?? "",
   });
 
-  // IndexedDBから中断前の録音チャンクを復旧（アプリ内録音のときだけ自動再開）
-  void (async () => {
+  // IndexedDBから中断前の録音チャンクを復旧
+  const restored = (async () => {
     const [recInterview, recClosing] = await Promise.all([
       getActiveSegmentBlob("interview"),
       getActiveSegmentBlob("closing"),
@@ -430,13 +462,15 @@ export function confirmResumeInterview(profile: UserProfile): void {
     if (recClosing && closingAudioBlobs.length === 0) {
       closingAudioBlobs = [recClosing.blob];
     }
-    if (state.recordingMode !== "inapp") return;
-    if (draft.activeStep === 3 && !state.isRecording) {
-      await startSessionRecording(profile, "interview");
-    } else if (draft.activeStep === 4 && !state.isRecording) {
-      await startSessionRecording(profile, "closing");
-    }
   })();
+  // 「再開する」を押した操作の流れの中でマイクを取りに行く（あとで await すると iOS が許可を出さないことがある）。
+  // 録音の開始自体は、前回のチャンクを読み終えてから（gurupo-inapprec）。
+  // 取り込んだ録音があるときは、二重にしないためアプリ内録音を始めない。
+  if (state.recordingMode === "inapp" && !draft.importedFileName && !state.isRecording) {
+    void startSessionRecording(draft.activeStep === 4 ? "closing" : "interview", true, restored);
+  } else {
+    void restored;
+  }
 }
 
 export function discardResumeInterview(): void {
@@ -481,28 +515,31 @@ function pickSupportedMimeType(): string {
 }
 
 export async function startSessionRecording(
-  profile: UserProfile,
   segment: RecordingSegment = "interview",
-  isResume = false
+  isResume = false,
+  /** 録音開始前に終わらせておく処理（前回チャンクの削除など） */
+  beforeStart?: Promise<unknown>
 ): Promise<void> {
-  currentProfile = profile;
-  if (state.isRecording) return;
+  if (state.isRecording || startingRecording) return;
+  startingRecording = true;
   ensureLifecycleListeners();
   const initialElapsed = isResume ? state.elapsedSec : 0;
   setState({
     errorMsg: "",
     recordingSegment: segment,
     wasInterrupted: false,
-    ...(isResume ? { statusMsg: "録音を自動再開しました。" } : {}),
+    ...(isResume ? { statusMsg: "録音を再開しました。" } : {}),
   });
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+    startingRecording = false;
     setState({
       errorMsg: "このブラウザはマイク録音に対応していません。SafariまたはChromeで開いてください。",
     });
     return;
   }
   if (typeof MediaRecorder === "undefined") {
+    startingRecording = false;
     setState({ errorMsg: "MediaRecorder APIが利用できません。" });
     return;
   }
@@ -544,6 +581,8 @@ export async function startSessionRecording(
           }
         }
       };
+      // iOS は画面ロックや他アプリへの切り替えでマイクを止める（track が ended になることがある）。
+      // ended にならずに無音だけになる場合もあるので、戻ったときに確かめる。
     });
 
     recorder.onstop = () => {
@@ -568,7 +607,7 @@ export async function startSessionRecording(
         setState({ isRecording: false, wasInterrupted: false });
         resolve(currentBlob.size > 0 ? { blob: currentBlob, durationSec: totalSegmentDur } : null);
       } else {
-        // 端末ロックやOS制御などによる予期せぬ中断：これまでの音声に累積追加し、復帰時に自動再開する
+        // 端末ロックやOS制御などによる予期せぬ中断：これまでの音声に累積追加し、「続きを録音」で続きから録音する
         if (currentBlob.size > 0) {
           if (segment === "interview") {
             interviewAudioBlobs.push(currentBlob);
@@ -581,11 +620,18 @@ export async function startSessionRecording(
         setState({
           isRecording: false,
           wasInterrupted: true,
-          statusMsg: "画面ロック等により一時停止しましたが、音声は保護されており画面復帰時に自動再開します。",
+          statusMsg: "録音が止まりました。それまでの音声は保存されています。「続きを録音」を押すと続きから録音します。",
         });
       }
     };
 
+    if (beforeStart) {
+      try {
+        await beforeStart;
+      } catch {
+        // 削除に失敗しても録音は始める
+      }
+    }
     mediaRecorder = recorder;
     baseElapsedSec = initialElapsed;
     segmentStartedAtMs = Date.now();
@@ -602,12 +648,14 @@ export async function startSessionRecording(
       const elapsed = baseElapsedSec + Math.max(0, Math.floor((Date.now() - segmentStartedAtMs) / 1000));
       setState({ elapsedSec: elapsed });
     }, 1000);
+    startingRecording = false;
   } catch (err) {
+    startingRecording = false;
     setState({
       errorMsg:
         err instanceof Error && err.name === "NotAllowedError"
-          ? "マイクへのアクセスが許可されていません。端末・ブラウザの設定でマイクを許可してください。"
-          : "録音を開始できませんでした。",
+          ? "マイクへのアクセスが許可されていません。端末・ブラウザの設定でマイクを許可してください。ボイスメモで録音して、あとから取り込むこともできます。"
+          : "録音を開始できませんでした。ボイスメモで録音して、あとから取り込むこともできます。",
     });
   }
 }
@@ -745,7 +793,8 @@ export function beginInterviewSessionState(
   interviewDurationSec = 0;
   closingAudioBlobs = [];
   closingDurationSec = 0;
-  void clearActiveChunks();
+  // 前回のチャンクを消してから録音を始める（新しい録音の先頭を消さないよう順番を守る）
+  const clearedChunks = clearActiveChunks();
   setState({
     isSessionActive: true,
     pendingResume: null,
@@ -765,9 +814,12 @@ export function beginInterviewSessionState(
     errorMsg: "",
     statusMsg: "",
     activeRecordingId: null,
-    recordingMode: "external",
+    // 取材開始でアプリの外（ボイスメモ）へ飛ばないよう、標準はアプリ内録音（gurupo-inapprec）
+    recordingMode: "inapp",
     importedFileName: "",
   });
+  // ボタンを押した操作の流れの中でマイクを取りに行く（iOS は操作から離れると許可を出さないことがある）
+  void startSessionRecording("interview", false, clearedChunks);
 }
 
 export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep): void {
@@ -783,7 +835,7 @@ export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep)
     interviewAudioBlobs.length === 0
   ) {
     setState({ activeStep: nextStep });
-    void startSessionRecording(profile, "interview");
+    void startSessionRecording("interview");
     return;
   }
 
@@ -797,7 +849,7 @@ export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep)
       interviewAudioBlobs.length === 0 &&
       closingAudioBlobs.length === 0
     ) {
-      void startSessionRecording(profile, "interview");
+      void startSessionRecording("interview");
     }
     return;
   }
@@ -949,7 +1001,7 @@ export function switchToInAppRecording(profile: UserProfile, segment: RecordingS
   currentProfile = profile;
   setState({ recordingMode: "inapp" });
   if (!state.isRecording) {
-    void startSessionRecording(profile, segment);
+    void startSessionRecording(segment);
   }
 }
 
@@ -964,16 +1016,21 @@ const IMPORT_IN_FLIGHT_MESSAGE = "録音を取り込んでいます。終わる�
 const ALREADY_IMPORTED_MESSAGE =
   "この取材には、すでに録音が取り込まれています。ステップ5で結果を選んで「取材を完了して保存」を押すと、その録音に結果がひも付きます。";
 
-function checkImportedFile(file: File): boolean {
+function checkImportedFileBasics(file: File): boolean {
   if (!file || file.size <= 0) {
     setState({ errorMsg: "音声ファイルを選べませんでした。" });
     return false;
   }
-  if (!isImportableAudioFile(file)) {
-    setState({ errorMsg: UNSUPPORTED_IMPORT_MESSAGE });
-    return false;
-  }
   return true;
+}
+
+/** 先頭バイトも見て、音声として取り込めるか確かめる（動画だけの mp4 は断る） */
+async function checkImportedFileContent(file: File): Promise<boolean> {
+  const ok = await isImportableAudioFileAsync(file);
+  if (!ok) {
+    setState({ errorMsg: UNSUPPORTED_IMPORT_MESSAGE });
+  }
+  return ok;
 }
 
 export async function importExternalSessionAudio(profile: UserProfile, file: File): Promise<void> {
@@ -986,11 +1043,12 @@ export async function importExternalSessionAudio(profile: UserProfile, file: Fil
     setState({ errorMsg: ALREADY_IMPORTED_MESSAGE });
     return;
   }
-  if (!checkImportedFile(file)) return;
+  if (!checkImportedFileBasics(file)) return;
   // await の前に同期でロックする
   externalImportInFlight = true;
   setState({ uploadingAudio: true, errorMsg: "" });
   try {
+    if (!(await checkImportedFileContent(file))) return;
     await importExternalSessionAudioLocked(profile, file);
   } finally {
     externalImportInFlight = false;
@@ -998,8 +1056,29 @@ export async function importExternalSessionAudio(profile: UserProfile, file: Fil
   }
 }
 
+/**
+ * 取り込んだ録音を使うとき、アプリ内録音を止めて、その音声を捨てる（gurupo-inapprec）。
+ * 取材開始でアプリ内録音が自動で始まるため、取り込みと合わせて完了すると録音が2件できてしまうのを防ぐ。
+ * stopRecordingAsync は onstop で音声を積み上げないので、止めた分も捨てられる。
+ */
+async function discardInAppAudioForImport(): Promise<void> {
+  if (state.isRecording || (mediaRecorder && mediaRecorder.state !== "inactive")) {
+    try {
+      await stopRecordingAsync();
+    } catch {
+      // ignore
+    }
+  }
+  interviewAudioBlobs = [];
+  interviewDurationSec = 0;
+  closingAudioBlobs = [];
+  closingDurationSec = 0;
+  await clearActiveChunks().catch(() => {});
+  setState({ isRecording: false, wasInterrupted: false });
+}
+
 async function importExternalSessionAudioLocked(profile: UserProfile, file: File): Promise<void> {
-  const mimeType = normalizeImportedAudioMime(file);
+  const mimeType = await resolveImportedAudioMimeAsync(file);
   let durationSec = 0;
   try {
     durationSec = await getImportedAudioDurationSec(file);
@@ -1023,10 +1102,11 @@ async function importExternalSessionAudioLocked(profile: UserProfile, file: File
       storeId: store?.id,
       storeName: store?.name,
     });
+    await discardInAppAudioForImport();
     setState({
       activeRecordingId: saved.id,
       importedFileName: file.name,
-      statusMsg: "録音を取り込みました。文字起こし・分析を作成中です。",
+      statusMsg: "録音を取り込みました。ぐるポの中の録音は止めて、取り込んだ録音を使います。",
     });
     showAppToast("録音を取り込みました。解析を開始しています。");
   } catch (err) {
@@ -1047,11 +1127,12 @@ export async function finishInterviewWithImportedFile(
     setState({ errorMsg: IMPORT_IN_FLIGHT_MESSAGE });
     return false;
   }
-  if (!checkImportedFile(file)) return false;
+  if (!checkImportedFileBasics(file)) return false;
   // await の前に同期でロックする（gurupo-extrec2）
   externalImportInFlight = true;
   setState({ uploadingAudio: true, errorMsg: "" });
   try {
+    if (!(await checkImportedFileContent(file))) return false;
     return await finishInterviewWithImportedFileLocked(profile, file);
   } finally {
     externalImportInFlight = false;
@@ -1069,7 +1150,7 @@ async function finishInterviewWithImportedFileLocked(
   const chosenContract = state.contractProducts;
   const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;
   const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
-  const mimeType = normalizeImportedAudioMime(file);
+  const mimeType = await resolveImportedAudioMimeAsync(file);
   let durationSec = 0;
   try {
     durationSec = await getImportedAudioDurationSec(file);
