@@ -58,7 +58,20 @@ service cloud.firestore {
     match /stores/{storeId} {
       allow read: if isActiveApproved();
       allow create: if isActiveApproved() && (isLeader() || request.resource.data.ownerUid == request.auth.uid);
-      allow update: if isActiveApproved() && (isLeader() || resource.data.ownerUid == request.auth.uid || resource.data.interviewerUid == request.auth.uid);
+      // 更新は次のどちらか。
+      //  1) リーダー／登録者／取材担当（status を含む全項目。担当者・リーダー以外は status を変えられない）
+      //  2) 承認済みメンバーによる「対応中の記録」。handling* の3項目だけを、自分の uid で書く場合のみ。
+      //     （status / ownerUid / interviewerUid などを一緒に変える更新は拒否）
+      allow update: if isActiveApproved() && (
+        isLeader() ||
+        resource.data.ownerUid == request.auth.uid ||
+        resource.data.interviewerUid == request.auth.uid ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['handlingUid', 'handlingName', 'handlingStartedAt']) &&
+          request.resource.data.handlingUid == request.auth.uid
+        )
+      );
       allow delete: if isActiveApproved() && (isLeader() || resource.data.ownerUid == request.auth.uid);
     }
 
