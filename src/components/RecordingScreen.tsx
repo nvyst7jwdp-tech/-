@@ -94,8 +94,9 @@ import {
   newBotSessionId,
   notifyBotInterview,
   openMeetLinkSync,
+  loadBotMeetSettingsFromAccount,
   readBotMeetSettings,
-  saveBotMeetSettings,
+  saveBotMeetSettingsToAccount,
   type BotMeetSettings,
 } from "../lib/botMeet";
 import { auth } from "../lib/firebase";
@@ -885,10 +886,28 @@ export function RecordingScreen({
   const [botLinkDraft, setBotLinkDraft] = useState(() => readBotMeetSettings(profile.uid).meetLink);
   const [botLinkError, setBotLinkError] = useState("");
   useEffect(() => {
-    const next = readBotMeetSettings(profile.uid);
-    setBotSettings(next);
-    setBotLinkDraft(next.meetLink);
+    let cancelled = false;
+    // まず端末キャッシュ（このアカウント分のみ）を表示し、アカウントの値が取れたら置き換える
+    const cached = readBotMeetSettings(profile.uid);
+    setBotSettings(cached);
+    setBotLinkDraft(cached.meetLink);
+    void loadBotMeetSettingsFromAccount(profile.uid).then((next) => {
+      if (cancelled) return;
+      setBotSettings(next);
+      setBotLinkDraft(next.meetLink);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [profile.uid]);
+  /** アカウントへ保存。失敗したら端末に退避し、日本語で知らせる（次回読み込み時に再試行） */
+  const persistBotSettings = (next: BotMeetSettings): Promise<boolean> =>
+    saveBotMeetSettingsToAccount(next, profile.uid).then((ok) => {
+      if (!ok) {
+        showAppToast("アカウントへの保存に失敗しました。この端末には保存したので、次回の読み込み時にもう一度保存します。");
+      }
+      return ok;
+    });
   // 記録の詳細で「文字起こしを貼り付けて解析」（同じ記録に入れる）
   const [attachTargetId, setAttachTargetId] = useState<string | null>(null);
   const transcriptFileRef = useRef<HTMLInputElement>(null);
@@ -2863,7 +2882,7 @@ export function RecordingScreen({
                 onChange={(e) => {
                   const next = { ...botSettings, enabled: e.target.checked };
                   setBotSettings(next);
-                  saveBotMeetSettings(next, profile.uid);
+                  void persistBotSettings(next);
                 }}
                 className="h-5 w-5 accent-[#B0431D]"
               />
@@ -2906,9 +2925,10 @@ export function RecordingScreen({
                 }
                 const next = { ...botSettings, meetLink: link };
                 setBotSettings(next);
-                saveBotMeetSettings(next, profile.uid);
                 setBotLinkError("");
-                showAppToast("ボット録音の設定を保存しました");
+                void persistBotSettings(next).then((ok) => {
+                  if (ok) showAppToast("ボット録音の設定を保存しました");
+                });
               }}
               className="min-h-[44px] w-full rounded-control border-2 border-accent bg-surface text-xs font-semibold text-accent-text active:opacity-80"
             >
@@ -3509,7 +3529,7 @@ export function RecordingScreen({
                       const target = confirmStartStore;
                       const next = { ...botSettings, enabled: false };
                       setBotSettings(next);
-                      saveBotMeetSettings(next, profile.uid);
+                      void persistBotSettings(next);
                       setConfirmStartStore(null);
                       if (!target) return;
                       if (!beginInterviewSessionState(profile, target)) return;

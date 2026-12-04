@@ -1,6 +1,6 @@
 /**
  * ボット録音（Google Meet）モード（gurupo-botmeet）。
- * 設定はこの端末の localStorage だけに保存する（Firestore には保存しない＝ルール変更なし）。
+ * 設定の正は users/{uid}（botMeetEnabled / botMeetLink）。localStorage はキャッシュと退避先。
  */
 
 /** 本番JSで確認するための目印 */
@@ -79,6 +79,106 @@ export function saveBotMeetSettings(next: BotMeetSettings, uid?: string): void {
     window.localStorage.setItem(botMeetLinkStorageKey(uid), normalizeMeetLink(next.meetLink));
   } catch {
     // ignore
+  }
+}
+
+// ---- アカウント保存（users/{uid} の botMeetEnabled / botMeetLink） ----
+// localStorage は同期読み取り用のキャッシュ兼、保存失敗時の退避先。
+// 書き込みは追加フィールドだけの updateDoc（role / active / approved は含めない）なので firestore.rules の変更は不要。
+
+const PENDING_KEY_PREFIX = "gurupo_bot_meet_pending_v1";
+
+function pendingKey(uid: string): string {
+  return `${PENDING_KEY_PREFIX}:${storageUid(uid)}`;
+}
+function setPending(uid: string, on: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (on) window.localStorage.setItem(pendingKey(uid), "1");
+    else window.localStorage.removeItem(pendingKey(uid));
+  } catch {
+    // ignore
+  }
+}
+function hasPending(uid: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(pendingKey(uid)) === "1";
+  } catch {
+    return false;
+  }
+}
+function hasAnyLocal(uid: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return (
+      window.localStorage.getItem(botMeetEnabledStorageKey(uid)) !== null ||
+      window.localStorage.getItem(botMeetLinkStorageKey(uid)) !== null ||
+      window.localStorage.getItem(LEGACY_ENABLED_KEY) !== null ||
+      window.localStorage.getItem(LEGACY_LINK_KEY) !== null
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** アカウントへ保存する。成功なら true。失敗時は localStorage に退避済みで、次回の読み込み時に再試行する */
+export async function saveBotMeetSettingsToAccount(next: BotMeetSettings, uid: string): Promise<boolean> {
+  const normalized = { enabled: next.enabled, meetLink: normalizeMeetLink(next.meetLink) };
+  saveBotMeetSettings(normalized, uid);
+  if (!uid) return false;
+  setPending(uid, true);
+  try {
+    const [{ doc, updateDoc }, { db }] = await Promise.all([
+      import("firebase/firestore"),
+      import("./firebase"),
+    ]);
+    if (!db) throw new Error("db unavailable");
+    await updateDoc(doc(db, "users", uid), {
+      botMeetEnabled: normalized.enabled,
+      botMeetLink: normalized.meetLink,
+    });
+    setPending(uid, false);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * アカウントの設定を読み込む。
+ * (a) アカウントに設定あり → それを使い、localStorage キャッシュも更新
+ * (b) 無い → uid 付き localStorage → 旧共通キー（readBotMeetSettings）。値があれば初回移行としてアカウントへ書く
+ * 保存失敗の退避が残っている場合は、端末の値をアカウントへ再送する。
+ * 読み取り失敗時は端末キャッシュ（無ければオフ）を返す。
+ */
+export async function loadBotMeetSettingsFromAccount(uid: string): Promise<BotMeetSettings> {
+  const local = readBotMeetSettings(uid);
+  if (!uid) return local;
+  try {
+    const [{ doc, getDoc }, { db }] = await Promise.all([
+      import("firebase/firestore"),
+      import("./firebase"),
+    ]);
+    if (!db) return local;
+    const snap = await getDoc(doc(db, "users", uid));
+    const data = snap.exists() ? snap.data() : undefined;
+    const hasAccount =
+      !!data && (typeof data.botMeetEnabled === "boolean" || typeof data.botMeetLink === "string");
+    if (hasAccount && !hasPending(uid)) {
+      const fromAccount: BotMeetSettings = {
+        enabled: data!.botMeetEnabled === true,
+        meetLink: typeof data!.botMeetLink === "string" ? normalizeMeetLink(data!.botMeetLink) : "",
+      };
+      saveBotMeetSettings(fromAccount, uid);
+      return fromAccount;
+    }
+    if (snap.exists() && (hasPending(uid) || hasAnyLocal(uid))) {
+      await saveBotMeetSettingsToAccount(local, uid);
+    }
+    return local;
+  } catch {
+    return local;
   }
 }
 
