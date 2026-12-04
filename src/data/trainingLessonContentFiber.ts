@@ -68,6 +68,11 @@ const DOCOMO_COST_ROWS: CostCompareRow[] = [
     normal: yen(3300, "別途", "回"),
     afterCampaign: { text: "別途 3,300円", status: "confirmed" },
   },
+  {
+    item: "初期費用の合計（土日休日を除く）",
+    normal: yen(33550),
+    afterCampaign: { text: "4,950円 ＋ dポイント 28,600円分", status: "confirmed" },
+  },
 ];
 
 const DOCOMO_FIBER: ChapterContentMap = {

@@ -111,32 +111,37 @@ function CostCompareView({ rows }: { rows: CostCompareRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.item} className="border-t border-line align-top">
-              <td className="px-2.5 py-2">
-                {r.item}
-                {r.campaign && (
-                  <span className="block text-xs text-sub">
-                    {r.campaign.name}
-                    {r.campaign.period ? `／${r.campaign.period}` : ""}
-                    {r.campaign.timing ? `／${r.campaign.timing}` : ""}
-                  </span>
-                )}
-              </td>
-              <td className="px-2.5 py-2 text-right">
-                <MoneyCell value={r.normal} />
-              </td>
-              <td className="px-2.5 py-2 text-right">
-                {isMoney(r.afterCampaign) ? (
-                  <MoneyCell value={r.afterCampaign} />
-                ) : r.afterCampaign.status === "official_check" ? (
-                  OFFICIAL_CHECK
-                ) : (
-                  r.afterCampaign.text
-                )}
-              </td>
-            </tr>
-          ))}
+          {rows.map((r) => {
+            const isTotal = r.item.includes("合計");
+            return (
+              <tr
+                key={r.item}
+                className={`align-top ${isTotal ? "bg-[#FBF6EE] font-semibold" : "border-t border-line"}`}
+              >
+                <td className="px-2.5 py-2">{r.item}
+                  {r.campaign && (
+                    <span className="block text-xs font-normal text-sub">
+                      {r.campaign.name}
+                      {r.campaign.period ? `／${r.campaign.period}` : ""}
+                      {r.campaign.timing ? `／${r.campaign.timing}` : ""}
+                    </span>
+                  )}
+                </td>
+                <td className="px-2.5 py-2 text-right tabular-nums">
+                  <MoneyCell value={r.normal} />
+                </td>
+                <td className={`px-2.5 py-2 text-right tabular-nums ${isTotal ? "text-success-text" : ""}`}>
+                  {isMoney(r.afterCampaign) ? (
+                    <MoneyCell value={r.afterCampaign} />
+                  ) : r.afterCampaign.status === "official_check" ? (
+                    OFFICIAL_CHECK
+                  ) : (
+                    r.afterCampaign.text
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

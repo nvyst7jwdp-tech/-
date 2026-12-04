@@ -3,6 +3,7 @@ import {
   ArrowDown,
   CheckCircle2,
   ChevronLeft,
+  Clipboard,
   ExternalLink,
   HelpCircle,
   ListChecks,
@@ -43,9 +44,6 @@ const PANEL_TABS: { id: PanelTab; label: string; icon: React.ComponentType<{ cla
 const chapterElId = (id: string) => `training-${id}`;
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// 下部ナビ（60px）＋セーフエリアの上に置く（StoresScreen のボトムシートと同じ）
-const ABOVE_NAV = "bottom-[calc(60px+max(env(safe-area-inset-bottom),8px))]";
-
 function scrollToEl(el: HTMLElement | null) {
   el?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
@@ -361,10 +359,10 @@ export function TrainingLessonView({
           {chapters.map((c, i) => {
             const next = chapters[i + 1];
             return (
-              <div key={c.id}>
+              <div key={c.id} className="mb-11">
                 <section
                   id={chapterElId(c.id)}
-                  className="scroll-mt-36 rounded-card border border-line bg-surface p-4 shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
+                  className="relative scroll-mt-36 rounded-card border border-line bg-surface p-4 pb-[60px] shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
                 >
                   <div className="text-xs font-semibold text-main-text">
                     {i + 1} {c.shortLabel}
@@ -381,20 +379,24 @@ export function TrainingLessonView({
                       />
                     ))}
                   </div>
-                </section>
-                <div className="flex flex-col items-center gap-1 py-3" id={next ? undefined : "training-last-next"}>
-                  <button
-                    type="button"
-                    onClick={() => (next ? goChapter(i + 1) : focusPractice())}
-                    aria-label={next ? `次の章 ${i + 2} ${next.shortLabel}` : "実践チェックで確認する"}
-                    className="flex h-12 w-12 items-center justify-center rounded-full bg-main text-white shadow-card"
+                  {/* ↓はカード下端に半分重ねる。中央寄せは左右 inset + flex で行い、transform は使わない */}
+                  <div
+                    className="absolute inset-x-0 bottom-[-22px] flex flex-col items-center"
+                    id={next ? undefined : "training-last-next"}
                   >
-                    <ArrowDown className="h-6 w-6" />
-                  </button>
-                  <span className="text-xs font-semibold text-sub">
-                    {next ? `次の章　${i + 2} ${next.shortLabel}` : "実践チェックで確認する"}
-                  </span>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => (next ? goChapter(i + 1) : focusPractice())}
+                      aria-label={next ? `次の章 ${i + 2} ${next.shortLabel}` : "実践チェックで確認する"}
+                      className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-white shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      <ArrowDown className="h-6 w-6" />
+                    </button>
+                    <span className="bg-canvas px-1.5 text-xs font-semibold leading-[1.3] text-sub">
+                      {next ? `次の章　${i + 2} ${next.shortLabel}` : "実践チェックで確認する"}
+                    </span>
+                  </div>
+                </section>
               </div>
             );
           })}
@@ -417,55 +419,66 @@ export function TrainingLessonView({
         </aside>
       </div>
 
-      {/* スマホ：右下の固定「↓」（章の最後まで来たら消して、章の間の↓に任せる） */}
+      {/* スマホ：右下の固定「↓」。右 44px、下部ナビの上。位置は fixed + bottom（transform は使わない） */}
       {!drawerOpen && !endVisible && (
         <button
           type="button"
           onClick={goNext}
-          aria-label="次へ進む"
-          className={`fixed right-3 ${ABOVE_NAV} z-30 mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-main text-white shadow-raised md:hidden`}
+          aria-label={chapters[activeIdx + 1] ? `次の章へ、${activeIdx + 2} ${chapters[activeIdx + 1].shortLabel}` : "次へ進む"}
+          className="fixed right-[44px] bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px)] z-30 flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-white shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
         >
           <ArrowDown className="h-6 w-6" />
         </button>
       )}
 
-      {/* スマホ：右端の縦「チェック」タブ */}
+      {/* スマホ：右端の縦「チェック」タブ。見た目 26px、当たり幅 44px、塗り ink */}
       {!drawerOpen && (
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          aria-label={`実践チェックを開く（${checkDone}/${checkTotal}）`}
-          style={{ writingMode: "vertical-rl" }}
-          className="fixed top-[38%] right-0 z-30 flex w-[26px] items-center justify-center rounded-l-control bg-accent py-3 text-xs font-semibold text-white shadow-raised md:hidden"
+          aria-expanded={false}
+          aria-controls="practice-sheet"
+          aria-label={`実践チェック、${checkTotal}件中${checkDone}件済み`}
+          className="fixed top-[38%] right-0 z-30 flex w-11 flex-col items-end bg-transparent active:opacity-80 md:hidden"
         >
-          チェック {checkDone}/{checkTotal}
+          <span className="flex w-[26px] flex-col items-center gap-1.5 rounded-l-[12px] bg-ink py-2.5 text-white shadow-[-2px_2px_8px_rgba(42,31,23,0.25)]">
+            <Clipboard className="h-4 w-4 shrink-0" />
+            <span className="text-[12px] font-bold tracking-[0.12em]" style={{ writingMode: "vertical-rl" }}>
+              チェック
+            </span>
+            <span className="rounded-full bg-white/[0.18] px-1 text-[10px] leading-none">
+              {checkDone}/{checkTotal}
+            </span>
+          </span>
         </button>
       )}
 
-      {/* スマホ：下からの引き出し。位置は fixed + bottom、動きは opacity だけ（transform は使わない） */}
+      {/* スマホ：下からの引き出し。bottom-0・高さ 68dvh。動きは opacity だけ（index.css に transform を足さない） */}
       {drawerOpen && (
         <div className="md:hidden">
           <button
             type="button"
             aria-label="実践チェックを閉じる"
             onClick={() => setDrawerOpen(false)}
-            className="gurupo-screen-enter fixed inset-0 z-40 bg-black/50"
+            className="gurupo-screen-enter fixed inset-0 z-40 bg-[rgba(42,31,23,0.42)]"
           />
           <section
+            id="practice-sheet"
             role="dialog"
+            aria-modal="true"
             aria-label="実践チェック"
-            className={`gurupo-screen-enter fixed inset-x-0 ${ABOVE_NAV} z-50 mx-auto flex h-[65dvh] max-w-md flex-col overflow-hidden rounded-t-sheet border border-line bg-surface shadow-raised`}
+            className="gurupo-screen-enter fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[68dvh] max-h-[min(75dvh,calc(100dvh-120px))] w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
           >
-            <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line-strong" />
+            <div className="mx-auto mt-[9px] h-[5px] w-11 shrink-0 rounded-[3px] bg-line-strong opacity-60" />
             <div className="flex shrink-0 items-center justify-between px-4 py-2">
-              <h4 className="text-base font-bold text-ink">
+              <h4 className="text-[18px] font-bold text-ink">
                 実践チェック <span className="ml-1 text-xs font-semibold text-sub">{checkDone} / {checkTotal}</span>
               </h4>
               <button
                 type="button"
                 aria-label="閉じる"
                 onClick={() => setDrawerOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-ink"
               >
                 <X className="h-5 w-5" />
               </button>
