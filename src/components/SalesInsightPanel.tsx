@@ -13,6 +13,7 @@ import {
   Mail,
 } from "lucide-react";
 import { fetchPlaceSalesDetails } from "../services/placesService";
+import { claimStoreHandling } from "../services/storesService";
 import {
   buildInstagramSearchUrl,
   generateSalesInsight,
@@ -57,12 +58,20 @@ export function SalesInsightPanel({
   mapsApiKey,
   geminiApiKey,
   salesRepName,
+  profile,
+  registeredStoreId,
 }: {
   target: SalesInsightTarget;
   mapsApiKey: string;
   geminiApiKey: string;
   salesRepName: string;
+  /** コピー時に「対応中」を記録するログイン中ユーザー。無ければ記録しない */
+  profile?: { uid: string; name: string };
+  /** 登録済み顧客の stores ドキュメントID。未登録の候補店では渡さない */
+  registeredStoreId?: string;
 }) {
+  const [handlingNotice, setHandlingNotice] = useState("");
+  const [handlingFailed, setHandlingFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [details, setDetails] = useState<PlaceSalesDetails | null>(null);
   const [insight, setInsight] = useState<SalesInsightResult | null>(null);
@@ -154,6 +163,27 @@ export function SalesInsightPanel({
   }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, salesRepName, reloadNonce]);
 
   const handleCopy = async (mode: "dm" | "email" | "teleapo", text: string) => {
+    setHandlingNotice("");
+    setHandlingFailed(false);
+    // 登録済み顧客かつログインユーザーが分かるときだけ「対応中」を記録する
+    if (registeredStoreId && profile?.uid) {
+      try {
+        const result = await claimStoreHandling(
+          { uid: profile.uid, name: profile.name },
+          registeredStoreId
+        );
+        if (!result.ok && result.reason === "locked") {
+          const started = Date.parse(result.handlingStartedAt);
+          const mins = Number.isNaN(started)
+            ? 0
+            : Math.max(0, Math.floor((Date.now() - started) / 60000));
+          setHandlingNotice(`${result.handlingName}さんが対応中です（${mins}分前）`);
+          return;
+        }
+      } catch {
+        setHandlingFailed(true);
+      }
+    }
     await copyText(text);
     setCopiedMode(mode);
     setTimeout(() => setCopiedMode((prev) => (prev === mode ? null : prev)), 2000);
@@ -240,6 +270,19 @@ export function SalesInsightPanel({
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
+          )}
+
+          {handlingNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-control border border-warning/40 bg-warning-soft p-3 text-xs font-semibold text-warning-text"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{handlingNotice}</span>
+            </div>
+          )}
+          {handlingFailed && (
+            <p className="text-[11px] font-medium text-sub">対応中として記録できませんでした</p>
           )}
 
           {insight && (

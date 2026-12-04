@@ -833,6 +833,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             null
           }
           salesRepName={profile.name}
+          salesRepUid={profile.uid}
           onClose={() => setDetailEvent(null)}
         />
       )}

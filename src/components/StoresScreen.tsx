@@ -1016,6 +1016,7 @@ export function StoresScreen({
                 apiKey={mapsApiKey}
                 geminiApiKey={geminiApiKey}
                 salesRepName={profile.name}
+                salesRepUid={profile.uid}
                 renderCustomerMemo={(pin) => renderMemoPanel(pin.id)}
               />
               <ModalPortal>
@@ -1211,6 +1212,8 @@ export function StoresScreen({
                         mapsApiKey={mapsApiKey}
                         geminiApiKey={geminiApiKey}
                         salesRepName={profile.name}
+                        profile={{ uid: profile.uid, name: profile.name }}
+                        registeredStoreId={store.id}
                       />
                     </div>
                   )}
