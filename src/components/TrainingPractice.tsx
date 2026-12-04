@@ -125,10 +125,13 @@ export function FaqList({ material }: { material: ProductTrainingMaterial }) {
 export function QuizPanel({
   material,
   quiz,
+  questions,
 }: {
   material: ProductTrainingMaterial;
   quiz: QuizState;
+  questions?: ProductTrainingMaterial["quizzes"];
 }) {
+  const quizzes = questions && questions.length > 0 ? questions : material.quizzes;
   const quizAnswers = quiz.answers;
   const quizSubmitted = quiz.submitted;
   const quizCorrectCount = quiz.correctCount;
@@ -139,18 +142,18 @@ export function QuizPanel({
   <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-sub">
-        全{material.quizzes.length}問すべて正解すると、この項目に「済」が付きます（1問でも間違えたら「やり直す」で再挑戦）。記録はこの端末に保存されます。
+        全{quizzes.length}問すべて正解すると、この項目に「済」が付きます（1問でも間違えたら「やり直す」で再挑戦）。記録はこの端末に保存されます。
       </p>
       {quizSubmitted && (
         <div className="flex items-center gap-2">
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              quizCorrectCount === material.quizzes.length
+              quizCorrectCount === quizzes.length
                 ? "bg-success-soft text-success-text"
                 : "bg-warning-soft text-warning-text"
             }`}
           >
-            結果：{quizCorrectCount} / {material.quizzes.length} 問正解
+            結果：{quizCorrectCount} / {quizzes.length} 問正解
           </span>
           <button
             type="button"
@@ -165,7 +168,7 @@ export function QuizPanel({
     </div>
 
     <div className="space-y-3">
-      {material.quizzes.map((q, qIdx) => {
+      {quizzes.map((q, qIdx) => {
         const selected = quizAnswers[q.id];
         const isCorrect = selected === q.answerIndex;
         return (
@@ -236,18 +239,18 @@ export function QuizPanel({
       <button
         type="button"
         onClick={handleSubmitQuiz}
-        disabled={Object.keys(quizAnswers).length < material.quizzes.length}
+        disabled={Object.keys(quizAnswers).length < quizzes.length}
         className="w-full rounded-control bg-main py-3 text-sm font-semibold text-white shadow-card transition hover:bg-main disabled:cursor-not-allowed disabled:bg-line"
       >
         回答を採点する（{Object.keys(quizAnswers).length}/
-        {material.quizzes.length}問回答済み）
+        {quizzes.length}問回答済み）
       </button>
     )}
   </div>
   );
 }
 
-export function ReferenceList({ material }: { material: ProductTrainingMaterial }) {
+export function ReferenceList({ material, sources }: { material: ProductTrainingMaterial; sources?: { id: string; label: string; url: string; checkedDate: string }[] }) {
   return (
   <div className="space-y-3">
     <div className="flex items-center justify-between text-xs text-sub">
@@ -255,7 +258,29 @@ export function ReferenceList({ material }: { material: ProductTrainingMaterial 
       <span className="font-semibold">確認日：{material.checkedDate}</span>
     </div>
     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-      {material.references.map((ref, idx) => (
+      {sources && sources.length > 0
+        ? sources.map((ref) => (
+        <a
+          key={ref.id}
+          href={ref.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex flex-col justify-between rounded-card border border-line bg-surface-2/70 p-3.5 transition hover:border-main hover:bg-surface hover:shadow-xs"
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-badge border border-main/40 bg-main-soft px-2 py-0.5 text-xs font-semibold text-main-text">
+                出典
+              </span>
+              <ExternalLink className="h-3.5 w-3.5 text-sub group-hover:text-main" />
+            </div>
+            <p className="mt-2 text-xs font-semibold text-ink group-hover:text-main-text">{ref.label}</p>
+            <p className="mt-1 text-xs leading-snug text-sub">確認日：{ref.checkedDate}</p>
+          </div>
+          <div className="mt-2 truncate text-xs text-main underline">タップして開く</div>
+        </a>
+          ))
+        : material.references.map((ref, idx) => (
         <a
           key={idx}
           href={ref.url}

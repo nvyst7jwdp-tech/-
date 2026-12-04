@@ -230,11 +230,15 @@ export function ChapterBlock({
   material,
   visualSlides,
   quiz,
+  questions,
+  sources,
 }: {
   block: Block;
   material: ProductTrainingMaterial;
   visualSlides: VisualSlides;
   quiz: QuizState;
+  questions?: ProductTrainingMaterial["quizzes"];
+  sources?: import("../data/trainingLessonTypes").Source[];
 }) {
   switch (block.type) {
     case "text":
@@ -301,9 +305,9 @@ export function ChapterBlock({
     case "faq":
       return <FaqList material={material} />;
     case "quiz":
-      return <QuizPanel material={material} quiz={quiz} />;
+      return <QuizPanel material={material} quiz={quiz} questions={questions} />;
     case "references":
-      return <ReferenceList material={material} />;
+      return <ReferenceList material={material} sources={sources} />;
     case "needsConfirmation":
       return (
         <div className="rounded-control border border-warning/40 bg-warning-soft p-3 text-xs text-warning-text">

@@ -17,6 +17,7 @@ import {
   TRAINING_MATERIALS_BY_ID,
   type ProductTrainingMaterial,
 } from "../data/trainingMaterials";
+import { quizzesFor } from "../data/trainingLessons";
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
 
@@ -100,7 +101,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
 
   const quizCorrectCount = useMemo(() => {
     if (!material) return 0;
-    return material.quizzes.filter((q) => quizAnswers[q.id] === q.answerIndex).length;
+    return quizzesFor(material).filter((q) => quizAnswers[q.id] === q.answerIndex).length;
   }, [material, quizAnswers]);
 
   const quiz: QuizState = {
@@ -115,7 +116,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
     onSubmit: () => {
       if (!material) return;
       setQuizSubmitted(true);
-      if (quizCorrectCount === material.quizzes.length) {
+      if (quizCorrectCount === quizzesFor(material).length) {
         setPassedIds((prev) =>
           prev.includes(material.productId) ? prev : [...prev, material.productId]
         );

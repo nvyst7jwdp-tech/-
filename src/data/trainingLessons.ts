@@ -1,5 +1,11 @@
 import type { ProductTrainingMaterial } from "./trainingTypes";
-import { getFiberChapterContent } from "./trainingLessonContentFiber";
+import {
+  getFiberChapterContent,
+  getFiberChecklist,
+  getFiberQuizzes,
+  getFiberSources,
+} from "./trainingLessonContentFiber";
+import type { TrainingQuizQuestion } from "./trainingTypes";
 import type {
   Block,
   Chapter,
@@ -137,17 +143,26 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
     };
   });
 
-  const sources: Source[] = material.references.map((r, i) => ({
-    id: `ref-${i + 1}`,
-    label: r.title,
-    url: r.url,
-    checkedDate: material.checkedDate,
-  }));
+  const fiberSources = getFiberSources(material.productId);
+  const sources: Source[] =
+    fiberSources ??
+    material.references.map((r, i) => ({
+      id: `ref-${i + 1}`,
+      label: r.title,
+      url: r.url,
+      checkedDate: material.checkedDate,
+    }));
 
   return {
     productId: material.productId,
     chapters,
-    practice: { checklist: checklistFor(material) },
+    practice: { checklist: getFiberChecklist(material.productId) ?? checklistFor(material) },
     sources,
+    quizzes: getFiberQuizzes(material.productId),
   };
+}
+
+/** 研修クイズ。光回線で取り込み済みならその3問、なければ既存の material.quizzes */
+export function quizzesFor(material: ProductTrainingMaterial): TrainingQuizQuestion[] {
+  return getFiberQuizzes(material.productId) ?? material.quizzes;
 }

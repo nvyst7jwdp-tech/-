@@ -126,8 +126,8 @@ function PracticeBody(p: PanelProps) {
       )}
       {p.tab === "fit" && <FitLists material={p.material} />}
       {p.tab === "faq" && <FaqList material={p.material} />}
-      {p.tab === "quiz" && <QuizPanel material={p.material} quiz={p.quiz} />}
-      {p.tab === "refs" && <ReferenceList material={p.material} />}
+      {p.tab === "quiz" && <QuizPanel material={p.material} quiz={p.quiz} questions={p.lesson.quizzes} />}
+      {p.tab === "refs" && <ReferenceList material={p.material} sources={p.lesson.sources} />}
     </div>
   );
 }
@@ -376,6 +376,8 @@ export function TrainingLessonView({
                         material={material}
                         visualSlides={visualSlides}
                         quiz={quiz}
+                        questions={lesson.quizzes}
+                        sources={lesson.sources}
                       />
                     ))}
                   </div>

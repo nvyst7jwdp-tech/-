@@ -115,4 +115,5 @@ export interface TrainingLesson {
   chapters: Chapter[]; // 枚数は可変
   practice: PracticePanel;
   sources: Source[];
+  quizzes?: import("./trainingTypes").TrainingQuizQuestion[];
 }
