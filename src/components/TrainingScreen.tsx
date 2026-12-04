@@ -459,7 +459,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                 商材別 営業研修（全{TRAINING_MATERIALS.length}項目＝ジャンルまとめ{GENRE_OVERVIEW_COUNT}＋商材{PRODUCT_ITEM_COUNT}）
               </h2>
               <p className="text-xs text-sub">
-                図解・グラフ・競合比較つきの5枚スライドと、下段の「実践チェック項目（別項目）」で学習
+                図解・グラフ・競合比較つきの5枚<span className="gurupo-nowrap">スライド</span>と、下段の「実践チェック項目（別項目）」で学習
               </p>
             </div>
           </div>
@@ -600,7 +600,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                         <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-main-soft">
                           {material.genre}
                         </span>
-                        <span className="text-xs text-main-soft">
+                        <span className="gurupo-nowrap text-xs text-main-soft">
                           スライド {slideIndex + 1} / {OVERVIEW_SLIDES.length}
                         </span>
                       </div>
@@ -886,7 +886,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                     className="inline-flex items-center gap-1 rounded-control border border-line bg-surface px-3 py-2 text-xs font-semibold text-sub hover:bg-surface-2 disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    前のスライド
+                    <span className="gurupo-nowrap">前のスライド</span>
                   </button>
 
                   <div className="flex items-center gap-1.5">
@@ -913,7 +913,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                     disabled={slideIndex === OVERVIEW_SLIDES.length - 1}
                     className="inline-flex items-center gap-1 rounded-control bg-main px-3 py-2 text-xs font-semibold text-white hover:bg-main disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
                   >
-                    次のスライド
+                    <span className="gurupo-nowrap">次のスライド</span>
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>

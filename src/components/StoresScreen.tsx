@@ -944,7 +944,7 @@ export function StoresScreen({
           </div>
 
           {/* 地域絞り込み（都道府県 → 市区町村） */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
             <select
               aria-label="都道府県で絞り込み"
               value={prefFilter}

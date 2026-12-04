@@ -2058,8 +2058,8 @@ export function RecordingScreen({
                         : "border-line bg-surface"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         {idx === 0 && !searchLower && (
                           <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-semibold text-on-main">
                             次にやる取材
@@ -2075,7 +2075,7 @@ export function RecordingScreen({
                         </span>
                       </div>
                       {st.interviewerName && (
-                        <span className="text-xs font-medium text-sub">
+                        <span className="gurupo-nowrap min-w-0 max-w-full truncate text-xs font-medium text-sub">
                           担当：{st.interviewerName}
                         </span>
                       )}
@@ -2261,7 +2261,7 @@ export function RecordingScreen({
                   </p>
                 )}
                 {confirmStartStore.interviewerName && (
-                  <p className="text-xs font-medium text-sub">
+                  <p className="gurupo-nowrap truncate text-xs font-medium text-sub">
                     担当：{confirmStartStore.interviewerName}
                   </p>
                 )}

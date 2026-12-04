@@ -86,12 +86,12 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-main-text" />
-            <h2 className="text-sm font-semibold">招待コード・URL発行</h2>
+            <h2 className="text-sm font-semibold"><span className="gurupo-nowrap">招待コード</span>・<span className="gurupo-nowrap">URL発行</span></h2>
           </div>
           <button
             type="button"
             onClick={handleCreateInvite}
-            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80"
+            className="gurupo-nowrap flex min-h-[40px] shrink-0 items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80"
           >
             <Plus className="h-4 w-4" />
             <span>新規発行</span>

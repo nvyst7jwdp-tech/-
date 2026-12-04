@@ -269,3 +269,8 @@ html.gurupo-app-lock #root {
   font-size: var(--text-gurupo-badge);
   font-weight: var(--font-weight-label);
 }
+
+/* 語の途中で折らない（幅の狭い画面向け。transform は使わない） */
+.gurupo-nowrap {
+  white-space: nowrap;
+}

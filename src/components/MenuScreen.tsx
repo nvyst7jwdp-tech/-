@@ -48,7 +48,7 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
             className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-semibold text-ink"
           >
             <RefreshCw className="h-4 w-4 text-sub" />
-            <span>アプリを最新の状態に更新（再読み込み）</span>
+            <span>アプリを最新の状態に更新（<span className="gurupo-nowrap">再読み込み</span>）</span>
           </button>
           <button
             type="button"

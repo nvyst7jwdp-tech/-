@@ -436,25 +436,25 @@ export function TodayScreen({
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.kick}
                     </p>
-                    <p className="text-xs font-medium leading-tight text-sub">▶ キック</p>
+                    <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">▶ キック</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.appointment}
                     </p>
-                    <p className="text-xs font-medium leading-tight text-sub">◆ アポ</p>
+                    <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">◆ アポ</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.listingOnly}
                     </p>
-                    <p className="text-xs font-medium leading-tight text-sub">■ 掲載</p>
+                    <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">■ 掲載</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.contract}
                     </p>
-                    <p className="text-xs font-medium leading-tight text-sub">✓ 契約</p>
+                    <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">✓ 契約</p>
                   </div>
                 </div>
               </div>

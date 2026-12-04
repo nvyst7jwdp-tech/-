@@ -93,8 +93,9 @@ export function AnalysisProgressNote({
         : "";
     return (
       <span className={compact ? "text-xs font-medium text-warning-text" : "min-w-0 flex-1 text-xs font-medium text-warning-text"}>
-        {ANALYSIS_STAGE_LABEL[progress.stage]}
-        {partText ? `（${partText}）` : ""}・経過 {formatElapsed(elapsed)}
+        <span className="gurupo-nowrap">{ANALYSIS_STAGE_LABEL[progress.stage]}</span>
+        {partText ? <span className="gurupo-nowrap">（{partText}）</span> : null}
+        ・経過 <span className="gurupo-nowrap">{formatElapsed(elapsed)}</span>
         {!compact && (
           <span className="mt-0.5 block text-xs font-medium text-warning-text">
             解析が終わるまでアプリを閉じずにお待ちください（長い音声は数分かかります）。
@@ -115,7 +116,11 @@ export function AnalysisProgressNote({
   return (
     <span className={compact ? "text-xs font-medium text-warning-text" : "text-xs font-medium text-warning-text"}>
       文字起こし・分析中
-      {Number.isFinite(elapsed) ? `・${elapsedLabel} ${formatElapsed(elapsed)}` : ""}
+      {Number.isFinite(elapsed) ? (
+        <>
+          ・<span className="gurupo-nowrap">{elapsedLabel} {formatElapsed(elapsed)}</span>
+        </>
+      ) : null}
       {stale && (
         <span className="mt-0.5 block text-xs font-medium text-warning-text">
           別の端末で解析中か、アプリを閉じたため止まっている可能性があります。進まない場合は「再解析」を押してください。

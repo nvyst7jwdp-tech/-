@@ -110,7 +110,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="お名前（例：佐藤 健太）"
-                className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-medium focus:border-main focus:outline-none"
+                className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-medium placeholder:text-xs focus:border-main focus:outline-none"
               />
             )}
             <div className="relative">
@@ -121,7 +121,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="メールアドレス"
-                className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium focus:border-main focus:outline-none"
+                className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium placeholder:text-xs focus:border-main focus:outline-none"
               />
             </div>
             <div className="relative">
@@ -133,15 +133,15 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="パスワード（6文字以上）"
-                className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium focus:border-main focus:outline-none"
+                className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium placeholder:text-xs focus:border-main focus:outline-none"
               />
             </div>
             <input
               type="text"
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder="招待コード（お持ちの場合・自動承認）"
-              className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold uppercase focus:border-main focus:outline-none"
+              placeholder="招待コード（任意・自動承認）"
+              className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold uppercase placeholder:normal-case placeholder:text-xs focus:border-main focus:outline-none"
             />
 
             {error && (
