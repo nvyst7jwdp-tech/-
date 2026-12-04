@@ -12,6 +12,7 @@ import {
 import { db } from "../lib/firebase";
 import type { UserProfile } from "../types/gurupo";
 import type { TrendPoint } from "../components/KpiTrendChart";
+import { isCopyFollowUpDue } from "../lib/contactHandling";
 import { dateQueryVariants, normalizeEventDate, normalizeEventTime, timeSortKey } from "../lib/dateNormalize";
 
 export type HomeSchedule = {
@@ -73,6 +74,10 @@ export type HomeActionStore = {
   isFollowUp: boolean;
 };
 
+export type HomeCopyFollowUp = HomeActionStore & {
+  handlingName: string;
+};
+
 export type HomeData = {
   selectedDate: string;
   weekRangeLabel: string;
@@ -93,6 +98,7 @@ export type HomeData = {
   todayFollowUps: HomeActionStore[];
   upcomingFollowUps: HomeActionStore[];
   kickFollowUps: HomeActionStore[];
+  copyFollowUps: HomeCopyFollowUp[];
 };
 
 export function getTodayDateString(): string {
@@ -226,6 +232,7 @@ export async function fetchHomeData(
       todayFollowUps: [],
       upcomingFollowUps: [],
       kickFollowUps: [],
+      copyFollowUps: [],
     };
   }
 
@@ -338,6 +345,7 @@ export async function fetchHomeData(
   const todayFollowUps: HomeActionStore[] = [];
   const upcomingFollowUps: HomeActionStore[] = [];
   const kickFollowUps: HomeActionStore[] = [];
+  const copyFollowUps: HomeCopyFollowUp[] = [];
   const realTodayStr = getTodayDateString();
 
   for (const d of storeDocs) {
@@ -420,6 +428,26 @@ export async function fetchHomeData(
       });
     }
 
+    // コピーから3日後の追客（コピーした本人またはリーダーにだけ出す。書き込みはしない）
+    const handlingUid = typeof data.handlingUid === "string" ? data.handlingUid : "";
+    const handlingStartedAt =
+      typeof data.handlingStartedAt === "string" ? data.handlingStartedAt : undefined;
+    if (
+      (isLeader || handlingUid === profile.uid) &&
+      isCopyFollowUpDue({ handlingUid, handlingStartedAt, status })
+    ) {
+      copyFollowUps.push({
+        id: d.id,
+        name: String(data.name ?? ""),
+        status,
+        appointmentDate: apptDate,
+        appointmentTime: apptTime,
+        situation: String(data.situation ?? ""),
+        isFollowUp: false,
+        handlingName: typeof data.handlingName === "string" ? data.handlingName.trim() : "",
+      });
+    }
+
     if (status !== "契約済み" && status !== "見送り") {
       activeStores.push({
         id: d.id,
@@ -494,6 +522,11 @@ export async function fetchHomeData(
     })
   );
 
+  // 既存の「今日の再対応」「キック後フォロー」に出る店は追客から除く（重複防止）
+  const shownKickFollowUps = kickFollowUps.slice(0, 4);
+  const shownIds = new Set([...todayFollowUps, ...shownKickFollowUps].map((x) => x.id));
+  const dedupedCopyFollowUps = copyFollowUps.filter((x) => !shownIds.has(x.id));
+
   return {
     selectedDate: targetDate,
     weekRangeLabel: weekBounds.label,
@@ -515,7 +548,8 @@ export async function fetchHomeData(
     upcomingFollowUps: upcomingFollowUps
       .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate) || timeSortKey(a.appointmentTime).localeCompare(timeSortKey(b.appointmentTime)))
       .slice(0, 5),
-    kickFollowUps: kickFollowUps.slice(0, 4),
+    kickFollowUps: shownKickFollowUps,
+    copyFollowUps: dedupedCopyFollowUps,
   };
 }
 
