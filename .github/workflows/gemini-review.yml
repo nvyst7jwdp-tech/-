@@ -39,7 +39,9 @@ jobs:
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association || '')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    # 1回目6分＋待ち1分＋再試行6分＋案内コメント。Gemini の 503（混雑）・429・時間切れでも
+    # ジョブ全体は失敗にしない（レビューは補助なので、PR の確認を止めない）。
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -52,6 +54,9 @@ jobs:
           persist-credentials: false
 
       - name: Run Gemini pull request review
+        id: review_first
+        continue-on-error: true
+        timeout-minutes: 6
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -72,6 +77,46 @@ jobs:
               }
             }
           prompt: /pr-code-review
+
+      # 混雑（503）や回数制限（429）は少し待つと通ることが多いので、1回だけ再試行する（無料枠のため1回まで）
+      - name: Wait before retry
+        if: steps.review_first.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry Gemini pull request review
+        id: review_retry
+        if: steps.review_first.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 6
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN || github.token }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-3.8-flash
+          workflow_name: gemini-review
+          github_pr_number: ${{ github.event.pull_request.number || github.event.issue.number }}
+          extensions: |
+            [
+              "https://github.com/gemini-cli-extensions/code-review"
+            ]
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 20
+              }
+            }
+          prompt: /pr-code-review
+
+      - name: Note skipped review
+        if: steps.review_first.outcome == 'failure' && steps.review_retry.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          echo "::warning title=Gemini review skipped::Gemini が混雑・回数制限・時間切れのため、今回のレビューは省略しました。"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Gemini のレビューは、混雑（503）・回数制限（429）・時間切れのため今回は省略しました（1回再試行済み）。PR の確認は止まりません。必要なら「@gemini-cli /review」で再実行してください。" || true
 
   invoke:
     # @gemini-cli（/review 以外）。Issue / PR のコメントから依頼する
