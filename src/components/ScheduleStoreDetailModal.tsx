@@ -11,6 +11,9 @@ import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { ModalPortal } from "./ModalPortal";
 import { formatMemoDate, getLegacyNote } from "../lib/storeMemo";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
+import type { HandlingInfo } from "../lib/contactHandling";
+import { useNowTick } from "../lib/useNowTick";
+import { HandlingBadge } from "./HandlingBadge";
 
 type DetailTab = "status" | "sales" | "photos" | "reviews";
 
@@ -35,6 +38,10 @@ export function ScheduleStoreDetailModal({
   const [activeTab, setActiveTab] = useState<DetailTab>("status");
   const [rich, setRich] = useState<StoreRichDetailsResult | null>(null);
   const [loadingRich, setLoadingRich] = useState(true);
+  const nowTick = useNowTick(60000);
+  // コピーで対応中を記録した直後に、この画面の店舗データへ反映する
+  const [claimedHandling, setClaimedHandling] = useState<HandlingInfo | null>(null);
+  const handlingSource: HandlingInfo = claimedHandling ?? storeRecord ?? {};
 
   const resolvedAddress = storeRecord?.address || address || "";
   const resolvedPhone = storeRecord?.phone || rich?.phone || "";
@@ -79,6 +86,7 @@ export function ScheduleStoreDetailModal({
                   {statusWithSymbol(storeRecord.status)}
                 </span>
               )}
+              {storeRecord?.status && <HandlingBadge store={handlingSource} now={nowTick} />}
             </div>
             {resolvedAddress && (
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-sub">
@@ -267,6 +275,7 @@ export function ScheduleStoreDetailModal({
               salesRepName={salesRepName}
               profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
               registeredStoreId={storeRecord?.id}
+              onHandlingClaimed={(_storeId, handling) => setClaimedHandling(handling)}
             />
           )}
 

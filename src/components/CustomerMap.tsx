@@ -7,6 +7,9 @@ import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewS
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { SalesInsightPanel } from "./SalesInsightPanel";
 import { getStatusToken } from "../lib/statusTokens";
+import type { HandlingInfo } from "../lib/contactHandling";
+import { useNowTick } from "../lib/useNowTick";
+import { HandlingBadge } from "./HandlingBadge";
 
 export const REGISTRATION_STATUS_LIST = [
   "キック",
@@ -63,6 +66,9 @@ export interface CustomerPin {
   contractProducts?: string[];
   appointmentTime?: string;
   interviewerName?: string;
+  handlingUid?: string;
+  handlingName?: string;
+  handlingStartedAt?: string;
 }
 
 export interface PlaceCandidatePin {
@@ -322,6 +328,7 @@ export function CustomerMap({
   geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "",
   salesRepName = "",
   salesRepUid = "",
+  onHandlingClaimed,
   defaultCenter = { lat: 34.6937, lng: 135.5023 },
   userLocation = null,
   onCenterChanged,
@@ -364,6 +371,8 @@ export function CustomerMap({
   salesRepName?: string;
   /** コピー時に「対応中」を記録するためのログイン中ユーザーのuid。無ければ記録しない */
   salesRepUid?: string;
+  /** コピーで対応中を記録できた直後に呼ぶ（親の店舗データ更新用） */
+  onHandlingClaimed?: (storeId: string, handling: HandlingInfo) => void;
   defaultCenter?: { lat: number; lng: number };
   userLocation?: { lat: number; lng: number } | null;
   onCenterChanged?: (center: { lat: number; lng: number }) => void;
@@ -412,6 +421,7 @@ export function CustomerMap({
   const [richReviews, setRichReviews] = useState<ExternalReviewSource[]>([]);
   const [loadingRich, setLoadingRich] = useState(false);
   const [detailExpanded, setDetailExpanded] = useState(false);
+  const nowTick = useNowTick(60000);
 
   useEffect(() => {
     setCandMemo("");
@@ -859,6 +869,7 @@ export function CustomerMap({
                 >
                   {STATUS_STYLE[selectedCustomer.status].symbol} {selectedCustomer.status}
                 </span>
+                <HandlingBadge store={selectedCustomer} now={nowTick} />
                 {selectedCustomer.ownerName && (
                   <span className="text-xs font-medium text-sub">
                     登録者：{selectedCustomer.ownerName}
@@ -990,6 +1001,7 @@ export function CustomerMap({
           salesRepName={salesRepName}
           profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
           registeredStoreId={selectedCustomer.id}
+          onHandlingClaimed={onHandlingClaimed}
         />
       )}
 

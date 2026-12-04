@@ -334,7 +334,7 @@ export async function updateStoreStatus(
 }
 
 export type ClaimStoreHandlingResult =
-  | { ok: true }
+  | { ok: true; handlingStartedAt: string }
   | { ok: false; reason: "status" }
   | { ok: false; reason: "locked"; handlingName: string; handlingStartedAt: string };
 
@@ -367,12 +367,13 @@ export async function claimStoreHandling(
         handlingStartedAt: handlingStartedAt ?? "",
       };
     }
+    const startedAt = new Date().toISOString();
     tx.update(ref, {
       handlingUid: profile.uid,
       handlingName: profile.name,
-      handlingStartedAt: new Date().toISOString(),
+      handlingStartedAt: startedAt,
     });
-    return { ok: true };
+    return { ok: true, handlingStartedAt: startedAt };
   });
 }
 

@@ -60,6 +60,9 @@ import { SalesInsightPanel } from "./SalesInsightPanel";
 import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
+import type { HandlingInfo } from "../lib/contactHandling";
+import { useNowTick } from "../lib/useNowTick";
+import { HandlingBadge } from "./HandlingBadge";
 import { Toast, useToast } from "./Toast";
 
 function formatTravelTimeLabel(minutes?: number, meters?: number): string {
@@ -97,6 +100,11 @@ export function StoresScreen({
   }, [fixedSection]);
 
   const [stores, setStores] = useState<StoreRecord[]>([]);
+  const nowTick = useNowTick(60000);
+  // コピーで対応中を記録した直後に、この画面の店舗データへ反映する（再取得なし）
+  const handleHandlingClaimed = (storeId: string, handling: HandlingInfo) => {
+    setStores((prev) => prev.map((s) => (s.id === storeId ? { ...s, ...handling } : s)));
+  };
   const [teamMembers, setTeamMembers] = useState<TeamMemberOption[]>(() => [
     { uid: profile.uid, name: profile.name },
   ]);
@@ -379,6 +387,9 @@ export function StoresScreen({
         contractProducts: s.contractProducts,
         appointmentTime: s.appointmentTime,
         interviewerName: s.interviewerUid ? userNameMap.get(s.interviewerUid) || s.interviewerName : s.interviewerName,
+        handlingUid: s.handlingUid,
+        handlingName: s.handlingName,
+        handlingStartedAt: s.handlingStartedAt,
       }));
   }, [filteredCustomers, profile.uid, userNameMap]);
 
@@ -1018,6 +1029,7 @@ export function StoresScreen({
                 salesRepName={profile.name}
                 salesRepUid={profile.uid}
                 renderCustomerMemo={(pin) => renderMemoPanel(pin.id)}
+                onHandlingClaimed={handleHandlingClaimed}
               />
               <ModalPortal>
               <section
@@ -1051,9 +1063,12 @@ export function StoresScreen({
                         className="flex w-full items-center justify-between rounded-control border border-line bg-surface p-2.5 text-left"
                       >
                         <div className="min-w-0">
-                          <span className={`rounded-badge px-1.5 py-0.5 text-[11px] font-semibold ${getStatusToken(st.status).badgeClass}`}>
-                            {statusWithSymbol(st.status)}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className={`rounded-badge px-1.5 py-0.5 text-[11px] font-semibold ${getStatusToken(st.status).badgeClass}`}>
+                              {statusWithSymbol(st.status)}
+                            </span>
+                            <HandlingBadge store={st} now={nowTick} />
+                          </div>
                           <p className="mt-1 truncate text-xs font-semibold text-ink">{st.name}</p>
                           <p className="truncate text-xs text-sub">{st.address}</p>
                         </div>
@@ -1078,9 +1093,12 @@ export function StoresScreen({
               {filteredCustomers.map((store) => (
                 <article key={store.id} className="rounded-card border border-line bg-surface p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`rounded-badge px-2 py-1 text-xs font-semibold ${getStatusToken(store.status).badgeClass}`}>
-                      {statusWithSymbol(store.status)}
-                    </span>
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                      <span className={`rounded-badge px-2 py-1 text-xs font-semibold ${getStatusToken(store.status).badgeClass}`}>
+                        {statusWithSymbol(store.status)}
+                      </span>
+                      <HandlingBadge store={store} now={nowTick} />
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-sub">
                         登録者：{resolveOwnerName(store)}
@@ -1214,6 +1232,7 @@ export function StoresScreen({
                         salesRepName={profile.name}
                         profile={{ uid: profile.uid, name: profile.name }}
                         registeredStoreId={store.id}
+                        onHandlingClaimed={handleHandlingClaimed}
                       />
                     </div>
                   )}
