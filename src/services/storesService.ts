@@ -43,6 +43,12 @@ export interface StoreRecord {
   memos: StoreMemo[];
   /** 動作確認・ロープレ用のテスト顧客なら true */
   isTest?: boolean;
+  /** 対応中にした人の uid（コピー操作で設定。status 自体は書き換えない） */
+  handlingUid?: string;
+  /** 対応中にした人の名前 */
+  handlingName?: string;
+  /** 対応中にした日時（ISO文字列） */
+  handlingStartedAt?: string;
   createdAt: string;
 }
 
@@ -174,6 +180,10 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
           : [],
         memos: normalizeMemos(data.memos),
         isTest: data.isTest === true,
+        handlingUid: typeof data.handlingUid === "string" ? data.handlingUid : undefined,
+        handlingName: typeof data.handlingName === "string" ? data.handlingName : undefined,
+        handlingStartedAt:
+          typeof data.handlingStartedAt === "string" ? data.handlingStartedAt : undefined,
         createdAt: String(data.createdAt ?? ""),
       };
     })
