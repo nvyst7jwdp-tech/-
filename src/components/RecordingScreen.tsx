@@ -25,6 +25,7 @@ import {
   MessageSquareText,
   FileText,
   Play,
+  Upload,
   RefreshCw,
   Search,
   AlertOctagon,
@@ -78,15 +79,24 @@ import {
   confirmResumeInterview,
   discardResumeInterview,
   finishInterviewNonBlocking,
+  finishInterviewWithImportedFile,
   getInterviewSessionState,
   goToInterviewStep,
+  importExternalSessionAudio,
   showAppToast,
-  startSessionRecording,
   stopSessionRecording,
   subscribeInterviewSession,
+  switchToInAppRecording,
   updateSessionFields,
   type InterviewStep,
 } from "../services/interviewSessionStore";
+import {
+  EXTERNAL_AUDIO_ACCEPT,
+  EXTREC_MARKER,
+  GURUPO_RECORD_SHORTCUT_NAME,
+  isAppleMobileDevice,
+  openGurupoRecordShortcut,
+} from "../lib/externalRecorder";
 
 const INTERVIEW_STEPS = [
   { id: 1, label: "ぐるポについて" },
@@ -105,6 +115,115 @@ const PHOTO_CHECKLIST = [
 ];
 
 
+
+
+function ExternalRecorderGuide({
+  profile,
+  importedFileName,
+  uploading,
+  isRecording,
+  recordingMode,
+  finishOnPick,
+  onAfterFinish,
+}: {
+  profile: UserProfile;
+  importedFileName: string;
+  uploading: boolean;
+  isRecording: boolean;
+  recordingMode: "external" | "inapp";
+  finishOnPick?: boolean;
+  onAfterFinish?: () => void;
+}) {
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const apple = isAppleMobileDevice();
+
+  const onPicked = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (finishOnPick) {
+      void finishInterviewWithImportedFile(profile, file).then(() => {
+        onAfterFinish?.();
+      });
+    } else {
+      void importExternalSessionAudio(profile, file);
+    }
+  };
+
+  return (
+    <section
+      data-gurupo-extrec={EXTREC_MARKER}
+      className="space-y-2.5 rounded-card border-2 border-main bg-main-soft p-3.5"
+    >
+      <p className="text-sm font-semibold text-ink">録音はボイスメモなどのアプリで</p>
+      <p className="text-xs font-medium text-sub">
+        停止と取り込みは手動です。録り終わったら「録音を取り込む」から音声ファイルを選んでください。
+      </p>
+      {apple ? (
+        <button
+          type="button"
+          onClick={() => {
+            const opened = openGurupoRecordShortcut();
+            showAppToast(
+              opened
+                ? "録音アプリを開きます。入っていないときはボイスメモで録音してください。"
+                : "ショートカットを開けませんでした。ボイスメモで録音してください。"
+            );
+          }}
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+        >
+          <Mic className="h-4 w-4" />
+          <span>録音アプリを開く</span>
+        </button>
+      ) : (
+        <p className="text-xs font-medium text-sub">
+          この端末では、本体の録音アプリで録音し、終わったら下のボタンから取り込んでください。
+        </p>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept={EXTERNAL_AUDIO_ACCEPT}
+        className="sr-only"
+        onChange={onPicked}
+      />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => fileRef.current?.click()}
+        className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-main bg-surface text-xs font-semibold text-main-text active:opacity-80 disabled:opacity-60"
+      >
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+        <span>{finishOnPick ? "録音を取り込んで完了" : "録音を取り込む"}</span>
+      </button>
+      {importedFileName ? (
+        <p className="truncate text-xs font-medium text-success-text">取り込み済み：{importedFileName}</p>
+      ) : null}
+      {!isRecording && recordingMode !== "inapp" ? (
+        <button
+          type="button"
+          onClick={() => switchToInAppRecording(profile)}
+          className="min-h-[44px] w-full rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub active:opacity-80"
+        >
+          この画面で録音する（従来）
+        </button>
+      ) : null}
+      {apple ? (
+        <details className="rounded-control bg-surface/80 px-3 py-2">
+          <summary className="cursor-pointer text-xs font-semibold text-ink">
+            ショートカットの作り方（初回のみ）
+          </summary>
+          <div className="mt-2 space-y-1.5 text-xs font-medium text-sub">
+            <p>1. ショートカットアプリで新規作成する</p>
+            <p>2. 「オーディオを録音」を追加する（開始：すぐに、終了：タップ）</p>
+            <p>3. 名前を必ず「{GURUPO_RECORD_SHORTCUT_NAME}」にする</p>
+            <p>4. 入っていないときはボイスメモを開いて録音し、共有から「ファイルに保存」して、ここから取り込む</p>
+          </div>
+        </details>
+      ) : null}
+    </section>
+  );
+}
 
 const EXPLANATION_SCRIPTS = [
   {
@@ -228,6 +347,7 @@ export function RecordingScreen({
   const [localAudioUrl, setLocalAudioUrl] = useState<string>("");
   const [startNoticeText, setStartNoticeText] = useState(startNotice ?? "");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
+  const finishImportRef = useRef<HTMLInputElement>(null);
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
     history: true,
@@ -632,6 +752,15 @@ export function RecordingScreen({
           </button>
         </div>
       )}
+      {!session.isRecording ? (
+        <ExternalRecorderGuide
+          profile={profile}
+          importedFileName={session.importedFileName}
+          uploading={session.uploadingAudio}
+          isRecording={session.isRecording}
+          recordingMode={session.recordingMode}
+        />
+      ) : null}
       <div className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1">
         <button
           type="button"
@@ -723,12 +852,12 @@ export function RecordingScreen({
           </div>
         )}
 
-        {session.wasInterrupted && !session.isRecording && (step === 3 || step === 4) && (
+        {session.recordingMode === "inapp" && session.wasInterrupted && !session.isRecording && (step === 3 || step === 4) && (
           <div className="flex items-center justify-between gap-2 rounded-card border border-warning bg-warning-soft p-3 text-xs font-semibold text-warning-text">
             <span>画面ロック等で録音が中断されましたが、それまでの音声は保護されています。</span>
             <button
               type="button"
-              onClick={() => void startSessionRecording(profile, step === 3 ? "interview" : "closing")}
+              onClick={() => switchToInAppRecording(profile, step === 3 ? "interview" : "closing")}
               className="shrink-0 rounded-control bg-success px-3 py-1.5 text-xs font-semibold text-white"
             >
               続きを録音
@@ -815,7 +944,7 @@ export function RecordingScreen({
                 onClick={() => goToInterviewStep(profile, 3)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
               >
-                <span>次へ（録音開始）</span>
+                <span>{session.recordingMode === "inapp" ? "次へ（録音開始）" : "次へ（インタビュー）"}</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -832,7 +961,7 @@ export function RecordingScreen({
               {!session.isRecording && (
                 <button
                   type="button"
-                  onClick={() => void startSessionRecording(profile, "interview")}
+                  onClick={() => switchToInAppRecording(profile, "interview")}
                   className="flex items-center gap-1 rounded-control bg-success px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   <Mic className="h-3.5 w-3.5" />
@@ -841,7 +970,9 @@ export function RecordingScreen({
               )}
             </div>
             <p className="text-xs font-medium text-sub">
-              自動で録音が開始されています。ぐるポの説明〜ステップ5（今後について）終了まで1本の音声として継続録音します。
+              {session.recordingMode === "inapp" || session.isRecording
+                ? "録音はぐるポの説明〜ステップ5（今後について）終了まで1本の音声として継続します。"
+                : "録音はボイスメモなどのアプリで行ってください。この画面での録音を使う場合は「録音を開始」を押します。"}
             </p>
 
             <div className="space-y-2.5">
@@ -1128,6 +1259,33 @@ export function RecordingScreen({
             </div>
             )}
 
+            {session.recordingMode !== "inapp" && !session.isRecording && !session.importedFileName ? (
+              <>
+                <input
+                  ref={finishImportRef}
+                  type="file"
+                  accept={EXTERNAL_AUDIO_ACCEPT}
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    void finishInterviewWithImportedFile(profile, file).then(() => {
+                      void reloadAppts();
+                    });
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={session.uploadingAudio}
+                  onClick={() => finishImportRef.current?.click()}
+                  className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>録音を取り込んで完了</span>
+                </button>
+              </>
+            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1144,7 +1302,7 @@ export function RecordingScreen({
                 }}
                 className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80"
               >
-                <span>取材を完了して保存</span>
+                <span>{session.importedFileName ? "取材を完了して保存" : "結果だけ保存"}</span>
               </button>
             </div>
           </section>
@@ -2018,7 +2176,16 @@ export function RecordingScreen({
             </p>
             <button
               type="button"
-              onClick={() => { setSessionViewMode("flow"); beginInterviewSessionState(profile, null); }}
+              onClick={() => {
+                setSessionViewMode("flow");
+                beginInterviewSessionState(profile, null);
+                const opened = openGurupoRecordShortcut();
+                showAppToast(
+                  opened
+                    ? "録音アプリを開きます。入っていないときはボイスメモで録音してください。"
+                    : "本体の録音アプリで録音し、終わったら取り込んでください。"
+                );
+              }}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
@@ -2267,7 +2434,7 @@ export function RecordingScreen({
                 )}
               </div>
               <p className="text-xs font-medium text-sub">
-                取材の分析結果・タスクはこの店舗に紐づきます。
+                取材の分析結果・タスクはこの店舗に紐づきます。開始すると録音アプリ（またはボイスメモ）で録音します。停止と取り込みは手動です。
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -2284,6 +2451,12 @@ export function RecordingScreen({
                     setConfirmStartStore(null);
                     setSessionViewMode("flow");
                     beginInterviewSessionState(profile, target);
+                    const opened = openGurupoRecordShortcut();
+                    showAppToast(
+                      opened
+                        ? "録音アプリを開きます。入っていないときはボイスメモで録音してください。"
+                        : "本体の録音アプリで録音し、終わったら取り込んでください。"
+                    );
                   }}
                   className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white"
                 >

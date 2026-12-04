@@ -1,4 +1,5 @@
 import { mergeAudioBlobsToWav } from "../lib/audioMerge";
+import { getImportedAudioDurationSec, normalizeImportedAudioMime } from "../lib/externalRecorder";
 import {
   appendActiveChunk,
   clearActiveChunks,
@@ -18,6 +19,7 @@ import {
 
 export type InterviewStep = 1 | 2 | 3 | 4 | 5;
 export type RecordingSegment = "interview" | "closing";
+export type RecordingMode = "external" | "inapp";
 
 export interface PendingUploadItem {
   tempId: string;
@@ -49,6 +51,8 @@ export interface ResumableInterviewDraft {
   closingDurationSec: number;
   wasInterrupted: boolean;
   savedAt: string;
+  recordingMode?: RecordingMode;
+  importedFileName?: string;
 }
 
 export interface InterviewSessionState {
@@ -74,6 +78,8 @@ export interface InterviewSessionState {
   toastMsg: string;
   activeRecordingId: string | null;
   pendingUploads: PendingUploadItem[];
+  recordingMode: RecordingMode;
+  importedFileName: string;
 }
 
 const STORAGE_KEY = "gurupo_active_interview_v1";
@@ -109,6 +115,14 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
         typeof parsed.closingDurationSec === "number" ? parsed.closingDurationSec : 0,
       wasInterrupted: Boolean(parsed.wasInterrupted),
       savedAt: parsed.savedAt ?? new Date().toISOString(),
+      recordingMode:
+        parsed.recordingMode === "external" || parsed.recordingMode === "inapp"
+          ? parsed.recordingMode
+          : parsed.wasInterrupted ||
+            (typeof parsed.interviewDurationSec === "number" && parsed.interviewDurationSec > 0)
+          ? "inapp"
+          : "external",
+      importedFileName: typeof parsed.importedFileName === "string" ? parsed.importedFileName : "",
     };
   } catch {
     return null;
@@ -140,6 +154,8 @@ let state: InterviewSessionState = {
   toastMsg: "",
   activeRecordingId: initialDraft?.activeRecordingId ?? null,
   pendingUploads: [],
+  recordingMode: initialDraft?.recordingMode ?? "external",
+  importedFileName: initialDraft?.importedFileName ?? "",
 };
 
 const listeners = new Set<() => void>();
@@ -261,6 +277,8 @@ function persistSessionToStorage() {
           closingDurationSec,
           wasInterrupted: state.wasInterrupted,
           savedAt: new Date().toISOString(),
+          recordingMode: state.recordingMode,
+          importedFileName: state.importedFileName,
         })
       );
     }
@@ -323,6 +341,7 @@ function ensureLifecycleListeners(): void {
     }
     if (
       state.isSessionActive &&
+      state.recordingMode === "inapp" &&
       (state.activeStep === 3 || state.activeStep === 4 || state.activeStep === 5) &&
       state.wasInterrupted &&
       currentProfile
@@ -390,9 +409,11 @@ export function confirmResumeInterview(profile: UserProfile): void {
     wasInterrupted: draft.wasInterrupted,
     closingStopped: draft.activeStep === 5,
     errorMsg: "",
+    recordingMode: draft.recordingMode ?? "external",
+    importedFileName: draft.importedFileName ?? "",
   });
 
-  // IndexedDBから中断前の録音チャンクを復旧
+  // IndexedDBから中断前の録音チャンクを復旧（アプリ内録音のときだけ自動再開）
   void (async () => {
     const [recInterview, recClosing] = await Promise.all([
       getActiveSegmentBlob("interview"),
@@ -404,6 +425,7 @@ export function confirmResumeInterview(profile: UserProfile): void {
     if (recClosing && closingAudioBlobs.length === 0) {
       closingAudioBlobs = [recClosing.blob];
     }
+    if (state.recordingMode !== "inapp") return;
     if (draft.activeStep === 3 && !state.isRecording) {
       await startSessionRecording(profile, "interview");
     } else if (draft.activeStep === 4 && !state.isRecording) {
@@ -738,6 +760,8 @@ export function beginInterviewSessionState(
     errorMsg: "",
     statusMsg: "",
     activeRecordingId: null,
+    recordingMode: "external",
+    importedFileName: "",
   });
 }
 
@@ -745,18 +769,29 @@ export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep)
   currentProfile = profile;
   const prevStep = state.activeStep;
 
-  // ステップ3（インタビュー）開始で前半録音を自動開始
-  if (nextStep === 3 && prevStep < 3 && !state.isRecording && interviewAudioBlobs.length === 0) {
+  // ステップ3（インタビュー）開始で前半録音を自動開始（アプリ内録音のときだけ）
+  if (
+    state.recordingMode === "inapp" &&
+    nextStep === 3 &&
+    prevStep < 3 &&
+    !state.isRecording &&
+    interviewAudioBlobs.length === 0
+  ) {
     setState({ activeStep: nextStep });
     void startSessionRecording(profile, "interview");
     return;
   }
 
   // ステップ3（インタビュー）終了 → ステップ4（ぐるポの説明）→ ステップ5（今後について）：
-  // 録音は止めず、ステップ5完了（取材終了）まで1本の音声として継続する
+  // アプリ内録音のときは止めず、ステップ5完了（取材終了）まで1本の音声として継続する
   if (nextStep === 4 || nextStep === 5) {
     setState({ activeStep: nextStep, closingStopped: false });
-    if (!state.isRecording && interviewAudioBlobs.length === 0 && closingAudioBlobs.length === 0) {
+    if (
+      state.recordingMode === "inapp" &&
+      !state.isRecording &&
+      interviewAudioBlobs.length === 0 &&
+      closingAudioBlobs.length === 0
+    ) {
       void startSessionRecording(profile, "interview");
     }
     return;
@@ -791,6 +826,8 @@ export function cancelInterviewSessionState(): void {
     sessionStore: null,
     wasInterrupted: false,
     closingStopped: false,
+    recordingMode: "external",
+    importedFileName: "",
   });
 }
 
@@ -807,6 +844,7 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
   const prevClosingBlobs = [...closingAudioBlobs];
   const prevClosingDur = closingDurationSec;
 
+  const importedRecordingId = state.activeRecordingId;
   const stopPromise = state.isRecording ? stopRecordingAsync() : Promise.resolve(null);
 
   const toastText = st
@@ -827,6 +865,8 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     sessionStore: null,
     wasInterrupted: false,
     closingStopped: false,
+    recordingMode: "external",
+    importedFileName: "",
     statusMsg: `「${st ? st.name : "取材"}」を保存中（バックグラウンド）です。そのまま他の操作ができます。`,
   });
   showAppToast(toastText);
@@ -868,7 +908,7 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
     if (blobs.length === 0) {
       await completeInterviewOutcome({
         profile,
-        recordingId: null,
+        recordingId: importedRecordingId,
         storeId: st?.id,
         storeName: st?.name,
         outcome: chosenOutcome,
@@ -898,4 +938,172 @@ export function finishInterviewNonBlocking(profile: UserProfile): void {
       contractProducts: chosenContract,
     });
   });
+}
+
+export function switchToInAppRecording(profile: UserProfile, segment: RecordingSegment = "interview"): void {
+  currentProfile = profile;
+  setState({ recordingMode: "inapp" });
+  if (!state.isRecording) {
+    void startSessionRecording(profile, segment);
+  }
+}
+
+export async function importExternalSessionAudio(profile: UserProfile, file: File): Promise<void> {
+  currentProfile = profile;
+  if (!file || file.size <= 0) {
+    setState({ errorMsg: "音声ファイルを選べませんでした。" });
+    return;
+  }
+  const mimeType = normalizeImportedAudioMime(file);
+  let durationSec = 0;
+  try {
+    durationSec = await getImportedAudioDurationSec(file);
+  } catch {
+    durationSec = 0;
+  }
+
+  const store = state.sessionStore;
+  const suffix = "取材（全体）";
+  const title = store ? `${store.name} ${suffix}` : suffix;
+
+  setState({
+    uploadingAudio: true,
+    errorMsg: "",
+    importedFileName: file.name,
+  });
+
+  try {
+    const saved = await uploadRecordingOnly({
+      profile,
+      audioBlob: file,
+      analysisBlobs: [file],
+      mimeType,
+      durationSec: Math.max(1, durationSec),
+      title,
+      recordingType: "full",
+      storeId: store?.id,
+      storeName: store?.name,
+    });
+    setState({
+      activeRecordingId: saved.id,
+      importedFileName: file.name,
+      statusMsg: "録音を取り込みました。文字起こし・分析を作成中です。",
+    });
+    showAppToast("録音を取り込みました。解析を開始しています。");
+  } catch (err) {
+    setState({
+      errorMsg: err instanceof Error ? err.message : "録音の取り込みに失敗しました。",
+    });
+  } finally {
+    setState({ uploadingAudio: false });
+  }
+}
+
+export async function finishInterviewWithImportedFile(
+  profile: UserProfile,
+  file: File
+): Promise<void> {
+  currentProfile = profile;
+  if (!file || file.size <= 0) {
+    setState({ errorMsg: "音声ファイルを選べませんでした。" });
+    return;
+  }
+
+  const st = state.sessionStore;
+  const chosenOutcome = state.outcome;
+  const chosenProposed = state.proposedProducts;
+  const chosenContract = state.contractProducts;
+  const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;
+  const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
+  const mimeType = normalizeImportedAudioMime(file);
+  let durationSec = 0;
+  try {
+    durationSec = await getImportedAudioDurationSec(file);
+  } catch {
+    durationSec = 0;
+  }
+
+  if (state.isRecording) {
+    stopSessionRecording();
+  }
+
+  const toastText = st
+    ? `「${st.name}」の取材結果（${chosenOutcome}）を店舗タブに反映しました`
+    : `取材結果（${chosenOutcome}）を保存しました`;
+
+  interviewAudioBlobs = [];
+  interviewDurationSec = 0;
+  closingAudioBlobs = [];
+  closingDurationSec = 0;
+  releaseWakeLock();
+  stopSilentAudioKeepalive();
+  void clearActiveChunks();
+
+  setState({
+    isSessionActive: false,
+    pendingResume: null,
+    activeStep: 1,
+    sessionStore: null,
+    wasInterrupted: false,
+    closingStopped: false,
+    recordingMode: "external",
+    importedFileName: file.name,
+    uploadingAudio: true,
+    errorMsg: "",
+    statusMsg: `「${st ? st.name : "取材"}」の録音を取り込み、保存しています。`,
+  });
+  showAppToast(toastText);
+
+  if (st?.id) {
+    void syncStoreOutcome({
+      profile,
+      storeId: st.id,
+      outcome: chosenOutcome,
+      followUpDate: chosenFollowUpDate,
+      followUpTime: chosenFollowUpTime,
+      contractProducts: chosenContract,
+    }).catch((err) => {
+      setState({
+        errorMsg: err instanceof Error ? err.message : "店舗ステータス更新に失敗しました。",
+      });
+    });
+  }
+
+  const suffix = "取材（全体）";
+  const title = st ? `${st.name} ${suffix}` : suffix;
+
+  try {
+    const saved = await uploadRecordingOnly({
+      profile,
+      audioBlob: file,
+      analysisBlobs: [file],
+      mimeType,
+      durationSec: Math.max(1, durationSec),
+      title,
+      recordingType: "full",
+      storeId: st?.id,
+      storeName: st?.name,
+    });
+    await completeInterviewOutcome({
+      profile,
+      recordingId: saved.id,
+      storeId: st?.id,
+      storeName: st?.name,
+      outcome: chosenOutcome,
+      followUpDate: chosenFollowUpDate,
+      followUpTime: chosenFollowUpTime,
+      selectedProducts: chosenProposed,
+      contractProducts: chosenContract,
+    });
+    setState({
+      statusMsg: "録音を取り込みました。文字起こし・分析を作成中です。",
+      importedFileName: "",
+    });
+  } catch (err) {
+    setState({
+      errorMsg: err instanceof Error ? err.message : "録音の取り込みに失敗しました。",
+    });
+  } finally {
+    setState({ uploadingAudio: false });
+  }
 }
