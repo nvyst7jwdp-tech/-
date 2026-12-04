@@ -165,6 +165,22 @@ export async function listAllUsers(): Promise<UserProfile[]> {
   return snap.docs.map((d) => d.data() as UserProfile);
 }
 
+/**
+ * 最初の管理者の uid（meta/bootstrap の firstAdminUid）。
+ * 読めない・無いときは null（呼び出し側は「最終承認の操作を出さない」に倒す）。
+ */
+export async function fetchFirstAdminUid(): Promise<string | null> {
+  const { db } = requireClients();
+  try {
+    const snap = await getDoc(doc(db, "meta", "bootstrap"));
+    if (!snap.exists()) return null;
+    const uid = (snap.data() as { firstAdminUid?: unknown }).firstAdminUid;
+    return typeof uid === "string" && uid ? uid : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function updateMemberAccess(
   targetUid: string,
   patch: Partial<Pick<UserProfile, "approved" | "active" | "role">>
