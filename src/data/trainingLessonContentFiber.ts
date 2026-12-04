@@ -50,7 +50,7 @@ const DOCOMO_COST_ROWS: CostCompareRow[] = [
   {
     item: "契約事務手数料",
     normal: yen(4950, undefined, "回"),
-    afterCampaign: { text: "公式で確認", status: "official_check" },
+    afterCampaign: { text: "4,950円　変わらない", status: "confirmed" },
   },
   {
     item: "工事料（新規・代表例）",
@@ -66,7 +66,7 @@ const DOCOMO_COST_ROWS: CostCompareRow[] = [
   {
     item: "土日休日の派遣工事",
     normal: yen(3300, "別途", "回"),
-    afterCampaign: { text: "公式で確認", status: "official_check" },
+    afterCampaign: { text: "別途 3,300円", status: "confirmed" },
   },
 ];
 
