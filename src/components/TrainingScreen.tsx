@@ -877,16 +877,18 @@ export function TrainingScreen({ uid }: { uid: string }) {
                   )}
                 </div>
 
-                {/* スライド送りフッター */}
-                <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
+                {/* スライド送りフッター：幅360未満は余白を詰め、ラベルを「前へ」「次へ」に短くする。360以上も余白は px-2（390以上で px-3）にし、長いラベルではみ出さない */}
+                <div className="gurupo-slide-nav flex items-center justify-between border-t border-line bg-surface-2 px-2 py-3 min-[390px]:px-3">
                   <button
                     type="button"
                     onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
                     disabled={slideIndex === 0}
-                    className="inline-flex items-center gap-1 rounded-control border border-line bg-surface px-3 py-2 text-xs font-semibold text-sub hover:bg-surface-2 disabled:opacity-40"
+                    aria-label="前のスライド"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-control border border-line bg-surface px-2 py-2 text-xs font-semibold text-sub hover:bg-surface-2 disabled:opacity-40 min-[390px]:px-3"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    <span className="gurupo-nowrap">前のスライド</span>
+                    <span className="gurupo-nowrap min-[360px]:hidden">前へ</span>
+                    <span className="gurupo-nowrap hidden min-[360px]:inline">前のスライド</span>
                   </button>
 
                   <div className="flex items-center gap-1.5">
@@ -911,9 +913,11 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       setSlideIndex((i) => Math.min(OVERVIEW_SLIDES.length - 1, i + 1))
                     }
                     disabled={slideIndex === OVERVIEW_SLIDES.length - 1}
-                    className="inline-flex items-center gap-1 rounded-control bg-main px-3 py-2 text-xs font-semibold text-white hover:bg-main disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                    aria-label="次のスライド"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-control bg-main px-2 py-2 text-xs font-semibold text-white hover:bg-main disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none min-[390px]:px-3"
                   >
-                    <span className="gurupo-nowrap">次のスライド</span>
+                    <span className="gurupo-nowrap min-[360px]:hidden">次へ</span>
+                    <span className="gurupo-nowrap hidden min-[360px]:inline">次のスライド</span>
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
