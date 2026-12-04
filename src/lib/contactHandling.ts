@@ -20,6 +20,34 @@ export function isHandlingActive(
   return nowMs - started < HANDLING_EXPIRE_MS;
 }
 
+/** コピーから追客を出すまでの日数 */
+export const COPY_FOLLOW_UP_DAYS = 3;
+
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 時刻を日本時間の「日」の通し番号にする */
+function jstDayIndex(ms: number): number {
+  return Math.floor((ms + JST_OFFSET_MS) / DAY_MS);
+}
+
+/**
+ * コピー（対応中の記録）から3日以上たち、追客が必要か。書き込みはせず読み取り時に判定する。
+ * 日付は日本時間で比較。アポ獲得・契約済みなら不要（false）。
+ */
+export function isCopyFollowUpDue(
+  store: Pick<StoreRecord, "handlingUid" | "handlingStartedAt"> & { status?: string },
+  now: number | Date = Date.now()
+): boolean {
+  if (!store.handlingUid || !store.handlingStartedAt) return false;
+  if (store.status === "アポ獲得" || store.status === "契約済み") return false;
+  const started = Date.parse(store.handlingStartedAt);
+  if (Number.isNaN(started)) return false;
+  const nowMs = typeof now === "number" ? now : now.getTime();
+  if (Number.isNaN(nowMs)) return false;
+  return jstDayIndex(nowMs) - jstDayIndex(started) >= COPY_FOLLOW_UP_DAYS;
+}
+
 /** コピー（＝対応中にする）操作を許可するステータスか */
 export function canCopyForStatus(status: CustomerStatus): boolean {
   return status === "キック" || status === "再訪問" || status === "掲載のみ";

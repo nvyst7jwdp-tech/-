@@ -75,6 +75,7 @@ const EMPTY_HOME_DATA: HomeData = {
   todayFollowUps: [],
   upcomingFollowUps: [],
   kickFollowUps: [],
+  copyFollowUps: [],
 };
 
 export function TodayScreen({
@@ -737,7 +738,9 @@ export function TodayScreen({
             )}
           </section>
 
-          {(data.todayFollowUps.length > 0 || data.kickFollowUps.length > 0) && (
+          {(data.todayFollowUps.length > 0 ||
+            data.kickFollowUps.length > 0 ||
+            data.copyFollowUps.length > 0) && (
             <section aria-labelledby="today-actions-heading" className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 id="today-actions-heading" className="gurupo-section-title text-base font-semibold text-ink">
@@ -787,6 +790,27 @@ export function TodayScreen({
                       <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
                       {st.situation && (
                         <p className="mt-0.5 truncate text-xs font-medium text-sub">{st.situation}</p>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-sub">店舗へ</span>
+                  </button>
+                ))}
+                {data.copyFollowUps.map((st) => (
+                  <button
+                    key={`copy-${st.id}`}
+                    type="button"
+                    onClick={() => onNavigateTab("stores")}
+                    className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
+                  >
+                    <div className="min-w-0">
+                      <span className="rounded bg-kick-soft px-1.5 py-0.5 text-[11px] font-semibold text-kick-text">
+                        追客（コピーから3日）
+                      </span>
+                      <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
+                      {st.handlingName && (
+                        <p className="mt-0.5 truncate text-xs font-medium text-sub">
+                          {st.handlingName}さんがコピー
+                        </p>
                       )}
                     </div>
                     <span className="shrink-0 text-xs font-medium text-sub">店舗へ</span>
