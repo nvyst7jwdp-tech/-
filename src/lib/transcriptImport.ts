@@ -6,6 +6,8 @@
 
 /** 本番JSで確認するための目印 */
 export const GURUPO_TRANSCRIPT = "gurupo-transcript";
+/** 文字起こし取り込みの修正（サイズ上限・文字コード・拡張子判定・再解析の二重押し）（gurupo-transcriptfix） */
+export const GURUPO_TRANSCRIPTFIX = "gurupo-transcriptfix";
 
 /** これより短い文字起こしは、取材の記録として解析しない */
 export const TRANSCRIPT_MIN_CHARS = 80;
@@ -53,14 +55,106 @@ export function checkTranscriptText(raw: string): TranscriptCheck {
   return { ok: true, text, charCount };
 }
 
-/** テキストファイルとして読めるか（.txt／.md、または種類が text/*） */
+/** 受け付けるテキストの拡張子。拡張子があれば、これで決める（.docx／.pdf／.srt などは種類が text/plain でも断る） */
+const TRANSCRIPT_TEXT_EXTENSIONS = new Set(["txt", "md", "markdown", "text"]);
+
+/** テキストファイルとして読めるか（拡張子を優先。拡張子が無いときだけ種類 text/* で判断） */
 export function isTranscriptTextFile(file: { name: string; type: string }): boolean {
-  const name = (file.name || "").toLowerCase();
-  const type = (file.type || "").toLowerCase();
-  if (/\.(txt|md|text)$/.test(name)) return true;
-  if (!name.includes(".") && type.startsWith("text/")) return true;
-  return type === "text/plain" || type === "text/markdown";
+  const name = (file.name || "").toLowerCase().trim();
+  const type = (file.type || "").toLowerCase().trim();
+  const base = name.slice(name.lastIndexOf("/") + 1);
+  const dot = base.lastIndexOf(".");
+  if (dot > 0 && dot < base.length - 1) {
+    return TRANSCRIPT_TEXT_EXTENSIONS.has(base.slice(dot + 1));
+  }
+  // 拡張子なし（dot <= 0 は「.txt」のような名前も含めて拡張子なし扱い）
+  if (dot === 0) return TRANSCRIPT_TEXT_EXTENSIONS.has(base.slice(1));
+  return type.startsWith("text/");
 }
 
 export const TRANSCRIPT_FILE_REJECT_MESSAGE =
   "テキストファイル（.txt）を選んでください。音声ファイルは「録音を取り込む」から取り込んでください。";
+
+/**
+ * Firestore の1ドキュメント上限は 1,048,576 バイト。
+ * 解析が終わると、同じ記録に解析結果の文字起こし（transcript）と発言ごとの一覧（transcriptTurns）が
+ * 書き足されるので、取り込んだ原文は1回ぶんだけ保存し、解析後に原文が合計3回ぶん入っても
+ * 上限に収まるようにする（gurupo-transcriptfix）。
+ */
+export const FIRESTORE_DOC_LIMIT_BYTES = 1_048_576;
+/** 記録1件の安全な上限（約900KB）。これを超える見込みなら、保存も解析もしない */
+export const RECORDING_DOC_SAFE_BYTES = 900_000;
+/** 解析後に書き足される結果（文字起こし＋発言一覧）を、原文の何倍ぶんと見込むか */
+export const ANALYSIS_RESULT_COPIES = 2;
+/** 解析結果の項目（要点・提案・採点など）や項目名のぶんの余裕 */
+export const RECORDING_DOC_OVERHEAD_BYTES = 60_000;
+
+const utf8Encoder = new TextEncoder();
+
+/** UTF-8 にしたときのバイト数 */
+export function utf8ByteLength(text: string): number {
+  return utf8Encoder.encode(String(text ?? "")).length;
+}
+
+/**
+ * 取り込んだ原文を1回だけ保存したとき、解析後の記録がおよそ何バイトになるかの見込み。
+ * @param sourceText 取り込む原文
+ * @param existingBytes 既存の記録の大きさ（新しく作るときは 0）
+ */
+export function estimateRecordingDocBytesAfterAnalysis(sourceText: string, existingBytes = 0): number {
+  const sourceBytes = utf8ByteLength(sourceText);
+  return existingBytes + sourceBytes * (1 + ANALYSIS_RESULT_COPIES) + RECORDING_DOC_OVERHEAD_BYTES;
+}
+
+export type TranscriptSizeCheck = { ok: true } | { ok: false; message: string; estimatedBytes: number };
+
+/** 記録1件の大きさの見込みが安全な上限に収まるか */
+export function checkTranscriptDocSize(sourceText: string, existingBytes = 0): TranscriptSizeCheck {
+  const estimatedBytes = estimateRecordingDocBytesAfterAnalysis(sourceText, existingBytes);
+  if (estimatedBytes <= RECORDING_DOC_SAFE_BYTES) return { ok: true };
+  const kb = (n: number) => Math.ceil(n / 1000).toLocaleString("ja-JP");
+  return {
+    ok: false,
+    estimatedBytes,
+    message: `文字起こしのデータ量が大きすぎます（解析後の記録がおよそ${kb(estimatedBytes)}KBになり、上限の${kb(RECORDING_DOC_SAFE_BYTES)}KBを超えます）。前後の雑談などを削るか、前半・後半に分けて取り込んでください。`,
+  };
+}
+
+export type DecodedTranscriptFile = {
+  text: string;
+  encoding: "utf-8" | "shift_jis";
+  /** どちらの文字コードで読んでも文字化け（置換文字）が残った */
+  garbled: boolean;
+};
+
+function countReplacementChars(text: string): number {
+  let n = 0;
+  for (const ch of text) if (ch === "\uFFFD") n += 1;
+  return n;
+}
+
+/**
+ * テキストファイルの中身を読む（gurupo-transcriptfix）。
+ * まず UTF-8 で読み、文字化け（置換文字 U+FFFD）が出たら Shift_JIS で読み直す。
+ * Shift_JIS のほうが文字化けが少なければそちらを使い、それでも残れば garbled = true。
+ */
+export function decodeTranscriptFileBytes(buffer: ArrayBuffer | Uint8Array): DecodedTranscriptFile {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const utf8 = new TextDecoder("utf-8").decode(bytes);
+  const utf8Bad = countReplacementChars(utf8);
+  if (utf8Bad === 0) return { text: utf8, encoding: "utf-8", garbled: false };
+  let sjis: string | null = null;
+  try {
+    sjis = new TextDecoder("shift_jis").decode(bytes);
+  } catch {
+    sjis = null;
+  }
+  if (sjis !== null) {
+    const sjisBad = countReplacementChars(sjis);
+    if (sjisBad < utf8Bad) return { text: sjis, encoding: "shift_jis", garbled: sjisBad > 0 };
+  }
+  return { text: utf8, encoding: "utf-8", garbled: true };
+}
+
+export const TRANSCRIPT_FILE_GARBLED_MESSAGE =
+  "ファイルの文字が一部うまく読めませんでした（文字化け）。メモ帳などでUTF-8のテキストとして保存し直すか、中身をコピーして貼り付けてください。";

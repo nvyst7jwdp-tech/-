@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   query,
@@ -23,7 +24,7 @@ import {
   fetchTextWithTimeout,
 } from "../lib/fetchWithTimeout";
 import { cleanTranscriptLoops, sanitizeScoreCard } from "../lib/analysisQuality";
-import { checkTranscriptText } from "../lib/transcriptImport";
+import { checkTranscriptDocSize, checkTranscriptText, utf8ByteLength } from "../lib/transcriptImport";
 import {
   finishAnalysisProgress,
   startAnalysisProgress,
@@ -1450,6 +1451,29 @@ export async function uploadRecordingOnly(params: {
  * 音声の項目（audioUrl・storagePath・mimeType）は空、source は "transcript"。
  * 解析はバックグラウンドで進み、終わると status が completed / error になる。
  */
+/**
+ * 保存済みの値のおおよそのバイト数（Firestore の数え方に近い見積もり。gurupo-transcriptfix）。
+ * 文字列は UTF-8 のバイト数＋1、項目名も同じ。入れ子は中身を足す。
+ */
+export function estimateStoredValueBytes(value: unknown, depth = 0): number {
+  if (value === null || value === undefined) return 1;
+  if (typeof value === "string") return utf8ByteLength(value) + 1;
+  if (typeof value === "number") return 8;
+  if (typeof value === "boolean") return 1;
+  if (depth > 20) return 0;
+  if (Array.isArray(value)) {
+    return value.reduce<number>((sum, v) => sum + estimateStoredValueBytes(v, depth + 1), 0);
+  }
+  if (typeof value === "object") {
+    let sum = 0;
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      sum += utf8ByteLength(k) + 1 + estimateStoredValueBytes(v, depth + 1);
+    }
+    return sum;
+  }
+  return 8;
+}
+
 export async function createTranscriptRecording(params: {
   profile: UserProfile;
   transcriptText: string;
@@ -1483,7 +1507,8 @@ export async function createTranscriptRecording(params: {
     analysisStartedAt: recordedAt,
     storeId: storeId ?? "",
     storeName: storeName ?? "",
-    transcript: checked.text,
+    // 原文は sourceTranscript に1回だけ保存する（二重に入れると1件の上限1MiBを超える。gurupo-transcriptfix）
+    transcript: "",
     transcriptTurns: [] as TranscriptTurn[],
     summaryPoints: [] as string[],
     selectedProducts: [] as string[],
@@ -1498,6 +1523,12 @@ export async function createTranscriptRecording(params: {
     source: "transcript" as RecordingSource,
     sourceTranscript: checked.text,
   };
+
+  // 解析後に結果が書き足されても1件の上限に収まるか、保存と解析の前に確かめる（gurupo-transcriptfix）
+  const sizeCheck = checkTranscriptDocSize(checked.text);
+  if (!sizeCheck.ok) {
+    throw new Error(sizeCheck.message);
+  }
 
   const docRef = await addDoc(collection(db, "recordings"), payload);
 
@@ -1602,11 +1633,25 @@ export async function analyzeTranscriptIntoRecording(params: {
     throw new Error(checked.message);
   }
   const recordingType: RecordingType = params.recordingType ?? "full";
-  await updateDoc(doc(db, "recordings", params.recordingId), {
+  const docRef = doc(db, "recordings", params.recordingId);
+  // 解析後に結果が書き足されても1件の上限に収まるか、書き込みと解析の前に確かめる（gurupo-transcriptfix）
+  let existingBytes = 0;
+  try {
+    const snap = await getDoc(docRef);
+    if (snap.exists()) existingBytes = estimateStoredValueBytes(snap.data());
+  } catch {
+    existingBytes = 0;
+  }
+  const sizeCheck = checkTranscriptDocSize(checked.text, existingBytes);
+  if (!sizeCheck.ok) {
+    throw new Error(sizeCheck.message);
+  }
+  await updateDoc(docRef, {
     status: "processing",
     analysisError: "",
     analysisStartedAt: new Date().toISOString(),
     transcriptPending: false,
+    transcript: "",
     sourceTranscript: checked.text,
   });
   void runBackgroundServerAnalysis({

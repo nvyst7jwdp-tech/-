@@ -69,7 +69,10 @@ import {
 import { getLocalAudio, hasLocalAudio } from "../lib/localAudioCache";
 import {
   GURUPO_TRANSCRIPT,
+  GURUPO_TRANSCRIPTFIX,
+  TRANSCRIPT_FILE_GARBLED_MESSAGE,
   TRANSCRIPT_FILE_REJECT_MESSAGE,
+  decodeTranscriptFileBytes,
   checkTranscriptText,
   countTranscriptChars,
   isTranscriptTextFile,
@@ -1026,6 +1029,9 @@ export function RecordingScreen({
   };
 
   const handleReanalyze = async (rec: RecordingRecord) => {
+    // 続けて押した2回目は無視する（Gemini を2回呼ばない。gurupo-transcriptfix）
+    if (reanalyzeLockRef.current) return;
+    reanalyzeLockRef.current = true;
     setLocalError("");
     setLocalStatus("");
     setReanalyzingId(rec.id);
@@ -1037,12 +1043,15 @@ export function RecordingScreen({
       setLocalStatus("");
       setLocalError(err instanceof Error ? err.message : "再解析に失敗しました。");
     } finally {
+      reanalyzeLockRef.current = false;
       setReanalyzingId(null);
     }
   };
 
   // 文字起こしの取り込み中フラグ。await の前に同期で立て、続けて押した2回目は無視する（gurupo-transcript）
   const transcriptImportLockRef = useRef(false);
+  // 再解析の実行中フラグ。await の前に同期で立てる（gurupo-transcriptfix）
+  const reanalyzeLockRef = useRef(false);
 
   const handleTranscriptFile = async (file: File | undefined) => {
     if (!file) return;
@@ -1051,10 +1060,11 @@ export function RecordingScreen({
       return;
     }
     try {
-      const text = await file.text();
-      setTranscriptText(text);
+      // UTF-8 で読み、文字化けしたら Shift_JIS で読み直す（gurupo-transcriptfix）
+      const decoded = decodeTranscriptFileBytes(await file.arrayBuffer());
+      setTranscriptText(decoded.text);
       setTranscriptFileName(file.name);
-      setTranscriptError("");
+      setTranscriptError(decoded.garbled ? TRANSCRIPT_FILE_GARBLED_MESSAGE : "");
     } catch {
       setTranscriptError("テキストファイルを読めませんでした。中身をコピーして貼り付けてください。");
     }
@@ -2564,7 +2574,10 @@ export function RecordingScreen({
                 </div>
 
                 {/* 右カラム（縦画面では下部）：話者分離・ハイライト付き文字起こし */}
-                <section className="rounded-card border border-line bg-surface p-4 md:col-span-5">
+                <section
+                  data-gurupo-transcriptfix={GURUPO_TRANSCRIPTFIX}
+                  className="rounded-card border border-line bg-surface p-4 md:col-span-5"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-ink">文字起こし（話者分離）</h3>
                   </div>
@@ -2658,9 +2671,10 @@ export function RecordingScreen({
                         );
                       })}
                     </div>
-                  ) : selectedDetail.transcript ? (
+                  ) : selectedDetail.transcript || selectedDetail.sourceTranscript ? (
+                    // 取り込んだ原文は sourceTranscript にだけ保存する（gurupo-transcriptfix）
                     <p className="mt-2 whitespace-pre-wrap rounded-control bg-surface p-3 text-xs font-medium leading-relaxed text-sub">
-                      {selectedDetail.transcript}
+                      {selectedDetail.transcript || selectedDetail.sourceTranscript}
                     </p>
                   ) : (
                     <p className="mt-2 text-xs font-medium text-sub">文字起こしデータはありません。</p>
@@ -3565,6 +3579,7 @@ export function RecordingScreen({
                                   <span
                                     role="button"
                                     tabIndex={0}
+                                    aria-disabled={reanalyzingId === rec.id}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       void handleReanalyze(rec);

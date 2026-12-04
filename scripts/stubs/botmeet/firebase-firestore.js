@@ -23,7 +23,11 @@ export function where() { return {}; }
 export function orderBy() { return {}; }
 export function limit() { return {}; }
 export function getFirestore() { return { __stub: true }; }
-export async function getDoc() { return { exists: () => false, data: () => ({}) }; }
+export async function getDoc(docRef) {
+  const m = g.__fs.stores.get(docRef.col);
+  const d = m && docRef.id !== undefined ? m.get(docRef.id) : undefined;
+  return { exists: () => Boolean(d), data: () => (d ? JSON.parse(JSON.stringify(d)) : undefined), id: docRef.id };
+}
 export async function setDoc() {}
 export function arrayUnion(...a) { return a; }
 export function arrayRemove(...a) { return a; }
