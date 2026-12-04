@@ -22,6 +22,7 @@ import {
   Store,
   CheckCircle2,
   Camera,
+  Copy,
   MessageSquareText,
   FileText,
   Play,
@@ -103,8 +104,16 @@ import {
   EXTERNAL_AUDIO_ACCEPT,
   EXTREC_MARKER,
   GURUPO_RECORD_SHORTCUT_NAME,
+  SCGUIDE_MARKER,
+  copyRecordShortcutName,
+  dismissShortcutGuideForce,
   isAppleMobileDevice,
+  isRecordShortcutSetupDone,
+  isShortcutGuideForcedOpen,
+  markRecordShortcutSetupDone,
   openGurupoRecordShortcut,
+  openShortcutsApp,
+  subscribeShortcutGuide,
 } from "../lib/externalRecorder";
 
 const INTERVIEW_STEPS = [
@@ -125,6 +134,136 @@ const PHOTO_CHECKLIST = [
 
 
 
+
+
+function ShortcutSetupGuide({ variant }: { variant: "session" | "list" }) {
+  const apple = isAppleMobileDevice();
+  const [done, setDone] = useState(isRecordShortcutSetupDone);
+  const [forced, setForced] = useState(isShortcutGuideForcedOpen);
+  const [expanded, setExpanded] = useState(() => !isRecordShortcutSetupDone() || isShortcutGuideForcedOpen());
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    return subscribeShortcutGuide(() => {
+      const nextForced = isShortcutGuideForcedOpen();
+      setForced(nextForced);
+      if (nextForced) setExpanded(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  if (!apple) return null;
+
+  const showPanel = expanded || forced || !done;
+
+  const onCopy = () => {
+    void copyRecordShortcutName().then((ok) => {
+      setCopied(ok);
+    });
+  };
+
+  const onMarkedDone = () => {
+    markRecordShortcutSetupDone();
+    dismissShortcutGuideForce();
+    setDone(true);
+    setForced(false);
+    setExpanded(false);
+  };
+
+  const onClose = () => {
+    dismissShortcutGuideForce();
+    setForced(false);
+    setExpanded(false);
+  };
+
+  if (!showPanel) {
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        className="min-h-[44px] w-full text-left text-xs font-semibold text-main-text underline underline-offset-2"
+      >
+        録音ショートカットの作り方
+      </button>
+    );
+  }
+
+  return (
+    <div
+      data-gurupo-scguide={SCGUIDE_MARKER}
+      className={`space-y-2.5 rounded-card border-2 p-3.5 ${
+        forced
+          ? "border-warning bg-warning-soft"
+          : "border-main bg-surface"
+      }`}
+    >
+      <p className="text-sm font-semibold text-ink">録音ショートカットの作り方</p>
+      {forced ? (
+        <p className="text-xs font-medium text-warning-text">
+          ショートカットを開けませんでした。まだ作っていないか、名前が「{GURUPO_RECORD_SHORTCUT_NAME}」と一字でも違う可能性があります。
+        </p>
+      ) : !done ? (
+        <p className="text-xs font-medium text-sub">
+          初回だけ、iPhoneやiPadの「ショートカット」アプリで次の手順を行ってください。1分ほどで終わります。
+        </p>
+      ) : null}
+      <ol className="list-decimal space-y-1.5 pl-5 text-xs font-medium text-sub">
+        <li>「ショートカット」アプリを開いて、右上の「＋」を押す</li>
+        <li>「アクションを追加」で「ボイスメモ」を検索し、「録音」を選ぶ</li>
+        <li>
+          名前を「<span className="font-semibold text-ink">{GURUPO_RECORD_SHORTCUT_NAME}</span>」に変える（一字違うと開けません）
+        </li>
+        <li>「完了」を押す</li>
+      </ol>
+      <div className="grid grid-cols-1 gap-2">
+        <button
+          type="button"
+          onClick={onCopy}
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-main bg-surface text-xs font-semibold text-main-text active:opacity-80"
+        >
+          <Copy className="h-4 w-4" />
+          <span>{copied ? "コピーしました" : `「${GURUPO_RECORD_SHORTCUT_NAME}」をコピー`}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            openShortcutsApp();
+          }}
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+        >
+          <span>ショートカットアプリを開く</span>
+        </button>
+        {!done ? (
+          <button
+            type="button"
+            onClick={onMarkedDone}
+            className="flex min-h-[44px] w-full items-center justify-center rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
+          >
+            作りました
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex min-h-[44px] w-full items-center justify-center rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub active:opacity-80"
+          >
+            閉じる
+          </button>
+        )}
+      </div>
+      {variant === "session" ? (
+        <p className="text-xs font-medium text-sub">
+          作り終わったら、上の「録音アプリを開く」から録音を始められます。
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function ExternalRecorderGuide({
   profile,
@@ -218,19 +357,7 @@ function ExternalRecorderGuide({
           この画面で録音する（従来）
         </button>
       ) : null}
-      {apple ? (
-        <details className="rounded-control bg-surface/80 px-3 py-2">
-          <summary className="cursor-pointer text-xs font-semibold text-ink">
-            ショートカットの作り方（初回のみ）
-          </summary>
-          <div className="mt-2 space-y-1.5 text-xs font-medium text-sub">
-            <p>1. ショートカットアプリで新規作成する</p>
-            <p>2. 「オーディオを録音」を追加する（開始：すぐに、終了：タップ）</p>
-            <p>3. 名前を必ず「{GURUPO_RECORD_SHORTCUT_NAME}」にする</p>
-            <p>4. 入っていないときはボイスメモを開いて録音し、共有から「ファイルに保存」して、ここから取り込む</p>
-          </div>
-        </details>
-      ) : null}
+      {apple ? <ShortcutSetupGuide variant="session" /> : null}
     </section>
   );
 }
@@ -2169,6 +2296,7 @@ export function RecordingScreen({
           予定 {scheduledStores.length}件
         </span>
       </div>
+      <ShortcutSetupGuide variant="list" />
 
       {session.pendingResume && (
         <section className="space-y-2.5 rounded-card border border-main bg-main-soft p-4">
