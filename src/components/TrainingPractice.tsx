@@ -7,6 +7,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { ProductTrainingMaterial, ReferencePlatform } from "../data/trainingMaterials";
+import { getFiberFaqs, getFiberFit } from "../data/trainingLessonContentFiber";
 
 // 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
 const PLATFORM_NEUTRAL = "bg-surface-2 text-ink border-line-strong";
@@ -31,6 +32,12 @@ export interface QuizState {
 }
 
 export function FitLists({ material }: { material: ProductTrainingMaterial }) {
+  const fiberFit = getFiberFit(material.productId);
+  const recommendedFor = fiberFit ? fiberFit.recommendedFor : material.recommendedFor;
+  const notRecommendedFor = fiberFit ? fiberFit.notRecommendedFor : material.notRecommendedFor;
+  const empty = (
+    <p className="text-xs text-sub">準備中</p>
+  );
   return (
   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
     <div className="rounded-card border border-success/40 bg-success-soft/60 p-4">
@@ -47,8 +54,9 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
           </p>
         </div>
       </div>
+      {recommendedFor.length === 0 ? empty : (
       <ul className="space-y-2">
-        {material.recommendedFor.map((item, idx) => (
+        {recommendedFor.map((item, idx) => (
           <li
             key={idx}
             className="flex items-start gap-2 rounded-control border border-success-soft bg-surface p-3 text-xs font-semibold text-ink"
@@ -58,6 +66,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
           </li>
         ))}
       </ul>
+      )}
     </div>
 
     <div className="rounded-card border border-error/40 bg-error-soft/60 p-4">
@@ -74,8 +83,9 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
           </p>
         </div>
       </div>
+      {notRecommendedFor.length === 0 ? empty : (
       <ul className="space-y-2">
-        {material.notRecommendedFor.map((item, idx) => (
+        {notRecommendedFor.map((item, idx) => (
           <li
             key={idx}
             className="flex items-start gap-2 rounded-control border border-error-soft bg-surface p-3 text-xs font-semibold text-ink"
@@ -85,15 +95,26 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
           </li>
         ))}
       </ul>
+      )}
     </div>
   </div>
   );
 }
 
 export function FaqList({ material }: { material: ProductTrainingMaterial }) {
+  const fiberFaqs = getFiberFaqs(material.productId);
+  const faqs: { question: string; counterTalk: string; checkPoint?: string }[] = fiberFaqs
+    ?? material.faqCounters.map((faq) => ({
+        question: faq.question,
+        counterTalk: faq.counterTalk,
+        checkPoint: faq.checkPoint,
+      }));
+  if (faqs.length === 0) {
+    return <p className="text-sm text-sub">準備中</p>;
+  }
   return (
   <div className="space-y-3">
-    {material.faqCounters.map((faq, idx) => (
+    {faqs.map((faq, idx) => (
       <div
         key={idx}
         className="space-y-2 rounded-card border border-line bg-surface-2/60 p-4"
@@ -112,10 +133,12 @@ export function FaqList({ material }: { material: ProductTrainingMaterial }) {
             {faq.counterTalk}
           </p>
         </div>
+        {faq.checkPoint ? (
         <div className="flex items-center gap-1.5 text-xs font-semibold text-success-text">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>確認ポイント：{faq.checkPoint}</span>
         </div>
+        ) : null}
       </div>
     ))}
   </div>
