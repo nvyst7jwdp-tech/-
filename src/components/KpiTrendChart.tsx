@@ -58,11 +58,11 @@ export function KpiTrendChart({
       className="space-y-3 rounded-card border border-line bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-extrabold text-ink">KPI推移（折れ線グラフ）</p>
+        <p className="text-sm font-semibold text-ink">KPI推移（折れ線グラフ）</p>
         <div
           role="tablist"
           aria-label="グラフ期間切り替え"
-          className="inline-flex rounded-control border border-line bg-surface-2 p-0.5 text-[11px] font-extrabold"
+          className="inline-flex rounded-control border border-line bg-surface-2 p-0.5 text-xs font-medium"
         >
           <button
             type="button"
@@ -96,7 +96,7 @@ export function KpiTrendChart({
       </div>
 
       {/* 凡例 */}
-      <div className="flex flex-wrap items-center gap-3 text-[11px] font-extrabold">
+      <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
         <span className="inline-flex items-center gap-1.5 text-ink">
           <span className="h-2.5 w-2.5 rounded-full bg-kick" />
           <span>キック</span>
@@ -113,7 +113,7 @@ export function KpiTrendChart({
 
       {/* 選択中ポイントの数値表示 */}
       {activePoint && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-canvas px-3 py-2 text-xs font-extrabold">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-canvas px-3 py-2 text-xs font-semibold">
           <span className="text-ink">{activePoint.label}</span>
           <div className="flex items-center gap-2.5 tabular-nums">
             <span className="text-kick-text">▶ キック {activePoint.kick}</span>
@@ -124,7 +124,7 @@ export function KpiTrendChart({
       )}
 
       {points.length === 0 ? (
-        <p className="py-6 text-center text-xs font-bold text-sub">
+        <p className="py-6 text-center text-xs font-medium text-sub">
           表示できる推移データがありません。
         </p>
       ) : (
@@ -153,8 +153,8 @@ export function KpiTrendChart({
                     x={padL - 6}
                     y={y + 3}
                     textAnchor="end"
-                    fontSize="9"
-                    fontWeight="700"
+                    fontSize="11"
+                    fontWeight="500"
                     fill="#66574A"
                   >
                     {t}
@@ -239,8 +239,8 @@ export function KpiTrendChart({
                     x={x}
                     y={height - 8}
                     textAnchor="middle"
-                    fontSize="9"
-                    fontWeight={isSelected ? "800" : "700"}
+                    fontSize="11"
+                    fontWeight={isSelected ? "600" : "500"}
                     fill={isSelected ? "#2A1F17" : "#66574A"}
                   >
                     {p.label}

@@ -32,14 +32,14 @@ export class LazyScreenErrorBoundary extends React.Component<Props, State> {
           role="alert"
           className="space-y-3 rounded-card border border-line bg-surface p-5 text-center"
         >
-          <p className="text-sm font-extrabold text-ink">読み込めませんでした</p>
+          <p className="text-sm font-semibold text-ink">読み込めませんでした</p>
           <p className="text-xs font-medium leading-relaxed text-sub">
             通信状況を確認するか、再読み込みしてください。
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-[44px] w-full rounded-control bg-main text-sm font-extrabold text-white"
+            className="min-h-[44px] w-full rounded-control bg-main text-sm font-bold text-white"
           >
             再読み込み
           </button>

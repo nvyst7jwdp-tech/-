@@ -9,7 +9,7 @@ export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
   return (
     <div className="rounded-card border border-line bg-surface p-4 shadow-card">
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-bold tracking-wide text-sub">
+        <span className="text-xs font-medium tracking-wide text-sub">
           商材特性グラフ（営業視点 100点評価目安）
         </span>
         <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
@@ -23,9 +23,9 @@ export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
           return (
             <div key={m.label}>
               <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="font-bold text-ink">{m.label}</span>
+                <span className="font-semibold text-ink">{m.label}</span>
                 <span
-                  className="rounded-badge px-1.5 py-0.5 text-[11px] font-bold"
+                  className="rounded-badge px-1.5 py-0.5 text-[11px] font-semibold"
                   style={{ backgroundColor: palette.bg, color: palette.text }}
                 >
                   {m.score} / 100
@@ -37,7 +37,7 @@ export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
                   style={{ width: `${widthPct}%`, backgroundColor: palette.bar }}
                 />
               </div>
-              <p className="mt-1 text-[11px] text-sub">{m.note}</p>
+              <p className="mt-1 text-xs text-sub">{m.note}</p>
             </div>
           );
         })}
@@ -57,14 +57,14 @@ export function DifferentiationChart({
     <div className="rounded-card border border-line bg-surface-2 p-4 shadow-xs">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-xs font-extrabold text-ink">
+          <span className="text-xs font-semibold text-ink">
             同ジャンル他サービスとの違い・差別化ポイント
           </span>
-          <p className="text-[11px] text-sub">
+          <p className="text-xs text-sub">
             「{productName}」を他社と比べてどう使い分けるか一目で比較
           </p>
         </div>
-        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-white">
+        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-white">
           競合比較
         </span>
       </div>
@@ -75,10 +75,10 @@ export function DifferentiationChart({
             className="rounded-control border border-line bg-surface p-3 shadow-2xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-sub">
+              <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
                 vs {item.rival}
               </span>
-              <span className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-extrabold text-success-text">
+              <span className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">
                 勝ち筋：{item.winPoint}
               </span>
             </div>
@@ -125,22 +125,22 @@ export function ReadinessGauge({
           />
         </svg>
         <div>
-          <div className="text-[11px] font-bold text-sub">総合おすすめ度</div>
-          <div className="text-xl font-extrabold text-main-text">{avg}点</div>
-          <div className="text-[11px] text-sub">特性平均スコア</div>
+          <div className="text-xs font-medium text-sub">総合おすすめ度</div>
+          <div className="text-xl font-bold text-main-text">{avg}点</div>
+          <div className="text-xs text-sub">特性平均スコア</div>
         </div>
       </div>
 
       <div className="flex flex-col justify-center rounded-card border border-line bg-surface-2 p-3.5">
-        <div className="text-[11px] font-bold text-sub">事前準備アイテム</div>
-        <div className="mt-0.5 text-xl font-extrabold text-ink">{reqCount}項目</div>
-        <div className="text-[11px] text-sub">商談前に確認・回収</div>
+        <div className="text-xs font-medium text-sub">事前準備アイテム</div>
+        <div className="mt-0.5 text-xl font-bold text-ink">{reqCount}項目</div>
+        <div className="text-xs text-sub">商談前に確認・回収</div>
       </div>
 
       <div className="flex flex-col justify-center rounded-card border border-line bg-surface-2 p-3.5">
-        <div className="text-[11px] font-bold text-sub">導入完了までの手順</div>
-        <div className="mt-0.5 text-xl font-extrabold text-ink">{stepCount}ステップ</div>
-        <div className="text-[11px] text-sub">申込〜利用開始まで</div>
+        <div className="text-xs font-medium text-sub">導入完了までの手順</div>
+        <div className="mt-0.5 text-xl font-bold text-ink">{stepCount}ステップ</div>
+        <div className="text-xs text-sub">申込〜利用開始まで</div>
       </div>
     </div>
   );
@@ -155,12 +155,12 @@ export function BeforeAfterVisual({
 }) {
   return (
     <div className="rounded-card border border-line bg-surface-2 p-4">
-      <div className="mb-2.5 text-xs font-extrabold text-sub">
+      <div className="mb-2.5 text-xs font-medium text-sub">
         導入イメージ図解（Before 課題 → After 導入効果）
       </div>
       <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-11">
         <div className="rounded-control border border-error/40 bg-surface p-3 md:col-span-5">
-          <span className="rounded bg-error-soft px-2 py-0.5 text-[11px] font-extrabold text-error-text">
+          <span className="rounded bg-error-soft px-2 py-0.5 text-[11px] font-semibold text-error-text">
             BEFORE（導入前の悩み）
           </span>
           <p className="mt-1.5 text-xs font-semibold text-sub">
@@ -168,12 +168,12 @@ export function BeforeAfterVisual({
           </p>
         </div>
         <div className="flex justify-center md:col-span-1">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-main text-xs font-extrabold text-white">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-main text-xs font-semibold text-white">
             →
           </div>
         </div>
         <div className="rounded-control border border-success/40 bg-surface p-3 md:col-span-5">
-          <span className="rounded bg-success-soft px-2 py-0.5 text-[11px] font-extrabold text-success-text">
+          <span className="rounded bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">
             AFTER（導入後の変化）
           </span>
           <p className="mt-1.5 text-xs font-semibold text-sub">
@@ -219,7 +219,7 @@ function DiagramBox({ lines, accent = false }: { lines: string[]; accent?: boole
       {lines.map((line, i) => (
         <span
           key={`${i}-${line}`}
-          className={`text-xs leading-snug ${i === 0 ? "font-bold text-ink" : "font-medium text-sub"}`}
+          className={`text-xs leading-snug ${i === 0 ? "font-semibold text-ink" : "font-medium text-sub"}`}
         >
           {line}
         </span>
@@ -239,19 +239,19 @@ export function GenreVisualIllustration({ genre }: { genre: string }) {
   const label = `${genre}の流れ：${d.left.join(" ")} → ${d.mid.join(" ")} → ${d.right.join(" ")}`;
   return (
     <div className="gurupo-genre-diagram rounded-control border border-line bg-surface-2 p-2">
-      <p className="mb-2 px-1 text-xs font-extrabold text-ink">ジャンル：{genre}</p>
+      <p className="mb-2 px-1 text-xs font-semibold text-ink">ジャンル：{genre}</p>
       <div
         role="img"
         aria-label={label}
         className="flex flex-col items-stretch gap-1 min-[420px]:grid min-[420px]:grid-cols-[1fr_auto_1.3fr_auto_0.8fr] min-[420px]:items-stretch min-[420px]:gap-1.5"
       >
         <DiagramBox lines={d.left} />
-        <span aria-hidden="true" className="flex items-center justify-center text-sm font-extrabold text-main">
+        <span aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-main">
           <span className="min-[420px]:hidden">↓</span>
           <span className="hidden min-[420px]:inline">→</span>
         </span>
         <DiagramBox lines={d.mid} accent />
-        <span aria-hidden="true" className="flex items-center justify-center text-sm font-extrabold text-main">
+        <span aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-main">
           <span className="min-[420px]:hidden">↓</span>
           <span className="hidden min-[420px]:inline">→</span>
         </span>
@@ -264,14 +264,14 @@ export function GenreVisualIllustration({ genre }: { genre: string }) {
 export function FlowDiagram({ steps }: { steps: string[] }) {
   return (
     <div className="rounded-card border border-line bg-surface-2 p-4">
-      <div className="mb-3 text-xs font-bold text-sub">提案〜導入の基本フロー図解</div>
+      <div className="mb-3 text-xs font-medium text-sub">提案〜導入の基本フロー図解</div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
         {steps.map((step, idx) => (
           <div
             key={`${idx}-${step}`}
             className="relative flex items-center gap-2 rounded-control border border-line bg-surface p-3 shadow-xs"
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-main text-xs font-bold text-white">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-main text-xs font-semibold text-white">
               {idx + 1}
             </span>
             <span className="text-xs font-semibold leading-snug text-ink">{step}</span>

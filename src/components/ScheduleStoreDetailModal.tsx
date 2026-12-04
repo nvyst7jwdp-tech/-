@@ -70,9 +70,9 @@ export function ScheduleStoreDetailModal({
         <div className="flex items-start justify-between gap-2 border-b border-line bg-surface px-4 py-3.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="text-base font-extrabold text-ink">{storeName}</h2>
+              <h2 className="text-base font-semibold text-ink">{storeName}</h2>
               {storeRecord?.status && (
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${getStatusToken(storeRecord.status).badgeClass}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${getStatusToken(storeRecord.status).badgeClass}`}>
                   {statusWithSymbol(storeRecord.status)}
                 </span>
               )}
@@ -87,7 +87,7 @@ export function ScheduleStoreDetailModal({
                   href={routeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-extrabold text-ink"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink"
                 >
                   <Navigation className="h-3 w-3 text-main-text" />
                   <span>経路</span>
@@ -97,7 +97,7 @@ export function ScheduleStoreDetailModal({
             {resolvedPhone && (
               <a
                 href={`tel:${resolvedPhone}`}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-ink underline"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-ink underline"
               >
                 <Phone className="h-3 w-3 text-main-text" />
                 <span>{resolvedPhone}</span>
@@ -119,15 +119,15 @@ export function ScheduleStoreDetailModal({
           {(rich?.websiteUrl ||
             (rich?.gourmetLinks && rich.gourmetLinks.length > 0) ||
             (rich?.snsLinks && rich.snsLinks.length > 0)) && (
-            <div className="space-y-1.5 rounded-control border border-line bg-surface p-2.5 text-[11px]">
+            <div className="space-y-1.5 rounded-control border border-line bg-surface p-2.5 text-xs">
               {rich.websiteUrl && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-sub">ウェブサイト:</span>
+                  <span className="font-medium text-sub">ウェブサイト:</span>
                   <a
                     href={rich.websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-badge border border-line bg-surface px-2 py-0.5 font-extrabold text-ink underline"
+                    className="rounded-badge border border-line bg-surface px-2 py-0.5 font-semibold text-ink underline"
                   >
                     公式サイト
                   </a>
@@ -135,14 +135,14 @@ export function ScheduleStoreDetailModal({
               )}
               {rich.gourmetLinks && rich.gourmetLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-sub">グルメサイト:</span>
+                  <span className="font-medium text-sub">グルメサイト:</span>
                   {rich.gourmetLinks.map((gl, idx) => (
                     <a
                       key={idx}
                       href={gl.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-badge border border-warning/40 bg-warning-soft px-2 py-0.5 font-extrabold text-warning-text underline"
+                      className="rounded-badge border border-warning/40 bg-warning-soft px-2 py-0.5 font-semibold text-warning-text underline"
                     >
                       {gl.label}
                     </a>
@@ -151,14 +151,14 @@ export function ScheduleStoreDetailModal({
               )}
               {rich.snsLinks && rich.snsLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-sub">公式SNS:</span>
+                  <span className="font-medium text-sub">公式SNS:</span>
                   {rich.snsLinks.map((sl, idx) => (
                     <a
                       key={idx}
                       href={sl.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`rounded-badge border px-2 py-0.5 font-extrabold underline ${
+                      className={`rounded-badge border px-2 py-0.5 font-semibold underline ${
                         /instagram/i.test(sl.label) || /instagram\.com/i.test(sl.url)
                           ? "border-listing/40 bg-listing-soft text-listing-text"
                           : "border-appo/40 bg-appo-soft text-appo-text"
@@ -191,7 +191,7 @@ export function ScheduleStoreDetailModal({
                 role="tab"
                 aria-selected={activeTab === t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`min-h-[32px] truncate rounded-badge px-1 text-[11px] font-extrabold ${
+                className={`min-h-[32px] truncate rounded-badge px-1 text-[11px] font-semibold ${
                   activeTab === t.id ? "bg-accent text-white" : "text-sub"
                 }`}
               >
@@ -203,45 +203,45 @@ export function ScheduleStoreDetailModal({
           {activeTab === "status" && (
             <div className="space-y-2 rounded-card border border-line bg-surface p-3.5 text-xs">
               <div className="flex justify-between">
-                <span className="font-bold text-sub">ステータス</span>
-                <span className="font-extrabold text-ink">
+                <span className="font-medium text-sub">ステータス</span>
+                <span className="font-semibold text-ink">
                   {storeRecord?.status || "予定連携"}
                 </span>
               </div>
               {storeRecord?.appointmentDate && (
                 <div className="flex justify-between">
-                  <span className="font-bold text-sub">アポ日時</span>
-                  <span className="font-extrabold text-ink">
+                  <span className="font-medium text-sub">アポ日時</span>
+                  <span className="font-semibold text-ink">
                     {storeRecord.appointmentDate} {storeRecord.appointmentTime || ""}
                   </span>
                 </div>
               )}
               {(storeRecord?.interviewerName || storeRecord?.ownerName) && (
                 <div className="flex justify-between">
-                  <span className="font-bold text-sub">担当者</span>
-                  <span className="font-extrabold text-ink">
+                  <span className="font-medium text-sub">担当者</span>
+                  <span className="font-semibold text-ink">
                     {storeRecord.interviewerName || storeRecord.ownerName}
                   </span>
                 </div>
               )}
               {(storeRecord?.memos?.length ?? 0) > 0 || getLegacyNote(storeRecord?.situation) ? (
                 <div className="space-y-1.5 rounded-control bg-surface p-2.5">
-                  <p className="text-[11px] font-extrabold text-sub">メモ</p>
+                  <p className="text-xs font-medium text-sub">メモ</p>
                   {(storeRecord?.memos ?? []).slice(0, 3).map((m) => (
                     <div key={m.id} className="rounded-badge bg-canvas px-2.5 py-1.5">
-                      <p className="text-[11px] font-bold text-sub">
+                      <p className="text-xs font-medium text-sub">
                         {m.authorName || "名前なし"}　{formatMemoDate(m.createdAt)}
                       </p>
-                      <p className="mt-0.5 whitespace-pre-line break-words font-bold text-ink">{m.text}</p>
+                      <p className="mt-0.5 whitespace-pre-line break-words font-semibold text-ink">{m.text}</p>
                     </div>
                   ))}
                   {(storeRecord?.memos?.length ?? 0) > 3 && (
-                    <p className="text-[11px] font-bold text-sub">
+                    <p className="text-xs font-medium text-sub">
                       ほか{(storeRecord?.memos?.length ?? 0) - 3}件は顧客タブで見られます
                     </p>
                   )}
                   {getLegacyNote(storeRecord?.situation) && (
-                    <p className="whitespace-pre-line break-words font-bold text-ink">
+                    <p className="whitespace-pre-line break-words font-semibold text-ink">
                       {getLegacyNote(storeRecord?.situation)}
                     </p>
                   )}

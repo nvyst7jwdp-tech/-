@@ -802,7 +802,7 @@ export function StoresScreen({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold text-ink">
+        <h1 className="text-xl font-bold text-ink">
           {fixedSection === "customers" ? "顧客管理" : fixedSection === "prospects" ? "店舗検索" : "顧客・店舗"}
         </h1>
       </div>
@@ -819,7 +819,7 @@ export function StoresScreen({
           role="tab"
           aria-selected={sectionTab === "customers"}
           onClick={() => setSectionTab("customers")}
-          className={`min-h-[42px] rounded-control text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+          className={`min-h-[42px] rounded-control text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
             sectionTab === "customers"
               ? "bg-accent text-white"
               : "text-sub"
@@ -832,7 +832,7 @@ export function StoresScreen({
           role="tab"
           aria-selected={sectionTab === "prospects"}
           onClick={() => setSectionTab("prospects")}
-          className={`min-h-[42px] rounded-control text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+          className={`min-h-[42px] rounded-control text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
             sectionTab === "prospects"
               ? "bg-main text-white"
               : "text-sub"
@@ -857,7 +857,7 @@ export function StoresScreen({
             <button
               type="button"
               onClick={() => setScopeFilter("mine")}
-              className={`min-h-[40px] rounded-control text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+              className={`min-h-[40px] rounded-control text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
                 effectiveScope === "mine"
                   ? "bg-accent text-white"
                   : "text-sub"
@@ -868,7 +868,7 @@ export function StoresScreen({
             <button
               type="button"
               onClick={() => setScopeFilter("team")}
-              className={`flex min-h-[40px] items-center justify-center gap-1 rounded-control text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+              className={`flex min-h-[40px] items-center justify-center gap-1 rounded-control text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
                 effectiveScope === "team"
                   ? "bg-accent text-white"
                   : "text-sub"
@@ -880,15 +880,15 @@ export function StoresScreen({
 
           {!loading && effectiveScope === "mine" && mineStoreCount === 0 && (
             <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-4 text-center">
-              <p className="text-sm font-extrabold text-ink">あなたの担当店はまだありません</p>
-              <p className="text-[11px] font-bold leading-relaxed text-sub">
+              <p className="text-sm font-semibold text-ink">あなたの担当店はまだありません</p>
+              <p className="text-xs font-medium leading-relaxed text-sub">
                 アポ獲得者か取材担当になった店舗が「自分の店舗」に表示されます。チームの顧客は「チーム全体」で確認できます。
               </p>
               {stores.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setScopeFilter("team")}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-control bg-accent px-4 text-xs font-extrabold text-white"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-control bg-accent px-4 text-xs font-semibold text-white"
                 >
                   チーム全体を見る（{stores.length}件）
                 </button>
@@ -898,11 +898,11 @@ export function StoresScreen({
 
           {!loading && scopedStores.length > 0 && filteredCustomers.length === 0 && hasActiveCustomerFilter && (
             <div className="flex items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3">
-              <p className="text-xs font-bold text-sub">絞り込み条件に合う顧客がありません。</p>
+              <p className="text-xs font-medium text-sub">絞り込み条件に合う顧客がありません。</p>
               <button
                 type="button"
                 onClick={resetCustomerFilters}
-                className="shrink-0 rounded-badge border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-extrabold"
+                className="shrink-0 rounded-badge border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-semibold"
               >
                 条件をクリア
               </button>
@@ -921,7 +921,7 @@ export function StoresScreen({
                 className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium focus:border-main focus:outline-none"
               />
             </div>
-            <div className="flex rounded-control border-2 border-line bg-surface-2 p-0.5 text-xs font-extrabold">
+            <div className="flex rounded-control border-2 border-line bg-surface-2 p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setCustomerViewMode("map")}
@@ -952,7 +952,7 @@ export function StoresScreen({
                 setPrefFilter(e.target.value);
                 setCityFilter("すべて");
               }}
-              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-extrabold text-ink focus:border-main focus:outline-none"
+              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink focus:border-main focus:outline-none"
             >
               {prefectureOptions.map((pref) => (
                 <option key={pref} value={pref}>
@@ -965,7 +965,7 @@ export function StoresScreen({
               value={cityFilter}
               disabled={prefFilter === "すべて"}
               onChange={(e) => setCityFilter(e.target.value)}
-              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-extrabold text-ink focus:border-main focus:outline-none disabled:bg-surface-2 disabled:text-sub"
+              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink focus:border-main focus:outline-none disabled:bg-surface-2 disabled:text-sub"
             >
               {cityOptions.map((city) => (
                 <option key={city} value={city}>
@@ -982,7 +982,7 @@ export function StoresScreen({
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`min-h-[38px] shrink-0 rounded-full border-2 px-3.5 text-xs font-extrabold transition-opacity duration-100 active:opacity-80 ${
+                className={`min-h-[38px] shrink-0 rounded-full border-2 px-3.5 text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
                   statusFilter === st
                     ? "border-main bg-main text-on-main"
                     : "border-line bg-surface text-sub"
@@ -994,7 +994,7 @@ export function StoresScreen({
           </div>
 
           {loading ? (
-            <p className="py-6 text-center text-xs font-bold text-sub">
+            <p className="py-6 text-center text-xs font-medium text-sub">
               顧客データを読み込み中...
             </p>
           ) : customerViewMode === "map" ? (
@@ -1033,7 +1033,7 @@ export function StoresScreen({
                   className="flex w-full shrink-0 flex-col items-center gap-1 pb-1"
                 >
                   <div className="h-1.5 w-12 rounded-full bg-line-strong" />
-                  <span className="w-full text-left text-xs font-extrabold text-ink">
+                  <span className="w-full text-left text-xs font-semibold text-ink">
                     登録顧客 {filteredCustomers.length}件（タップで開閉）
                   </span>
                 </button>
@@ -1050,13 +1050,13 @@ export function StoresScreen({
                         className="flex w-full items-center justify-between rounded-control border border-line bg-surface p-2.5 text-left"
                       >
                         <div className="min-w-0">
-                          <span className={`rounded-badge px-1.5 py-0.5 text-[11px] font-extrabold ${getStatusToken(st.status).badgeClass}`}>
+                          <span className={`rounded-badge px-1.5 py-0.5 text-[11px] font-semibold ${getStatusToken(st.status).badgeClass}`}>
                             {statusWithSymbol(st.status)}
                           </span>
-                          <p className="mt-1 truncate text-xs font-extrabold text-ink">{st.name}</p>
-                          <p className="truncate text-[11px] text-sub">{st.address}</p>
+                          <p className="mt-1 truncate text-xs font-semibold text-ink">{st.name}</p>
+                          <p className="truncate text-xs text-sub">{st.address}</p>
                         </div>
-                        <span className="shrink-0 text-[11px] font-extrabold text-main-text">地図へ</span>
+                        <span className="shrink-0 text-xs font-medium text-main-text">地図へ</span>
                       </button>
                     ))}
                   </div>
@@ -1065,7 +1065,7 @@ export function StoresScreen({
               </ModalPortal>
             </div>
           ) : filteredCustomers.length === 0 ? (
-            <div className="rounded-card border border-line bg-surface p-5 text-center text-xs font-bold text-sub">
+            <div className="rounded-card border border-line bg-surface p-5 text-center text-xs font-medium text-sub">
               {scopedStores.length === 0
                 ? effectiveScope === "mine"
                   ? "担当店が登録されると、ここに一覧で表示されます。"
@@ -1077,11 +1077,11 @@ export function StoresScreen({
               {filteredCustomers.map((store) => (
                 <article key={store.id} className="rounded-card border border-line bg-surface p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`rounded-badge px-2 py-1 text-xs font-extrabold ${getStatusToken(store.status).badgeClass}`}>
+                    <span className={`rounded-badge px-2 py-1 text-xs font-semibold ${getStatusToken(store.status).badgeClass}`}>
                       {statusWithSymbol(store.status)}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-sub">
+                      <span className="text-xs font-medium text-sub">
                         登録者：{resolveOwnerName(store)}
                       </span>
                       {(isLeader || store.ownerUid === profile.uid) && (
@@ -1098,7 +1098,7 @@ export function StoresScreen({
                       )}
                     </div>
                   </div>
-                  <h2 className="mt-1.5 text-base font-extrabold text-ink">
+                  <h2 className="mt-1.5 text-base font-semibold text-ink">
                     {store.name.trim() || (
                       <span className="text-sub">（店名未設定）</span>
                     )}
@@ -1107,7 +1107,7 @@ export function StoresScreen({
                     (store.appointmentDate ||
                       store.appointmentTime ||
                       store.interviewerName) && (
-                      <div className="mt-1 space-y-0.5 text-xs font-extrabold text-appo-text">
+                      <div className="mt-1 space-y-0.5 text-xs font-semibold text-appo-text">
                         {(store.appointmentDate || store.appointmentTime) && (
                           <p className="flex items-center gap-1">
                             <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -1117,7 +1117,7 @@ export function StoresScreen({
                           </p>
                         )}
                         {(store.interviewerUid || store.interviewerName) && (
-                          <p className="pl-4.5 text-[11px]">
+                          <p className="pl-4.5 text-xs">
                             取材担当：
                             {(store.interviewerUid && userNameMap.get(store.interviewerUid)) ||
                               store.interviewerName}
@@ -1132,7 +1132,7 @@ export function StoresScreen({
                     </p>
                   )}
                   {(store.lastInterviewDate || store.lastInterviewOutcome) && (
-                    <p className="mt-1 inline-flex items-center gap-1 rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-ink">
+                    <p className="mt-1 inline-flex items-center gap-1 rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink">
                       <span>最終取材：{store.lastInterviewDate || "—"}</span>
                       {store.lastInterviewOutcome && (
                         <span className="text-main-text">（{store.lastInterviewOutcome}）</span>
@@ -1144,7 +1144,7 @@ export function StoresScreen({
                       {store.contractProducts.map((cp) => (
                         <span
                           key={cp}
-                          className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-extrabold text-success-text"
+                          className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text"
                         >
                           契約：{cp}
                         </span>
@@ -1158,7 +1158,7 @@ export function StoresScreen({
                     <button
                       type="button"
                       onClick={() => handleFocusOnMap(store)}
-                      className="flex min-h-[44px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-xs font-extrabold text-ink active:opacity-80"
+                      className="flex min-h-[44px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-xs font-semibold text-ink active:opacity-80"
                     >
                       <MapPin className="h-3.5 w-3.5 text-main-text" />
                       <span>地図</span>
@@ -1168,7 +1168,7 @@ export function StoresScreen({
                       onClick={() =>
                         setSelectedListStoreId((prev) => (prev === store.id ? null : store.id))
                       }
-                      className={`flex min-h-[44px] items-center justify-center gap-1 rounded-control border text-xs font-extrabold active:opacity-80 ${
+                      className={`flex min-h-[44px] items-center justify-center gap-1 rounded-control border text-xs font-semibold active:opacity-80 ${
                         selectedListStoreId === store.id
                           ? "border-main bg-main-soft text-main-text"
                           : "border-line-strong bg-surface text-ink"
@@ -1181,7 +1181,7 @@ export function StoresScreen({
                       <button
                         type="button"
                         onClick={() => openEditor(store)}
-                        className="min-h-[44px] rounded-control border border-line-strong bg-surface text-xs font-extrabold text-ink active:opacity-80"
+                        className="min-h-[44px] rounded-control border border-line-strong bg-surface text-xs font-semibold text-ink active:opacity-80"
                       >
                         ステータス
                       </button>
@@ -1193,7 +1193,7 @@ export function StoresScreen({
                           ? onOpenStoreRecords({ id: store.id, name: store.name })
                           : onNavigateTab("recording")
                       }
-                      className="min-h-[44px] rounded-control bg-main text-xs font-extrabold text-on-main active:opacity-80"
+                      className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-on-main active:opacity-80"
                     >
                       訪問記録
                     </button>
@@ -1226,13 +1226,13 @@ export function StoresScreen({
         <div className="space-y-3.5">
           <div className="space-y-1.5">
             {/* ジャンル絞り込み（複数同時選択対応＋毎日自動更新ステータス） */}
-            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-sub">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-sub">
               <span>
                 {selectedGenres.length === 0
                   ? "ジャンル：すべて（複数選択可）"
                   : `選択中(${selectedGenres.length})：${selectedGenres.join("・")}`}
               </span>
-              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-extrabold text-sub">
+              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-sub">
                 毎日自動更新：{getDailyMapCacheDate()}
               </span>
             </div>
@@ -1240,7 +1240,7 @@ export function StoresScreen({
               <button
                 type="button"
                 onClick={() => setGenreDrawerOpen((prev) => !prev)}
-                className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold ${
+                className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-semibold ${
                   genreDrawerOpen
                     ? "border-main bg-main text-on-main"
                     : "border-line-strong bg-canvas text-ink"
@@ -1259,7 +1259,7 @@ export function StoresScreen({
                       key={genre}
                       type="button"
                       onClick={() => toggleGenreAndSearch(genre)}
-                      className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-extrabold transition-opacity duration-100 active:opacity-80 ${
+                      className={`min-h-[30px] shrink-0 rounded-full border-2 px-2.5 text-[11px] font-semibold transition-opacity duration-100 active:opacity-80 ${
                         active
                           ? "border-main bg-main text-white"
                           : "border-line bg-surface text-sub"
@@ -1284,7 +1284,7 @@ export function StoresScreen({
                       key={genre}
                       type="button"
                       onClick={() => toggleGenreAndSearch(genre)}
-                      className={`min-h-[32px] truncate rounded-control border px-2 text-[11px] font-extrabold ${
+                      className={`min-h-[32px] truncate rounded-control border px-2 text-xs font-semibold ${
                         active
                           ? "border-main bg-main text-white"
                           : "border-line bg-surface text-sub"
@@ -1303,12 +1303,12 @@ export function StoresScreen({
                 value={placeQuery}
                 onChange={(e) => setPlaceQuery(e.target.value)}
                 placeholder="駅名・エリアで検索（例：難波駅）"
-                className="min-h-[38px] min-w-0 w-0 flex-1 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-bold focus:border-main focus:outline-none"
+                className="min-h-[38px] min-w-0 w-0 flex-1 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-semibold focus:border-main focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={searchingPlaces}
-                className="min-h-[38px] rounded-control bg-accent px-3 text-xs font-extrabold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                className="min-h-[38px] rounded-control bg-accent px-3 text-xs font-semibold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
               >
                 検索
               </button>
@@ -1317,7 +1317,7 @@ export function StoresScreen({
                 disabled={searchingPlaces}
                 onClick={handleSearchCurrentLocation}
                 aria-label="現在地周辺を検索"
-                className="flex min-h-[38px] items-center gap-1 rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-extrabold text-ink active:opacity-80 disabled:opacity-60"
+                className="flex min-h-[38px] items-center gap-1 rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink active:opacity-80 disabled:opacity-60"
               >
                 <LocateFixed className="h-4 w-4 text-main-text" />
                 <span className="hidden sm:inline">現在地</span>
@@ -1325,7 +1325,7 @@ export function StoresScreen({
             </form>
 
             {placeError && (
-              <p role="alert" className="text-xs font-extrabold text-error-text">
+              <p role="alert" className="text-xs font-semibold text-error-text">
                 {placeError}
               </p>
             )}
@@ -1453,7 +1453,7 @@ export function StoresScreen({
                 className="flex w-full shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 select-none touch-none"
               >
                 <div className="h-1.5 w-12 rounded-full bg-line-strong" />
-                <div className="flex w-full items-center justify-between gap-2 text-xs font-extrabold text-ink">
+                <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-ink">
                   <button
                     type="button"
                     onClick={() =>
@@ -1473,7 +1473,7 @@ export function StoresScreen({
                     <button
                       type="button"
                       onClick={() => setActiveCandidateId(null)}
-                      className="rounded-badge border border-line bg-surface px-2.5 py-0.5 text-[11px] font-extrabold text-sub"
+                      className="rounded-badge border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-sub"
                     >
                       ← 一覧へ
                     </button>
@@ -1497,7 +1497,7 @@ export function StoresScreen({
                   </div>
 
                   {unregisteredCandidates.length === 0 ? (
-                    <p className="rounded-card border border-line bg-surface p-4 text-center text-xs font-bold text-sub">
+                    <p className="rounded-card border border-line bg-surface p-4 text-center text-xs font-medium text-sub">
                       {prospectEmptyMessage}
                     </p>
                   ) : (
@@ -1537,25 +1537,25 @@ export function StoresScreen({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-extrabold text-white">
+                              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-semibold text-white">
                                 {idx + 1}
                               </span>
                               {distLabel && (
-                                <span className="rounded-badge bg-canvas px-1.5 py-0.5 text-[11px] font-extrabold text-main-text">
+                                <span className="rounded-badge bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-main-text">
                                   {distLabel}
                                 </span>
                               )}
                               {cand.genre && (
-                                <span className="rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-sub">
+                                <span className="rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-sub">
                                   {cand.genre}
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] font-bold text-sub">
+                            <span className="text-xs font-medium text-sub">
                               {cand.rating ? `★ ${cand.rating} ・ ` : ""}地図で強調
                             </span>
                           </div>
-                          <h2 className="mt-1 text-sm font-extrabold text-ink">
+                          <h2 className="mt-1 text-sm font-semibold text-ink">
                             {cand.name}
                           </h2>
                           <div className="mt-1 flex items-center justify-between gap-2">
@@ -1568,7 +1568,7 @@ export function StoresScreen({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-extrabold text-ink active:opacity-80"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink active:opacity-80"
                             >
                               <Navigation className="h-3 w-3 text-main-text" />
                               <span>経路</span>
@@ -1578,7 +1578,7 @@ export function StoresScreen({
                         {(cand.phone || candidateRichMap[cand.placeId]?.phone) && (
                           <a
                             href={`tel:${cand.phone || candidateRichMap[cand.placeId]?.phone}`}
-                            className="inline-flex items-center gap-1 text-xs font-extrabold text-ink underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-ink underline"
                           >
                             <Phone className="h-3 w-3 text-main-text" />
                             <span>{cand.phone || candidateRichMap[cand.placeId]?.phone}</span>
@@ -1625,7 +1625,7 @@ export function StoresScreen({
                             }));
                             if (next) ensureCandidateRichDetails(cand);
                           }}
-                          className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-extrabold text-ink active:opacity-80"
+                          className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
                         >
                           <span>{isExpanded ? "▲ 閉じる" : "▼ 詳細"}</span>
                         </button>
@@ -1641,19 +1641,19 @@ export function StoresScreen({
                               const hasAny = Boolean(websiteUrl || gourmetLinks.length > 0 || snsLinks.length > 0);
                               if (!hasAny && !rich?.loading) return null;
                               return (
-                                <div className="space-y-1.5 rounded-control border border-line bg-surface p-2.5 text-[11px]">
+                                <div className="space-y-1.5 rounded-control border border-line bg-surface p-2.5 text-xs">
                                   {rich?.loading && !hasAny ? (
-                                    <p className="font-bold text-sub">リンク情報を取得中...</p>
+                                    <p className="font-medium text-sub">リンク情報を取得中...</p>
                                   ) : (
                                     <>
                                       {websiteUrl && (
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-extrabold text-sub">ウェブサイト:</span>
+                                          <span className="font-medium text-sub">ウェブサイト:</span>
                                           <a
                                             href={websiteUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="rounded-badge border border-line bg-surface px-2 py-0.5 font-extrabold text-ink underline"
+                                            className="rounded-badge border border-line bg-surface px-2 py-0.5 font-semibold text-ink underline"
                                           >
                                             公式サイト
                                           </a>
@@ -1661,14 +1661,14 @@ export function StoresScreen({
                                       )}
                                       {gourmetLinks.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-extrabold text-sub">グルメサイト:</span>
+                                          <span className="font-medium text-sub">グルメサイト:</span>
                                           {gourmetLinks.map((gl, gi) => (
                                             <a
                                               key={gi}
                                               href={gl.url}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="rounded-badge border border-warning/40 bg-warning-soft px-2 py-0.5 font-extrabold text-warning-text underline"
+                                              className="rounded-badge border border-warning/40 bg-warning-soft px-2 py-0.5 font-semibold text-warning-text underline"
                                             >
                                               {gl.label}
                                             </a>
@@ -1677,14 +1677,14 @@ export function StoresScreen({
                                       )}
                                       {snsLinks.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-extrabold text-sub">公式SNS:</span>
+                                          <span className="font-medium text-sub">公式SNS:</span>
                                           {snsLinks.map((sl, si) => (
                                             <a
                                               key={si}
                                               href={sl.url}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className={`rounded-badge border px-2 py-0.5 font-extrabold underline ${
+                                              className={`rounded-badge border px-2 py-0.5 font-semibold underline ${
                                                 /instagram/i.test(sl.label) || /instagram\.com/i.test(sl.url)
                                                   ? "border-listing/40 bg-listing-soft text-listing-text"
                                                   : "border-appo/40 bg-appo-soft text-appo-text"
@@ -1723,7 +1723,7 @@ export function StoresScreen({
                                       ensureCandidateRichDetails(cand);
                                     }
                                   }}
-                                  className={`min-h-[30px] truncate rounded-badge px-1 text-[11px] font-extrabold transition ${
+                                  className={`min-h-[30px] truncate rounded-badge px-1 text-[11px] font-semibold transition ${
                                     activeDetailTab === t.id
                                       ? "bg-accent text-white"
                                       : "text-sub hover:bg-white/60"
@@ -1774,7 +1774,7 @@ export function StoresScreen({
                                     );
                                   }
                                 }}
-                                className={`min-h-[32px] rounded-badge border-2 px-1 text-[11px] font-extrabold active:opacity-80 ${
+                                className={`min-h-[32px] rounded-badge border-2 px-1 text-[11px] font-semibold active:opacity-80 ${
                                   chosenStatus === st
                                     ? "border-main bg-main text-on-main"
                                     : "border-line bg-surface text-sub"
@@ -1809,7 +1809,7 @@ export function StoresScreen({
                                       appt.interviewerUid || profile.uid
                                     );
                                   }}
-                                  className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
+                                  className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
                                 />
                                 <select
                                   aria-label={`${cand.name}のアポ時間（5分刻み）`}
@@ -1831,7 +1831,7 @@ export function StoresScreen({
                                       appt.interviewerUid || profile.uid
                                     );
                                   }}
-                                  className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
+                                  className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
                                 >
                                   {TIME_OPTIONS_5MIN.map((tm) => (
                                     <option key={tm} value={tm}>
@@ -1859,7 +1859,7 @@ export function StoresScreen({
                                     nextIv
                                   );
                                 }}
-                                className="min-h-[36px] w-full rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
+                                className="min-h-[36px] w-full rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
                               >
                                 {teamMembers.map((m) => (
                                   <option key={m.uid} value={m.uid}>
@@ -1875,11 +1875,11 @@ export function StoresScreen({
                               role="alert"
                               className="space-y-1 rounded-control border-2 border-warning bg-warning-soft p-2.5 text-xs text-warning-text"
                             >
-                              <p className="flex items-start gap-1.5 font-extrabold">
+                              <p className="flex items-start gap-1.5 font-semibold">
                                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                                 <span>{candidateWarningMap[cand.placeId]?.message}</span>
                               </p>
-                              <p className="pl-5 text-[11px] font-bold text-warning-text">
+                              <p className="pl-5 text-xs font-medium text-warning-text">
                                 {candidateWarningMap[cand.placeId]?.detail}
                               </p>
                             </div>
@@ -1887,7 +1887,7 @@ export function StoresScreen({
                           <div className="mt-2">
                         <label
                           htmlFor={`cand-note-${cand.placeId}`}
-                          className="mb-1 block text-[11px] font-extrabold text-sub"
+                          className="mb-1 block text-xs font-semibold text-sub"
                         >
                           メモ（任意）
                         </label>
@@ -1907,7 +1907,7 @@ export function StoresScreen({
                         />
                       </div>
                       {candErr && (
-                            <p className="text-xs font-extrabold text-error-text">{candErr}</p>
+                            <p className="text-xs font-semibold text-error-text">{candErr}</p>
                           )}
 
                           <button
@@ -1922,7 +1922,7 @@ export function StoresScreen({
                                 interviewerName: userNameMap.get(ivUid) || profile.name,
                               });
                             }}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-extrabold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                            className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
                           >
                             <UserPlus className="h-3.5 w-3.5" />
                             <span>
@@ -1979,7 +1979,7 @@ export function StoresScreen({
                         <button
                           type="button"
                           onClick={() => void loadMoreCandidates()}
-                          className="min-h-[40px] w-full rounded-control border-2 border-line bg-surface text-xs font-extrabold text-ink"
+                          className="min-h-[40px] w-full rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink"
                         >
                           {loadingMoreCandidates ? "読み込み中..." : "さらに読み込む"}
                         </button>
@@ -2007,7 +2007,7 @@ export function StoresScreen({
             className="gurupo-toast-pop max-h-[88dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-sheet border border-line bg-surface p-5 shadow-raised"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold">{editingStore.name}</h2>
+              <h2 className="text-base font-semibold">{editingStore.name}</h2>
               <button
                 type="button"
                 onClick={() => setEditingStore(null)}
@@ -2025,7 +2025,7 @@ export function StoresScreen({
                     setEditStatus(st);
                     setEditError("");
                   }}
-                  className={`min-h-[42px] rounded-control border-2 text-xs font-extrabold ${
+                  className={`min-h-[42px] rounded-control border-2 text-xs font-semibold ${
                     editStatus === st
                       ? "border-main bg-main text-on-main"
                       : "border-line bg-surface text-ink"
@@ -2037,7 +2037,7 @@ export function StoresScreen({
             </div>
             {editStatus === "アポ獲得" && (
               <div className="space-y-2">
-                <p className="text-xs font-extrabold text-appo-text">
+                <p className="text-xs font-semibold text-appo-text">
                   アポ獲得日時（必須）＆ 取材担当
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -2049,7 +2049,7 @@ export function StoresScreen({
                       setEditApptDate(e.target.value);
                       setEditError("");
                     }}
-                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-bold"
+                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
                   />
                   <input
                     type="time"
@@ -2059,14 +2059,14 @@ export function StoresScreen({
                       setEditApptTime(e.target.value);
                       setEditError("");
                     }}
-                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-bold"
+                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
                   />
                 </div>
                 <select
                   aria-label="取材担当"
                   value={editInterviewerUid}
                   onChange={(e) => setEditInterviewerUid(e.target.value)}
-                  className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-bold"
+                  className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold"
                 >
                   {teamMembers.map((m) => (
                     <option key={m.uid} value={m.uid}>
@@ -2079,7 +2079,7 @@ export function StoresScreen({
             {editStatus === "契約済み" && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <p className="text-xs font-extrabold text-success-text">契約日（必須）</p>
+                  <p className="text-xs font-semibold text-success-text">契約日（必須）</p>
                   <input
                     type="date"
                     aria-label="契約日"
@@ -2088,11 +2088,11 @@ export function StoresScreen({
                       setEditContractDate(e.target.value);
                       setEditError("");
                     }}
-                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-bold"
+                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold"
                   />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-sub">
+                  <p className="text-xs font-medium text-sub">
                     契約商材（複数選択可・{editContractProducts.length}件）
                   </p>
                   <div className="mt-1.5 grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto">
@@ -2107,7 +2107,7 @@ export function StoresScreen({
                               picked ? prev.filter((x) => x !== pm.name) : [...prev, pm.name]
                             )
                           }
-                          className={`min-h-[36px] rounded-badge border px-2 py-1 text-left text-[11px] font-extrabold ${
+                          className={`min-h-[36px] rounded-badge border px-2 py-1 text-left text-[11px] font-semibold ${
                             picked
                               ? "border-success bg-success-soft text-success-text"
                               : "border-line bg-surface text-ink"
@@ -2127,17 +2127,17 @@ export function StoresScreen({
                 role="alert"
                 className="space-y-1 rounded-control border-2 border-warning bg-warning-soft p-3 text-xs text-warning-text"
               >
-                <p className="flex items-start gap-1.5 font-extrabold">
+                <p className="flex items-start gap-1.5 font-semibold">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                   <span>{editBufferWarning.message}</span>
                 </p>
-                <p className="pl-5 text-[11px] font-bold text-warning-text">
+                <p className="pl-5 text-xs font-medium text-warning-text">
                   {editBufferWarning.detail}
                 </p>
               </div>
             )}
             {editError && (
-              <p className="flex items-center gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-extrabold text-error-text">
+              <p className="flex items-center gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{editError}</span>
               </p>
@@ -2145,7 +2145,7 @@ export function StoresScreen({
             <button
               type="submit"
               disabled={savingEdit}
-              className="min-h-[48px] w-full rounded-card bg-main text-sm font-extrabold text-white"
+              className="min-h-[48px] w-full rounded-card bg-main text-sm font-bold text-white"
             >
               {savingEdit ? "保存中..." : "保存する"}
             </button>
@@ -2163,16 +2163,16 @@ export function StoresScreen({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
           <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
-            <h2 className="text-base font-extrabold text-ink">顧客を削除しますか？</h2>
+            <h2 className="text-base font-semibold text-ink">顧客を削除しますか？</h2>
             <p className="text-xs font-medium leading-relaxed text-sub">
-              「<span className="font-extrabold text-ink">{deletingStore.name}</span>」を登録リストから削除します。この操作は取り消せません。
+              「<span className="font-semibold text-ink">{deletingStore.name}</span>」を登録リストから削除します。この操作は取り消せません。
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => setDeletingStore(null)}
-                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold text-ink"
+                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink"
               >
                 キャンセル
               </button>
@@ -2180,7 +2180,7 @@ export function StoresScreen({
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => void handleConfirmDelete()}
-                className="min-h-[44px] rounded-control bg-error text-xs font-extrabold text-white disabled:opacity-60"
+                className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60"
               >
                 {deletingBusy ? "削除中..." : "削除する"}
               </button>

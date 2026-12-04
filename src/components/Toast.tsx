@@ -61,7 +61,7 @@ export function Toast({ message }: { message: string }) {
         {shown && (
           <div
             data-visible={visible}
-            className="gurupo-toast flex max-w-sm items-center gap-2.5 rounded-control bg-ink px-3.5 py-2.5 text-xs font-bold text-white shadow-raised"
+            className="gurupo-toast flex max-w-sm items-center gap-2.5 rounded-control bg-ink px-3.5 py-2.5 text-xs font-semibold text-white shadow-raised"
           >
             <span
               aria-hidden="true"

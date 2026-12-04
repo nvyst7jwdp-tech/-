@@ -33,7 +33,7 @@ export function AnalysisDoneBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`gurupo-done-banner flex items-center gap-2.5 rounded-card border p-2.5 text-xs font-bold ${
+      className={`gurupo-done-banner flex items-center gap-2.5 rounded-card border p-2.5 text-xs font-semibold ${
         done
           ? "border-success/40 bg-success-soft text-success-text"
           : "border-warning/40 bg-warning-soft text-warning-text"
@@ -51,13 +51,13 @@ export function AnalysisDoneBanner({
         </svg>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-extrabold">解析が終わりました</span>
+        <span className="block text-sm font-semibold">解析が終わりました</span>
         {title && <span className="block truncate font-medium">{title}</span>}
       </span>
       <button
         type="button"
         onClick={onView}
-        className="gurupo-fade-in-late min-h-[44px] shrink-0 rounded-control bg-main px-4 text-xs font-extrabold text-on-main"
+        className="gurupo-fade-in-late min-h-[44px] shrink-0 rounded-control bg-main px-4 text-xs font-semibold text-on-main"
       >
         結果を見る
       </button>

@@ -307,7 +307,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold text-ink">予定</h1>
+        <h1 className="text-xl font-bold text-ink">予定</h1>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -323,7 +323,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
               setNewDate(selectedDate);
               setShowAddModal(true);
             }}
-            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-extrabold text-white active:opacity-80"
+            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80"
           >
             <Plus className="h-4 w-4" />
             <span>予定を追加</span>
@@ -340,21 +340,21 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           className="space-y-2 rounded-card border border-main bg-main-soft p-3.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold text-main-text">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-main-text">
               <Bell className="h-4 w-4 text-main-text" />
               <span>明日の予定リマインド（{tomorrowEvents.length}件）</span>
             </p>
             <button
               type="button"
               onClick={() => setReminderDismissed(true)}
-              className="text-[11px] font-extrabold text-main-text underline"
+              className="text-xs font-semibold text-main-text underline"
             >
               確認済み
             </button>
           </div>
           <ul className="space-y-1">
             {tomorrowEvents.slice(0, 3).map((ev) => (
-              <li key={ev.id} className="text-xs font-bold text-ink">
+              <li key={ev.id} className="text-xs font-semibold text-ink">
                 ・{ev.time} {ev.storeName}{ev.isFollowUp ? "【再対応】" : ""}（担当：{ev.interviewerName}）
               </li>
             ))}
@@ -372,7 +372,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           <button
             type="button"
             onClick={() => setScope("mine")}
-            className={`min-h-[38px] rounded-control text-xs font-extrabold ${
+            className={`min-h-[38px] rounded-control text-xs font-semibold ${
               effectiveScope === "mine" ? "bg-accent text-white" : "text-sub"
             }`}
           >
@@ -381,7 +381,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           <button
             type="button"
             onClick={() => setScope("team")}
-            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-control text-xs font-extrabold ${
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-control text-xs font-semibold ${
               effectiveScope === "team"
                 ? "bg-accent text-white"
                 : "text-sub"
@@ -396,8 +396,8 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           <div className="flex items-center gap-2">
             <CalendarIcon className="h-4 w-4 text-main-text" />
             <div>
-              <p className="text-xs font-extrabold text-ink">Googleカレンダー連携</p>
-              <p className="text-[11px] font-bold text-sub">
+              <p className="text-xs font-semibold text-ink">Googleカレンダー連携</p>
+              <p className="text-xs font-medium text-sub">
                 {gcalEnabled ? "オン（予定をGoogleカレンダーへ同期可能）" : "オフ"}
               </p>
             </div>
@@ -408,7 +408,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 type="button"
                 disabled={syncingGcal}
                 onClick={() => void handleSyncToGoogleCalendar()}
-                className="min-h-[32px] rounded-badge bg-accent px-2.5 text-[11px] font-extrabold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                className="min-h-[32px] rounded-badge bg-accent px-2.5 text-[11px] font-semibold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
               >
                 {syncingGcal ? "同期中..." : "今すぐ同期"}
               </button>
@@ -418,7 +418,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
               role="switch"
               aria-checked={gcalEnabled}
               onClick={handleToggleGcal}
-              className={`min-h-[32px] rounded-full px-3 text-[11px] font-extrabold ${
+              className={`min-h-[32px] rounded-full px-3 text-[11px] font-semibold ${
                 gcalEnabled
                   ? "bg-success text-white"
                   : "border border-line bg-surface-2 text-sub"
@@ -442,7 +442,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="px-1.5 text-sm font-extrabold text-ink">
+            <span className="px-1.5 text-sm font-semibold text-ink">
               {selectedMonthLabel}
             </span>
             <button
@@ -460,18 +460,18 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayStr)}
-                className="rounded-badge border border-main bg-main-soft px-2 py-1 text-[11px] font-extrabold text-main-text"
+                className="rounded-badge border border-main bg-main-soft px-2 py-1 text-[11px] font-semibold text-main-text"
               >
                 今日
               </button>
             )}
-            <span className="rounded-badge border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-extrabold text-ink">
+            <span className="rounded-badge border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-ink">
               月表示
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-sub">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-sub">
           {WEEKDAY_LABELS.map((w) => (
             <div key={w}>{w}</div>
           ))}
@@ -488,7 +488,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 key={cell.date}
                 type="button"
                 onClick={() => setSelectedDate(cell.date)}
-                className={`flex min-h-[42px] flex-col items-center justify-center rounded-badge border text-[11px] font-extrabold ${
+                className={`flex min-h-[42px] flex-col items-center justify-center rounded-badge border text-[11px] font-semibold ${
                   isSelected
                     ? "border-main bg-main text-on-main"
                     : isToday
@@ -502,7 +502,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 {count > 0 ? (
                   <span
                     aria-label={`予定${count}件`}
-                    className={`mt-0.5 min-w-[18px] rounded-full px-1 text-[11px] leading-[14px] font-extrabold ${
+                    className={`mt-0.5 min-w-[18px] rounded-full px-1 text-[11px] leading-[14px] font-semibold ${
                       isSelected ? "bg-surface text-main-text" : "bg-appo text-white"
                     }`}
                   >
@@ -519,7 +519,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           <button
             type="button"
             onClick={() => setScope("team")}
-            className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-extrabold text-appo-text"
+            className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-semibold text-appo-text"
           >
             この月の自分の予定はありません。チーム予定（{teamMonthCount}件）を見る
           </button>
@@ -529,17 +529,17 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
       {/* 選択日の予定一覧 */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-ink">
+          <h2 className="text-sm font-semibold text-ink">
             {parseDate(selectedDate).getMonth() + 1}月{parseDate(selectedDate).getDate()}
             日の予定（{selectedDayEvents.length}件）
           </h2>
-          <span className="text-[11px] font-bold text-sub">
+          <span className="text-xs font-medium text-sub">
             店舗画面のアポは自動連動
           </span>
         </div>
 
         {selectedDayEvents.length === 0 ? (
-          <div className="rounded-card border border-line bg-surface p-4 text-center text-xs font-bold text-sub">
+          <div className="rounded-card border border-line bg-surface p-4 text-center text-xs font-medium text-sub">
             この日の予定はありません。
           </div>
         ) : (
@@ -559,11 +559,11 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
+                    <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
                       {ev.time}
                     </span>
                     <span
-                      className={`rounded-badge px-2 py-0.5 text-[11px] font-extrabold ${
+                      className={`rounded-badge px-2 py-0.5 text-[11px] font-semibold ${
                         ev.source === "store_appt"
                           ? "bg-appo-soft text-appo-text"
                           : "bg-kick-soft text-kick-text"
@@ -572,12 +572,12 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                       {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}
                     </span>
                     {ev.isFollowUp && (
-                      <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[11px] font-extrabold text-warning-text">
+                      <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
                         再対応
                       </span>
                     )}
                     {isSynced && (
-                      <span className="rounded-badge bg-success-soft px-1.5 py-0.5 text-[11px] font-extrabold text-success-text">
+                      <span className="rounded-badge bg-success-soft px-1.5 py-0.5 text-[11px] font-semibold text-success-text">
                         同期済み
                       </span>
                     )}
@@ -597,8 +597,8 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                   )}
                 </div>
 
-                <h3 className="text-sm font-extrabold text-ink">{ev.storeName}</h3>
-                <p className="text-xs font-bold text-sub">
+                <h3 className="text-sm font-semibold text-ink">{ev.storeName}</h3>
+                <p className="text-xs font-medium text-sub">
                   取材担当：{ev.interviewerName}
                 </p>
                 {ev.address && (
@@ -612,7 +612,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                   <button
                     type="button"
                     onClick={() => setDetailEvent(ev)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line-strong bg-accent px-2.5 text-[11px] font-extrabold text-white active:opacity-80"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line-strong bg-accent px-2.5 text-[11px] font-semibold text-white active:opacity-80"
                   >
                     <Store className="h-3 w-3" />
                     <span>店舗詳細を見る</span>
@@ -627,7 +627,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                         setEditEvTime(ev.time);
                         setEditEvPurpose(ev.purpose);
                       }}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-extrabold text-ink active:opacity-80"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-ink active:opacity-80"
                     >
                       <Pencil className="h-3 w-3 text-main-text" />
                       <span>日時変更</span>
@@ -639,7 +639,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                       href={gcalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-extrabold text-ink"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-ink"
                     >
                       <ExternalLink className="h-3 w-3 text-main-text" />
                       <span>Googleカレンダーで開く</span>
@@ -661,14 +661,14 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
           <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
-            <h2 className="text-base font-extrabold text-ink">予定を削除しますか？</h2>
+            <h2 className="text-base font-semibold text-ink">予定を削除しますか？</h2>
             <p className="text-xs font-medium leading-relaxed text-sub">
-              「<span className="font-extrabold text-ink">{deletingEvent.storeName}</span>」（
+              「<span className="font-semibold text-ink">{deletingEvent.storeName}</span>」（
               {deletingEvent.date} {deletingEvent.time}）の予定を削除します。この操作は取り消せません。
             </p>
             {deleteError && (
-              <p role="alert" className="rounded-control border border-error/40 bg-error-soft px-3 py-2 text-xs font-bold text-error-text">
-                <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-extrabold text-white">×</span>
+              <p role="alert" className="rounded-control border border-error/40 bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
+                <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-semibold text-white">×</span>
                 {deleteError}
               </p>
             )}
@@ -680,7 +680,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                   setDeletingEvent(null);
                   setDeleteError("");
                 }}
-                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-extrabold text-ink disabled:opacity-60"
+                className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink disabled:opacity-60"
               >
                 キャンセル
               </button>
@@ -688,7 +688,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => void handleConfirmDeleteSchedule()}
-                className="min-h-[44px] rounded-control bg-error text-xs font-extrabold text-white disabled:opacity-60"
+                className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60"
               >
                 {deletingBusy ? "削除中..." : "削除する"}
               </button>
@@ -711,7 +711,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             className="gurupo-toast-pop w-full max-w-md space-y-3 rounded-sheet border border-line bg-surface p-5 shadow-raised"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold">予定を追加</h2>
+              <h2 className="text-base font-semibold">予定を追加</h2>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
@@ -726,7 +726,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
               value={newStoreName}
               onChange={(e) => setNewStoreName(e.target.value)}
               placeholder="店舗名・タイトル（必須）"
-              className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-bold"
+              className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold"
             />
             <input
               type="text"
@@ -741,20 +741,20 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 required
                 value={newDate}
                 onChange={(e) => setNewDate(e.target.value)}
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-bold"
+                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
               />
               <input
                 type="time"
                 required
                 value={newTime}
                 onChange={(e) => setNewTime(e.target.value)}
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-bold"
+                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
               />
             </div>
             <button
               type="submit"
               disabled={savingNew}
-              className="min-h-[46px] w-full rounded-card bg-main text-sm font-extrabold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+              className="min-h-[46px] w-full rounded-card bg-main text-sm font-bold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
             >
               {savingNew ? "保存中..." : "予定を保存"}
             </button>
@@ -776,7 +776,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
             className="gurupo-toast-pop w-full max-w-md space-y-3 rounded-sheet border border-line bg-surface p-5 shadow-raised"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold">{editingEvent.storeName} の予定変更</h2>
+              <h2 className="text-base font-semibold">{editingEvent.storeName} の予定変更</h2>
               <button
                 type="button"
                 onClick={() => setEditingEvent(null)}
@@ -791,7 +791,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 value={editEvPurpose}
                 onChange={(e) => setEditEvPurpose(e.target.value)}
                 placeholder="内容（例：取材、打ち合わせ）"
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-bold"
+                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold"
               />
             )}
             <div className="grid grid-cols-2 gap-2">
@@ -800,20 +800,20 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
                 required
                 value={editEvDate}
                 onChange={(e) => setEditEvDate(e.target.value)}
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-bold"
+                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
               />
               <input
                 type="time"
                 required
                 value={editEvTime}
                 onChange={(e) => setEditEvTime(e.target.value)}
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-bold"
+                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
               />
             </div>
             <button
               type="submit"
               disabled={savingEditEv}
-              className="min-h-[46px] w-full rounded-card bg-main text-sm font-extrabold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+              className="min-h-[46px] w-full rounded-card bg-main text-sm font-bold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
             >
               {savingEditEv ? "保存中..." : "変更を保存"}
             </button>

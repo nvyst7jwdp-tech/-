@@ -50,6 +50,15 @@
   --shadow-card: 0 2px 6px rgba(91, 58, 41, 0.1);
   --shadow-raised: 0 6px 16px rgba(91, 58, 41, 0.16);
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+
+  /* ===== 案4 文字の役割（太さ3段階）=====
+     強いもの 700（画面タイトル・主な数字・主なボタン）／ラベル 600（小見出し・ボタン・バッジ）／本文・補足 500。
+     800（font-extrabold）は使わない。 */
+  --font-weight-strong: 700;
+  --font-weight-label: 600;
+  --font-weight-body: 500;
+  /* 役割名のユーティリティ（本番確認の目印にも使う） */
+  --text-gurupo-badge: 11px;
 }
 
 html,
@@ -244,4 +253,19 @@ html.gurupo-app-lock #root {
 ::placeholder {
   color: var(--color-sub);
   opacity: 1;
+}
+
+/* 案4 文字の役割ユーティリティ（本番確認の目印: gurupo-type-badge） */
+.font-strong {
+  font-weight: var(--font-weight-strong);
+}
+.font-label {
+  font-weight: var(--font-weight-label);
+}
+.font-body {
+  font-weight: var(--font-weight-body);
+}
+.gurupo-type-badge {
+  font-size: var(--text-gurupo-badge);
+  font-weight: var(--font-weight-label);
 }

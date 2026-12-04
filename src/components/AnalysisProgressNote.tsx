@@ -37,7 +37,7 @@ function AnalysisStepper({ stage }: { stage: AnalysisStage }) {
         <span className="gurupo-step-fill block h-0.5 bg-success" style={{ width: `${fillPct}%` }} />
       </span>
       {STEPS.map((x, i) => (
-        <span key={x.stage} className="relative flex flex-col items-center gap-1 text-[11px] font-bold">
+        <span key={x.stage} className="relative flex flex-col items-center gap-1 text-xs font-medium">
           <span
             data-cur={i === cur}
             className={`gurupo-step-dot h-3 w-3 rounded-full border-2 ${
@@ -92,11 +92,11 @@ export function AnalysisProgressNote({
         ? `パート ${Math.min(progress.partsDone, progress.partsTotal)}/${progress.partsTotal} 完了`
         : "";
     return (
-      <span className={compact ? "text-[11px] font-bold text-warning-text" : "min-w-0 flex-1 text-xs font-bold text-warning-text"}>
+      <span className={compact ? "text-xs font-medium text-warning-text" : "min-w-0 flex-1 text-xs font-medium text-warning-text"}>
         {ANALYSIS_STAGE_LABEL[progress.stage]}
         {partText ? `（${partText}）` : ""}・経過 {formatElapsed(elapsed)}
         {!compact && (
-          <span className="mt-0.5 block text-[11px] font-medium text-warning-text">
+          <span className="mt-0.5 block text-xs font-medium text-warning-text">
             解析が終わるまでアプリを閉じずにお待ちください（長い音声は数分かかります）。
             {elapsed > STALE_MINUTES * 60 &&
               "10分以上かかっています。進まない場合は一度アプリを開き直し、「再解析」を押してください。"}
@@ -113,11 +113,11 @@ export function AnalysisProgressNote({
   const stale = Number.isFinite(elapsed) && elapsed > ANALYSIS_STUCK_MINUTES * 60;
   const elapsedLabel = fromAnalysisStart ? "解析開始から" : "録音保存から";
   return (
-    <span className={compact ? "text-[11px] font-bold text-warning-text" : "text-xs font-bold text-warning-text"}>
+    <span className={compact ? "text-xs font-medium text-warning-text" : "text-xs font-medium text-warning-text"}>
       文字起こし・分析中
       {Number.isFinite(elapsed) ? `・${elapsedLabel} ${formatElapsed(elapsed)}` : ""}
       {stale && (
-        <span className="mt-0.5 block text-[11px] font-medium text-warning-text">
+        <span className="mt-0.5 block text-xs font-medium text-warning-text">
           別の端末で解析中か、アプリを閉じたため止まっている可能性があります。進まない場合は「再解析」を押してください。
         </span>
       )}

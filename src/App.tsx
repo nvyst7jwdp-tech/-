@@ -29,7 +29,7 @@ const PublicPreviewShell = lazy(() =>
 function ScreenFallback() {
   return (
     <div role="status" aria-live="polite" className="space-y-3 py-2">
-      <p className="text-center text-xs font-bold text-sub">読み込んでいます...</p>
+      <p className="text-center text-xs font-medium text-sub">読み込んでいます...</p>
       <div className="h-24 animate-pulse rounded-card bg-surface-2" />
       <div className="h-32 animate-pulse rounded-card bg-surface-2" />
     </div>
@@ -53,7 +53,7 @@ export default function App() {
       <LazyScreenErrorBoundary>
         <Suspense
           fallback={
-            <main className="flex min-h-dvh items-center justify-center bg-canvas text-sm font-bold text-sub">
+            <main className="flex min-h-dvh items-center justify-center bg-canvas text-sm font-semibold text-sub">
               読み込んでいます...
             </main>
           }
@@ -131,7 +131,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-canvas text-sm font-bold text-sub">
+      <main className="flex min-h-dvh items-center justify-center bg-canvas text-sm font-semibold text-sub">
         ぐるポを読み込んでいます...
       </main>
     );
@@ -241,8 +241,8 @@ export default function App() {
         />
       ) : (
         <section className="rounded-card border border-line bg-surface p-5">
-          <p className="text-xs font-extrabold text-main-text">準備中（次のフェーズで追加）</p>
-          <h2 className="mt-1 text-lg font-extrabold">
+          <p className="text-xs font-semibold text-main-text">準備中（次のフェーズで追加）</p>
+          <h2 className="mt-1 text-lg font-bold">
             {activeTab === "menu" && "メニュー"}
           </h2>
           <p className="mt-2 text-xs font-medium leading-relaxed text-sub">

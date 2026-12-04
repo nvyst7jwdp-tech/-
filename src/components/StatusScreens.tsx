@@ -16,7 +16,7 @@ export function PendingApprovalScreen({
         <div className="flex h-12 w-12 items-center justify-center rounded-card bg-warning-soft text-warning-text">
           <Clock className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-extrabold">参加承認をお待ちください</h1>
+        <h1 className="text-xl font-bold">参加承認をお待ちください</h1>
         <p className="text-sm font-medium leading-relaxed text-sub">
           {name} さんのアカウントは現在「承認待ち」です。管理者が承認すると、営業ポータルをご利用いただけます。
         </p>
@@ -24,7 +24,7 @@ export function PendingApprovalScreen({
           <button
             type="button"
             onClick={onRefresh}
-            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-main text-xs font-extrabold text-white active:opacity-80"
+            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
           >
             <RefreshCw className="h-4 w-4" />
             <span>状態を再確認</span>
@@ -32,7 +32,7 @@ export function PendingApprovalScreen({
           <button
             type="button"
             onClick={onLogout}
-            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-surface text-xs font-extrabold text-ink active:opacity-80"
+            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-surface text-xs font-semibold text-ink active:opacity-80"
           >
             <LogOut className="h-4 w-4" />
             <span>ログアウト</span>
@@ -56,14 +56,14 @@ export function DisabledAccountScreen({
         <div className="flex h-12 w-12 items-center justify-center rounded-card bg-error-soft text-error-text">
           <ShieldAlert className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-extrabold">アカウントは利用停止中です</h1>
+        <h1 className="text-xl font-bold">アカウントは利用停止中です</h1>
         <p className="text-sm font-medium leading-relaxed text-sub">
           {name} さんの利用は現在停止されています。再開が必要な場合は管理者へお問い合わせください。
         </p>
         <button
           type="button"
           onClick={onLogout}
-          className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-surface text-xs font-extrabold text-ink"
+          className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-surface text-xs font-semibold text-ink"
         >
           <LogOut className="h-4 w-4" />
           <span>ログアウト</span>
@@ -80,7 +80,7 @@ export function SetupRequiredScreen() {
         <div className="flex h-12 w-12 items-center justify-center rounded-card bg-surface-2 text-ink">
           <Settings className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-extrabold">Firebase設定が必要です</h1>
+        <h1 className="text-xl font-bold">Firebase設定が必要です</h1>
         <p className="text-sm font-medium leading-relaxed text-sub">
           環境変数（<code className="rounded bg-surface-2 px-1">VITE_FIREBASE_API_KEY</code> 等）がまだ設定されていません。同梱の <code className="rounded bg-surface-2 px-1">SETUP_GUIDE.md</code> を参照して設定してください。
         </p>

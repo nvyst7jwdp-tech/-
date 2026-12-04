@@ -241,12 +241,12 @@ export function TodayScreen({
       {/* ヘッダー ＋ 日付表示（○月○日）と「◁」「▷」日送り */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-extrabold text-ink">ホーム</h1>
+          <h1 className="text-xl font-bold text-ink">ホーム</h1>
           {!isTodaySelected && (
             <button
               type="button"
               onClick={() => setSelectedDate(todayStr)}
-              className="rounded-badge border border-main bg-main-soft px-2.5 py-1 text-[11px] font-extrabold text-main-text"
+              className="rounded-badge border border-main bg-main-soft px-2.5 py-1 text-[11px] font-semibold text-main-text"
             >
               今日に戻る
             </button>
@@ -264,11 +264,11 @@ export function TodayScreen({
           </button>
 
           <div className="flex items-center gap-2 text-center">
-            <span className="text-base font-extrabold text-ink">
+            <span className="text-base font-semibold text-ink">
               {formatMonthDayLabel(selectedDate)}
             </span>
             {isTodaySelected && (
-              <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+              <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-semibold text-white">
                 今日
               </span>
             )}
@@ -289,7 +289,7 @@ export function TodayScreen({
 
       {firstLoad ? (
         <div role="status" aria-live="polite" className="space-y-3">
-          <p className="py-1 text-center text-xs font-bold text-sub">
+          <p className="py-1 text-center text-xs font-medium text-sub">
             データを読み込んでいます...
           </p>
           <div className="h-24 animate-pulse rounded-card bg-surface-2" />
@@ -311,11 +311,11 @@ export function TodayScreen({
               style={cardAnim(0).style}
             >
               <div className="flex items-center justify-between gap-2 bg-accent px-4 py-2 text-on-accent">
-                <span className="text-xs font-extrabold">
+                <span className="text-xs font-semibold">
                   {isTodaySelected ? "次の予定" : "この日の最初の予定"}
                 </span>
                 {heroSchedule.ownerName && (
-                  <span className="text-xs font-bold">担当：{heroSchedule.ownerName}</span>
+                  <span className="text-xs font-semibold">担当：{heroSchedule.ownerName}</span>
                 )}
               </div>
               <div className="space-y-3 p-4">
@@ -326,20 +326,20 @@ export function TodayScreen({
                   }
                   className="block w-full space-y-1.5 text-left"
                 >
-                  <p className="text-xl font-extrabold leading-snug text-ink">
+                  <p className="text-xl font-bold leading-snug text-ink">
                     <span className="mr-2 text-2xl tabular-nums">{heroSchedule.time}</span>
                     <span>{heroSchedule.storeName}</span>
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-sub">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-sub">
                     {heroSchedule.purpose && (() => {
                       const isAppt =
                         heroSchedule.id.startsWith("appt-") || heroSchedule.purpose === "取材アポ";
                       const isFollow = heroSchedule.purpose === "再対応";
                       const chipClass = isAppt
-                        ? "rounded-badge bg-appo-soft px-2 py-0.5 text-[11px] font-extrabold text-appo-text"
+                        ? "rounded-badge bg-appo-soft px-2 py-0.5 text-[11px] font-semibold text-appo-text"
                         : isFollow
-                        ? "rounded-badge bg-warning-soft px-2 py-0.5 text-[11px] font-extrabold text-warning-text"
-                        : "rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-sub";
+                        ? "rounded-badge bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text"
+                        : "rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub";
                       const symbol = isAppt ? "◆ " : isFollow ? "↻ " : "";
                       return (
                         <span className={chipClass}>
@@ -361,7 +361,7 @@ export function TodayScreen({
                     href={buildStoreRouteHref(heroSchedule.storeName, heroStore?.address ?? "", heroStore)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-sm font-extrabold text-ink active:bg-surface-2"
+                    className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-sm font-semibold text-ink active:bg-surface-2"
                   >
                     <Navigation className="h-4 w-4 text-main-text" />
                     <span>経路</span>
@@ -369,7 +369,7 @@ export function TodayScreen({
                   {heroStore?.phone ? (
                     <a
                       href={`tel:${heroStore.phone}`}
-                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-sm font-extrabold text-ink active:bg-surface-2"
+                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-sm font-semibold text-ink active:bg-surface-2"
                     >
                       <Phone className="h-4 w-4 text-main-text" />
                       <span>電話</span>
@@ -377,7 +377,7 @@ export function TodayScreen({
                   ) : (
                     <span
                       aria-disabled="true"
-                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line bg-surface-2 text-sm font-extrabold text-sub"
+                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control border border-line bg-surface-2 text-sm font-semibold text-sub"
                     >
                       <Phone className="h-4 w-4" />
                       <span>電話なし</span>
@@ -397,7 +397,7 @@ export function TodayScreen({
                           onStartInterview(heroStore?.id, ambiguousName);
                         } else onNavigateTab("recording");
                       }}
-                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control bg-main text-sm font-extrabold text-on-main"
+                      className="flex min-h-[48px] items-center justify-center gap-1 rounded-control bg-main text-sm font-bold text-on-main"
                     >
                       <Mic className="h-4 w-4" />
                       <span>取材を始める</span>
@@ -413,7 +413,7 @@ export function TodayScreen({
             <div className="rounded-card border border-line bg-surface px-3 py-2 shadow-card">
               <div className="flex min-h-[40px] items-center gap-2">
                 <div className="shrink-0">
-                  <h2 id="day-kpi-heading" className="text-[11px] font-extrabold leading-none text-ink">
+                  <h2 id="day-kpi-heading" className="text-xs font-semibold leading-none text-ink">
                     実績
                   </h2>
                   <span className="sr-only">
@@ -423,7 +423,7 @@ export function TodayScreen({
                   <button
                     type="button"
                     onClick={() => setPeriodDropdownOpen((o) => !o)}
-                    className="mt-1 inline-flex min-h-[24px] items-center gap-0.5 rounded-badge bg-surface-2 px-1.5 text-[11px] font-extrabold text-ink"
+                    className="mt-1 inline-flex min-h-[24px] items-center gap-0.5 rounded-badge bg-surface-2 px-1.5 text-[11px] font-semibold text-ink"
                     aria-expanded={periodDropdownOpen}
                     aria-label="実績の期間を切り替える"
                   >
@@ -433,28 +433,28 @@ export function TodayScreen({
                 </div>
                 <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 text-center">
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                    <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.kick}
                     </p>
-                    <p className="text-[11px] font-bold leading-tight text-sub">▶ キック</p>
+                    <p className="text-xs font-medium leading-tight text-sub">▶ キック</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                    <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.appointment}
                     </p>
-                    <p className="text-[11px] font-bold leading-tight text-sub">◆ アポ</p>
+                    <p className="text-xs font-medium leading-tight text-sub">◆ アポ</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                    <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.listingOnly}
                     </p>
-                    <p className="text-[11px] font-bold leading-tight text-sub">■ 掲載</p>
+                    <p className="text-xs font-medium leading-tight text-sub">■ 掲載</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                    <p className="text-lg font-extrabold leading-none tabular-nums text-ink">
+                    <p className="text-lg font-bold leading-none tabular-nums text-ink">
                       {data.dayKpi.contract}
                     </p>
-                    <p className="text-[11px] font-bold leading-tight text-sub">✓ 契約</p>
+                    <p className="text-xs font-medium leading-tight text-sub">✓ 契約</p>
                   </div>
                 </div>
               </div>
@@ -472,7 +472,7 @@ export function TodayScreen({
                         setSelectedPeriodTab(t.id);
                         setPeriodDropdownOpen(false);
                       }}
-                      className={`min-h-[32px] rounded-badge text-[11px] font-extrabold ${
+                      className={`min-h-[32px] rounded-badge text-[11px] font-semibold ${
                         selectedPeriodTab === t.id
                           ? "bg-main text-on-main"
                           : "text-sub hover:bg-surface"
@@ -486,7 +486,7 @@ export function TodayScreen({
               {(overdueApptCount > 0 || lateFollowUpCount > 0) && (
                 <div
                   role="status"
-                  className="gurupo-kpi-alert mt-2 flex items-start gap-1.5 rounded-control border border-error/40 bg-error-soft px-2.5 py-2 text-xs font-extrabold text-error-text"
+                  className="gurupo-kpi-alert mt-2 flex items-start gap-1.5 rounded-control border border-error/40 bg-error-soft px-2.5 py-2 text-xs font-semibold text-error-text"
                 >
                   <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                   <p className="leading-snug">
@@ -504,25 +504,25 @@ export function TodayScreen({
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-card border border-line bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-1">
-                  <p className="text-xs font-extrabold text-ink">週間トータル</p>
-                  <span className="text-[11px] font-bold text-sub">
+                  <p className="text-xs font-semibold text-ink">週間トータル</p>
+                  <span className="text-xs font-medium text-sub">
                     {data.weekRangeLabel}
                   </span>
                 </div>
-                <div className="mt-2 space-y-1 text-xs font-bold tabular-nums">
+                <div className="mt-2 space-y-1 text-xs font-semibold tabular-nums">
                   <div className="flex justify-between">
                     <span className="text-sub">キック</span>
-                    <span className="font-extrabold text-ink">{data.weekKpi.kick}件</span>
+                    <span className="font-semibold text-ink">{data.weekKpi.kick}件</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">アポ獲得</span>
-                    <span className="font-extrabold text-ink">
+                    <span className="font-semibold text-ink">
                       {data.weekKpi.appointment}件
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">掲載 / 契約</span>
-                    <span className="font-extrabold text-ink">
+                    <span className="font-semibold text-ink">
                       {data.weekKpi.listingOnly} / {data.weekKpi.contract}件
                     </span>
                   </div>
@@ -531,25 +531,25 @@ export function TodayScreen({
 
               <div className="rounded-card border border-line bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-1">
-                  <p className="text-xs font-extrabold text-ink">月間トータル</p>
-                  <span className="text-[11px] font-bold text-sub">
+                  <p className="text-xs font-semibold text-ink">月間トータル</p>
+                  <span className="text-xs font-medium text-sub">
                     {data.monthLabel}
                   </span>
                 </div>
-                <div className="mt-2 space-y-1 text-xs font-bold tabular-nums">
+                <div className="mt-2 space-y-1 text-xs font-semibold tabular-nums">
                   <div className="flex justify-between">
                     <span className="text-sub">キック</span>
-                    <span className="font-extrabold text-ink">{data.monthKpi.kick}件</span>
+                    <span className="font-semibold text-ink">{data.monthKpi.kick}件</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">アポ獲得</span>
-                    <span className="font-extrabold text-ink">
+                    <span className="font-semibold text-ink">
                       {data.monthKpi.appointment}件
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">掲載 / 契約</span>
-                    <span className="font-extrabold text-ink">
+                    <span className="font-semibold text-ink">
                       {data.monthKpi.listingOnly} / {data.monthKpi.contract}件
                     </span>
                   </div>
@@ -580,14 +580,14 @@ export function TodayScreen({
                 <RefreshCw className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold text-sub">同期待ちの記録</p>
-                <p className="text-sm font-extrabold text-ink">{data.pendingSyncCount} 件</p>
+                <p className="text-xs font-medium text-sub">同期待ちの記録</p>
+                <p className="text-sm font-semibold text-ink">{data.pendingSyncCount} 件</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => onNavigateTab("visit")}
-              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-extrabold text-ink transition-opacity duration-100 active:opacity-80"
+              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition-opacity duration-100 active:opacity-80"
             >
               予定タブへ
             </button>
@@ -599,17 +599,17 @@ export function TodayScreen({
             <div className="mb-2.5 flex items-center justify-between">
               <h2
                 id="today-schedule-heading"
-                className="gurupo-section-title text-base font-extrabold text-ink"
+                className="gurupo-section-title text-base font-semibold text-ink"
               >
                 <span>
                   {heroSchedule ? "ほかの予定" : `${formatMonthDayLabel(selectedDate)} の予定`}
                 </span>
               </h2>
-              <span className="text-xs font-bold text-sub">{otherSchedules.length}件</span>
+              <span className="text-xs font-medium text-sub">{otherSchedules.length}件</span>
             </div>
 
             {otherSchedules.length === 0 ? (
-              <div className="rounded-card border border-line bg-surface p-4 text-xs font-bold text-sub">
+              <div className="rounded-card border border-line bg-surface p-4 text-xs font-medium text-sub">
                 {heroSchedule ? "ほかの予定はありません。" : "この日の予定はまだ登録されていません。"}
               </div>
             ) : (
@@ -625,21 +625,21 @@ export function TodayScreen({
                       className={`flex w-full items-center justify-between gap-3 rounded-card border border-line bg-surface p-3.5 text-left transition active:opacity-80 ${anim.className}`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
+                        <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
                           {item.time}
                         </span>
                         <div>
-                          <p className="text-sm font-extrabold text-ink">
+                          <p className="text-sm font-semibold text-ink">
                             {item.storeName} {item.purpose}
                           </p>
                           {item.ownerName && (
-                            <p className="mt-0.5 text-[11px] font-bold text-sub">
+                            <p className="mt-0.5 text-xs font-medium text-sub">
                               担当：{item.ownerName}
                             </p>
                           )}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-badge border border-line bg-surface px-2 py-1 text-[11px] font-extrabold text-ink">
+                      <span className="shrink-0 rounded-badge border border-line bg-surface px-2 py-1 text-[11px] font-semibold text-ink">
                         詳細
                       </span>
                     </button>
@@ -652,13 +652,13 @@ export function TodayScreen({
           {(data.todayFollowUps.length > 0 || data.kickFollowUps.length > 0) && (
             <section aria-labelledby="today-actions-heading" className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 id="today-actions-heading" className="gurupo-section-title text-base font-extrabold text-ink">
+                <h2 id="today-actions-heading" className="gurupo-section-title text-base font-semibold text-ink">
                   今日のやること
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigateTab("stores")}
-                  className="text-xs font-extrabold text-main-text"
+                  className="text-xs font-semibold text-main-text"
                 >
                   店舗を見る
                 </button>
@@ -673,16 +673,16 @@ export function TodayScreen({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-warning px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                        <span className="rounded bg-warning px-1.5 py-0.5 text-[11px] font-semibold text-white">
                           ↻ 今日の再対応
                         </span>
-                        <span className="text-xs font-extrabold tabular-nums text-warning-text">
+                        <span className="text-xs font-semibold tabular-nums text-warning-text">
                           {st.appointmentTime || "時間未定"}
                         </span>
                       </div>
-                      <p className="mt-1 truncate text-sm font-extrabold text-ink">{st.name}</p>
+                      <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
                     </div>
-                    <span className="shrink-0 text-xs font-extrabold text-main-text">取材へ</span>
+                    <span className="shrink-0 text-xs font-semibold text-main-text">取材へ</span>
                   </button>
                 ))}
                 {data.kickFollowUps.map((st) => (
@@ -693,15 +693,15 @@ export function TodayScreen({
                     className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
                   >
                     <div className="min-w-0">
-                      <span className="rounded bg-kick-soft px-1.5 py-0.5 text-[11px] font-extrabold text-kick-text">
+                      <span className="rounded bg-kick-soft px-1.5 py-0.5 text-[11px] font-semibold text-kick-text">
                         キック後フォロー
                       </span>
-                      <p className="mt-1 truncate text-sm font-extrabold text-ink">{st.name}</p>
+                      <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
                       {st.situation && (
-                        <p className="mt-0.5 truncate text-[11px] font-bold text-sub">{st.situation}</p>
+                        <p className="mt-0.5 truncate text-xs font-medium text-sub">{st.situation}</p>
                       )}
                     </div>
-                    <span className="shrink-0 text-xs font-extrabold text-sub">店舗へ</span>
+                    <span className="shrink-0 text-xs font-medium text-sub">店舗へ</span>
                   </button>
                 ))}
               </div>
@@ -713,19 +713,19 @@ export function TodayScreen({
           {data.kickFollowUps.length > 0 ? (
             <section aria-label="期限切れのやること警告" className="rounded-card border border-error bg-error-soft p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-error-text">
-                  <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-extrabold text-white">×</span>
+                <p className="text-xs font-semibold text-error-text">
+                  <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-semibold text-white">×</span>
                   期限切れのやること（要確認）
                 </p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab("customers")}
-                  className="text-[11px] font-extrabold text-error-text underline"
+                  className="text-xs font-semibold text-error-text underline"
                 >
                   顧客で確認
                 </button>
               </div>
-              <p className="mt-1 text-[11px] font-bold text-error-text">
+              <p className="mt-1 text-xs font-medium text-error-text">
                 {`未完了のキック後フォロー等が ${data.kickFollowUps.length}件 あります。`}
               </p>
             </section>
@@ -735,7 +735,7 @@ export function TodayScreen({
               className="flex items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-              <p className="text-[11px] font-bold text-sub">期限切れの未完了タスクはありません。</p>
+              <p className="text-xs font-medium text-sub">期限切れの未完了タスクはありません。</p>
             </section>
           )}
 
@@ -749,21 +749,21 @@ export function TodayScreen({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Bell className="h-4 w-4 text-main-text" />
-                <span className="text-xs font-extrabold text-ink">お知らせ</span>
+                <span className="text-xs font-semibold text-ink">お知らせ</span>
                 {hasImportantUnread && (
-                  <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                  <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-semibold text-white">
                     重要
                   </span>
                 )}
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     unreadCount > 0 ? "bg-warning-soft text-warning-text" : "bg-kick-soft text-kick-text"
                   }`}
                 >
                   {unreadCount > 0 ? `未読 ${unreadCount}件` : "未読 0件"}
                 </span>
               </div>
-              <p className="mt-1 truncate text-xs font-bold text-sub">
+              <p className="mt-1 truncate text-xs font-medium text-sub">
                 {latestAnnouncement ? latestAnnouncement.title : "お知らせはまだありません"}
               </p>
             </div>
@@ -773,13 +773,13 @@ export function TodayScreen({
           {data.upcomingFollowUps.length > 0 && (
             <section aria-labelledby="upcoming-followups-heading" className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 id="upcoming-followups-heading" className="gurupo-section-title text-base font-extrabold text-ink">
+                <h2 id="upcoming-followups-heading" className="gurupo-section-title text-base font-semibold text-ink">
                   近日中の再対応
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigateTab("visit")}
-                  className="text-xs font-extrabold text-main-text"
+                  className="text-xs font-semibold text-main-text"
                 >
                   予定を見る
                 </button>
@@ -794,14 +794,14 @@ export function TodayScreen({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-extrabold text-warning-text">
+                        <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-text">
                           再対応予定
                         </span>
-                        <span className="text-xs font-extrabold tabular-nums text-sub">
+                        <span className="text-xs font-medium tabular-nums text-sub">
                           {st.appointmentDate} {st.appointmentTime || ""}
                         </span>
                       </div>
-                      <p className="mt-1 truncate text-sm font-extrabold text-ink">{st.name}</p>
+                      <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
                     </div>
                   </button>
                 ))}
@@ -812,25 +812,25 @@ export function TodayScreen({
           {/* チーム順位（リーダー時のみ） */}
           {isLeader && (
             <div className="rounded-card border border-line bg-surface p-3.5">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
                 <Award className="h-4 w-4 text-main-text" />
                 <span>チーム順位一覧（{data.monthLabel}・契約件数）</span>
               </p>
               {data.rankedTeam.length === 0 ? (
-                <p className="text-xs font-bold text-sub">
+                <p className="text-xs font-medium text-sub">
                   この月の訪問・契約データはまだありません。
                 </p>
               ) : (
                 <div className="divide-y divide-line">
                   {data.rankedTeam.map((row) => (
                     <div key={row.uid} className="flex items-center justify-between py-2 text-xs">
-                      <div className="flex items-center gap-2 font-bold">
+                      <div className="flex items-center gap-2 font-semibold">
                         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] text-white">
                           {row.rank}
                         </span>
                         <span>{row.name}</span>
                       </div>
-                      <span className="font-bold tabular-nums text-sub">
+                      <span className="font-medium tabular-nums text-sub">
                         契約 {row.contracts}件 ・ 訪問 {row.visits}件
                       </span>
                     </div>
@@ -853,7 +853,7 @@ export function TodayScreen({
         >
           <div className="gurupo-toast-pop max-h-[85vh] w-full max-w-md space-y-4 overflow-y-auto rounded-sheet border border-line bg-surface p-5 shadow-raised">
             <div className="flex items-center justify-between">
-              <h3 id="ann-modal-title" className="text-base font-extrabold text-ink">
+              <h3 id="ann-modal-title" className="text-base font-semibold text-ink">
                 お知らせ一覧
               </h3>
               <button
@@ -871,14 +871,14 @@ export function TodayScreen({
                 onSubmit={handleCreateAnnouncement}
                 className="space-y-2 rounded-card border border-line bg-surface p-3.5"
               >
-                <p className="text-xs font-extrabold text-ink">新しいお知らせを投稿</p>
+                <p className="text-xs font-semibold text-ink">新しいお知らせを投稿</p>
                 <input
                   type="text"
                   required
                   value={newAnnTitle}
                   onChange={(e) => setNewAnnTitle(e.target.value)}
                   placeholder="タイトル"
-                  className="min-h-[40px] w-full rounded-control border border-line-strong bg-surface px-3 text-xs font-bold"
+                  className="min-h-[40px] w-full rounded-control border border-line-strong bg-surface px-3 text-xs font-semibold"
                 />
                 <textarea
                   rows={2}
@@ -888,7 +888,7 @@ export function TodayScreen({
                   placeholder="本文"
                   className="w-full rounded-control border border-line-strong bg-surface p-2.5 text-xs"
                 />
-                <label className="flex items-center gap-2 text-xs font-bold text-sub">
+                <label className="flex items-center gap-2 text-xs font-semibold text-sub">
                   <input
                     type="checkbox"
                     checked={newAnnImportant}
@@ -899,7 +899,7 @@ export function TodayScreen({
                 <button
                   type="submit"
                   disabled={savingAnn}
-                  className="flex min-h-[40px] w-full items-center justify-center gap-1 rounded-control bg-main text-xs font-extrabold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                  className="flex min-h-[40px] w-full items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{savingAnn ? "保存中..." : "投稿する"}</span>
@@ -908,7 +908,7 @@ export function TodayScreen({
             )}
 
             {data.announcements.length === 0 ? (
-              <p className="py-4 text-center text-xs font-bold text-sub">
+              <p className="py-4 text-center text-xs font-medium text-sub">
                 お知らせはまだありません。
               </p>
             ) : (
@@ -923,17 +923,17 @@ export function TodayScreen({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {a.important && (
-                          <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                          <span className="rounded bg-main px-1.5 py-0.5 text-[11px] font-semibold text-white">
                             重要
                           </span>
                         )}
-                        <span className="text-xs font-bold text-sub">{a.date}</span>
+                        <span className="text-xs font-medium text-sub">{a.date}</span>
                       </div>
-                      <span className="text-[11px] font-extrabold text-sub">
+                      <span className="text-xs font-medium text-sub">
                         {a.read ? "既読" : "未読"}
                       </span>
                     </div>
-                    <h4 className="mt-1.5 text-sm font-extrabold text-ink">{a.title}</h4>
+                    <h4 className="mt-1.5 text-sm font-semibold text-ink">{a.title}</h4>
                     <p className="mt-1 text-xs font-medium leading-relaxed text-sub">
                       {a.body}
                     </p>
@@ -941,7 +941,7 @@ export function TodayScreen({
                       <button
                         type="button"
                         onClick={() => void handleMarkAsRead(a)}
-                        className="mt-2.5 min-h-[40px] w-full rounded-control bg-accent text-xs font-extrabold text-white transition-opacity duration-100 active:opacity-80"
+                        className="mt-2.5 min-h-[40px] w-full rounded-control bg-accent text-xs font-semibold text-white transition-opacity duration-100 active:opacity-80"
                       >
                         既読にする
                       </button>

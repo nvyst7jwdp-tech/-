@@ -764,7 +764,7 @@ export function CustomerMap({
   return (
     <div className="space-y-3">
       {showLegend && (
-        <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5 text-xs font-extrabold">
+        <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold">
           <span className="inline-flex items-center gap-1.5 text-ink">
             <LegendPin path={STORE_PIN_PATH} fill="#B0431D" stroke="#2A1F17" />
             <span>自分の店舗</span>
@@ -795,7 +795,7 @@ export function CustomerMap({
         {mapError ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-5 text-center">
             <AlertCircle className="h-6 w-6 text-main-text" />
-            <p className="text-xs font-extrabold text-ink">{mapError}</p>
+            <p className="text-xs font-semibold text-ink">{mapError}</p>
           </div>
         ) : (
           <>
@@ -818,7 +818,7 @@ export function CustomerMap({
                     : undefined;
                   onSearchThisArea(target, mapBounds);
                 }}
-                className="absolute left-1/2 top-3 z-20 flex min-h-[36px] -translate-x-1/2 items-center gap-1.5 rounded-full border-2 border-line-strong bg-surface px-4 text-xs font-extrabold text-ink shadow-raised active:opacity-80 disabled:opacity-60"
+                className="absolute left-1/2 top-3 z-20 flex min-h-[36px] -translate-x-1/2 items-center gap-1.5 rounded-full border-2 border-line-strong bg-surface px-4 text-xs font-semibold text-ink shadow-raised active:opacity-80 disabled:opacity-60"
               >
                 <span>{searchingArea ? "検索中..." : "このエリアで検索"}</span>
               </button>
@@ -850,19 +850,19 @@ export function CustomerMap({
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
-                  className={`inline-block rounded-badge border px-2 py-0.5 text-xs font-extrabold ${
+                  className={`inline-block rounded-badge border px-2 py-0.5 text-xs font-semibold ${
                     STATUS_STYLE[selectedCustomer.status].badgeClass
                   }`}
                 >
                   {STATUS_STYLE[selectedCustomer.status].symbol} {selectedCustomer.status}
                 </span>
                 {selectedCustomer.ownerName && (
-                  <span className="text-xs font-bold text-sub">
+                  <span className="text-xs font-medium text-sub">
                     登録者：{selectedCustomer.ownerName}
                   </span>
                 )}
               </div>
-              <h3 className="mt-1.5 text-base font-extrabold text-ink">
+              <h3 className="mt-1.5 text-base font-semibold text-ink">
                 {selectedCustomer.name}
               </h3>
             </div>
@@ -889,7 +889,7 @@ export function CustomerMap({
           </div>
 
           {(selectedCustomer.lastInterviewDate || selectedCustomer.lastInterviewOutcome) && (
-            <p className="mt-2 inline-flex items-center gap-1 rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-extrabold text-ink">
+            <p className="mt-2 inline-flex items-center gap-1 rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink">
               <span>最終取材：{selectedCustomer.lastInterviewDate || "—"}</span>
               {selectedCustomer.lastInterviewOutcome && (
                 <span className="text-main-text">（{selectedCustomer.lastInterviewOutcome}）</span>
@@ -902,7 +902,7 @@ export function CustomerMap({
               {selectedCustomer.contractProducts.map((cp) => (
                 <span
                   key={cp}
-                  className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-extrabold text-success-text"
+                  className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text"
                 >
                   契約：{cp}
                 </span>
@@ -914,7 +914,7 @@ export function CustomerMap({
             (selectedCustomer.appointmentDate ||
               selectedCustomer.appointmentTime ||
               selectedCustomer.interviewerName) && (
-              <div className="mt-2 space-y-0.5 text-xs font-extrabold text-appo-text">
+              <div className="mt-2 space-y-0.5 text-xs font-semibold text-appo-text">
                 {(selectedCustomer.appointmentDate || selectedCustomer.appointmentTime) && (
                   <p className="flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -924,7 +924,7 @@ export function CustomerMap({
                   </p>
                 )}
                 {selectedCustomer.interviewerName && (
-                  <p className="pl-5 text-[11px]">
+                  <p className="pl-5 text-xs">
                     取材担当：{selectedCustomer.interviewerName}
                   </p>
                 )}
@@ -932,7 +932,7 @@ export function CustomerMap({
             )}
 
           {selectedCustomer.address && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-sub">
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-sub">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
               <span>{selectedCustomer.address}</span>
             </p>
@@ -951,7 +951,7 @@ export function CustomerMap({
               href={`https://www.google.com/maps/search/?api=1&query=${selectedCustomer.lat},${selectedCustomer.lng}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-extrabold text-white transition-opacity duration-100 active:opacity-80"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-white transition-opacity duration-100 active:opacity-80"
             >
               <Navigation className="h-4 w-4" />
               <span>経路を開く</span>
@@ -959,13 +959,13 @@ export function CustomerMap({
             {selectedCustomer.phone ? (
               <a
                 href={`tel:${selectedCustomer.phone}`}
-                className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-extrabold text-ink transition-opacity duration-100 active:opacity-80"
+                className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition-opacity duration-100 active:opacity-80"
               >
                 <Phone className="h-4 w-4" />
                 <span>電話する</span>
               </a>
             ) : (
-              <span className="flex min-h-[44px] items-center justify-center rounded-control border-2 border-line bg-canvas text-xs font-bold text-sub">
+              <span className="flex min-h-[44px] items-center justify-center rounded-control border-2 border-line bg-canvas text-xs font-semibold text-sub">
                 電話番号なし
               </span>
             )}
@@ -992,10 +992,10 @@ export function CustomerMap({
         <article className="gurupo-toast-pop rounded-card border border-main bg-main-soft p-4 shadow-card">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-block rounded-badge bg-warning px-2 py-0.5 text-xs font-extrabold text-white">
+              <span className="inline-block rounded-badge bg-warning px-2 py-0.5 text-xs font-semibold text-white">
                 店舗（未登録）
               </span>
-              <h3 className="mt-1.5 text-base font-extrabold text-ink">
+              <h3 className="mt-1.5 text-base font-semibold text-ink">
                 {selectedCandidate.name}
               </h3>
             </div>
@@ -1009,7 +1009,7 @@ export function CustomerMap({
             </button>
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-sub">
+            <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-sub">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
               <span className="truncate">{selectedCandidate.address}</span>
             </p>
@@ -1017,7 +1017,7 @@ export function CustomerMap({
               href={`https://www.google.com/maps/dir/?api=1&destination=${selectedCandidate.lat},${selectedCandidate.lng}&destination_place_id=${encodeURIComponent(selectedCandidate.placeId)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-1 text-[11px] font-extrabold text-ink"
+              className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-1 text-[11px] font-semibold text-ink"
             >
               <Navigation className="h-3 w-3 text-main-text" />
               <span>経路</span>
@@ -1026,7 +1026,7 @@ export function CustomerMap({
           {selectedCandidate.phone && (
             <a
               href={`tel:${selectedCandidate.phone}`}
-              className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-ink underline"
+              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-ink underline"
             >
               <Phone className="h-3 w-3 text-main-text" />
               <span>{selectedCandidate.phone}</span>
@@ -1036,7 +1036,7 @@ export function CustomerMap({
             type="button"
             aria-expanded={detailExpanded}
             onClick={() => setDetailExpanded((v) => !v)}
-            className="mt-2.5 flex min-h-[34px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-extrabold text-ink"
+            className="mt-2.5 flex min-h-[34px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-semibold text-ink"
           >
             <span>{detailExpanded ? "詳細を閉じる" : "▼ ステータス・営業情報・写真・口コミを開く"}</span>
             {detailExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -1046,7 +1046,7 @@ export function CustomerMap({
               {!registeredPlaceIds?.has(selectedCandidate.placeId) && (
                 <>
                   <div>
-                    <p className="mb-1 text-[11px] font-extrabold text-sub">
+                    <p className="mb-1 text-xs font-medium text-sub">
                       登録ステータスを選択
                     </p>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -1063,7 +1063,7 @@ export function CustomerMap({
                               if (!candApptTime) setCandApptTime(def.time);
                             }
                           }}
-                          className={`min-h-[34px] rounded-badge border-2 px-1 text-[11px] font-extrabold transition-opacity duration-100 active:opacity-80 ${
+                          className={`min-h-[34px] rounded-badge border-2 px-1 text-[11px] font-semibold transition-opacity duration-100 active:opacity-80 ${
                             candidateStatus === st
                               ? "border-main bg-main text-on-main"
                               : "border-line bg-surface text-sub"
@@ -1076,7 +1076,7 @@ export function CustomerMap({
                   </div>
                   {candidateStatus === "アポ獲得" && (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-extrabold text-appo-text">
+                      <p className="text-xs font-medium text-appo-text">
                         アポ日時（必須）＆ 取材担当
                       </p>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -1088,7 +1088,7 @@ export function CustomerMap({
                             setCandApptDate(e.target.value);
                             setCandError("");
                           }}
-                          className="min-h-[38px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
+                          className="min-h-[38px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
                         />
                         <select
                           aria-label="アポ時間（5分刻み）"
@@ -1097,7 +1097,7 @@ export function CustomerMap({
                             setCandApptTime(e.target.value);
                             setCandError("");
                           }}
-                          className="min-h-[38px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
+                          className="min-h-[38px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
                         >
                           {TIME_OPTIONS_5MIN.map((tm) => (
                             <option key={tm} value={tm}>
@@ -1110,7 +1110,7 @@ export function CustomerMap({
                         aria-label="取材担当"
                         value={candInterviewerUid || defaultInterviewerUid}
                         onChange={(e) => setCandInterviewerUid(e.target.value)}
-                        className="min-h-[38px] w-full rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-bold"
+                        className="min-h-[38px] w-full rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
                       >
                         {(teamMembers.length > 0
                           ? teamMembers
@@ -1130,18 +1130,18 @@ export function CustomerMap({
                   role="alert"
                   className="space-y-1 rounded-control border-2 border-warning bg-warning-soft p-2.5 text-xs text-warning-text"
                 >
-                  <p className="flex items-start gap-1.5 font-extrabold">
+                  <p className="flex items-start gap-1.5 font-semibold">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                     <span>{candWarning.message}</span>
                   </p>
-                  <p className="pl-5 text-[11px] font-bold text-warning-text">
+                  <p className="pl-5 text-xs font-medium text-warning-text">
                     {candWarning.detail}
                   </p>
                 </div>
               )}
               {!registeredPlaceIds?.has(selectedCandidate.placeId) && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-extrabold text-sub" htmlFor="cand-memo">
+                  <label className="mb-1 block text-xs font-semibold text-sub" htmlFor="cand-memo">
                     メモ（任意）
                   </label>
                   <textarea
@@ -1156,7 +1156,7 @@ export function CustomerMap({
                 </div>
               )}
               {candError && (
-                <p className="text-xs font-extrabold text-error-text">{candError}</p>
+                <p className="text-xs font-semibold text-error-text">{candError}</p>
               )}
               <button
                 type="button"
@@ -1187,7 +1187,7 @@ export function CustomerMap({
                     candMemo.trim()
                   );
                 }}
-                className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-extrabold text-white transition-opacity duration-100 active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-white transition-opacity duration-100 active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
               >
                 {registeredPlaceIds?.has(selectedCandidate.placeId) ? (
                   <>
@@ -1234,7 +1234,7 @@ export function CustomerMap({
       )}
 
       {showEmptyHint && customers.length + candidates.length > 0 && !selectedCustomer && !selectedCandidate && (
-        <p className="rounded-card border border-line bg-surface px-4 py-3 text-center text-xs font-bold text-sub">
+        <p className="rounded-card border border-line bg-surface px-4 py-3 text-center text-xs font-medium text-sub">
           地図上のピンをタップすると、詳細と営業情報が表示されます。
         </p>
       )}

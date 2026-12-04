@@ -81,7 +81,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
 
   return (
     <section className="mb-4 space-y-3 rounded-card border border-main/40 bg-surface p-3 sm:p-4">
-      <div className="flex items-center gap-1.5 text-xs font-extrabold text-main-text">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-main-text">
         <ImageIcon className="h-4 w-4" />
         <span>公式ビジュアル：{slide.title}</span>
       </div>
@@ -103,10 +103,10 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
               />
             </button>
             <figcaption className="space-y-1.5 p-2.5">
-              <p className="text-[13px] font-bold leading-relaxed text-ink">{img.caption}</p>
+              <p className="text-[13px] font-semibold leading-relaxed text-ink">{img.caption}</p>
               {img.sources.length > 0 && (
-                <p className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-sub">
-                  <span className="font-bold">出典</span>
+                <p className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-sub">
+                  <span className="font-semibold">出典</span>
                   {img.sources.map((s) => (
                     <a
                       key={`${s.label}-${s.url}`}
@@ -125,7 +125,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
           </figure>
         ))}
       </div>
-      <p className="text-[11px] text-sub">
+      <p className="text-xs text-sub">
         社内研修専用。画像・数字は公式ページから引用しています。料金やキャンペーンは研修前に出典ページで最新情報を確認してください。
       </p>
 
@@ -167,7 +167,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
               >
                 <ZoomOut className="h-5 w-5" />
               </button>
-              <span className="min-w-[3.5rem] text-center text-xs font-extrabold text-white">
+              <span className="min-w-[3.5rem] text-center text-xs font-semibold text-white">
                 {Math.round(zoomLevel * 100)}%
               </span>
               <button
@@ -180,7 +180,7 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
                 <ZoomIn className="h-5 w-5" />
               </button>
             </div>
-            <p className="mt-2 max-w-xl text-center text-xs font-bold leading-relaxed text-white">{zoom.caption}</p>
+            <p className="mt-2 max-w-xl text-center text-xs font-semibold leading-relaxed text-white">{zoom.caption}</p>
           </div>
         </ModalPortal>
       )}

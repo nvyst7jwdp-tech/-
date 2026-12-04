@@ -73,7 +73,7 @@ export function StoreMemoPanel({
 
   const renderItem = (m: StoreMemo, clamp: boolean) => (
     <div key={m.id} className="gurupo-toast-pop rounded-control border border-line bg-canvas px-3 py-2">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-sub">
+      <div className="flex items-center justify-between gap-2 text-xs font-medium text-sub">
         <span className="truncate">
           {m.authorName || "名前なし"}　{formatMemoDate(m.createdAt)}
         </span>
@@ -93,13 +93,13 @@ export function StoreMemoPanel({
       </p>
       {confirmId === m.id && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-control bg-error-soft px-2.5 py-2">
-          <span className="text-[11px] font-extrabold text-error-text">消すと元に戻せません</span>
+          <span className="text-xs font-medium text-error-text">消すと元に戻せません</span>
           <div className="flex gap-1.5">
             <button
               type="button"
               disabled={busy}
               onClick={() => setConfirmId(null)}
-              className="min-h-[44px] rounded-control border border-line-strong bg-surface px-3 text-[11px] font-extrabold text-ink active:opacity-80"
+              className="min-h-[44px] rounded-control border border-line-strong bg-surface px-3 text-xs font-semibold text-ink active:opacity-80"
             >
               やめる
             </button>
@@ -107,7 +107,7 @@ export function StoreMemoPanel({
               type="button"
               disabled={busy}
               onClick={() => void remove(m)}
-              className="min-h-[44px] rounded-control bg-error px-3 text-[11px] font-extrabold text-white active:opacity-80 disabled:opacity-60"
+              className="min-h-[44px] rounded-control bg-error px-3 text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
             >
               {busy ? "削除中..." : "削除する"}
             </button>
@@ -120,7 +120,7 @@ export function StoreMemoPanel({
   return (
     <section aria-label="メモ" className="mt-3 space-y-2 rounded-card border border-line bg-surface-2 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-extrabold text-accent-text">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-accent-text">
           <StickyNote className="h-3.5 w-3.5 text-main-text" />
           <span>メモ{memos.length > 0 ? `（${memos.length}件）` : ""}</span>
         </p>
@@ -131,7 +131,7 @@ export function StoreMemoPanel({
               setAdding(true);
               setError("");
             }}
-            className="flex min-h-[44px] items-center gap-1 rounded-control border-2 border-main bg-surface px-3 text-xs font-extrabold text-main-text transition-opacity duration-100 active:opacity-80"
+            className="flex min-h-[44px] items-center gap-1 rounded-control border-2 border-main bg-surface px-3 text-xs font-semibold text-main-text transition-opacity duration-100 active:opacity-80"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>メモを追加</span>
@@ -154,7 +154,7 @@ export function StoreMemoPanel({
             className="w-full rounded-control border-2 border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink focus:border-main focus:outline-none"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-sub tabular-nums">
+            <span className="text-xs font-medium text-sub tabular-nums">
               {draft.length} / {MEMO_MAX_LENGTH}
             </span>
             <div className="flex gap-1.5">
@@ -166,7 +166,7 @@ export function StoreMemoPanel({
                   setDraft("");
                   setError("");
                 }}
-                className="min-h-[44px] rounded-control border-2 border-line-strong bg-surface px-4 text-xs font-extrabold text-ink active:opacity-80"
+                className="min-h-[44px] rounded-control border-2 border-line-strong bg-surface px-4 text-xs font-semibold text-ink active:opacity-80"
               >
                 キャンセル
               </button>
@@ -174,14 +174,14 @@ export function StoreMemoPanel({
                 type="button"
                 disabled={busy || !draft.trim() || atLimit}
                 onClick={() => void save()}
-                className="min-h-[44px] rounded-control bg-main px-5 text-xs font-extrabold text-on-main active:opacity-80 disabled:bg-surface disabled:text-sub disabled:border disabled:border-line"
+                className="min-h-[44px] rounded-control bg-main px-5 text-xs font-semibold text-on-main active:opacity-80 disabled:bg-surface disabled:text-sub disabled:border disabled:border-line"
               >
                 {busy ? "保存中..." : "保存する"}
               </button>
             </div>
           </div>
           {atLimit && (
-            <p className="text-[11px] font-extrabold text-warning-text">
+            <p className="text-xs font-medium text-warning-text">
               この店舗のメモは{MEMO_MAX_COUNT}件までです。古いメモを消すと追加できます。
             </p>
           )}
@@ -189,7 +189,7 @@ export function StoreMemoPanel({
       )}
 
       {error && (
-        <p role="alert" className="flex items-center gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-extrabold text-error-text">
+        <p role="alert" className="flex items-center gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </p>
@@ -202,7 +202,7 @@ export function StoreMemoPanel({
           type="button"
           aria-expanded={showAll}
           onClick={() => setShowAll((v) => !v)}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-extrabold text-ink active:opacity-80"
+          className="flex min-h-[44px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
         >
           <span>{showAll ? "これまでのメモを閉じる" : `これまでのメモを見る（${rest.length}件）`}</span>
           {showAll ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -211,13 +211,13 @@ export function StoreMemoPanel({
 
       {legacyNote && (
         <div className="rounded-control border border-dashed border-line-strong bg-surface px-3 py-2">
-          <p className="text-[11px] font-extrabold text-sub">登録時の備考（旧・読み取り専用）</p>
+          <p className="text-xs font-medium text-sub">登録時の備考（旧・読み取り専用）</p>
           <p className="mt-0.5 whitespace-pre-line break-words text-xs font-medium text-ink">{legacyNote}</p>
         </div>
       )}
 
       {!latest && !legacyNote && !adding && (
-        <p className="text-[11px] font-bold text-sub">
+        <p className="text-xs font-medium text-sub">
           {canWrite ? "まだメモはありません。店の様子や担当者名を残せます。" : "まだメモはありません。"}
         </p>
       )}

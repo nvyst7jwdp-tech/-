@@ -167,13 +167,13 @@ export function SalesInsightPanel({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-4 w-4 text-main-text" />
-          <h4 className="text-sm font-extrabold text-ink">営業情報パネル</h4>
+          <h4 className="text-sm font-semibold text-ink">営業情報パネル</h4>
         </div>
         <button
           type="button"
           disabled={loading}
           onClick={() => setReloadNonce((n) => n + 1)}
-          className="inline-flex min-h-[32px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-extrabold text-sub active:opacity-80 disabled:opacity-50"
+          className="inline-flex min-h-[32px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-sub active:opacity-80 disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
           <span>再分析</span>
@@ -188,7 +188,7 @@ export function SalesInsightPanel({
             href={officialWebsiteUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-extrabold text-ink active:opacity-80"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-semibold text-ink active:opacity-80"
           >
             <Globe className="h-3.5 w-3.5 text-main-text" />
             <span>Webサイトを開く</span>
@@ -199,7 +199,7 @@ export function SalesInsightPanel({
           href={instagramSearchUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border-2 border-line bg-surface px-3 text-xs font-extrabold text-ink active:opacity-80"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-ink active:opacity-80"
         >
           <Instagram className="h-3.5 w-3.5 text-main-text" />
           <span>Instagram候補を検索</span>
@@ -208,7 +208,7 @@ export function SalesInsightPanel({
 
       {/* 取得できた評価・属性サマリー */}
       {details && (details.rating || details.attributes.length > 0) && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-sub">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-sub">
           {details.rating && (
             <span className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface px-2 py-0.5">
               <Star className="h-3 w-3 fill-warning text-warning" />
@@ -229,14 +229,14 @@ export function SalesInsightPanel({
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-control border border-line bg-surface py-5 text-xs font-bold text-sub">
+        <div className="flex items-center justify-center gap-2 rounded-control border border-line bg-surface py-5 text-xs font-medium text-sub">
           <Loader2 className="h-4 w-4 animate-spin text-main-text" />
           <span>強みと営業スクリプト（DM・メール・テレアポ）を生成中...</span>
         </div>
       ) : (
         <>
           {error && (
-            <div className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-bold text-error-text">
+            <div className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -246,7 +246,7 @@ export function SalesInsightPanel({
             <div className="space-y-3">
               {/* 強み一覧 */}
               <div className="rounded-control border border-line bg-surface p-3">
-                <p className="text-xs font-extrabold text-ink">
+                <p className="text-xs font-semibold text-ink">
                   抽出された店舗の強み（{insight.strengths.length}件・上限なし）
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -265,7 +265,7 @@ export function SalesInsightPanel({
               {/* 課題点・改善余地 */}
               {Array.isArray(insight.challenges) && insight.challenges.length > 0 && (
                 <div className="rounded-control border border-warning/40 bg-warning-soft/70 p-3">
-                  <p className="text-xs font-extrabold text-warning-text">
+                  <p className="text-xs font-semibold text-warning-text">
                     店舗の課題点・改善ポイント（{insight.challenges.length}件）
                   </p>
                   <ul className="mt-2 space-y-1.5">
@@ -288,7 +288,7 @@ export function SalesInsightPanel({
                   <button
                     type="button"
                     onClick={() => setScriptTab("dm")}
-                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-extrabold ${
+                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-semibold ${
                       scriptTab === "dm"
                         ? "bg-main text-white"
                         : "text-sub"
@@ -300,7 +300,7 @@ export function SalesInsightPanel({
                   <button
                     type="button"
                     onClick={() => setScriptTab("email")}
-                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-extrabold ${
+                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-semibold ${
                       scriptTab === "email"
                         ? "bg-accent text-white"
                         : "text-sub"
@@ -312,7 +312,7 @@ export function SalesInsightPanel({
                   <button
                     type="button"
                     onClick={() => setScriptTab("teleapo")}
-                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-extrabold ${
+                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-semibold ${
                       scriptTab === "teleapo"
                         ? "bg-accent text-white"
                         : "text-sub"
@@ -326,13 +326,13 @@ export function SalesInsightPanel({
                 {scriptTab === "dm" && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-extrabold text-ink">
+                      <p className="text-xs font-semibold text-ink">
                         Instagram DM用スクリプト
                       </p>
                       <button
                         type="button"
                         onClick={() => void handleCopy("dm", insight.instagramDm)}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-extrabold text-white ${
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white ${
                           copiedMode === "dm" ? "bg-success" : "bg-main"
                         }`}
                       >
@@ -353,7 +353,7 @@ export function SalesInsightPanel({
                 {scriptTab === "email" && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-extrabold text-ink">
+                      <p className="text-xs font-semibold text-ink">
                         メール営業用スクリプト
                       </p>
                       <button
@@ -364,7 +364,7 @@ export function SalesInsightPanel({
                             `件名: ${insight.emailSubject}\n\n${insight.emailBody}`
                           )
                         }
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-extrabold text-white ${
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white ${
                           copiedMode === "email" ? "bg-success" : "bg-accent"
                         }`}
                       >
@@ -376,7 +376,7 @@ export function SalesInsightPanel({
                         <span>{copiedMode === "email" ? "コピー済み" : "コピー"}</span>
                       </button>
                     </div>
-                    <div className="rounded-badge bg-canvas px-2.5 py-1.5 text-xs font-extrabold text-ink">
+                    <div className="rounded-badge bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink">
                       件名：{insight.emailSubject}
                     </div>
                     <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
@@ -388,13 +388,13 @@ export function SalesInsightPanel({
                 {scriptTab === "teleapo" && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-extrabold text-ink">
+                      <p className="text-xs font-semibold text-ink">
                         テレアポ用スクリプト
                       </p>
                       <button
                         type="button"
                         onClick={() => void handleCopy("teleapo", insight.teleapoScript)}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-extrabold text-white ${
+                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white ${
                           copiedMode === "teleapo" ? "bg-success" : "bg-accent"
                         }`}
                       >

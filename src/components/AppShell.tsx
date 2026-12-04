@@ -67,7 +67,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => onTabChange("recording")}
-            className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-extrabold text-white shadow-card ${
+            className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-semibold text-white shadow-card ${
               session.isRecording ? "bg-success" : "bg-accent"
             }`}
           >
@@ -104,8 +104,8 @@ export function AppShell({
             <header className="-mx-3 -mt-2 mb-2 border-b-2 border-line bg-surface px-4 py-2">
               <div className="mt-2 flex items-center justify-between gap-2 rounded-control border-2 border-main bg-main-soft px-3 py-2 text-xs">
                 <div className="min-w-0">
-                  <p className="font-extrabold text-main-text">途中の取材を再開しますか？</p>
-                  <p className="truncate text-[11px] font-bold text-ink">
+                  <p className="font-semibold text-main-text">途中の取材を再開しますか？</p>
+                  <p className="truncate text-[11px] font-semibold text-ink">
                     ステップ{session.pendingResume.activeStep}
                     {session.pendingResume.sessionStore
                       ? `：${session.pendingResume.sessionStore.name}`
@@ -116,7 +116,7 @@ export function AppShell({
                   <button
                     type="button"
                     onClick={discardResumeInterview}
-                    className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-extrabold text-sub"
+                    className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-sub"
                   >
                     破棄
                   </button>
@@ -126,7 +126,7 @@ export function AppShell({
                       confirmResumeInterview(profile);
                       onTabChange("recording");
                     }}
-                    className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-extrabold text-white"
+                    className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-semibold text-white"
                   >
                     再開する
                   </button>
@@ -167,7 +167,7 @@ export function AppShell({
                     />
                   )}
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.9} />
-                  <span className={`whitespace-nowrap tracking-tighter text-[11px] leading-none ${active ? "font-extrabold" : "font-bold"}`}>
+                  <span className={`whitespace-nowrap tracking-tighter text-[11px] leading-none ${active ? "font-semibold" : "font-medium"}`}>
                     {item.label}
                   </span>
                 </button>

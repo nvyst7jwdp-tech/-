@@ -206,10 +206,10 @@ export function TrainingScreen({ uid }: { uid: string }) {
                 <ThumbsUp className="h-4 w-4" />
               </div>
               <div>
-                <h5 className="text-sm font-extrabold text-success-text">
+                <h5 className="text-sm font-semibold text-success-text">
                   おすすめする人（◎ 提案対象）
                 </h5>
-                <p className="text-[11px] text-success-text">
+                <p className="text-xs text-success-text">
                   以下の条件に当てはまる場合は積極提案
                 </p>
               </div>
@@ -233,10 +233,10 @@ export function TrainingScreen({ uid }: { uid: string }) {
                 <ThumbsDown className="h-4 w-4" />
               </div>
               <div>
-                <h5 className="text-sm font-extrabold text-error-text">
+                <h5 className="text-sm font-semibold text-error-text">
                   おすすめしない人（△ 提案を控える条件）
                 </h5>
-                <p className="text-[11px] text-error-text">
+                <p className="text-xs text-error-text">
                   クレーム・ミスマッチ防止のため要注意
                 </p>
               </div>
@@ -266,20 +266,20 @@ export function TrainingScreen({ uid }: { uid: string }) {
               className="space-y-2 rounded-card border border-line bg-surface-2/60 p-4"
             >
               <div className="flex items-start gap-2">
-                <span className="rounded-badge bg-error px-2 py-0.5 text-[11px] font-extrabold text-white">
+                <span className="rounded-badge bg-error px-2 py-0.5 text-[11px] font-semibold text-white">
                   Q{idx + 1}
                 </span>
-                <p className="text-sm font-bold text-ink">{faq.question}</p>
+                <p className="text-sm font-semibold text-ink">{faq.question}</p>
               </div>
               <div className="rounded-control border border-main-soft bg-surface p-3">
-                <div className="mb-1 text-[11px] font-extrabold text-main-text">
+                <div className="mb-1 text-xs font-medium text-main-text">
                   アウト返しトーク例
                 </div>
                 <p className="text-xs leading-relaxed text-sub">
                   {faq.counterTalk}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-success-text">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>確認ポイント：{faq.checkPoint}</span>
               </div>
@@ -299,7 +299,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
             {quizSubmitted && (
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
                     quizCorrectCount === material.quizzes.length
                       ? "bg-success-soft text-success-text"
                       : "bg-warning-soft text-warning-text"
@@ -310,7 +310,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                 <button
                   type="button"
                   onClick={handleResetQuiz}
-                  className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-bold text-sub hover:bg-surface-2"
+                  className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-sub hover:bg-surface-2"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   やり直す
@@ -329,14 +329,14 @@ export function TrainingScreen({ uid }: { uid: string }) {
                   className="rounded-card border border-line bg-surface-2/50 p-4"
                 >
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="rounded bg-main px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded bg-main px-2 py-0.5 text-[11px] font-semibold text-white">
                       問{qIdx + 1}
                     </span>
-                    <span className="rounded bg-line px-2 py-0.5 text-[11px] font-bold text-sub">
+                    <span className="rounded bg-line px-2 py-0.5 text-[11px] font-semibold text-sub">
                       {q.aspect}
                     </span>
                   </div>
-                  <p className="mb-3 text-sm font-bold text-ink">{q.question}</p>
+                  <p className="mb-3 text-sm font-semibold text-ink">{q.question}</p>
                   <div className="space-y-1.5">
                     {q.choices.map((choice, cIdx) => {
                       const chosen = selected === cIdx;
@@ -345,13 +345,13 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       if (quizSubmitted) {
                         if (cIdx === q.answerIndex) {
                           style =
-                            "border-success bg-success-soft text-success-text font-bold";
+                            "border-success bg-success-soft text-success-text font-semibold";
                         } else if (chosen && cIdx !== q.answerIndex) {
                           style = "border-error bg-error-soft text-error-text";
                         }
                       } else if (chosen) {
                         style =
-                          "border-main bg-main-soft text-main-text font-bold";
+                          "border-main bg-main-soft text-main-text font-semibold";
                       }
                       return (
                         <button
@@ -360,7 +360,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                           onClick={() => handleSelectChoice(q.id, cIdx)}
                           className={`flex w-full items-center gap-2 rounded-control border px-3 py-2 text-left text-xs transition ${style}`}
                         >
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-bold">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-semibold">
                             {cIdx + 1}
                           </span>
                           <span>{choice}</span>
@@ -376,7 +376,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                           : "border border-warning/40 bg-warning-soft text-warning-text"
                       }`}
                     >
-                      <span className="font-extrabold">
+                      <span className="font-semibold">
                         {isCorrect ? "◎ 正解！" : "△ 不正解："}
                       </span>{" "}
                       {q.explanation}
@@ -392,7 +392,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
               type="button"
               onClick={handleSubmitQuiz}
               disabled={Object.keys(quizAnswers).length < material.quizzes.length}
-              className="w-full rounded-control bg-main py-3 text-sm font-extrabold text-white shadow-card transition hover:bg-main disabled:cursor-not-allowed disabled:bg-line"
+              className="w-full rounded-control bg-main py-3 text-sm font-semibold text-white shadow-card transition hover:bg-main disabled:cursor-not-allowed disabled:bg-line"
             >
               回答を採点する（{Object.keys(quizAnswers).length}/
               {material.quizzes.length}問回答済み）
@@ -406,7 +406,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-sub">
           <span>タップすると公式・Web・SNS情報へ移動します</span>
-          <span className="font-bold">確認日：{material.checkedDate}</span>
+          <span className="font-semibold">確認日：{material.checkedDate}</span>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {material.references.map((ref, idx) => (
@@ -420,7 +420,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`rounded-badge border px-2 py-0.5 text-[11px] font-extrabold ${
+                    className={`rounded-badge border px-2 py-0.5 text-[11px] font-semibold ${
                       PLATFORM_STYLE[ref.platform]
                     }`}
                   >
@@ -428,14 +428,14 @@ export function TrainingScreen({ uid }: { uid: string }) {
                   </span>
                   <ExternalLink className="h-3.5 w-3.5 text-sub group-hover:text-main" />
                 </div>
-                <p className="mt-2 text-xs font-bold text-ink group-hover:text-main-text">
+                <p className="mt-2 text-xs font-semibold text-ink group-hover:text-main-text">
                   {ref.title}
                 </p>
-                <p className="mt-1 text-[11px] leading-snug text-sub">
+                <p className="mt-1 text-xs leading-snug text-sub">
                   {ref.summary}
                 </p>
               </div>
-              <div className="mt-2 truncate text-[11px] text-main underline">
+              <div className="mt-2 truncate text-xs text-main underline">
                 タップして開く
               </div>
             </a>
@@ -455,7 +455,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-ink">
+              <h2 className="text-base font-semibold text-ink">
                 商材別 営業研修（全{TRAINING_MATERIALS.length}項目＝ジャンルまとめ{GENRE_OVERVIEW_COUNT}＋商材{PRODUCT_ITEM_COUNT}）
               </h2>
               <p className="text-xs text-sub">
@@ -463,7 +463,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-control border border-success/40 bg-success-soft px-3 py-1.5 text-xs font-bold text-success-text">
+          <div className="flex items-center gap-2 rounded-control border border-success/40 bg-success-soft px-3 py-1.5 text-xs font-semibold text-success-text">
             <Award className="h-4 w-4 text-success" />
             <span>
               クイズ全問正解：{passedCount} / {TRAINING_MATERIALS.length} 項目
@@ -487,7 +487,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
             <button
               type="button"
               onClick={() => setSelectedGenre("すべて")}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                 selectedGenre === "すべて"
                   ? "bg-main text-white"
                   : "bg-surface-2 text-sub hover:bg-line"
@@ -502,7 +502,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                   key={genre}
                   type="button"
                   onClick={() => setSelectedGenre(genre)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     selectedGenre === genre
                       ? "bg-main text-white"
                       : "bg-surface-2 text-sub hover:bg-line"
@@ -522,7 +522,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
         <div className="lg:col-span-4">
           <div className="rounded-card border border-line bg-surface p-3 shadow-xs">
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-sub">
+              <span className="text-xs font-medium text-sub">
                 研修項目を選択（{filteredMaterials.length}件）
               </span>
               <Layers className="h-4 w-4 text-sub" />
@@ -547,23 +547,23 @@ export function TrainingScreen({ uid }: { uid: string }) {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1">
                         {item.isGenreOverview && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-warning px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-warning px-1.5 py-0.5 text-[11px] font-semibold text-white">
                             <Sparkles className="h-2.5 w-2.5" />
                             ジャンルまとめ
                           </span>
                         )}
-                        <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-bold text-sub">
+                        <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-sub">
                           {item.genre}
                         </span>
                         {isPassed && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-success-soft px-1.5 py-0.5 text-[11px] font-bold text-success-text">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-success-soft px-1.5 py-0.5 text-[11px] font-semibold text-success-text">
                             <CheckCircle2 className="h-3 w-3" />
                             済
                           </span>
                         )}
                       </div>
                       <p
-                        className={`mt-1 truncate text-sm font-bold ${
+                        className={`mt-1 truncate text-sm font-semibold ${
                           isActive ? "text-main-text" : "text-ink"
                         }`}
                       >
@@ -593,18 +593,18 @@ export function TrainingScreen({ uid }: { uid: string }) {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         {material.isGenreOverview && (
-                          <span className="rounded-full bg-warning px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                          <span className="rounded-full bg-warning px-2.5 py-0.5 text-[11px] font-semibold text-white">
                             ジャンル全般まとめ
                           </span>
                         )}
-                        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-main-soft">
+                        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-main-soft">
                           {material.genre}
                         </span>
-                        <span className="text-[11px] text-main-soft">
+                        <span className="text-xs text-main-soft">
                           スライド {slideIndex + 1} / {OVERVIEW_SLIDES.length}
                         </span>
                       </div>
-                      <h3 className="mt-1 text-lg font-extrabold tracking-tight">
+                      <h3 className="mt-1 text-lg font-bold tracking-tight">
                         {material.productName}
                       </h3>
                       <p className="mt-0.5 text-xs text-main-soft/90">{material.tagline}</p>
@@ -621,7 +621,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                           key={tab.index}
                           type="button"
                           onClick={() => setSlideIndex(tab.index)}
-                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-badge px-2.5 py-1.5 text-xs font-bold transition ${
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-badge px-2.5 py-1.5 text-xs font-semibold transition ${
                             active
                               ? "bg-surface text-main-text shadow-xs"
                               : "bg-white/10 text-main-soft hover:bg-white/20"
@@ -644,7 +644,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       <GenreVisualIllustration genre={material.genre} />
 
                       <div className="rounded-card border border-main-soft bg-main-soft/50 p-4">
-                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-main-text">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-main-text">
                           サービス概要・全体像
                         </h4>
                         <p className="mt-1.5 text-sm leading-relaxed text-ink">
@@ -654,7 +654,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
 
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div className="rounded-card border border-success/40 bg-success-soft/50 p-4">
-                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-success-text">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-success-text">
                             <CheckCircle2 className="h-4 w-4 text-success" />
                             <span>導入で解決できる課題</span>
                           </div>
@@ -669,7 +669,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                         </div>
 
                         <div className="rounded-card border border-line bg-surface-2 p-4">
-                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
                             <Users className="h-4 w-4 text-sub" />
                             <span>利用者数・市場規模・実績感</span>
                           </div>
@@ -690,7 +690,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
 
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div className="rounded-card border border-main/40 bg-main-soft/40 p-4">
-                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-main-text">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-main-text">
                             <Sparkles className="h-4 w-4 text-main" />
                             <span>商材の強み</span>
                           </div>
@@ -705,7 +705,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                         </div>
 
                         <div className="rounded-card border border-line bg-surface-2 p-4">
-                          <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
                             <Briefcase className="h-4 w-4 text-sub" />
                             <span>利便性・運用メリット</span>
                           </div>
@@ -721,7 +721,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       </div>
 
                       <div className="rounded-card border border-warning/40 bg-warning-soft/60 p-4">
-                        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-warning-text">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-warning-text">
                           <Tag className="h-4 w-4 text-warning" />
                           <span>料金体系・キャンペーン・特典詳細</span>
                         </div>
@@ -748,7 +748,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       />
 
                       <div className="rounded-card border border-line bg-surface-2/70 p-4">
-                        <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                        <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-ink">
                           <ClipboardList className="h-4 w-4 text-main" />
                           <span>導入に必要なもの・事前確認事項</span>
                         </div>
@@ -758,7 +758,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                               key={idx}
                               className="flex items-start gap-2 rounded-control border border-line bg-surface p-3 text-xs font-semibold text-ink"
                             >
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-badge bg-main-soft text-[11px] font-extrabold text-main-text">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-badge bg-main-soft text-[11px] font-semibold text-main-text">
                                 {idx + 1}
                               </span>
                               <span>{req}</span>
@@ -779,7 +779,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       />
 
                       <div className="rounded-card border border-success/40 bg-success-soft/50 p-4">
-                        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-success-text">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-success-text">
                           <Lightbulb className="h-4 w-4 text-success" />
                           <span>導入事例・活用イメージ</span>
                         </div>
@@ -796,7 +796,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       </div>
 
                       <div className="rounded-card border border-error/40 bg-error-soft/60 p-4">
-                        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-error-text">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-error-text">
                           <AlertTriangle className="h-4 w-4 text-error" />
                           <span>提案・運用時の注意点（リスク回避）</span>
                         </div>
@@ -815,14 +815,14 @@ export function TrainingScreen({ uid }: { uid: string }) {
                   {slideIndex === 4 && (
                     <div className="space-y-4">
                       <div className="rounded-card border border-main/40 bg-main-soft/50 p-4">
-                        <h4 className="text-xs font-extrabold text-main-text">
+                        <h4 className="text-xs font-semibold text-main-text">
                           商談前の要点まとめ（これだけは押さえる3点）
                         </h4>
                         <ul className="mt-2 space-y-2">
                           {material.keyPoints.map((kp, idx) => (
                             <li
                               key={idx}
-                              className="flex items-start gap-2 rounded-control border border-main-soft bg-surface p-3 text-xs font-bold text-ink"
+                              className="flex items-start gap-2 rounded-control border border-main-soft bg-surface p-3 text-xs font-semibold text-ink"
                             >
                               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-main" />
                               <span>{kp}</span>
@@ -835,10 +835,10 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       <div className="rounded-card border border-main/40 bg-surface p-4">
                         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <h4 className="text-xs font-extrabold text-ink">
+                            <h4 className="text-xs font-semibold text-ink">
                               実践チェック項目（まとめスライド内クイック確認）
                             </h4>
-                            <p className="text-[11px] text-sub">
+                            <p className="text-xs text-sub">
                               対象条件・FAQ・クイズ・参照リンクをこのスライド内でもそのまま確認できます
                             </p>
                           </div>
@@ -852,7 +852,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setSlide5PracticeTab(tab.id)}
-                                className={`inline-flex shrink-0 items-center gap-1 rounded-badge px-2.5 py-1.5 text-[11px] font-bold transition ${
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-badge px-2.5 py-1.5 text-[11px] font-semibold transition ${
                                   active
                                     ? "bg-main text-white"
                                     : "bg-surface-2 text-sub hover:bg-line"
@@ -869,7 +869,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
 
                       {material.needsConfirmation.length > 0 && (
                         <div className="rounded-control border border-warning/40 bg-warning-soft p-3 text-xs text-warning-text">
-                          <span className="font-extrabold">要確認事項：</span>
+                          <span className="font-semibold">要確認事項：</span>
                           {material.needsConfirmation.join(" ／ ")}
                         </div>
                       )}
@@ -883,7 +883,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                     type="button"
                     onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
                     disabled={slideIndex === 0}
-                    className="inline-flex items-center gap-1 rounded-control border border-line bg-surface px-3 py-2 text-xs font-bold text-sub hover:bg-surface-2 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-control border border-line bg-surface px-3 py-2 text-xs font-semibold text-sub hover:bg-surface-2 disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     前のスライド
@@ -911,7 +911,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                       setSlideIndex((i) => Math.min(OVERVIEW_SLIDES.length - 1, i + 1))
                     }
                     disabled={slideIndex === OVERVIEW_SLIDES.length - 1}
-                    className="inline-flex items-center gap-1 rounded-control bg-main px-3 py-2 text-xs font-bold text-white hover:bg-main disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                    className="inline-flex items-center gap-1 rounded-control bg-main px-3 py-2 text-xs font-semibold text-white hover:bg-main disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
                   >
                     次のスライド
                     <ChevronRight className="h-4 w-4" />
@@ -923,7 +923,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
               <div className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                   <div>
-                    <h4 className="text-sm font-extrabold text-ink">
+                    <h4 className="text-sm font-semibold text-ink">
                       実践チェック項目（スライド外・別項目）
                     </h4>
                     <p className="text-xs text-sub">
@@ -941,7 +941,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
                         key={tab.id}
                         type="button"
                         onClick={() => setPracticeTab(tab.id)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-control px-3 py-2 text-xs font-bold transition ${
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-control px-3 py-2 text-xs font-semibold transition ${
                           active
                             ? "bg-ink text-white shadow-xs"
                             : "bg-surface-2 text-sub hover:bg-line"
