@@ -1,8 +1,14 @@
 import { useState } from "react";
-import { LogOut, RefreshCw, UserCircle2 } from "lucide-react";
+import { LogOut, RefreshCw, Store, UserCircle2 } from "lucide-react";
 import type { UserProfile, UserRole } from "../types/gurupo";
+import {
+  createTestCustomerStore,
+  TEST_CUSTOMER_MARKER,
+  TEST_CUSTOMER_NAME,
+} from "../services/storesService";
 import { AdminPanel } from "./AdminPanel";
 import { ModalPortal } from "./ModalPortal";
+import { Toast, useToast } from "./Toast";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   member: "メンバー",
@@ -19,9 +25,29 @@ const ROLE_NOTE: Record<UserRole, string> = {
 /** メニュータブ：全ロール共通のプロフィール・設定・ログアウト＋管理者向け管理画面 */
 export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogout: () => void }) {
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [creatingTest, setCreatingTest] = useState(false);
+  const [toast, notify] = useToast(2200);
+
+  const handleCreateTestCustomer = async () => {
+    if (creatingTest) return;
+    setCreatingTest(true);
+    try {
+      const result = await createTestCustomerStore(profile);
+      if (result.created) {
+        notify(`「${TEST_CUSTOMER_NAME}」を作りました`);
+      } else {
+        notify("もうあります");
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "作成に失敗しました");
+    } finally {
+      setCreatingTest(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
+      <Toast message={toast} />
       <section className="rounded-card border border-line bg-surface p-4">
         <div className="flex items-center gap-3">
           <UserCircle2 className="h-10 w-10 shrink-0 text-main-text" />
@@ -63,6 +89,27 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
           共有端末を使い終わったら必ずログアウトしてください。
         </p>
       </section>
+
+      {profile.role === "admin" && (
+        <section
+          className="rounded-card border border-line bg-surface p-4"
+          data-gurupo-marker={TEST_CUSTOMER_MARKER}
+        >
+          <h2 className="mb-2 text-sm font-semibold">テスト用データ</h2>
+          <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
+            取材タブの動作確認とロープレ用に、「{TEST_CUSTOMER_NAME}」を1件作ります。同じ名前があれば作りません。
+          </p>
+          <button
+            type="button"
+            disabled={creatingTest}
+            onClick={() => void handleCreateTestCustomer()}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control bg-main px-3 text-xs font-semibold text-white disabled:opacity-60"
+          >
+            <Store className="h-4 w-4" />
+            <span>{creatingTest ? "作成中..." : "テスト顧客を作る"}</span>
+          </button>
+        </section>
+      )}
 
       {profile.role === "admin" && <AdminPanel currentAdmin={profile} />}
 

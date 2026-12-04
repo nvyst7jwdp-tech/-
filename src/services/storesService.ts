@@ -41,6 +41,8 @@ export interface StoreRecord {
   contractProducts?: string[];
   /** 利用者が書いたメモ（追記式・新しい順）。situation はシステムの自動文用。 */
   memos: StoreMemo[];
+  /** 動作確認・ロープレ用のテスト顧客なら true */
+  isTest?: boolean;
   createdAt: string;
 }
 
@@ -171,6 +173,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
           ? normalizeProductNameList(data.contractProducts.map(String))
           : [],
         memos: normalizeMemos(data.memos),
+        isTest: data.isTest === true,
         createdAt: String(data.createdAt ?? ""),
       };
     })
@@ -196,6 +199,8 @@ export async function createStore(
     contractDate?: string;
     /** 登録時のメモ（任意）。あれば memos の1件目になる。situation には入れない。 */
     memo?: string;
+    /** 動作確認・ロープレ用のテスト顧客なら true */
+    isTest?: boolean;
   },
   mapsApiKey: string
 ): Promise<StoreRecord> {
@@ -236,9 +241,55 @@ export async function createStore(
       input.status === "契約済み" ? input.contractDate ?? "" : "",
     memos,
     createdAt,
+    ...(input.isTest ? { isTest: true as const } : {}),
   };
   const docRef = await addDoc(collection(db, "stores"), payload);
   return { id: docRef.id, ...payload };
+}
+
+/** 本番反映確認用の目印: gurupo-testcust */
+export const TEST_CUSTOMER_MARKER = "gurupo-testcust";
+export const TEST_CUSTOMER_NAME = "【テスト】ぐるポ試験店";
+
+export type CreateTestCustomerResult =
+  | { created: true; store: StoreRecord }
+  | { created: false; reason: "already_exists" };
+
+/**
+ * 管理者向け。取材タブとロープレの確認用テスト顧客を1件作る。
+ * 同名が既にあれば作らない。既存の createStore と同じ形で stores に書く。
+ */
+export async function createTestCustomerStore(
+  profile: UserProfile
+): Promise<CreateTestCustomerResult> {
+  if (!db) throw new Error("データベースに接続できません。");
+  if (profile.role !== "admin") {
+    throw new Error("テスト顧客を作れるのは管理者だけです。");
+  }
+  const existing = await getDocs(
+    query(collection(db, "stores"), where("name", "==", TEST_CUSTOMER_NAME))
+  );
+  if (!existing.empty) {
+    return { created: false, reason: "already_exists" };
+  }
+  const store = await createStore(
+    profile,
+    {
+      name: TEST_CUSTOMER_NAME,
+      address: "大阪府大阪市北区梅田3丁目1-1",
+      phone: "",
+      situation: "テスト顧客として「キック」で登録（居酒屋）",
+      status: "キック",
+      lat: 34.702485,
+      lng: 135.495951,
+      placeId: TEST_CUSTOMER_MARKER,
+      genre: "居酒屋",
+      memo: "取材タブの動作確認とロープレ用のテスト顧客です。実在しません。",
+      isTest: true,
+    },
+    ""
+  );
+  return { created: true, store };
 }
 
 export async function updateStoreStatus(
