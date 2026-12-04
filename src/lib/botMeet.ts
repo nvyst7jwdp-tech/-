@@ -58,13 +58,8 @@ export function readBotMeetSettings(uid?: string): BotMeetSettings {
           enabled: enabledRaw === "1",
           meetLink: normalizeMeetLink(linkRaw ?? ""),
         };
+        // 端末共通キーは残す。他のアカウントも、自分のキーが無ければ同じ設定を一度引き継げる（gurupo-transcriptfix3）
         saveBotMeetSettings(migrated, uid);
-        try {
-          window.localStorage.removeItem(LEGACY_ENABLED_KEY);
-          window.localStorage.removeItem(LEGACY_LINK_KEY);
-        } catch {
-          // ignore
-        }
         return migrated;
       }
     }
@@ -102,9 +97,17 @@ export function openMeetLinkSync(link: string): boolean {
   const url = normalizeMeetLink(link);
   if (!isValidMeetLink(url)) return false;
   try {
-    // タップの流れの中で同期に開く。戻り値が null ならポップアップがブロックされた（gurupo-transcriptfix2）
+    // タップの流れの中で同期に開く。戻り値が null ならポップアップがブロックされた。
+    // window.open の第3引数 "noopener" は、環境によって成功しても null を返すことがあるので使わない。
+    // 開けたあとに opener を切って、開いたタブからぐるポを参照できないようにする（gurupo-transcriptfix3）
     const opened = window.open(url, "_blank");
-    return opened !== null && opened !== undefined;
+    if (opened == null) return false;
+    try {
+      opened.opener = null;
+    } catch {
+      // ignore
+    }
+    return true;
   } catch {
     return false;
   }
@@ -190,4 +193,42 @@ export function notifyBotInterviewAbortedOnce(
 
 export function clearAbortedNotifyForTest(): void {
   abortedNotifiedIds.clear();
+}
+
+export type DiscardedBotInterview = {
+  sessionId: string;
+  storeName: string;
+  appointmentAt: string;
+  meetLink: string;
+};
+
+/** 再開待ちの下書きがボット録音なら、中断の合図に使う内容を取り出す（gurupo-transcriptfix3） */
+export function discardedBotInterviewFromDraft(
+  draft:
+    | {
+        recordingMode?: string;
+        botSessionId?: string;
+        botMeetLink?: string;
+        sessionStore?: {
+          name?: string;
+          appointmentDate?: string;
+          appointmentTime?: string;
+        } | null;
+      }
+    | null
+    | undefined
+): DiscardedBotInterview | null {
+  if (!draft || draft.recordingMode !== "bot") return null;
+  const sessionId = String(draft.botSessionId ?? "");
+  if (!sessionId) return null;
+  const store = draft.sessionStore;
+  const appointmentAt = store
+    ? `${store.appointmentDate || ""} ${store.appointmentTime || ""}`.trim()
+    : "";
+  return {
+    sessionId,
+    storeName: store?.name ?? "",
+    appointmentAt,
+    meetLink: draft.botMeetLink ?? "",
+  };
 }

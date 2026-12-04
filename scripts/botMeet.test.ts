@@ -16,6 +16,7 @@ import handler from "../api/bot-interview-notify.js";
 import {
   BOT_NOTIFY_FAILED_MESSAGE,
   clearAbortedNotifyForTest,
+  discardedBotInterviewFromDraft,
   isValidMeetLink,
   normalizeMeetLink,
   notifyBotInterviewAbortedOnce,
@@ -23,6 +24,7 @@ import {
   readBotMeetSettings,
   saveBotMeetSettings,
 } from "../src/lib/botMeet.ts";
+import { fetchActiveApprovedUser } from "../api/_lib/activeApprovedUser.js";
 
 let passed = 0;
 let failed = 0;
@@ -337,18 +339,25 @@ await test("以前の端末共通の設定は、そのアカウントへ移す",
   const s = readBotMeetSettings("uid-a");
   assert(s.enabled === true && s.meetLink === "https://meet.google.com/abc-defg-hij", JSON.stringify(s));
   assert(mem.get("gurupo_bot_meet_enabled_v1:uid-a") === "1");
-  assert(mem.get("gurupo_bot_meet_enabled_v1") == null, "共通キーは移したあと消す");
-  assert(readBotMeetSettings("uid-b").enabled === false);
+  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "共通キーは残す");
+  assert(readBotMeetSettings("uid-b").enabled === true, "他のアカウントも共通キーを一度引き継げる");
+  assert(readBotMeetSettings("uid-b").meetLink === "https://meet.google.com/abc-defg-hij");
+  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "引き継いでも共通キーは残る");
 });
-await test("window.open が開けたら true、null なら false", () => {
+await test("window.open が開けたら true、null なら false。開けたら opener を切る", () => {
   const calls: unknown[] = [];
   (globalThis as any).window = globalThis;
-  (globalThis as any).open = (url: string, target: string) => {
-    calls.push([url, target]);
-    return { closed: false };
+  (globalThis as any).open = (url: string, target: string, features?: string) => {
+    calls.push([url, target, features]);
+    return { closed: false, opener: {} };
   };
   assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === true);
   assert(calls.length === 1 && (calls[0] as any)[1] === "_blank");
+  assert((calls[0] as any)[2] === undefined, "noopener を第3引数に渡すと null になることがあるので使わない");
+  const opened: { opener: unknown } = { closed: false, opener: { x: 1 } };
+  (globalThis as any).open = () => opened;
+  assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === true);
+  assert(opened.opener === null, "opener を切る");
   (globalThis as any).open = () => null;
   assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === false);
 });
@@ -375,6 +384,41 @@ await test("中断の合図は同じセッションなら一度だけ送る", as
   await notifyBotInterviewAbortedOnce(payload, getTok);
   await notifyBotInterviewAbortedOnce(payload, getTok);
   assert(n === 1, `token calls ${n}`);
+});
+
+await test("再開待ちの破棄は、ボット録音なら中断の内容を取り出せる", () => {
+  const bot = discardedBotInterviewFromDraft({
+    recordingMode: "bot",
+    botSessionId: "bs-discard-1",
+    botMeetLink: "https://meet.google.com/abc-defg-hij",
+    sessionStore: { name: "テスト店", appointmentDate: "2026-12-05", appointmentTime: "10:00" },
+  });
+  assert(bot !== null && bot.sessionId === "bs-discard-1", JSON.stringify(bot));
+  assert(bot!.storeName === "テスト店" && bot!.appointmentAt === "2026-12-05 10:00");
+  assert(discardedBotInterviewFromDraft({ recordingMode: "inapp", botSessionId: "x" }) === null);
+  assert(discardedBotInterviewFromDraft({ recordingMode: "bot", botSessionId: "" }) === null);
+  assert(discardedBotInterviewFromDraft(null) === null);
+});
+
+await test("Firestore の読み取りは時間切れなら unavailable（転送しない）", async () => {
+  const start = Date.now();
+  const r = await fetchActiveApprovedUser("p", "u", "token", (_url: string, init: any) => {
+    return new Promise((_, reject) => {
+      const sig = init && init.signal;
+      if (sig) {
+        if (sig.aborted) {
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+          return;
+        }
+        sig.addEventListener("abort", () => {
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+        });
+      }
+    });
+  }, 40);
+  assert(!r.ok && r.reason === "unavailable", JSON.stringify(r));
+  const elapsed = Date.now() - start;
+  assert(elapsed >= 30 && elapsed < 2000, `elapsed ${elapsed}`);
 });
 
 console.log(`passed=${passed} failed=${failed}`);

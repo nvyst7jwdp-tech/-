@@ -11,6 +11,10 @@ import {
   getActiveSegmentBlob,
 } from "../lib/localAudioCache";
 import type { UserProfile } from "../types/gurupo";
+import {
+  discardedBotInterviewFromDraft,
+  type DiscardedBotInterview,
+} from "../lib/botMeet";
 import { normalizeProductNameList } from "../data/productMaster";
 import {
   completeInterviewOutcome,
@@ -512,7 +516,9 @@ export function confirmResumeInterview(profile: UserProfile): void {
   }
 }
 
-export function discardResumeInterview(): void {
+/** @returns 破棄した下書きがボット録音なら、中断の合図に使う内容。それ以外は null */
+export function discardResumeInterview(): DiscardedBotInterview | null {
+  const aborted = discardedBotInterviewFromDraft(state.pendingResume);
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -534,6 +540,7 @@ export function discardResumeInterview(): void {
     wasInterrupted: false,
     closingStopped: false,
   });
+  return aborted;
 }
 
 function pickSupportedMimeType(): string {

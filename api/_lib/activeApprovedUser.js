@@ -16,12 +16,23 @@ function boolField(fields, name) {
 /**
  * @returns {Promise<{ ok: true } | { ok: false, reason: "not_found" | "denied" | "inactive" | "unavailable" }>}
  */
-export async function fetchActiveApprovedUser(projectId, uid, idToken, fetchImpl = fetch) {
+export const USER_DOC_FETCH_TIMEOUT_MS = 5_000;
+
+export async function fetchActiveApprovedUser(
+  projectId,
+  uid,
+  idToken,
+  fetchImpl = fetch,
+  timeoutMs = USER_DOC_FETCH_TIMEOUT_MS
+) {
   if (!projectId || !uid || !idToken) return { ok: false, reason: "denied" };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.max(1, Number(timeoutMs) || USER_DOC_FETCH_TIMEOUT_MS));
   try {
     const res = await fetchImpl(firestoreUserDocUrl(projectId, uid), {
       method: "GET",
       headers: { Authorization: `Bearer ${idToken}` },
+      signal: ctrl.signal,
     });
     if (res.status === 404) return { ok: false, reason: "not_found" };
     if (res.status === 401 || res.status === 403) return { ok: false, reason: "denied" };
@@ -32,5 +43,7 @@ export async function fetchActiveApprovedUser(projectId, uid, idToken, fetchImpl
     return { ok: false, reason: "inactive" };
   } catch {
     return { ok: false, reason: "unavailable" };
+  } finally {
+    clearTimeout(timer);
   }
 }

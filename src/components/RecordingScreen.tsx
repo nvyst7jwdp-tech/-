@@ -71,6 +71,9 @@ import {
   GURUPO_TRANSCRIPT,
   GURUPO_TRANSCRIPTFIX,
   GURUPO_TRANSCRIPTFIX2,
+  GURUPO_TRANSCRIPTFIX3,
+  isTranscriptAttachAlreadyDone,
+  markTranscriptAttachDone,
   TRANSCRIPT_FILE_GARBLED_MESSAGE,
   TRANSCRIPT_FILE_REJECT_MESSAGE,
   checkTranscriptText,
@@ -1067,6 +1070,8 @@ export function RecordingScreen({
 
   // 文字起こしの取り込み中フラグ。await の前に同期で立て、続けて押した2回目は無視する（gurupo-transcript）
   const transcriptImportLockRef = useRef(false);
+  // 取り込み済みのボット記録ID。成功後にもう一度送って新しい記録ができるのを防ぐ（gurupo-transcriptfix3）
+  const transcriptAttachDoneRef = useRef<Set<string>>(new Set());
   // 再解析の記録ごとの実行中フラグ（gurupo-transcriptfix2）
   const reanalyzeLockRef = useRef<Set<string>>(new Set());
 
@@ -1089,13 +1094,19 @@ export function RecordingScreen({
 
   const handleTranscriptImport = async () => {
     if (transcriptImportLockRef.current) return;
+    const attachId = attachTargetId;
+    // 同じボット記録への取り込みが済んでいるときは、ダイアログを閉じて新しい記録を作らない（gurupo-transcriptfix3）
+    if (isTranscriptAttachAlreadyDone(transcriptAttachDoneRef.current, attachId)) {
+      setTranscriptOpen(false);
+      setAttachTargetId(null);
+      return;
+    }
     const checked = checkTranscriptText(transcriptText);
     if (!checked.ok) {
       setTranscriptError(checked.message);
       return;
     }
     const store = transcriptStore;
-    const attachId = attachTargetId;
     transcriptImportLockRef.current = true;
     setTranscriptImporting(true);
     setTranscriptError("");
@@ -1111,7 +1122,9 @@ export function RecordingScreen({
           speakerName: target?.ownerName || profile.name,
           recordingType: target?.recordingType ?? "full",
         });
+        markTranscriptAttachDone(transcriptAttachDoneRef.current, attachId);
         setAttachTargetId(null);
+        setTranscriptOpen(false);
         setTranscriptText("");
         setTranscriptFileName("");
         setLocalStatus("文字起こしを入れました。この記録のまま解析を始めています。");
@@ -1464,7 +1477,8 @@ export function RecordingScreen({
                 );
               }
             }}
-            className="min-h-[36px] rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-sub"
+            data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
+            className="min-h-[44px] rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-sub"
           >
             中断して戻る
           </button>
@@ -2924,7 +2938,21 @@ export function RecordingScreen({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={discardResumeInterview}
+              onClick={() => {
+                const aborted = discardResumeInterview();
+                if (aborted) {
+                  void notifyBotInterviewAbortedOnce(
+                    {
+                      sessionId: aborted.sessionId,
+                      storeName: aborted.storeName,
+                      appointmentAt: aborted.appointmentAt,
+                      interviewer: profile.name,
+                      meetLink: aborted.meetLink || readBotMeetSettings(profile.uid).meetLink,
+                    },
+                    getBotIdToken
+                  );
+                }
+              }}
               className="min-h-[40px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
             >
               破棄する

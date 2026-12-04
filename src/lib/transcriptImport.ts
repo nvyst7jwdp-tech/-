@@ -10,6 +10,8 @@ export const GURUPO_TRANSCRIPT = "gurupo-transcript";
 export const GURUPO_TRANSCRIPTFIX = "gurupo-transcriptfix";
 /** 文字起こし取り込みの追加修正（UTF-16、再解析の記録ごとロック、保存直前の縮小）（gurupo-transcriptfix2） */
 export const GURUPO_TRANSCRIPTFIX2 = "gurupo-transcriptfix2";
+/** 文字起こし取り込み・ボット録音の追加の軽微修正（gurupo-transcriptfix3） */
+export const GURUPO_TRANSCRIPTFIX3 = "gurupo-transcriptfix3";
 
 /** これより短い文字起こしは、取材の記録として解析しない */
 export const TRANSCRIPT_MIN_CHARS = 80;
@@ -314,4 +316,16 @@ export function tryBeginReanalyze(locks: Set<string>, recordingId: string): bool
 
 export function endReanalyze(locks: Set<string>, recordingId: string): void {
   locks.delete(String(recordingId ?? ""));
+}
+
+/**
+ * 同じボット記録への取り込みを二重にしない（gurupo-transcriptfix3）。
+ * 成功した記録IDを覚え、もう一度送っても新しい記録は作らない。
+ */
+export function isTranscriptAttachAlreadyDone(doneIds: Set<string>, attachId: string | null | undefined): boolean {
+  return Boolean(attachId && doneIds.has(attachId));
+}
+
+export function markTranscriptAttachDone(doneIds: Set<string>, attachId: string): void {
+  if (attachId) doneIds.add(attachId);
 }
