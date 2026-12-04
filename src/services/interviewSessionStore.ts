@@ -61,6 +61,9 @@ export interface ResumableInterviewDraft {
   importedFileName?: string;
   /** ボット録音の取材セッションID（gurupo-botmeet） */
   botSessionId?: string;
+  /** Meet のリンク（再開後も「開く」導線を出す。gurupo-transcriptfix2） */
+  botMeetLink?: string;
+  botMeetOpenFailed?: boolean;
 }
 
 export interface InterviewSessionState {
@@ -94,6 +97,10 @@ export interface InterviewSessionState {
   botSessionId: string;
   /** ボットへの通知に失敗したときの小さな案内（取材は止めない。gurupo-botmeet） */
   botNotice: string;
+  /** ボット録音で使う Meet のリンク（バナーの「開く」用。gurupo-transcriptfix2） */
+  botMeetLink: string;
+  /** window.open が null を返した（ポップアップが開けなかった） */
+  botMeetOpenFailed: boolean;
 }
 
 const STORAGE_KEY = "gurupo_active_interview_v1";
@@ -140,6 +147,8 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
           : "external",
       importedFileName: typeof parsed.importedFileName === "string" ? parsed.importedFileName : "",
       botSessionId: typeof parsed.botSessionId === "string" ? parsed.botSessionId : "",
+      botMeetLink: typeof parsed.botMeetLink === "string" ? parsed.botMeetLink : "",
+      botMeetOpenFailed: Boolean(parsed.botMeetOpenFailed),
     };
   } catch {
     return null;
@@ -176,6 +185,8 @@ let state: InterviewSessionState = {
   importedFileName: initialDraft?.importedFileName ?? "",
   botSessionId: initialDraft?.botSessionId ?? "",
   botNotice: "",
+  botMeetLink: initialDraft?.botMeetLink ?? "",
+  botMeetOpenFailed: Boolean(initialDraft?.botMeetOpenFailed),
 };
 
 const listeners = new Set<() => void>();
@@ -302,6 +313,8 @@ function persistSessionToStorage() {
           recordingMode: state.recordingMode,
           importedFileName: state.importedFileName,
           botSessionId: state.botSessionId,
+          botMeetLink: state.botMeetLink,
+          botMeetOpenFailed: state.botMeetOpenFailed,
         })
       );
     }
@@ -471,6 +484,8 @@ export function confirmResumeInterview(profile: UserProfile): void {
     recordingMode: draft.recordingMode ?? "external",
     importedFileName: draft.importedFileName ?? "",
     botSessionId: draft.botSessionId ?? "",
+    botMeetLink: draft.botMeetLink ?? "",
+    botMeetOpenFailed: Boolean(draft.botMeetOpenFailed),
   });
 
   // IndexedDBから中断前の録音チャンクを復旧
@@ -833,6 +848,8 @@ export function beginInterviewSessionState(
     /** ボット録音（Google Meet）で始める。ぐるポの中の録音・マイクは使わない（gurupo-botmeet） */
     bot?: boolean;
     botSessionId?: string;
+    meetLink?: string;
+    meetOpenFailed?: boolean;
   }
 ): boolean {
   currentProfile = profile;
@@ -875,6 +892,8 @@ export function beginInterviewSessionState(
     importedFileName: "",
     botSessionId: botMode ? options?.botSessionId ?? "" : "",
     botNotice: "",
+    botMeetLink: botMode ? options?.meetLink ?? "" : "",
+    botMeetOpenFailed: botMode ? Boolean(options?.meetOpenFailed) : false,
   });
   if (botMode) return true;
   // ボタンを押した操作の流れの中でマイクを取りに行く（iOS は操作から離れると許可を出さないことがある）
@@ -949,6 +968,10 @@ export function cancelInterviewSessionState(): void {
     closingStopped: false,
     recordingMode: "external",
     importedFileName: "",
+    botSessionId: "",
+    botNotice: "",
+    botMeetLink: "",
+    botMeetOpenFailed: false,
   });
 }
 

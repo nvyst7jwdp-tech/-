@@ -8,6 +8,8 @@
 export const GURUPO_TRANSCRIPT = "gurupo-transcript";
 /** 文字起こし取り込みの修正（サイズ上限・文字コード・拡張子判定・再解析の二重押し）（gurupo-transcriptfix） */
 export const GURUPO_TRANSCRIPTFIX = "gurupo-transcriptfix";
+/** 文字起こし取り込みの追加修正（UTF-16、再解析の記録ごとロック、保存直前の縮小）（gurupo-transcriptfix2） */
+export const GURUPO_TRANSCRIPTFIX2 = "gurupo-transcriptfix2";
 
 /** これより短い文字起こしは、取材の記録として解析しない */
 export const TRANSCRIPT_MIN_CHARS = 80;
@@ -116,13 +118,140 @@ export function checkTranscriptDocSize(sourceText: string, existingBytes = 0): T
   return {
     ok: false,
     estimatedBytes,
-    message: `文字起こしのデータ量が大きすぎます（解析後の記録がおよそ${kb(estimatedBytes)}KBになり、上限の${kb(RECORDING_DOC_SAFE_BYTES)}KBを超えます）。前後の雑談などを削るか、前半・後半に分けて取り込んでください。`,
+    message: `文字起こしのデータ量が大きすぎます（解析後の記録がおよそ${kb(estimatedBytes)}KBになり、上限の${kb(RECORDING_DOC_SAFE_BYTES)}KBを超えます）。前後の雑談などを削るか、文字起こしを前半と後半の2回に分けて取り込んでください。`,
   };
+}
+
+
+/** 保存済みの値のおおよそのバイト数（Firestore の数え方に近い見積もり） */
+export function estimateStoredValueBytes(value: unknown, depth = 0): number {
+  if (value === null || value === undefined) return 1;
+  if (typeof value === "string") return utf8ByteLength(value) + 1;
+  if (typeof value === "number") return 8;
+  if (typeof value === "boolean") return 1;
+  if (depth > 20) return 0;
+  if (Array.isArray(value)) {
+    return value.reduce<number>((sum, v) => sum + estimateStoredValueBytes(v, depth + 1), 0);
+  }
+  if (typeof value === "object") {
+    let sum = 0;
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      sum += utf8ByteLength(k) + 1 + estimateStoredValueBytes(v, depth + 1);
+    }
+    return sum;
+  }
+  return 8;
+}
+
+/** 文書名などの余裕を足した、記録1件の実測サイズ（JSON と Firestore 見積もりの大きいほう） */
+export function serializedDocBytes(value: unknown): number {
+  const firestoreish = estimateStoredValueBytes(value) + 32;
+  try {
+    return Math.max(firestoreish, utf8ByteLength(JSON.stringify(value)));
+  } catch {
+    return firestoreish;
+  }
+}
+
+/** 解析結果を書き込む直前の安全上限（1MiB より少し下。gurupo-transcriptfix2） */
+export const FIRESTORE_WRITE_SAFE_BYTES = 1_000_000;
+
+export const ANALYSIS_TRIM_EXTRAS_MESSAGE =
+  "解析結果が大きかったため、発言ごとの補足（根拠の引用など）は省いて保存しました。";
+export const ANALYSIS_TRIM_TURNS_MESSAGE =
+  "解析結果が大きかったため、発言ごとの一覧は省いて保存しました。全文の文字起こしは残しています。";
+export const ANALYSIS_TRIM_TRANSCRIPT_MESSAGE =
+  "解析結果が大きかったため、解析後の文字起こし全文は省いて保存しました。取り込んだ原文は残っています。";
+
+export type AnalysisTurnLike = {
+  speaker?: string;
+  text?: string;
+  tags?: string[];
+  highlightReason?: string;
+  evidenceQuote?: string;
+  summaryIndex?: number;
+};
+
+export type AnalysisWritePayload = {
+  transcript?: string;
+  transcriptTurns?: AnalysisTurnLike[];
+  analysisError?: string;
+};
+
+export type FitAnalysisWriteResult<T> = {
+  payload: T;
+  bytes: number;
+  trimmedExtras: boolean;
+  droppedTurns: boolean;
+  droppedTranscript: boolean;
+  warning: string;
+};
+
+function stripTurnExtras<T extends AnalysisTurnLike>(turns: T[]): T[] {
+  return turns.map((t) => {
+    const next = { ...t };
+    delete next.highlightReason;
+    delete next.evidenceQuote;
+    return next;
+  });
+}
+
+/**
+ * 解析結果の書き込みが 1 件の上限に収まるよう、必要なときだけ中身を減らす（gurupo-transcriptfix2）。
+ * 順に、発言ごとの補足 → 発言一覧 → 解析後の全文、を外す。黙って失敗させない。
+ */
+export function fitAnalysisWriteToDocLimit<T extends AnalysisWritePayload>(
+  existingData: Record<string, unknown> | null | undefined,
+  payload: T,
+  limitBytes = FIRESTORE_WRITE_SAFE_BYTES
+): FitAnalysisWriteResult<T> {
+  const existing = existingData && typeof existingData === "object" ? { ...existingData } : {};
+  const next = {
+    ...payload,
+    transcriptTurns: Array.isArray(payload.transcriptTurns)
+      ? payload.transcriptTurns.map((t) => ({ ...t }))
+      : payload.transcriptTurns,
+  } as T;
+  const measure = () => serializedDocBytes({ ...existing, ...next });
+  let bytes = measure();
+  let trimmedExtras = false;
+  let droppedTurns = false;
+  let droppedTranscript = false;
+  if (bytes > limitBytes && Array.isArray(next.transcriptTurns) && next.transcriptTurns.length > 0) {
+    const hasExtras = next.transcriptTurns.some((t) => Boolean(t.highlightReason || t.evidenceQuote));
+    if (hasExtras) {
+      next.transcriptTurns = stripTurnExtras(next.transcriptTurns);
+      trimmedExtras = true;
+      bytes = measure();
+    }
+  }
+  if (bytes > limitBytes && Array.isArray(next.transcriptTurns) && next.transcriptTurns.length > 0) {
+    next.transcriptTurns = [];
+    droppedTurns = true;
+    bytes = measure();
+  }
+  if (bytes > limitBytes && String(next.transcript ?? "").length > 80) {
+    next.transcript = "解析結果が大きかったため、解析後の文字起こし全文は省きました。取り込んだ原文は残っています。";
+    droppedTranscript = true;
+    bytes = measure();
+  }
+  const warning = droppedTranscript
+    ? ANALYSIS_TRIM_TRANSCRIPT_MESSAGE
+    : droppedTurns
+      ? ANALYSIS_TRIM_TURNS_MESSAGE
+      : trimmedExtras
+        ? ANALYSIS_TRIM_EXTRAS_MESSAGE
+        : "";
+  if (warning) {
+    const prev = String(next.analysisError ?? "").trim();
+    next.analysisError = prev && !prev.includes(warning) ? `${prev}\n${warning}` : prev || warning;
+  }
+  return { payload: next, bytes, trimmedExtras, droppedTurns, droppedTranscript, warning };
 }
 
 export type DecodedTranscriptFile = {
   text: string;
-  encoding: "utf-8" | "shift_jis";
+  encoding: "utf-8" | "utf-16le" | "utf-16be" | "shift_jis";
   /** どちらの文字コードで読んでも文字化け（置換文字）が残った */
   garbled: boolean;
 };
@@ -133,13 +262,26 @@ function countReplacementChars(text: string): number {
   return n;
 }
 
+function stripBom(text: string): string {
+  return text.replace(/^\uFEFF/, "");
+}
+
 /**
- * テキストファイルの中身を読む（gurupo-transcriptfix）。
- * まず UTF-8 で読み、文字化け（置換文字 U+FFFD）が出たら Shift_JIS で読み直す。
+ * テキストファイルの中身を読む（gurupo-transcriptfix / gurupo-transcriptfix2）。
+ * 先頭が UTF-16 の BOM（FF FE／FE FF）なら、UTF-8 より先に UTF-16 で読む。
+ * それ以外は UTF-8 で読み、文字化け（置換文字 U+FFFD）が出たら Shift_JIS で読み直す。
  * Shift_JIS のほうが文字化けが少なければそちらを使い、それでも残れば garbled = true。
  */
 export function decodeTranscriptFileBytes(buffer: ArrayBuffer | Uint8Array): DecodedTranscriptFile {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    const text = stripBom(new TextDecoder("utf-16le").decode(bytes));
+    return { text, encoding: "utf-16le", garbled: countReplacementChars(text) > 0 };
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    const text = stripBom(new TextDecoder("utf-16be").decode(bytes));
+    return { text, encoding: "utf-16be", garbled: countReplacementChars(text) > 0 };
+  }
   const utf8 = new TextDecoder("utf-8").decode(bytes);
   const utf8Bad = countReplacementChars(utf8);
   if (utf8Bad === 0) return { text: utf8, encoding: "utf-8", garbled: false };
@@ -158,3 +300,18 @@ export function decodeTranscriptFileBytes(buffer: ArrayBuffer | Uint8Array): Dec
 
 export const TRANSCRIPT_FILE_GARBLED_MESSAGE =
   "ファイルの文字が一部うまく読めませんでした（文字化け）。メモ帳などでUTF-8のテキストとして保存し直すか、中身をコピーして貼り付けてください。";
+
+/**
+ * 再解析の記録ごとの実行中ロック（gurupo-transcriptfix2）。
+ * 同じ記録の2回目は無視し、別の記録は始められる。
+ */
+export function tryBeginReanalyze(locks: Set<string>, recordingId: string): boolean {
+  const id = String(recordingId ?? "");
+  if (!id || locks.has(id)) return false;
+  locks.add(id);
+  return true;
+}
+
+export function endReanalyze(locks: Set<string>, recordingId: string): void {
+  locks.delete(String(recordingId ?? ""));
+}

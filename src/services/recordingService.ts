@@ -24,7 +24,8 @@ import {
   fetchTextWithTimeout,
 } from "../lib/fetchWithTimeout";
 import { cleanTranscriptLoops, sanitizeScoreCard } from "../lib/analysisQuality";
-import { checkTranscriptDocSize, checkTranscriptText, utf8ByteLength } from "../lib/transcriptImport";
+import { checkTranscriptDocSize, checkTranscriptText, estimateStoredValueBytes, fitAnalysisWriteToDocLimit } from "../lib/transcriptImport";
+export { estimateStoredValueBytes };
 import {
   finishAnalysisProgress,
   startAnalysisProgress,
@@ -1236,8 +1237,8 @@ export async function runBackgroundServerAnalysis(params: {
       turns.map((tr) => `【${tr.speaker}】${tr.text}`).join("\n\n");
 
     updateAnalysisProgress(params.recordingId, { stage: "save" });
-    await updateDoc(docRef, {
-      status: "completed",
+    const completedPayload = {
+      status: "completed" as const,
       transcript: fallbackTranscript,
       transcriptTurns: turns,
       summaryPoints: Array.isArray(data.summaryPoints) ? data.summaryPoints : [],
@@ -1256,7 +1257,19 @@ export async function runBackgroundServerAnalysis(params: {
       // 完了していても、注意（くり返し省略・一部パート欠落）があれば画面に出す
       analysisError: analysisWarning,
       processedAt: new Date().toISOString(),
-    });
+    };
+    // 書き込む直前に実測し、1件の上限を超えそうなら解析結果を減らす（gurupo-transcriptfix2）
+    let existingData: Record<string, unknown> | undefined;
+    try {
+      const snap = await getDoc(docRef);
+      if (snap.exists()) existingData = snap.data() as Record<string, unknown>;
+    } catch {
+      existingData = params.transcriptText
+        ? { sourceTranscript: params.transcriptText }
+        : {};
+    }
+    const fitted = fitAnalysisWriteToDocLimit(existingData, completedPayload);
+    await updateDoc(docRef, fitted.payload);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "AI解析に失敗しました。";
     await updateDoc(docRef, {
@@ -1451,29 +1464,6 @@ export async function uploadRecordingOnly(params: {
  * 音声の項目（audioUrl・storagePath・mimeType）は空、source は "transcript"。
  * 解析はバックグラウンドで進み、終わると status が completed / error になる。
  */
-/**
- * 保存済みの値のおおよそのバイト数（Firestore の数え方に近い見積もり。gurupo-transcriptfix）。
- * 文字列は UTF-8 のバイト数＋1、項目名も同じ。入れ子は中身を足す。
- */
-export function estimateStoredValueBytes(value: unknown, depth = 0): number {
-  if (value === null || value === undefined) return 1;
-  if (typeof value === "string") return utf8ByteLength(value) + 1;
-  if (typeof value === "number") return 8;
-  if (typeof value === "boolean") return 1;
-  if (depth > 20) return 0;
-  if (Array.isArray(value)) {
-    return value.reduce<number>((sum, v) => sum + estimateStoredValueBytes(v, depth + 1), 0);
-  }
-  if (typeof value === "object") {
-    let sum = 0;
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      sum += utf8ByteLength(k) + 1 + estimateStoredValueBytes(v, depth + 1);
-    }
-    return sum;
-  }
-  return 8;
-}
-
 export async function createTranscriptRecording(params: {
   profile: UserProfile;
   transcriptText: string;

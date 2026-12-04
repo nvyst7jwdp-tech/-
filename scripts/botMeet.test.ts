@@ -14,8 +14,11 @@ import {
 } from "../api/_lib/firebaseIdToken.js";
 import handler from "../api/bot-interview-notify.js";
 import {
+  BOT_NOTIFY_FAILED_MESSAGE,
+  clearAbortedNotifyForTest,
   isValidMeetLink,
   normalizeMeetLink,
+  notifyBotInterviewAbortedOnce,
   openMeetLinkSync,
   readBotMeetSettings,
   saveBotMeetSettings,
@@ -130,11 +133,27 @@ function mockRes(): any {
 const realFetch = globalThis.fetch;
 let upstreamCalls: { url: string; init: any }[] = [];
 let certFetchCount = 0;
+let memberMode: "ok" | "inactive" | "not_found" | "denied" | "unavailable" = "ok";
 globalThis.fetch = (async (url: any, init: any) => {
   const u = String(url);
   if (u.includes("googleapis.com/robot/v1/metadata/x509")) {
     certFetchCount += 1;
     return new Response(JSON.stringify(certs), { status: 200, headers: { "cache-control": "max-age=3600" } });
+  }
+  if (u.includes("firestore.googleapis.com")) {
+    if (memberMode === "not_found") return new Response("{}", { status: 404 });
+    if (memberMode === "denied") return new Response("{}", { status: 403 });
+    if (memberMode === "unavailable") return new Response("{}", { status: 500 });
+    const approved = memberMode === "ok";
+    return new Response(
+      JSON.stringify({
+        fields: {
+          approved: { booleanValue: approved },
+          active: { booleanValue: approved },
+        },
+      }),
+      { status: 200 }
+    );
   }
   upstreamCalls.push({ url: u, init });
   return new Response("{}", { status: 200 });
@@ -241,6 +260,52 @@ await test("知らない event は 400", async () => {
   );
   assert(res.r.code === 400);
 });
+await test("Meetリンクが不正なら 400・転送なし", async () => {
+  upstreamCalls = [];
+  memberMode = "ok";
+  const res = mockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${sign(H, basePayload())}` },
+      body: { ...goodBody, meetLink: "https://zoom.us/j/123" },
+    },
+    res
+  );
+  assert(res.r.code === 400, String(res.r.code));
+  assert(upstreamCalls.length === 0);
+});
+await test("承認されていないユーザーは 403・転送なし", async () => {
+  upstreamCalls = [];
+  memberMode = "inactive";
+  const res = mockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${sign(H, basePayload())}` },
+      body: goodBody,
+    },
+    res
+  );
+  assert(res.r.code === 403, String(res.r.code));
+  assert(upstreamCalls.length === 0);
+  memberMode = "ok";
+});
+await test("中断の合図は aborted を付けて転送する", async () => {
+  upstreamCalls = [];
+  const res = mockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${sign(H, basePayload())}` },
+      body: { ...goodBody, event: "interview_finished", aborted: true },
+    },
+    res
+  );
+  assert(res.r.code === 200, String(res.r.code));
+  const fwd = JSON.parse(upstreamCalls[0].init.body);
+  assert(fwd.aborted === true && fwd.event === "interview_finished", JSON.stringify(fwd));
+});
 await test("公開鍵は使い回す（取得は1回）", () => {
   assert(certFetchCount === 1, String(certFetchCount));
 });
@@ -256,12 +321,60 @@ await test("Meetリンクの形式チェック", () => {
   assert(!isValidMeetLink("https://meet.google.com/abc-defg-hij?x=1"));
   assert(normalizeMeetLink(" https://meet.google.com/abc-defg-hij/ ") === "https://meet.google.com/abc-defg-hij");
 });
-await test("設定はこの端末の保存領域に読み書き", () => {
+await test("設定はこの端末のアカウントごとに保存する", () => {
   mem.clear();
-  assert(readBotMeetSettings().enabled === false);
-  saveBotMeetSettings({ enabled: true, meetLink: "https://meet.google.com/abc-defg-hij/" });
-  const s = readBotMeetSettings();
+  saveBotMeetSettings({ enabled: true, meetLink: "https://meet.google.com/abc-defg-hij/" }, "uid-a");
+  assert(readBotMeetSettings("uid-a").enabled === true);
+  assert(readBotMeetSettings("uid-b").enabled === false, "別の人には残らない");
+  saveBotMeetSettings({ enabled: true, meetLink: "https://meet.google.com/aaa-bbbb-ccc" }, "uid-b");
+  assert(readBotMeetSettings("uid-a").meetLink === "https://meet.google.com/abc-defg-hij");
+  assert(readBotMeetSettings("uid-b").meetLink === "https://meet.google.com/aaa-bbbb-ccc");
+});
+await test("以前の端末共通の設定は、そのアカウントへ移す", () => {
+  mem.clear();
+  mem.set("gurupo_bot_meet_enabled_v1", "1");
+  mem.set("gurupo_bot_meet_link_v1", "https://meet.google.com/abc-defg-hij");
+  const s = readBotMeetSettings("uid-a");
   assert(s.enabled === true && s.meetLink === "https://meet.google.com/abc-defg-hij", JSON.stringify(s));
+  assert(mem.get("gurupo_bot_meet_enabled_v1:uid-a") === "1");
+  assert(mem.get("gurupo_bot_meet_enabled_v1") == null, "共通キーは移したあと消す");
+  assert(readBotMeetSettings("uid-b").enabled === false);
+});
+await test("window.open が開けたら true、null なら false", () => {
+  const calls: unknown[] = [];
+  (globalThis as any).window = globalThis;
+  (globalThis as any).open = (url: string, target: string) => {
+    calls.push([url, target]);
+    return { closed: false };
+  };
+  assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === true);
+  assert(calls.length === 1 && (calls[0] as any)[1] === "_blank");
+  (globalThis as any).open = () => null;
+  assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === false);
+});
+await test("通知失敗の文言に「Meetには入れています」は入らない", () => {
+  assert(!BOT_NOTIFY_FAILED_MESSAGE.includes("Meetには入れています"));
+  assert(BOT_NOTIFY_FAILED_MESSAGE.includes("通知に失敗"));
+});
+await test("中断の合図は同じセッションなら一度だけ送る", async () => {
+  clearAbortedNotifyForTest();
+  let n = 0;
+  const getTok = async () => {
+    n += 1;
+    return "dummy";
+  };
+  // notifyBotInterview は fetch を使う。ダミートークンでは中継が失敗するが、一度目は呼ぶ
+  const payload = {
+    sessionId: "bs-abort-1",
+    storeName: "店",
+    appointmentAt: "",
+    interviewer: "担当",
+    meetLink: "https://meet.google.com/abc-defg-hij",
+  };
+  // トークン取得回数で一度目と二度目を見る
+  await notifyBotInterviewAbortedOnce(payload, getTok);
+  await notifyBotInterviewAbortedOnce(payload, getTok);
+  assert(n === 1, `token calls ${n}`);
 });
 
 console.log(`passed=${passed} failed=${failed}`);

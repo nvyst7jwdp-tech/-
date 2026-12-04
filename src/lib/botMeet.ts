@@ -6,8 +6,21 @@
 /** 本番JSで確認するための目印 */
 export const GURUPO_BOTMEET = "gurupo-botmeet";
 
-const ENABLED_KEY = "gurupo_bot_meet_enabled_v1";
-const LINK_KEY = "gurupo_bot_meet_link_v1";
+const ENABLED_KEY_PREFIX = "gurupo_bot_meet_enabled_v1";
+const LINK_KEY_PREFIX = "gurupo_bot_meet_link_v1";
+/** 以前の端末共通キー（移行用） */
+const LEGACY_ENABLED_KEY = "gurupo_bot_meet_enabled_v1";
+const LEGACY_LINK_KEY = "gurupo_bot_meet_link_v1";
+
+function storageUid(uid?: string): string {
+  return (uid || "anon").trim() || "anon";
+}
+export function botMeetEnabledStorageKey(uid?: string): string {
+  return `${ENABLED_KEY_PREFIX}:${storageUid(uid)}`;
+}
+export function botMeetLinkStorageKey(uid?: string): string {
+  return `${LINK_KEY_PREFIX}:${storageUid(uid)}`;
+}
 
 /** https://meet.google.com/xxx-xxxx-xxx の形だけ受け付ける */
 const MEET_LINK_RE = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?$/;
@@ -29,30 +42,53 @@ export interface BotMeetSettings {
   meetLink: string;
 }
 
-export function readBotMeetSettings(): BotMeetSettings {
+export function readBotMeetSettings(uid?: string): BotMeetSettings {
   if (typeof window === "undefined") return { enabled: false, meetLink: "" };
   try {
+    const enabledKey = botMeetEnabledStorageKey(uid);
+    const linkKey = botMeetLinkStorageKey(uid);
+    let enabledRaw = window.localStorage.getItem(enabledKey);
+    let linkRaw = window.localStorage.getItem(linkKey);
+    // 以前の端末共通キーから、このアカウント用へ一度だけ移す
+    if (enabledRaw === null && linkRaw === null && storageUid(uid) !== "anon") {
+      enabledRaw = window.localStorage.getItem(LEGACY_ENABLED_KEY);
+      linkRaw = window.localStorage.getItem(LEGACY_LINK_KEY);
+      if (enabledRaw !== null || linkRaw !== null) {
+        const migrated = {
+          enabled: enabledRaw === "1",
+          meetLink: normalizeMeetLink(linkRaw ?? ""),
+        };
+        saveBotMeetSettings(migrated, uid);
+        try {
+          window.localStorage.removeItem(LEGACY_ENABLED_KEY);
+          window.localStorage.removeItem(LEGACY_LINK_KEY);
+        } catch {
+          // ignore
+        }
+        return migrated;
+      }
+    }
     return {
-      enabled: window.localStorage.getItem(ENABLED_KEY) === "1",
-      meetLink: window.localStorage.getItem(LINK_KEY) ?? "",
+      enabled: enabledRaw === "1",
+      meetLink: linkRaw ?? "",
     };
   } catch {
     return { enabled: false, meetLink: "" };
   }
 }
 
-export function saveBotMeetSettings(next: BotMeetSettings): void {
+export function saveBotMeetSettings(next: BotMeetSettings, uid?: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(ENABLED_KEY, next.enabled ? "1" : "0");
-    window.localStorage.setItem(LINK_KEY, normalizeMeetLink(next.meetLink));
+    window.localStorage.setItem(botMeetEnabledStorageKey(uid), next.enabled ? "1" : "0");
+    window.localStorage.setItem(botMeetLinkStorageKey(uid), normalizeMeetLink(next.meetLink));
   } catch {
     // ignore
   }
 }
 
 /** ボット録音で取材を始められるか（オンで、リンクの形が正しい） */
-export function isBotMeetReady(s: BotMeetSettings = readBotMeetSettings()): boolean {
+export function isBotMeetReady(s: BotMeetSettings): boolean {
   return s.enabled && isValidMeetLink(s.meetLink);
 }
 
@@ -62,19 +98,13 @@ export function isBotMeetReady(s: BotMeetSettings = readBotMeetSettings()): bool
  * @returns 開けたら true
  */
 export function openMeetLinkSync(link: string): boolean {
-  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (typeof window === "undefined" || typeof window.open !== "function") return false;
   const url = normalizeMeetLink(link);
   if (!isValidMeetLink(url)) return false;
   try {
-    const a = document.createElement("a");
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    return true;
+    // タップの流れの中で同期に開く。戻り値が null ならポップアップがブロックされた（gurupo-transcriptfix2）
+    const opened = window.open(url, "_blank");
+    return opened !== null && opened !== undefined;
   } catch {
     return false;
   }
@@ -102,9 +132,14 @@ export interface BotNotifyPayload {
   interviewer: string;
   meetLink: string;
   outcome?: string;
+  /** 取材を完了せず中断したとき（gurupo-transcriptfix2） */
+  aborted?: boolean;
 }
 
-export const BOT_NOTIFY_FAILED_MESSAGE = "ボットへの通知に失敗しました。Meetには入れています";
+export const BOT_NOTIFY_FAILED_MESSAGE =
+  "ボットへの通知に失敗しました。Meetはバナーの「Google Meetを開く」から開けます。";
+export const MEET_OPEN_FAILED_MESSAGE =
+  "Meetを自動では開けませんでした。下の「Google Meetを開く」を押してください。";
 
 /**
  * ぐるポの中継（/api/bot-interview-notify）へ合図を送る。失敗しても取材は止めない。
@@ -137,4 +172,22 @@ export async function notifyBotInterview(
   } catch {
     return false;
   }
+}
+
+const abortedNotifiedIds = new Set<string>();
+
+/** 中断の合図を、同じセッションについて一度だけ送る（gurupo-transcriptfix2） */
+export function notifyBotInterviewAbortedOnce(
+  payload: Omit<BotNotifyPayload, "event" | "aborted">,
+  getIdToken: () => Promise<string | null>
+): Promise<boolean> {
+  const id = String(payload.sessionId ?? "");
+  if (!id) return Promise.resolve(false);
+  if (abortedNotifiedIds.has(id)) return Promise.resolve(true);
+  abortedNotifiedIds.add(id);
+  return notifyBotInterview({ ...payload, event: "interview_finished", aborted: true }, getIdToken);
+}
+
+export function clearAbortedNotifyForTest(): void {
+  abortedNotifiedIds.clear();
 }

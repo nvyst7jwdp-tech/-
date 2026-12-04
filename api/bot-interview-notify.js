@@ -8,6 +8,8 @@ import {
   readBearerToken,
   verifyFirebaseIdToken,
 } from "./_lib/firebaseIdToken.js";
+import { isValidMeetLink, normalizeMeetLink } from "./_lib/meetLink.js";
+import { fetchActiveApprovedUser } from "./_lib/activeApprovedUser.js";
 
 const ALLOWED_EVENTS = new Set(["interview_started", "interview_finished"]);
 const FORWARD_TIMEOUT_MS = 10_000;
@@ -49,6 +51,12 @@ export default async function handler(req, res) {
   const verified = verifyFirebaseIdToken(idToken, { projectId, certs });
   if (!verified.ok) return res.status(401).json({ ok: false });
 
+  const member = await fetchActiveApprovedUser(projectId, verified.uid, idToken);
+  if (!member.ok) {
+    if (member.reason === "unavailable") return res.status(503).end();
+    return res.status(403).json({ ok: false });
+  }
+
   let body;
   try {
     body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -59,17 +67,23 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false });
   }
 
+  const meetLink = normalizeMeetLink(body.meetLink);
+  if (!isValidMeetLink(meetLink)) {
+    return res.status(400).json({ ok: false });
+  }
+
   const forward = {
     event: body.event,
     sessionId: clip(body.sessionId, 100),
     storeName: clip(body.storeName, 200),
     appointmentAt: clip(body.appointmentAt, 40),
     interviewer: clip(body.interviewer, 100),
-    meetLink: clip(body.meetLink, 300),
+    meetLink: clip(meetLink, 300),
     sentAt: clip(body.sentAt, 40) || new Date().toISOString(),
   };
-  if (body.event === "interview_finished" && body.outcome) {
-    forward.outcome = clip(body.outcome, 20);
+  if (body.event === "interview_finished") {
+    if (body.outcome) forward.outcome = clip(body.outcome, 20);
+    if (body.aborted === true) forward.aborted = true;
   }
 
   const ctrl = new AbortController();
