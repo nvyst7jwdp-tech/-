@@ -23,6 +23,7 @@ import {
   fetchTextWithTimeout,
 } from "../lib/fetchWithTimeout";
 import { cleanTranscriptLoops, sanitizeScoreCard } from "../lib/analysisQuality";
+import { checkTranscriptText } from "../lib/transcriptImport";
 import {
   finishAnalysisProgress,
   startAnalysisProgress,
@@ -131,7 +132,13 @@ export interface RecordingRecord {
   /** 解析を始めた時刻（ISO）。「解析中のまま止まっている」判定の起点。古い録音には無い */
   analysisStartedAt?: string;
   processedAt?: string;
+  /** 取材記録の元。「transcript」は文字起こしテキストから作った記録（音声なし。gurupo-transcript） */
+  source?: RecordingSource;
+  /** 取り込んだ文字起こしの原文（再解析で使う。gurupo-transcript） */
+  sourceTranscript?: string;
 }
+
+export type RecordingSource = "audio" | "transcript";
 
 export interface ScheduledInterviewStore {
   id: string;
@@ -284,6 +291,11 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
         ? data.analysisStartedAt
         : undefined,
     processedAt: typeof data.processedAt === "string" ? data.processedAt : undefined,
+    source: data.source === "transcript" ? "transcript" : undefined,
+    sourceTranscript:
+      typeof data.sourceTranscript === "string" && data.sourceTranscript
+        ? data.sourceTranscript
+        : undefined,
   };
 }
 
@@ -626,7 +638,8 @@ function mergeMultiPartAnalysisResults(parts: AnalysisApiResponse[]): AnalysisAp
   };
 }
 
-async function analyzeDirectlyWithGeminiClient(params: {
+/** テスト用に公開（文字起こしテキストの解析経路を、偽のGeminiで確かめる。gurupo-transcript） */
+export async function analyzeDirectlyWithGeminiClient(params: {
   audioParts: { base64Audio: string; mimeType: string }[];
   rawBlobs?: Blob[];
   title: string;
@@ -638,18 +651,31 @@ async function analyzeDirectlyWithGeminiClient(params: {
   signal?: AbortSignal;
   /** 保存時の recordings.mimeType。Blob に種類がないときの基準にする */
   mimeType: string;
+  /**
+   * 文字起こしテキストから解析するとき（gurupo-transcript）。
+   * あるときは音声を送らず、このテキストを1回だけ解析する（分割しない）。
+   */
+  transcriptText?: string;
 }): Promise<AnalysisApiResponse> {
+  const fromTranscript = Boolean(params.transcriptText && params.transcriptText.trim());
   const key = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
   if (!key) {
     throw new Error("音声サイズが大きいため直接解析を試みましたが、VITE_GEMINI_API_KEY が未設定です。");
   }
 
-  let mediaParts: (
+  type GeminiContentPart =
     | { fileData: { mimeType: string; fileUri: string } }
     | { inlineData: { mimeType: string; data: string } }
-  )[] = [];
+    | { text: string };
+  let mediaParts: GeminiContentPart[] = [];
 
-  if (params.rawBlobs && params.rawBlobs.length > 0) {
+  if (fromTranscript) {
+    mediaParts = [
+      {
+        text: `【取材の文字起こし（テキスト）】\n${(params.transcriptText ?? "").trim()}`,
+      },
+    ];
+  } else if (params.rawBlobs && params.rawBlobs.length > 0) {
     params.onProgress?.({ stage: "upload", partsTotal: params.rawBlobs.length, partsDone: 0 });
     const uploaded = await Promise.all(
       params.rawBlobs.map((b) =>
@@ -677,7 +703,11 @@ async function analyzeDirectlyWithGeminiClient(params: {
       ? "インタビュー（前半）"
       : "取材全体（インタビュー＋ぐるポ説明＋今後について）";
   const prompt = `あなたは飲食店向けグルメSNSサービス「ぐるポ」の営業コーチです。
-添付の音声（${typeLabel}）を聞き取り、文字起こしと営業分析を以下のJSON形式で出力してください。
+${
+    fromTranscript
+      ? `以下の取材の文字起こし（${typeLabel}）を読み、内容を整理した文字起こしと営業分析を以下のJSON形式で出力してください。\nこの文字起こしは、取材に同席した記録係が作ったものです。発言の内容は変えず、言い回しはできるだけそのまま残してください。`
+      : `添付の音声（${typeLabel}）を聞き取り、文字起こしと営業分析を以下のJSON形式で出力してください。`
+  }
 
 【録音メタ情報】
 - タイトル: ${params.title}
@@ -686,7 +716,11 @@ async function analyzeDirectlyWithGeminiClient(params: {
 - 種別: ${typeLabel}
 
 【出力ルール】
-1. transcriptTurns: 音声を高精度に丁寧に文字起こしし、「取材担当」と「オーナー」の話者ごとに発言単位で分割して { speaker, text, tags, highlightReason, summaryIndex, evidenceQuote } の配列で出力してください。
+1. transcriptTurns: ${
+    fromTranscript
+      ? "文字起こしを発言単位で整え、「取材担当」と「オーナー」の話者ごとに分けて"
+      : "音声を高精度に丁寧に文字起こしし、「取材担当」と「オーナー」の話者ごとに発言単位で分割して"
+  } { speaker, text, tags, highlightReason, summaryIndex, evidenceQuote } の配列で出力してください。
    - text は適度に改行（\n）を入れ、読みやすく整えてください。
    - tags には該当する場合のみ "要点", "商材提案", "アウト", "フィードバック" を付与してください（※「タスク」は文字起こしに反映不要なのでタグ付けしないでください）。
    - summaryIndex: tags に "要点" を含む場合、対応する summaryPoints の0始まりインデックス（0, 1, 2...）を入れてください。
@@ -775,10 +809,7 @@ async function analyzeDirectlyWithGeminiClient(params: {
   type GeminiAttempt = { ok: boolean; status: number; msg: string; data: GeminiResp };
 
   const analyzeSingleGroup = async (
-    groupParts: (
-      | { fileData: { mimeType: string; fileUri: string } }
-      | { inlineData: { mimeType: string; data: string } }
-    )[],
+    groupParts: GeminiContentPart[],
     partHeader: string
   ): Promise<AnalysisApiResponse> => {
     const signal = params.signal;
@@ -1012,9 +1043,12 @@ export async function runBackgroundServerAnalysis(params: {
   storeName?: string;
   speakerName: string;
   recordingType: RecordingType;
+  /** 文字起こしテキストから解析する（音声なし。gurupo-transcript） */
+  transcriptText?: string;
 }): Promise<void> {
   if (!db) return;
   const docRef = doc(db, "recordings", params.recordingId);
+  const transcriptText = (params.transcriptText ?? "").trim();
   startAnalysisProgress(params.recordingId);
   // 解析全体の時間切れ（再試行を含めて約10分）。超えたら中断して error にし、画面の「再解析」へ誘導する
   const deadline = new AbortController();
@@ -1034,14 +1068,34 @@ export async function runBackgroundServerAnalysis(params: {
       }
     }
 
-    if (parts.length === 0 && (!params.rawBlobs || params.rawBlobs.length === 0)) {
+    if (
+      !transcriptText &&
+      parts.length === 0 &&
+      (!params.rawBlobs || params.rawBlobs.length === 0)
+    ) {
       throw new Error("音声データが見つかりませんでした。");
     }
 
     const clientKey = String(import.meta.env.VITE_GEMINI_API_KEY ?? "").trim();
     let data: AnalysisApiResponse | null = null;
 
-    if (clientKey) {
+    if (transcriptText) {
+      // 文字起こしは分割せず、同じプロンプト・同じモデル切り替えで1回ぶんだけ解析する（gurupo-transcript）
+      if (!clientKey) {
+        throw new Error("AI解析の設定が見つからないため、文字起こしを解析できませんでした。");
+      }
+      updateAnalysisProgress(params.recordingId, { stage: "analyze", partsTotal: 1, partsDone: 0 });
+      data = await analyzeDirectlyWithGeminiClient({
+        audioParts: [],
+        transcriptText,
+        title: params.title,
+        storeName: params.storeName,
+        speakerName: params.speakerName,
+        recordingType: params.recordingType,
+        signal: deadline.signal,
+        mimeType: "",
+      });
+    } else if (clientKey) {
       // 直接Gemini API（バイナリFiles API優先）で90分超の音声も最適分割（最大3パート）＆並列解析
       let preparedBlobs = params.rawBlobs;
       if (preparedBlobs && preparedBlobs.length > 0) {
@@ -1210,6 +1264,29 @@ export async function runBackgroundServerAnalysis(params: {
 
 export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
   if (!db) throw new Error("データベースに接続できません。");
+  // 文字起こしから作った記録は、保存してある原文で解析し直す（音声はない。gurupo-transcript）
+  if (rec.source === "transcript") {
+    const text = (rec.sourceTranscript || rec.transcript || "").trim();
+    if (!text) {
+      throw new Error("取り込んだ文字起こしが残っていないため再解析できません。もう一度「文字起こしを取り込む」から入れてください。");
+    }
+    await updateDoc(doc(db, "recordings", rec.id), {
+      status: "processing",
+      analysisError: "",
+      analysisStartedAt: new Date().toISOString(),
+    });
+    await runBackgroundServerAnalysis({
+      recordingId: rec.id,
+      audioUrl: "",
+      mimeType: "",
+      title: rec.title,
+      storeName: rec.storeName,
+      speakerName: rec.ownerName,
+      recordingType: rec.recordingType,
+      transcriptText: text,
+    });
+    return;
+  }
   let base64Audio = "";
   let mimeType = rec.mimeType || "audio/webm";
 
@@ -1349,6 +1426,84 @@ export async function uploadRecordingOnly(params: {
     recordingType,
   }).catch(() => {
     // 失敗は Firestore の status / analysisError に書いてある。ここでは握りつぶして未処理の拒否にしない。
+  });
+
+  return {
+    id: docRef.id,
+    ...payload,
+    storeId: storeId || undefined,
+    storeName: storeName || undefined,
+    analysisError: undefined,
+  };
+}
+
+/**
+ * 文字起こしテキストから取材記録を1件作り、音声と同じ解析をかける（gurupo-transcript）。
+ * 音声の項目（audioUrl・storagePath・mimeType）は空、source は "transcript"。
+ * 解析はバックグラウンドで進み、終わると status が completed / error になる。
+ */
+export async function createTranscriptRecording(params: {
+  profile: UserProfile;
+  transcriptText: string;
+  storeId?: string;
+  storeName?: string;
+}): Promise<RecordingRecord> {
+  if (!db) {
+    throw new Error("Firestore が未初期化です。");
+  }
+  const { profile, storeId, storeName } = params;
+  const checked = checkTranscriptText(params.transcriptText);
+  if (!checked.ok) {
+    throw new Error(checked.message);
+  }
+  const recordedAt = new Date().toISOString();
+  const interviewDate = getLocalTodayYmd();
+  const displayTitle = storeName ? `${storeName} 取材（全体）` : `取材（全体） ${interviewDate}`;
+
+  const payload = {
+    title: displayTitle,
+    ownerUid: profile.uid,
+    ownerName: profile.name,
+    recordedAt,
+    interviewDate,
+    durationSec: 0,
+    audioUrl: "",
+    storagePath: "",
+    mimeType: "",
+    recordingType: "full" as RecordingType,
+    status: "processing" as RecordingStatus,
+    analysisStartedAt: recordedAt,
+    storeId: storeId ?? "",
+    storeName: storeName ?? "",
+    transcript: checked.text,
+    transcriptTurns: [] as TranscriptTurn[],
+    summaryPoints: [] as string[],
+    selectedProducts: [] as string[],
+    contractProducts: [] as string[],
+    productProposals: [] as ProductProposalItem[],
+    bundleSuggestions: [] as BundleSuggestion[],
+    scoreCard: null as InterviewScoreCard | null,
+    tasks: [] as RecordingTaskItem[],
+    outPoints: [] as string[],
+    feedback: null as RecordingFeedback | null,
+    analysisError: "",
+    source: "transcript" as RecordingSource,
+    sourceTranscript: checked.text,
+  };
+
+  const docRef = await addDoc(collection(db, "recordings"), payload);
+
+  void runBackgroundServerAnalysis({
+    recordingId: docRef.id,
+    audioUrl: "",
+    mimeType: "",
+    title: displayTitle,
+    storeName,
+    speakerName: profile.name,
+    recordingType: "full",
+    transcriptText: checked.text,
+  }).catch(() => {
+    // 失敗は Firestore の status / analysisError に書いてある。
   });
 
   return {

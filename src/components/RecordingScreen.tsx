@@ -44,6 +44,7 @@ import {
   getLocalTodayYmd,
   getLocalNowHm,
   reanalyzeRecording,
+  createTranscriptRecording,
   subscribeRecordings,
   updateRecordingTasks,
   type InterviewOutcome,
@@ -65,6 +66,13 @@ import {
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
 import { getLocalAudio, hasLocalAudio } from "../lib/localAudioCache";
+import {
+  GURUPO_TRANSCRIPT,
+  TRANSCRIPT_FILE_REJECT_MESSAGE,
+  checkTranscriptText,
+  countTranscriptChars,
+  isTranscriptTextFile,
+} from "../lib/transcriptImport";
 import {
   ANALYSIS_STUCK_MINUTES,
   SCORE_SCHEME_BADGE,
@@ -90,6 +98,7 @@ import {
 import {
   beginInterviewSessionState,
   BLOCKED_START_ACTIVE_MESSAGE,
+  BLOCKED_START_RESUME_MESSAGE,
   cancelInterviewSessionState,
   confirmResumeInterview,
   discardResumeInterview,
@@ -573,6 +582,14 @@ export function RecordingScreen({
     if (!permitted) {
       return { allowed: false, reason: "再解析できるのは、録音した本人かマネージャー・管理者です。" };
     }
+    // 文字起こしから作った記録は、保存してある原文で再解析できる（gurupo-transcript）
+    if (rec.source === "transcript") {
+      if (rec.sourceTranscript || rec.transcript) return { allowed: true, reason: "" };
+      return {
+        allowed: false,
+        reason: "取り込んだ文字起こしが残っていないため再解析できません。もう一度「文字起こしを取り込む」から入れてください。",
+      };
+    }
     const hasAudio =
       Boolean(rec.audioUrl) ||
       localAudioIds.has(rec.id) ||
@@ -698,6 +715,15 @@ export function RecordingScreen({
   const STORE_LIST_INITIAL = 6;
   const [showAllScheduled, setShowAllScheduled] = useState(false);
   const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
+  // 文字起こしの取り込み（gurupo-transcript）
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [transcriptStore, setTranscriptStore] = useState<ScheduledInterviewStore | null>(null);
+  const [transcriptText, setTranscriptText] = useState("");
+  const [transcriptFileName, setTranscriptFileName] = useState("");
+  const [transcriptError, setTranscriptError] = useState("");
+  const [transcriptImporting, setTranscriptImporting] = useState(false);
+  const transcriptFileRef = useRef<HTMLInputElement>(null);
+  const resumeDialogRef = useRef<HTMLElement>(null);
   const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
   const isSearchingStores = searchLower.length > 0;
   const visibleScheduled =
@@ -850,7 +876,7 @@ export function RecordingScreen({
     setLocalError("");
     setLocalStatus("");
     setReanalyzingId(rec.id);
-    showAppToast("音声の再解析を開始しました");
+    showAppToast(rec.source === "transcript" ? "文字起こしの再解析を開始しました" : "音声の再解析を開始しました");
     try {
       await reanalyzeRecording(rec);
       setLocalStatus("再解析が完了しました。");
@@ -859,6 +885,63 @@ export function RecordingScreen({
       setLocalError(err instanceof Error ? err.message : "再解析に失敗しました。");
     } finally {
       setReanalyzingId(null);
+    }
+  };
+
+  // 文字起こしの取り込み中フラグ。await の前に同期で立て、続けて押した2回目は無視する（gurupo-transcript）
+  const transcriptImportLockRef = useRef(false);
+
+  const handleTranscriptFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!isTranscriptTextFile(file)) {
+      setTranscriptError(TRANSCRIPT_FILE_REJECT_MESSAGE);
+      return;
+    }
+    try {
+      const text = await file.text();
+      setTranscriptText(text);
+      setTranscriptFileName(file.name);
+      setTranscriptError("");
+    } catch {
+      setTranscriptError("テキストファイルを読めませんでした。中身をコピーして貼り付けてください。");
+    }
+  };
+
+  const handleTranscriptImport = async () => {
+    if (transcriptImportLockRef.current) return;
+    const checked = checkTranscriptText(transcriptText);
+    if (!checked.ok) {
+      setTranscriptError(checked.message);
+      return;
+    }
+    const store = transcriptStore;
+    transcriptImportLockRef.current = true;
+    setTranscriptImporting(true);
+    setTranscriptError("");
+    try {
+      await createTranscriptRecording({
+        profile,
+        transcriptText: checked.text,
+        storeId: store?.id || undefined,
+        storeName: store?.name || undefined,
+      });
+      setTranscriptOpen(false);
+      setTranscriptText("");
+      setTranscriptFileName("");
+      if (store?.id) proposeNextAfter(store.id);
+      setLocalStatus(
+        store
+          ? `「${store.name}」の文字起こしを取り込みました。解析を始めています。`
+          : "文字起こしを取り込みました。解析を始めています。"
+      );
+      showAppToast("文字起こしを取り込みました。解析を開始しています。");
+    } catch (err) {
+      setTranscriptError(
+        err instanceof Error ? err.message : "文字起こしの取り込みに失敗しました。"
+      );
+    } finally {
+      transcriptImportLockRef.current = false;
+      setTranscriptImporting(false);
     }
   };
 
@@ -1609,6 +1692,11 @@ export function RecordingScreen({
               >
                 {selectedDetail.recordingType === "interview" ? "インタビュー" : "全体"}
               </span>
+              {selectedDetail.source === "transcript" && (
+                <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                  文字起こし
+                </span>
+              )}
               {selectedDetail.outcome && (
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
@@ -2341,7 +2429,12 @@ export function RecordingScreen({
       <ShortcutSetupGuide variant="list" />
 
       {session.pendingResume && (
-        <section className="space-y-2.5 rounded-card border border-main bg-main-soft p-4">
+        <section
+          ref={resumeDialogRef}
+          id="gurupo-resume-dialog"
+          tabIndex={-1}
+          className="scroll-mt-4 space-y-2.5 rounded-card border border-main bg-main-soft p-4 focus:outline-none"
+        >
           <p className="text-sm font-semibold text-main-text">途中の取材を再開しますか？</p>
           <p className="text-xs font-semibold text-ink">
             ステップ{session.pendingResume.activeStep}
@@ -2391,6 +2484,23 @@ export function RecordingScreen({
           {displayError}
         </p>
       )}
+      {session.pendingResume && session.errorMsg === BLOCKED_START_RESUME_MESSAGE ? (
+        <button
+          type="button"
+          onClick={() => {
+            const el = resumeDialogRef.current;
+            if (!el) return;
+            const reduce =
+              typeof window !== "undefined" &&
+              window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+            el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+            el.focus({ preventScroll: true });
+          }}
+          className="min-h-[44px] w-full rounded-control border-2 border-main bg-surface text-xs font-semibold text-main-text active:opacity-80"
+        >
+          途中の取材の「再開する」へ
+        </button>
+      ) : null}
       {session.isSessionActive && session.errorMsg === BLOCKED_START_ACTIVE_MESSAGE ? (
         <button
           type="button"
@@ -2770,6 +2880,125 @@ export function RecordingScreen({
           </>
         )}
 
+        {/* 文字起こしを取り込む（gurupo-transcript）。選んだ店舗にひも付けて、音声と同じ解析をかける */}
+        <div data-gurupo-transcript={GURUPO_TRANSCRIPT} className="space-y-1.5 border-t border-line pt-3">
+          <button
+            type="button"
+            disabled={!chosenStore || transcriptImporting}
+            onClick={() => {
+              if (!chosenStore) return;
+              setTranscriptError("");
+              setTranscriptStore(chosenStore);
+              setTranscriptOpen(true);
+            }}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-accent bg-surface px-3 text-xs font-semibold text-accent-text active:opacity-80 disabled:border-line disabled:text-sub"
+          >
+            <FileText className="h-4 w-4" />
+            <span className="truncate">
+              {chosenStore ? "文字起こしを取り込む" : "店舗を選ぶと文字起こしを取り込めます"}
+            </span>
+          </button>
+          <p className="text-xs font-medium text-sub">
+            ボットが取材に同席して作った文字起こしを貼り付けると、録音したときと同じように要点・商材提案・フィードバックを作ります。
+          </p>
+        </div>
+
+        {transcriptOpen && transcriptStore && (
+          <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gurupo-transcript-title"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 px-3 pb-3 pt-10 sm:items-center"
+            onClick={() => {
+              if (!transcriptImporting) setTranscriptOpen(false);
+            }}
+          >
+            <div
+              className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-card bg-surface p-4 shadow-raised"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p id="gurupo-transcript-title" className="text-sm font-semibold text-ink">
+                文字起こしを取り込む
+              </p>
+              <div className="rounded-control border-2 border-accent bg-accent-soft p-3">
+                <p className="text-xs font-medium text-sub">取り込む店舗</p>
+                <StoreNameLine name={transcriptStore.name} />
+              </div>
+              <p className="text-xs font-medium text-sub">
+                ボットが作った文字起こしを下に貼り付けるか、テキストファイル（.txt）を選んでください。話者は行の先頭に【取材担当】【オーナー】のように書くと、話者ごとに整理されます。
+              </p>
+              <textarea
+                value={transcriptText}
+                onChange={(e) => {
+                  setTranscriptText(e.target.value);
+                  if (transcriptError) setTranscriptError("");
+                }}
+                disabled={transcriptImporting}
+                rows={8}
+                placeholder={"【取材担当】本日はよろしくお願いします。\n【オーナー】よろしくお願いします。"}
+                className="min-h-[160px] w-full rounded-control border-2 border-line-strong bg-surface p-3 text-xs font-medium leading-relaxed text-ink focus:border-main focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  ref={transcriptFileRef}
+                  type="file"
+                  accept=".txt,.md,text/plain,text/markdown"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void handleTranscriptFile(file);
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={transcriptImporting}
+                  onClick={() => transcriptFileRef.current?.click()}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-ink active:opacity-80 disabled:opacity-60"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>テキストファイルを選ぶ</span>
+                </button>
+                <span className="text-xs font-medium text-sub">
+                  {countTranscriptChars(transcriptText).toLocaleString("ja-JP")}文字
+                </span>
+              </div>
+              {transcriptFileName ? (
+                <p className="truncate text-xs font-medium text-success-text">読み込み済み：{transcriptFileName}</p>
+              ) : null}
+              {transcriptError ? (
+                <p
+                  role="alert"
+                  className="rounded-control border border-error/40 bg-error-soft px-3 py-2 text-xs font-semibold text-error-text"
+                >
+                  {transcriptError}
+                </p>
+              ) : null}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={transcriptImporting}
+                  onClick={() => setTranscriptOpen(false)}
+                  className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub disabled:opacity-60"
+                >
+                  閉じる
+                </button>
+                <button
+                  type="button"
+                  disabled={transcriptImporting}
+                  onClick={() => void handleTranscriptImport()}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
+                >
+                  {transcriptImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  <span>{transcriptImporting ? "取り込んでいます..." : "取り込んで解析する"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          </ModalPortal>
+        )}
+
         {confirmStartStore && (
           <ModalPortal>
           <div
@@ -2905,6 +3134,11 @@ export function RecordingScreen({
                           >
                             {rec.recordingType === "interview" ? "インタビュー" : "全体"}
                           </span>
+                          {rec.source === "transcript" && (
+                            <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                              文字起こし
+                            </span>
+                          )}
                           {rec.outcome && (
                             <span
                               className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
