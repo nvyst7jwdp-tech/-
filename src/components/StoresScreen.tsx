@@ -1232,6 +1232,7 @@ export function StoresScreen({
                         salesRepName={profile.name}
                         profile={{ uid: profile.uid, name: profile.name }}
                         registeredStoreId={store.id}
+                        registeredStoreStatus={store.status}
                         onHandlingClaimed={handleHandlingClaimed}
                       />
                     </div>
