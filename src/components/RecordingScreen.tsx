@@ -54,10 +54,14 @@ import {
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import {
   GURUPO_NEXT_PICK,
+  GURUPO_NEXT_PICK2,
+  clearProposedNext,
   clearStartedInterview,
   isLateAppointment,
   pickCurrentAndNextInterview,
+  rememberProposedNext,
   rememberStartedInterview,
+  readProposedNextId,
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
 import { getLocalAudio, hasLocalAudio } from "../lib/localAudioCache";
@@ -724,7 +728,7 @@ export function RecordingScreen({
 
   const startedStoreId =
     (session.isSessionActive && session.sessionStore?.id) ||
-    readStartedInterviewId(getLocalTodayYmd()) ||
+    readStartedInterviewId(getLocalTodayYmd(), profile.uid) ||
     "";
   const interviewPick = pickCurrentAndNextInterview(
     filteredScheduled,
@@ -732,6 +736,7 @@ export function RecordingScreen({
       id: s.id,
       appointmentDate: s.appointmentDate,
       appointmentTime: s.appointmentTime,
+      storeName: s.name,
     }),
     { startedId: startedStoreId }
   );
@@ -745,12 +750,31 @@ export function RecordingScreen({
         id: s.id,
         appointmentDate: s.appointmentDate,
         appointmentTime: s.appointmentTime,
+        storeName: s.name,
       }),
       { startedId: finishedStoreId }
     );
-    setNextAfterDone(pick.next ?? pick.current ?? null);
-    clearStartedInterview();
+    const nextStore = pick.next ?? pick.current ?? null;
+    setNextAfterDone(nextStore);
+    if (nextStore) rememberProposedNext(nextStore.id, getLocalTodayYmd(), profile.uid);
+    else clearProposedNext(profile.uid);
+    clearStartedInterview(profile.uid);
   };
+
+  useEffect(() => {
+    const id = readProposedNextId(getLocalTodayYmd(), profile.uid);
+    if (!id) {
+      setNextAfterDone(null);
+      return;
+    }
+    const found = scheduledStores.find((s) => s.id === id) ?? null;
+    if (found) {
+      setNextAfterDone(found);
+    } else if (scheduledStores.length > 0) {
+      clearProposedNext(profile.uid);
+      setNextAfterDone(null);
+    }
+  }, [scheduledStores, profile.uid]);
 
   useEffect(() => {
     const q = storeSearch.trim();
@@ -2319,7 +2343,7 @@ export function RecordingScreen({
               type="button"
               onClick={() => {
                 const id = session.pendingResume?.sessionStore?.id;
-                if (id) rememberStartedInterview(id, getLocalTodayYmd());
+                if (id) rememberStartedInterview(id, getLocalTodayYmd(), profile.uid);
                 confirmResumeInterview(profile);
               }}
               className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white"
@@ -2417,48 +2441,44 @@ export function RecordingScreen({
                 </p>
               )}
               {nextAfterDone && (
-                <div className={`${GURUPO_NEXT_PICK} rounded-control border border-line bg-surface-2 px-3 py-2.5`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChosenExternalCandidate(null);
+                    setChosenStoreId(nextAfterDone.id);
+                  }}
+                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} flex min-h-[44px] w-full flex-col justify-center rounded-control border border-line bg-surface-2 px-3 py-2.5 text-left`}
+                >
                   <p className="text-xs font-medium text-sub">取材が終わりました。次の取材先</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChosenExternalCandidate(null);
-                      setChosenStoreId(nextAfterDone.id);
-                    }}
-                    className="mt-1 w-full text-left"
-                  >
-                    <p className="text-sm font-semibold text-ink">
-                      次は{nextAfterDone.name}
-                      {(nextAfterDone.appointmentTime || nextAfterDone.appointmentDate) ? (
-                        <span className="ml-1 text-xs font-medium text-sub">
-                          （{nextAfterDone.appointmentDate} {nextAfterDone.appointmentTime}）
-                        </span>
-                      ) : null}
-                    </p>
-                  </button>
-                </div>
+                  <p className="mt-1 text-sm font-semibold text-ink">
+                    次は{nextAfterDone.name}
+                    {(nextAfterDone.appointmentTime || nextAfterDone.appointmentDate) ? (
+                      <span className="ml-1 text-xs font-medium text-sub">
+                        （{nextAfterDone.appointmentDate} {nextAfterDone.appointmentTime}）
+                      </span>
+                    ) : null}
+                  </p>
+                </button>
               )}
               {interviewPick.started && interviewPick.next && !nextAfterDone && (
-                <div className={`${GURUPO_NEXT_PICK} rounded-control border border-line bg-surface-2 px-3 py-2.5`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChosenExternalCandidate(null);
+                    setChosenStoreId(interviewPick.next!.id);
+                  }}
+                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} flex min-h-[44px] w-full flex-col justify-center rounded-control border border-line bg-surface-2 px-3 py-2.5 text-left`}
+                >
                   <p className="text-xs font-medium text-sub">次の取材先</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChosenExternalCandidate(null);
-                      setChosenStoreId(interviewPick.next!.id);
-                    }}
-                    className="mt-1 w-full text-left"
-                  >
-                    <p className="text-sm font-semibold text-ink">
-                      次は{interviewPick.next.name}
-                      {(interviewPick.next.appointmentTime || interviewPick.next.appointmentDate) ? (
-                        <span className="ml-1 text-xs font-medium text-sub">
-                          （{interviewPick.next.appointmentDate} {interviewPick.next.appointmentTime}）
-                        </span>
-                      ) : null}
-                    </p>
-                  </button>
-                </div>
+                  <p className="mt-1 text-sm font-semibold text-ink">
+                    次は{interviewPick.next.name}
+                    {(interviewPick.next.appointmentTime || interviewPick.next.appointmentDate) ? (
+                      <span className="ml-1 text-xs font-medium text-sub">
+                        （{interviewPick.next.appointmentDate} {interviewPick.next.appointmentTime}）
+                      </span>
+                    ) : null}
+                  </p>
+                </button>
               )}
               {filteredScheduled.length > 0 && (
                 <p className="text-xs font-medium text-main-text">
@@ -2769,7 +2789,8 @@ export function RecordingScreen({
                     setSessionViewMode("flow");
                     beginInterviewSessionState(profile, target);
                     if (target.id) {
-                      rememberStartedInterview(target.id, getLocalTodayYmd());
+                      rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
+                      clearProposedNext(profile.uid);
                       setNextAfterDone(null);
                     }
                     // 開始時は通知を出さない（画面上部の通知がガイドの本文を隠すため。gurupo-extrec2）

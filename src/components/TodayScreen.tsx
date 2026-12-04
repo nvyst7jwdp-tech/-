@@ -32,6 +32,8 @@ import { fetchStores, type StoreRecord } from "../services/storesService";
 import { buildStoreRouteHref } from "../lib/storeRoute";
 import {
   GURUPO_NEXT_PICK,
+  GURUPO_NEXT_PICK2,
+  isInterviewHeroSchedule,
   isLateAppointment,
   pickCurrentAndNextInterview,
   readStartedInterviewId,
@@ -182,17 +184,28 @@ export function TodayScreen({
 
   const isTodaySelected = selectedDate === todayStr;
 
-  // ホーム最上部の「今の予定」：開始も完了もしていない予定は、時刻を過ぎても残す。
+  // ホーム最上部の「今の予定」：取材アポと再対応だけ（手動の「訪問」は「ほかの予定」へ）。
+  // 開始も完了もしていない予定は、時刻を過ぎても残す。
   // リーダー／管理者は自分の予定を優先し、自分がなければチームの予定にフォールバックする。
   const isPastDateSelected = selectedDate < todayStr;
-  const pickNextSchedule = (items: typeof data.schedules) => {
-    if (isPastDateSelected) return null;
-    return items[0] ?? null;
-  };
-  const mySchedules = data.schedules.filter((x) => x.ownerUid === profile.uid);
-  const heroSchedule = isLeader
-    ? pickNextSchedule(mySchedules) ?? pickNextSchedule(data.schedules)
-    : pickNextSchedule(data.schedules);
+  const interviewSchedules = data.schedules.filter((x) =>
+    isInterviewHeroSchedule(x.id, x.purpose)
+  );
+  const myInterviewSchedules = interviewSchedules.filter((x) => x.ownerUid === profile.uid);
+  const heroPool =
+    isLeader && myInterviewSchedules.length > 0 ? myInterviewSchedules : interviewSchedules;
+  const startedStoreId = isTodaySelected ? readStartedInterviewId(todayStr, profile.uid) : null;
+  const homeNextPick = pickCurrentAndNextInterview(
+    isPastDateSelected ? [] : heroPool,
+    (x) => ({
+      id: x.id.startsWith("appt-") ? x.id.slice(5) : x.id,
+      appointmentDate: selectedDate,
+      appointmentTime: /^\d{1,2}:\d{2}/.test(x.time) ? x.time : "",
+      storeName: x.storeName,
+    }),
+    { startedId: startedStoreId }
+  );
+  const heroSchedule = homeNextPick.current;
   const otherSchedules = heroSchedule
     ? data.schedules.filter((x) => x.id !== heroSchedule.id)
     : data.schedules;
@@ -201,19 +214,6 @@ export function TodayScreen({
     Boolean(heroSchedule) &&
     isTodaySelected &&
     isLateAppointment(selectedDate, heroSchedule && /^\d{1,2}:\d{2}/.test(heroSchedule.time) ? heroSchedule.time : "", todayStr, nowHmHome);
-  const startedStoreId = isTodaySelected ? readStartedInterviewId(todayStr) : null;
-  const interviewSchedules = data.schedules.filter(
-    (x) => x.id.startsWith("appt-") || x.purpose === "取材アポ" || x.purpose === "再対応"
-  );
-  const homeNextPick = pickCurrentAndNextInterview(
-    interviewSchedules,
-    (x) => ({
-      id: x.id.startsWith("appt-") ? x.id.slice(5) : x.id,
-      appointmentDate: selectedDate,
-      appointmentTime: /^\d{1,2}:\d{2}/.test(x.time) ? x.time : "",
-    }),
-    { startedId: startedStoreId }
-  );
   const heroStoreId = heroSchedule?.id.startsWith("appt-") ? heroSchedule.id.slice(5) : undefined;
 
   // 要注意（赤系を出すのはここだけ）：時刻を過ぎたのに店舗がまだ「アポ獲得」のままの予定、時刻を過ぎた再対応。
@@ -432,7 +432,7 @@ export function TodayScreen({
           )}
           {isTodaySelected && homeNextPick.started && homeNextPick.next && (
             <section
-              className={`${GURUPO_NEXT_PICK} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
+              className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
               aria-label="次の取材先"
             >
               <div className="px-4 py-3">

@@ -14,7 +14,7 @@ import { db } from "../lib/firebase";
 import { prepareAnalysisAudioParts } from "../lib/audioMerge";
 import { resolveAnalysisAudioMime } from "../lib/externalRecorder";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
-import { appointmentSortKey } from "../lib/interviewNextPick";
+import { compareAppointments } from "../lib/interviewNextPick";
 import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
 import {
   ANALYSIS_CALL_TIMEOUT_MS,
@@ -1535,12 +1535,22 @@ export async function fetchScheduledInterviews(
           (!s.interviewerUid && s.ownerUid === profile.uid)
       );
 
-  // 時刻を過ぎても未開始・未完了の予定は後ろに下げない（gurupo-next-pick）。
-  // 日付＋時刻の昇順。日付や時刻が空のものは末尾。
-  return filtered.sort((a, b) => {
-    const ka = appointmentSortKey(a.appointmentDate, a.appointmentTime);
-    const kb = appointmentSortKey(b.appointmentDate, b.appointmentTime);
-    if (ka !== kb) return ka.localeCompare(kb);
-    return a.name.localeCompare(b.name, "ja");
-  });
+  // 時刻を過ぎても未開始・未完了の予定は後ろに下げない（gurupo-next-pick2）。
+  // 日付＋時刻の昇順。同刻は店名、さらに同じなら id。日付や時刻が空のものは末尾。
+  return filtered.sort((a, b) =>
+    compareAppointments(
+      {
+        id: a.id,
+        appointmentDate: a.appointmentDate,
+        appointmentTime: a.appointmentTime,
+        storeName: a.name,
+      },
+      {
+        id: b.id,
+        appointmentDate: b.appointmentDate,
+        appointmentTime: b.appointmentTime,
+        storeName: b.name,
+      }
+    )
+  );
 }
