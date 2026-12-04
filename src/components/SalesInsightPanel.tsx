@@ -13,6 +13,7 @@ import {
   Mail,
 } from "lucide-react";
 import { fetchPlaceSalesDetails } from "../services/placesService";
+import type { HandlingInfo } from "../lib/contactHandling";
 import { claimStoreHandling } from "../services/storesService";
 import {
   buildInstagramSearchUrl,
@@ -60,6 +61,7 @@ export function SalesInsightPanel({
   salesRepName,
   profile,
   registeredStoreId,
+  onHandlingClaimed,
 }: {
   target: SalesInsightTarget;
   mapsApiKey: string;
@@ -69,6 +71,8 @@ export function SalesInsightPanel({
   profile?: { uid: string; name: string };
   /** 登録済み顧客の stores ドキュメントID。未登録の候補店では渡さない */
   registeredStoreId?: string;
+  /** 対応中を記録できた直後に呼ぶ。呼び出し元の画面データを更新してバッジをすぐ出すため */
+  onHandlingClaimed?: (storeId: string, handling: HandlingInfo) => void;
 }) {
   const [handlingNotice, setHandlingNotice] = useState("");
   const [handlingFailed, setHandlingFailed] = useState(false);
@@ -179,6 +183,13 @@ export function SalesInsightPanel({
             : Math.max(0, Math.floor((Date.now() - started) / 60000));
           setHandlingNotice(`${result.handlingName}さんが対応中です（${mins}分前）`);
           return;
+        }
+        if (result.ok) {
+          onHandlingClaimed?.(registeredStoreId, {
+            handlingUid: profile.uid,
+            handlingName: profile.name,
+            handlingStartedAt: result.handlingStartedAt,
+          });
         }
       } catch {
         setHandlingFailed(true);

@@ -33,3 +33,29 @@ export function isStoreAssignee(
   if (!uid) return false;
   return store.ownerUid === uid || store.interviewerUid === uid;
 }
+
+/** 対応中の記録（stores の handling* 3項目） */
+export interface HandlingInfo {
+  handlingUid?: string;
+  handlingName?: string;
+  handlingStartedAt?: string;
+}
+
+/** 「○○さん対応中」バッジの文言。有効でなければ null（読み取り時判定） */
+export function handlingBadgeLabel(
+  store: HandlingInfo,
+  now: number | Date = Date.now()
+): string | null {
+  if (!isHandlingActive(store, now)) return null;
+  const name = store.handlingName?.trim();
+  return name ? `${name}さん対応中` : "メンバーさんが対応中";
+}
+
+/** 表示用ステータス。対応中が有効で、コピー対象のステータスのときだけ「対応中」 */
+export function getEffectiveStatus(
+  store: HandlingInfo & { status: CustomerStatus },
+  now: number | Date = Date.now()
+): CustomerStatus {
+  if (isHandlingActive(store, now) && canCopyForStatus(store.status)) return "対応中";
+  return store.status;
+}
