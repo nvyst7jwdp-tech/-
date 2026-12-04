@@ -1,4 +1,5 @@
 import type { ProductTrainingMaterial } from "./trainingTypes";
+import { getFiberChapterContent } from "./trainingLessonContentFiber";
 import type {
   Block,
   Chapter,
@@ -124,7 +125,8 @@ function checklistFor(m: ProductTrainingMaterial): PracticeCheckItem[] {
 /** 既存の ProductTrainingMaterial から、章立てのレッスンを組み立てる */
 export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
   const chapters: Chapter[] = CHAPTER_FRAMES.map((f) => {
-    const blocks = blocksFor(f.kind, material);
+    // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
+    const blocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
     // 中身が何もない章は「準備中」にする
     return {
       id: `${CHAPTER_ID_PREFIX}${f.kind}`,

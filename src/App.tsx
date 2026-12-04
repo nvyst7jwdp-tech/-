@@ -36,7 +36,7 @@ function ScreenFallback() {
   );
 }
 
-const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "menu"];
+const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "roleplay", "menu"];
 
 function readTabFromHash(): AppTab {
   if (typeof window === "undefined") return "today";
@@ -231,6 +231,11 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
           <TrainingScreen key={profile.uid} uid={profile.uid} />
         </Suspense>
+      ) : activeTab === "roleplay" ? (
+        <section className="rounded-card border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold text-ink">ロープレ</h2>
+          <p className="mt-2 text-sm font-semibold text-main-text">準備中</p>
+        </section>
       ) : activeTab === "menu" ? (
         <MenuScreen
           profile={profile}

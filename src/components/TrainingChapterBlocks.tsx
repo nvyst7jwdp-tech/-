@@ -165,7 +165,12 @@ function BundleView({ bundle }: { bundle: BundleDiscount }) {
       {bundle.targetMobiles && bundle.targetMobiles.length > 0 && (
         <p>対象：{bundle.targetMobiles.join("、")}</p>
       )}
-      {bundle.discount && <p>割引額：{moneyText(bundle.discount)}</p>}
+      {bundle.discount && (
+        <p>
+          割引額：{moneyText(bundle.discount)}
+          {bundle.discount.note ? `（${bundle.discount.note}）` : ""}
+        </p>
+      )}
       {bundle.conditions?.map((c) => (
         <p key={c} className="text-sub">
           ・{c}

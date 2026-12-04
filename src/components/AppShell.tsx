@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Home, Users, Store, CalendarDays, Mic, BookOpen, Menu } from "lucide-react";
+import { Home, Users, Store, CalendarDays, Mic, BookOpen, MessageSquare, Menu } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
   confirmResumeInterview,
@@ -20,6 +20,7 @@ const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ classN
   { id: "visit", label: "予定", icon: CalendarDays },
   { id: "recording", label: "取材", icon: Mic },
   { id: "training", label: "研修", icon: BookOpen },
+  { id: "roleplay", label: "ロープレ", icon: MessageSquare },
   { id: "menu", label: "メニュー", icon: Menu },
 ];
 
@@ -167,7 +168,7 @@ export function AppShell({
           aria-label="下部ナビゲーション"
           className="z-30 w-full shrink-0 touch-none border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
         >
-          <div className="relative grid grid-cols-7 gap-0">
+          <div className="relative grid grid-cols-8 gap-0">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -197,7 +198,7 @@ export function AppShell({
                 </button>
               );
             })}
-            {/* 選択中タブの印は1本のバー。left（と幅）だけを動かす。transform は使わない。7列なので1列＝100%÷7 */}
+            {/* 選択中タブの印は1本のバー。left（と幅）だけを動かす。transform は使わない。列数は NAV_ITEMS.length */}
             {navActiveIndex >= 0 && (
               <span
                 aria-hidden="true"
