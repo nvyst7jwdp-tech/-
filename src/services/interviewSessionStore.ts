@@ -17,6 +17,7 @@ import {
   getLocalTodayYmd,
   syncStoreOutcome,
   uploadRecordingOnly,
+  createBotWaitingRecording,
   type InterviewOutcome,
   type RecordingRecord,
   type ScheduledInterviewStore,
@@ -24,7 +25,7 @@ import {
 
 export type InterviewStep = 1 | 2 | 3 | 4 | 5;
 export type RecordingSegment = "interview" | "closing";
-export type RecordingMode = "external" | "inapp";
+export type RecordingMode = "external" | "inapp" | "bot";
 
 export interface PendingUploadItem {
   tempId: string;
@@ -58,6 +59,8 @@ export interface ResumableInterviewDraft {
   savedAt: string;
   recordingMode?: RecordingMode;
   importedFileName?: string;
+  /** ボット録音の取材セッションID（gurupo-botmeet） */
+  botSessionId?: string;
 }
 
 export interface InterviewSessionState {
@@ -87,6 +90,10 @@ export interface InterviewSessionState {
   pendingUploads: PendingUploadItem[];
   recordingMode: RecordingMode;
   importedFileName: string;
+  /** ボット録音の取材セッションID（gurupo-botmeet） */
+  botSessionId: string;
+  /** ボットへの通知に失敗したときの小さな案内（取材は止めない。gurupo-botmeet） */
+  botNotice: string;
 }
 
 const STORAGE_KEY = "gurupo_active_interview_v1";
@@ -123,13 +130,16 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
       wasInterrupted: Boolean(parsed.wasInterrupted),
       savedAt: parsed.savedAt ?? new Date().toISOString(),
       recordingMode:
-        parsed.recordingMode === "external" || parsed.recordingMode === "inapp"
+        parsed.recordingMode === "external" ||
+          parsed.recordingMode === "inapp" ||
+          parsed.recordingMode === "bot"
           ? parsed.recordingMode
           : parsed.wasInterrupted ||
             (typeof parsed.interviewDurationSec === "number" && parsed.interviewDurationSec > 0)
           ? "inapp"
           : "external",
       importedFileName: typeof parsed.importedFileName === "string" ? parsed.importedFileName : "",
+      botSessionId: typeof parsed.botSessionId === "string" ? parsed.botSessionId : "",
     };
   } catch {
     return null;
@@ -164,6 +174,8 @@ let state: InterviewSessionState = {
   pendingUploads: [],
   recordingMode: initialDraft?.recordingMode ?? "external",
   importedFileName: initialDraft?.importedFileName ?? "",
+  botSessionId: initialDraft?.botSessionId ?? "",
+  botNotice: "",
 };
 
 const listeners = new Set<() => void>();
@@ -289,6 +301,7 @@ function persistSessionToStorage() {
           savedAt: new Date().toISOString(),
           recordingMode: state.recordingMode,
           importedFileName: state.importedFileName,
+          botSessionId: state.botSessionId,
         })
       );
     }
@@ -457,6 +470,7 @@ export function confirmResumeInterview(profile: UserProfile): void {
     errorMsg: "",
     recordingMode: draft.recordingMode ?? "external",
     importedFileName: draft.importedFileName ?? "",
+    botSessionId: draft.botSessionId ?? "",
   });
 
   // IndexedDBから中断前の録音チャンクを復旧
@@ -814,7 +828,12 @@ export function hasUnfinishedInterview(): boolean {
 /** @returns 取材を始めたら true。進行中・再開待ちの取材があるときは何も消さずに false */
 export function beginInterviewSessionState(
   profile: UserProfile,
-  store: ScheduledInterviewStore | null
+  store: ScheduledInterviewStore | null,
+  options?: {
+    /** ボット録音（Google Meet）で始める。ぐるポの中の録音・マイクは使わない（gurupo-botmeet） */
+    bot?: boolean;
+    botSessionId?: string;
+  }
 ): boolean {
   currentProfile = profile;
   if (hasUnfinishedInterview()) {
@@ -823,12 +842,14 @@ export function beginInterviewSessionState(
     });
     return false;
   }
+  const botMode = Boolean(options?.bot);
   interviewAudioBlobs = [];
   interviewDurationSec = 0;
   closingAudioBlobs = [];
   closingDurationSec = 0;
   // 前回のチャンクを消してから録音を始める（新しい録音の先頭を消さないよう順番を守る）
-  const clearedChunks = clearActiveChunks();
+  // ボット録音では、ぐるポの中の録音もそのチャンクも使わないので触らない
+  const clearedChunks = botMode ? Promise.resolve() : clearActiveChunks();
   setState({
     isSessionActive: true,
     pendingResume: null,
@@ -849,12 +870,20 @@ export function beginInterviewSessionState(
     statusMsg: "",
     activeRecordingId: null,
     // 取材開始でアプリの外（ボイスメモ）へ飛ばないよう、標準はアプリ内録音（gurupo-inapprec）
-    recordingMode: "inapp",
+    // ボット録音がオンのときだけ "bot"（ぐるポの中の録音は始めない。gurupo-botmeet）
+    recordingMode: botMode ? "bot" : "inapp",
     importedFileName: "",
+    botSessionId: botMode ? options?.botSessionId ?? "" : "",
+    botNotice: "",
   });
+  if (botMode) return true;
   // ボタンを押した操作の流れの中でマイクを取りに行く（iOS は操作から離れると許可を出さないことがある）
   void startSessionRecording("interview", false, clearedChunks);
   return true;
+}
+
+export function setBotNotice(msg: string): void {
+  setState({ botNotice: msg });
 }
 
 export function goToInterviewStep(profile: UserProfile, nextStep: InterviewStep): void {
@@ -944,6 +973,8 @@ export function finishInterviewNonBlocking(profile: UserProfile): boolean {
   const prevClosingDur = closingDurationSec;
 
   const importedRecordingId = state.activeRecordingId;
+  const botMode = state.recordingMode === "bot";
+  const botSessionId = state.botSessionId;
   const stopPromise = state.isRecording ? stopRecordingAsync() : Promise.resolve(null);
 
   const toastText = st
@@ -966,7 +997,9 @@ export function finishInterviewNonBlocking(profile: UserProfile): boolean {
     closingStopped: false,
     recordingMode: "external",
     importedFileName: "",
-    statusMsg: `「${st ? st.name : "取材"}」を保存中（バックグラウンド）です。そのまま他の操作ができます。`,
+    statusMsg: botMode
+      ? `「${st ? st.name : "取材"}」を保存しています。ボットの文字起こしを待っています。`
+      : `「${st ? st.name : "取材"}」を保存中（バックグラウンド）です。そのまま他の操作ができます。`,
   });
   showAppToast(toastText);
 
@@ -984,6 +1017,36 @@ export function finishInterviewNonBlocking(profile: UserProfile): boolean {
         errorMsg: err instanceof Error ? err.message : "店舗ステータス更新に失敗しました。",
       });
     });
+  }
+
+  // ボット録音：音声はないので、文字起こし待ちの記録を1件だけ作る（gurupo-botmeet）
+  if (botMode) {
+    void (async () => {
+      try {
+        await createBotWaitingRecording({
+          profile,
+          storeId: st?.id,
+          storeName: st?.name,
+          outcome: chosenOutcome,
+          followUpDate: chosenFollowUpDate,
+          followUpTime: chosenFollowUpTime,
+          selectedProducts: chosenProposed,
+          contractProducts: chosenContract,
+          botSessionId,
+        });
+        setState({
+          statusMsg: `「${st ? st.name : "取材"}」を保存しました。ボットの文字起こしを待っています。`,
+        });
+      } catch (err) {
+        setState({
+          errorMsg: err instanceof Error ? err.message : "取材記録の保存に失敗しました。",
+        });
+      } finally {
+        finishInProgress = false;
+        setState({ finishInProgress: false });
+      }
+    })();
+    return true;
   }
 
   // バックグラウンドで前半＋後半を結合して「全体」音声＆文字起こしを保存

@@ -136,9 +136,13 @@ export interface RecordingRecord {
   source?: RecordingSource;
   /** 取り込んだ文字起こしの原文（再解析で使う。gurupo-transcript） */
   sourceTranscript?: string;
+  /** ボット録音で、ボットの文字起こしを待っている（gurupo-botmeet） */
+  transcriptPending?: boolean;
+  /** ボット録音の取材セッションID（開始と完了の合図をひも付ける。gurupo-botmeet） */
+  botSessionId?: string;
 }
 
-export type RecordingSource = "audio" | "transcript";
+export type RecordingSource = "audio" | "transcript" | "bot";
 
 export interface ScheduledInterviewStore {
   id: string;
@@ -291,7 +295,11 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
         ? data.analysisStartedAt
         : undefined,
     processedAt: typeof data.processedAt === "string" ? data.processedAt : undefined,
-    source: data.source === "transcript" ? "transcript" : undefined,
+    source:
+      data.source === "transcript" ? "transcript" : data.source === "bot" ? "bot" : undefined,
+    transcriptPending: data.transcriptPending === true ? true : undefined,
+    botSessionId:
+      typeof data.botSessionId === "string" && data.botSessionId ? data.botSessionId : undefined,
     sourceTranscript:
       typeof data.sourceTranscript === "string" && data.sourceTranscript
         ? data.sourceTranscript
@@ -1264,8 +1272,8 @@ export async function runBackgroundServerAnalysis(params: {
 
 export async function reanalyzeRecording(rec: RecordingRecord): Promise<void> {
   if (!db) throw new Error("データベースに接続できません。");
-  // 文字起こしから作った記録は、保存してある原文で解析し直す（音声はない。gurupo-transcript）
-  if (rec.source === "transcript") {
+  // 文字起こしから作った記録・ボット録音の記録は、保存してある原文で解析し直す（音声はない。gurupo-transcript / gurupo-botmeet）
+  if (rec.source === "transcript" || (rec.source === "bot" && Boolean(rec.sourceTranscript))) {
     const text = (rec.sourceTranscript || rec.transcript || "").trim();
     if (!text) {
       throw new Error("取り込んだ文字起こしが残っていないため再解析できません。もう一度「文字起こしを取り込む」から入れてください。");
@@ -1513,6 +1521,106 @@ export async function createTranscriptRecording(params: {
     storeName: storeName || undefined,
     analysisError: undefined,
   };
+}
+
+/**
+ * ボット録音の「取材を完了して保存」で、文字起こし待ちの取材記録を1件作る（gurupo-botmeet）。
+ * 音声なし。status は completed（"processing" にすると15分で「止まっている可能性」になるため）。
+ * 結果（outcome）も同じ1件に入れる。
+ */
+export async function createBotWaitingRecording(params: {
+  profile: UserProfile;
+  storeId?: string;
+  storeName?: string;
+  outcome: InterviewOutcome;
+  followUpDate?: string;
+  followUpTime?: string;
+  selectedProducts?: string[];
+  contractProducts?: string[];
+  botSessionId?: string;
+}): Promise<string> {
+  if (!db) {
+    throw new Error("Firestore が未初期化です。");
+  }
+  const { profile, storeId, storeName, outcome, followUpDate, followUpTime } = params;
+  const recordedAt = new Date().toISOString();
+  const interviewDate = getLocalTodayYmd();
+  const payload = {
+    title: storeName ? `${storeName} 取材（全体）` : `取材（全体） ${interviewDate}`,
+    ownerUid: profile.uid,
+    ownerName: profile.name,
+    recordedAt,
+    interviewDate,
+    durationSec: 0,
+    audioUrl: "",
+    storagePath: "",
+    mimeType: "",
+    recordingType: "full" as RecordingType,
+    status: "completed" as RecordingStatus,
+    storeId: storeId ?? "",
+    storeName: storeName ?? "",
+    outcome,
+    followUpDate: outcome === "再対応" ? followUpDate ?? "" : "",
+    followUpTime: outcome === "再対応" ? followUpTime ?? "" : "",
+    transcript: "",
+    transcriptTurns: [] as TranscriptTurn[],
+    summaryPoints: [] as string[],
+    selectedProducts: params.selectedProducts ?? [],
+    contractProducts: params.contractProducts ?? [],
+    productProposals: [] as ProductProposalItem[],
+    bundleSuggestions: [] as BundleSuggestion[],
+    scoreCard: null as InterviewScoreCard | null,
+    tasks: [] as RecordingTaskItem[],
+    outPoints: [] as string[],
+    feedback: null as RecordingFeedback | null,
+    analysisError: "",
+    source: "bot" as RecordingSource,
+    transcriptPending: true,
+    botSessionId: params.botSessionId ?? "",
+  };
+  const docRef = await addDoc(collection(db, "recordings"), payload);
+  return docRef.id;
+}
+
+/**
+ * 文字起こし待ちの記録に、文字起こしを入れて同じ記録のまま解析する（gurupo-botmeet）。
+ * 新しい記録は作らない。
+ */
+export async function analyzeTranscriptIntoRecording(params: {
+  recordingId: string;
+  transcriptText: string;
+  title: string;
+  storeName?: string;
+  speakerName: string;
+  recordingType?: RecordingType;
+}): Promise<void> {
+  if (!db) {
+    throw new Error("Firestore が未初期化です。");
+  }
+  const checked = checkTranscriptText(params.transcriptText);
+  if (!checked.ok) {
+    throw new Error(checked.message);
+  }
+  const recordingType: RecordingType = params.recordingType ?? "full";
+  await updateDoc(doc(db, "recordings", params.recordingId), {
+    status: "processing",
+    analysisError: "",
+    analysisStartedAt: new Date().toISOString(),
+    transcriptPending: false,
+    sourceTranscript: checked.text,
+  });
+  void runBackgroundServerAnalysis({
+    recordingId: params.recordingId,
+    audioUrl: "",
+    mimeType: "",
+    title: params.title,
+    storeName: params.storeName,
+    speakerName: params.speakerName,
+    recordingType,
+    transcriptText: checked.text,
+  }).catch(() => {
+    // 失敗は Firestore の status / analysisError に書いてある。
+  });
 }
 
 export async function syncStoreOutcome(params: {
