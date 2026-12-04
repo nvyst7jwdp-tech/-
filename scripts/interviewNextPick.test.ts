@@ -270,5 +270,27 @@ await test("QA: ホームの「次は」も全日付の未完了一覧を使う�
   eq(afterRight.next?.id, homeRight.next?.id, "完了後も同じ店");
 });
 
+await test("QA: 完了後は開始フラグが消えても、readProposedNextId と同じ店をホームに出す", () => {
+  installMemoryStorage();
+  const during = pickCurrentAndNextInterview(qaSet, get, { startedId: "noon" });
+  eq(during.next?.id, "eve-yest");
+
+  // 「結果だけ保存」後：開始キーは消え、pick の next も出ない
+  const remaining = qaSet.filter((s) => s.id !== "noon");
+  const afterPick = pickCurrentAndNextInterview(remaining, get);
+  eq(afterPick.started, false);
+  eq(afterPick.next, null, "開始フラグなしでは pick の next は出ない");
+
+  // 取材タブと同じ日付付きキーから、ホームも同じ店を出す
+  rememberProposedNext(during.next!.id, "2026-12-04", "uid-a");
+  const proposedId = readProposedNextId("2026-12-04", "uid-a");
+  const homeAfter = remaining.find((s) => s.id === proposedId) ?? null;
+  eq(homeAfter?.id, "eve-yest");
+  eq(homeAfter?.appointmentDate, "2026-12-03");
+  eq(homeAfter?.id, during.next?.id, "ホーム完了後も取材タブと同じ店");
+  eq(readProposedNextId("2026-12-04", "uid-b"), null, "uid ごとに分かれる");
+  eq(readProposedNextId("2026-12-05", "uid-a"), null, "翌日は出さない");
+});
+
 console.log(`\n${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed) process.exit(1);

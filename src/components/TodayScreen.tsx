@@ -36,6 +36,7 @@ import {
   isInterviewHeroSchedule,
   isLateAppointment,
   pickCurrentAndNextInterview,
+  readProposedNextId,
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
 import {
@@ -46,8 +47,12 @@ import { Toast, useToast } from "./Toast";
 
 /** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
 const GURUPO_NEXT_PICK3 = "gurupo-next-pick3";
+/** gurupo-next-pick4: 完了後も readProposedNextId で同じ「次は」を出す */
+const GURUPO_NEXT_PICK4 = "gurupo-next-pick4";
 if (typeof globalThis !== "undefined") {
-  (globalThis as unknown as Record<string, unknown>).__gurupoNextPick3 = GURUPO_NEXT_PICK3;
+  const g = globalThis as unknown as Record<string, unknown>;
+  g.__gurupoNextPick3 = GURUPO_NEXT_PICK3;
+  g.__gurupoNextPick4 = GURUPO_NEXT_PICK4;
 }
 
 const EMPTY_HOME_DATA: HomeData = {
@@ -232,6 +237,13 @@ export function TodayScreen({
     }),
     { startedId: startedStoreId }
   );
+  // 完了後は開始フラグが消えるので、取材タブと同じ日付付きキーから「次は」を出す。
+  const proposedNextId = isTodaySelected ? readProposedNextId(todayStr, profile.uid) : null;
+  const proposedNextStore = proposedNextId
+    ? scheduledInterviews.find((s) => s.id === proposedNextId) ?? null
+    : null;
+  const homeNextStore =
+    (homeNextPick.started && homeNextPick.next) || proposedNextStore;
   const otherSchedules = heroSchedule
     ? data.schedules.filter((x) => x.id !== heroSchedule.id)
     : data.schedules;
@@ -456,25 +468,25 @@ export function TodayScreen({
               </div>
             </section>
           )}
-          {isTodaySelected && homeNextPick.started && homeNextPick.next && (
+          {isTodaySelected && homeNextStore && (
             <section
-              className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} ${GURUPO_NEXT_PICK3} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
+              className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} ${GURUPO_NEXT_PICK3} ${GURUPO_NEXT_PICK4} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
               aria-label="次の取材先"
             >
               <div className="px-4 py-3">
                 <p className="text-xs font-medium text-sub">次の取材先</p>
                 <p className="mt-0.5 text-sm font-semibold text-ink">
-                  次は{homeNextPick.next.name}
-                  {(homeNextPick.next.appointmentDate || homeNextPick.next.appointmentTime) ? (
+                  次は{homeNextStore.name}
+                  {(homeNextStore.appointmentDate || homeNextStore.appointmentTime) ? (
                     <span className="ml-1 text-xs font-medium text-sub">
-                      （{homeNextPick.next.appointmentDate !== todayStr ? `${homeNextPick.next.appointmentDate} ` : ""}{homeNextPick.next.appointmentTime}）
+                      （{homeNextStore.appointmentDate !== todayStr ? `${homeNextStore.appointmentDate} ` : ""}{homeNextStore.appointmentTime}）
                     </span>
                   ) : null}
                 </p>
                 {onStartInterview && (
                   <button
                     type="button"
-                    onClick={() => onStartInterview(homeNextPick.next!.id, false)}
+                    onClick={() => onStartInterview(homeNextStore.id, false)}
                     className="mt-2 min-h-[44px] w-full rounded-control bg-main text-xs font-semibold text-on-main"
                   >
                     この取材先を開く
