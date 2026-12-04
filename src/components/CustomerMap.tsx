@@ -321,6 +321,7 @@ export function CustomerMap({
   apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "",
   geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "",
   salesRepName = "",
+  salesRepUid = "",
   defaultCenter = { lat: 34.6937, lng: 135.5023 },
   userLocation = null,
   onCenterChanged,
@@ -361,6 +362,8 @@ export function CustomerMap({
   apiKey?: string;
   geminiApiKey?: string;
   salesRepName?: string;
+  /** コピー時に「対応中」を記録するためのログイン中ユーザーのuid。無ければ記録しない */
+  salesRepUid?: string;
   defaultCenter?: { lat: number; lng: number };
   userLocation?: { lat: number; lng: number } | null;
   onCenterChanged?: (center: { lat: number; lng: number }) => void;
@@ -985,6 +988,8 @@ export function CustomerMap({
           mapsApiKey={apiKey}
           geminiApiKey={geminiApiKey}
           salesRepName={salesRepName}
+          profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
+          registeredStoreId={selectedCustomer.id}
         />
       )}
 

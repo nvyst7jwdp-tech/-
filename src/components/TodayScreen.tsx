@@ -1055,6 +1055,7 @@ export function TodayScreen({
             ) ?? null
           }
           salesRepName={profile.name}
+          salesRepUid={profile.uid}
           onClose={() => setSelectedScheduleDetail(null)}
         />
       )}

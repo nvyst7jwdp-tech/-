@@ -7,6 +7,7 @@ import {
   doc,
   getDocs,
   query,
+  runTransaction,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -15,6 +16,7 @@ import type { UserProfile } from "../types/gurupo";
 import type { CustomerStatus } from "../components/CustomerMap";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { normalizeProductNameList } from "../data/productMaster";
+import { canCopyForStatus, isHandlingActive } from "../lib/contactHandling";
 import { MEMO_MAX_COUNT, MEMO_MAX_LENGTH, newMemoId, normalizeMemos, type StoreMemo } from "../lib/storeMemo";
 
 export interface StoreRecord {
@@ -328,6 +330,49 @@ export async function updateStoreStatus(
     contractDate:
       patch.status === "契約済み" ? patch.contractDate ?? "" : "",
     ...(patch.contractProducts !== undefined ? { contractProducts: patch.contractProducts } : {}),
+  });
+}
+
+export type ClaimStoreHandlingResult =
+  | { ok: true }
+  | { ok: false; reason: "status" }
+  | { ok: false; reason: "locked"; handlingName: string; handlingStartedAt: string };
+
+/**
+ * コピーした人を「対応中」として記録する（登録済み顧客のみ）。
+ * status / ownerUid は変更しない。他人が有効な対応中の場合は書き込まない。
+ */
+export async function claimStoreHandling(
+  profile: Pick<UserProfile, "uid" | "name">,
+  storeId: string
+): Promise<ClaimStoreHandlingResult> {
+  const firestore = db;
+  if (!firestore) throw new Error("データベースに接続できません。");
+  const ref = doc(firestore, "stores", storeId);
+  return runTransaction(firestore, async (tx): Promise<ClaimStoreHandlingResult> => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("店舗が見つかりません。");
+    const data = snap.data();
+    const status = normalizeStoreStatus(data.status);
+    if (!canCopyForStatus(status)) return { ok: false, reason: "status" };
+    const handlingUid = typeof data.handlingUid === "string" ? data.handlingUid : undefined;
+    const handlingName = typeof data.handlingName === "string" ? data.handlingName : undefined;
+    const handlingStartedAt =
+      typeof data.handlingStartedAt === "string" ? data.handlingStartedAt : undefined;
+    if (isHandlingActive({ handlingUid, handlingStartedAt }) && handlingUid !== profile.uid) {
+      return {
+        ok: false,
+        reason: "locked",
+        handlingName: handlingName || "他のメンバー",
+        handlingStartedAt: handlingStartedAt ?? "",
+      };
+    }
+    tx.update(ref, {
+      handlingUid: profile.uid,
+      handlingName: profile.name,
+      handlingStartedAt: new Date().toISOString(),
+    });
+    return { ok: true };
   });
 }
 

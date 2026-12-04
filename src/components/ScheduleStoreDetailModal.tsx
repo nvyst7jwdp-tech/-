@@ -19,12 +19,15 @@ export function ScheduleStoreDetailModal({
   address,
   storeRecord,
   salesRepName,
+  salesRepUid,
   onClose,
 }: {
   storeName: string;
   address?: string;
   storeRecord?: StoreRecord | null;
   salesRepName: string;
+  /** コピー時に「対応中」を記録するログイン中ユーザーのuid */
+  salesRepUid?: string;
   onClose: () => void;
 }) {
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "";
@@ -262,6 +265,8 @@ export function ScheduleStoreDetailModal({
               mapsApiKey={mapsApiKey}
               geminiApiKey={geminiApiKey}
               salesRepName={salesRepName}
+              profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
+              registeredStoreId={storeRecord?.id}
             />
           )}
 
