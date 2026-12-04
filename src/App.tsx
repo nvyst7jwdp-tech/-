@@ -9,6 +9,7 @@ import {
   PendingApprovalScreen,
   SetupRequiredScreen,
 } from "./components/StatusScreens";
+import { Speech } from "lucide-react";
 import { AppShell } from "./components/AppShell";
 import { MenuScreen } from "./components/MenuScreen";
 import { TodayScreen } from "./components/TodayScreen";
@@ -232,9 +233,30 @@ export default function App() {
           <TrainingScreen key={profile.uid} uid={profile.uid} />
         </Suspense>
       ) : activeTab === "roleplay" ? (
-        <section className="rounded-card border border-line bg-surface p-5">
-          <h2 className="text-lg font-bold text-ink">ロープレ</h2>
-          <p className="mt-2 text-sm font-semibold text-main-text">準備中</p>
+        <section className="mx-auto w-full max-w-md rounded-card border border-line bg-surface p-5 shadow-card md:p-8">
+          <div className="flex justify-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-[16px] bg-main-soft text-main-text">
+              <Speech className="h-8 w-8" />
+            </span>
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <h1 className="text-[20px] font-bold text-ink md:text-[26px]">音声ロープレ</h1>
+            <span className="rounded-badge border border-dashed border-line-strong bg-surface-2 px-1.5 py-0.5 text-[12px] font-bold text-sub">
+              準備中
+            </span>
+          </div>
+          <p className="mt-3 text-[13.5px] leading-[1.55] text-ink md:text-[15.5px] md:leading-[1.7]">
+            試作の結果が出てから使えます。研修は、研修タブから今までどおり学べます。
+          </p>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setActiveTab("training")}
+              className="mt-4 inline-flex min-h-11 items-center text-[14px] font-bold text-main-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              研修タブを開く
+            </button>
+          </div>
         </section>
       ) : activeTab === "menu" ? (
         <MenuScreen
