@@ -13,6 +13,7 @@ import {
 import { db } from "../lib/firebase";
 import { prepareAnalysisAudioParts } from "../lib/audioMerge";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
+import { appointmentSortKey } from "../lib/interviewNextPick";
 import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
 import {
   ANALYSIS_CALL_TIMEOUT_MS,
@@ -1527,47 +1528,12 @@ export async function fetchScheduledInterviews(
           (!s.interviewerUid && s.ownerUid === profile.uid)
       );
 
-  const today = getLocalTodayYmd();
-  const nowHm = getLocalNowHm();
-
-  function rankBucket(s: ScheduledInterviewStore): number {
-    if (!s.appointmentDate) return 4;
-    if (s.appointmentDate === today) {
-      if (!s.appointmentTime || s.appointmentTime >= nowHm) return 0;
-      return 1;
-    }
-    if (s.appointmentDate > today) return 2;
-    return 3;
-  }
-
+  // 時刻を過ぎても未開始・未完了の予定は後ろに下げない（gurupo-next-pick）。
+  // 日付＋時刻の昇順。日付や時刻が空のものは末尾。
   return filtered.sort((a, b) => {
-    const ba = rankBucket(a);
-    const bb = rankBucket(b);
-    if (ba !== bb) return ba - bb;
-
-    if (ba === 0) {
-      const ta = a.appointmentTime || "99:99";
-      const tb = b.appointmentTime || "99:99";
-      if (ta !== tb) return ta.localeCompare(tb);
-    } else if (ba === 1) {
-      const ta = a.appointmentTime || "00:00";
-      const tb = b.appointmentTime || "00:00";
-      if (ta !== tb) return tb.localeCompare(ta);
-    } else if (ba === 2) {
-      if (a.appointmentDate !== b.appointmentDate) {
-        return a.appointmentDate.localeCompare(b.appointmentDate);
-      }
-      const ta = a.appointmentTime || "99:99";
-      const tb = b.appointmentTime || "99:99";
-      if (ta !== tb) return ta.localeCompare(tb);
-    } else if (ba === 3) {
-      if (a.appointmentDate !== b.appointmentDate) {
-        return b.appointmentDate.localeCompare(a.appointmentDate);
-      }
-      const ta = a.appointmentTime || "00:00";
-      const tb = b.appointmentTime || "00:00";
-      if (ta !== tb) return tb.localeCompare(ta);
-    }
+    const ka = appointmentSortKey(a.appointmentDate, a.appointmentTime);
+    const kb = appointmentSortKey(b.appointmentDate, b.appointmentTime);
+    if (ka !== kb) return ka.localeCompare(kb);
     return a.name.localeCompare(b.name, "ja");
   });
 }

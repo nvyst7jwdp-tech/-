@@ -30,6 +30,12 @@ import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import { buildStoreRouteHref } from "../lib/storeRoute";
+import {
+  GURUPO_NEXT_PICK,
+  isLateAppointment,
+  pickCurrentAndNextInterview,
+  readStartedInterviewId,
+} from "../lib/interviewNextPick";
 import { Toast, useToast } from "./Toast";
 
 const EMPTY_HOME_DATA: HomeData = {
@@ -84,7 +90,7 @@ export function TodayScreen({
   const [notice, showTempNotice] = useToast(2000);
   const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<{ storeName: string; storeId?: string } | null>(null);
-  // 「次の予定」は1分ごとに再評価する（時刻が過ぎた予定をヒーローから外す）
+  // 遅れバッジ用に1分ごとに時刻を更新する（時刻経過だけでは今の予定を外さない）
   const [nowMin, setNowMin] = useState(() => {
     const n = new Date();
     return n.getHours() * 60 + n.getMinutes();
@@ -176,18 +182,12 @@ export function TodayScreen({
 
   const isTodaySelected = selectedDate === todayStr;
 
-  // ホーム最上部の「次の予定」：今日は時刻が過ぎていない最初の予定、未来日はその日の最初の予定、過去日は出さない。
+  // ホーム最上部の「今の予定」：開始も完了もしていない予定は、時刻を過ぎても残す。
   // リーダー／管理者は自分の予定を優先し、自分がなければチームの予定にフォールバックする。
   const isPastDateSelected = selectedDate < todayStr;
   const pickNextSchedule = (items: typeof data.schedules) => {
     if (isPastDateSelected) return null;
-    if (!isTodaySelected) return items[0] ?? null;
-    return (
-      items.find((x) => {
-        const m = /^(\d{1,2}):(\d{2})$/.exec(x.time);
-        return m ? Number(m[1]) * 60 + Number(m[2]) >= nowMin : false;
-      }) ?? null
-    );
+    return items[0] ?? null;
   };
   const mySchedules = data.schedules.filter((x) => x.ownerUid === profile.uid);
   const heroSchedule = isLeader
@@ -196,6 +196,24 @@ export function TodayScreen({
   const otherSchedules = heroSchedule
     ? data.schedules.filter((x) => x.id !== heroSchedule.id)
     : data.schedules;
+  const nowHmHome = `${String(Math.floor(nowMin / 60)).padStart(2, "0")}:${String(nowMin % 60).padStart(2, "0")}`;
+  const heroIsLate =
+    Boolean(heroSchedule) &&
+    isTodaySelected &&
+    isLateAppointment(selectedDate, heroSchedule && /^\d{1,2}:\d{2}/.test(heroSchedule.time) ? heroSchedule.time : "", todayStr, nowHmHome);
+  const startedStoreId = isTodaySelected ? readStartedInterviewId(todayStr) : null;
+  const interviewSchedules = data.schedules.filter(
+    (x) => x.id.startsWith("appt-") || x.purpose === "取材アポ" || x.purpose === "再対応"
+  );
+  const homeNextPick = pickCurrentAndNextInterview(
+    interviewSchedules,
+    (x) => ({
+      id: x.id.startsWith("appt-") ? x.id.slice(5) : x.id,
+      appointmentDate: selectedDate,
+      appointmentTime: /^\d{1,2}:\d{2}/.test(x.time) ? x.time : "",
+    }),
+    { startedId: startedStoreId }
+  );
   const heroStoreId = heroSchedule?.id.startsWith("appt-") ? heroSchedule.id.slice(5) : undefined;
 
   // 要注意（赤系を出すのはここだけ）：時刻を過ぎたのに店舗がまだ「アポ獲得」のままの予定、時刻を過ぎた再対応。
@@ -329,6 +347,11 @@ export function TodayScreen({
                   <p className="text-xl font-bold leading-snug text-ink">
                     <span className="mr-2 text-2xl tabular-nums">{heroSchedule.time}</span>
                     <span>{heroSchedule.storeName}</span>
+                    {heroIsLate && (
+                      <span className="ml-2 align-middle gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+                        遅れ
+                      </span>
+                    )}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-sub">
                     {heroSchedule.purpose && (() => {
@@ -404,6 +427,36 @@ export function TodayScreen({
                     </button>
                   )}
                 </div>
+              </div>
+            </section>
+          )}
+          {isTodaySelected && homeNextPick.started && homeNextPick.next && (
+            <section
+              className={`${GURUPO_NEXT_PICK} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
+              aria-label="次の取材先"
+            >
+              <div className="px-4 py-3">
+                <p className="text-xs font-medium text-sub">次の取材先</p>
+                <p className="mt-0.5 text-sm font-semibold text-ink">
+                  次は{homeNextPick.next.storeName}
+                  {homeNextPick.next.time ? (
+                    <span className="ml-1 text-xs font-medium text-sub">（{homeNextPick.next.time}）</span>
+                  ) : null}
+                </p>
+                {onStartInterview && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sid = homeNextPick.next!.id.startsWith("appt-")
+                        ? homeNextPick.next!.id.slice(5)
+                        : homeNextPick.next!.id;
+                      onStartInterview(sid, false);
+                    }}
+                    className="mt-2 min-h-[44px] w-full rounded-control bg-main text-xs font-semibold text-on-main"
+                  >
+                    この取材先を開く
+                  </button>
+                )}
               </div>
             </section>
           )}

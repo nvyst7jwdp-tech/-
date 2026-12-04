@@ -41,6 +41,7 @@ import {
   deleteRecordingRecord,
   fetchScheduledInterviews,
   getLocalTodayYmd,
+  getLocalNowHm,
   reanalyzeRecording,
   subscribeRecordings,
   updateRecordingTasks,
@@ -50,6 +51,14 @@ import {
   type TranscriptTag,
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
+import {
+  GURUPO_NEXT_PICK,
+  clearStartedInterview,
+  isLateAppointment,
+  pickCurrentAndNextInterview,
+  rememberStartedInterview,
+  readStartedInterviewId,
+} from "../lib/interviewNextPick";
 import { getLocalAudio, hasLocalAudio } from "../lib/localAudioCache";
 import {
   ANALYSIS_STUCK_MINUTES,
@@ -512,6 +521,20 @@ export function RecordingScreen({
       }));
   }, [customerStores, scheduledIdSet]);
 
+  const interviewedStoreIdSet = useMemo(() => {
+    const ids = new Set<string>();
+    for (const r of recordings) {
+      if (r.storeId) ids.add(r.storeId);
+    }
+    for (const s of customerStores) {
+      if (s.lastInterviewDate || s.lastInterviewOutcome) ids.add(s.id);
+      if (s.status === "掲載のみ" || s.status === "再訪問" || s.status === "契約済み") {
+        ids.add(s.id);
+      }
+    }
+    return ids;
+  }, [recordings, customerStores]);
+
   const searchLower = storeSearch.trim().toLowerCase();
   // 取材予定 → 顧客リストの順に並べてから表示用に重複をまとめる（データは変更しない）
   const dedupedStoreList = useMemo(
@@ -537,17 +560,69 @@ export function RecordingScreen({
   );
   const STORE_LIST_INITIAL = 6;
   const [showAllScheduled, setShowAllScheduled] = useState(false);
-  const [showAllOthers, setShowAllOthers] = useState(false);
   const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
+  const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
   const isSearchingStores = searchLower.length > 0;
   const visibleScheduled =
     showAllScheduled || isSearchingStores
       ? filteredScheduled
       : filteredScheduled.slice(0, STORE_LIST_INITIAL);
-  const visibleOtherCustomers =
-    showAllOthers || isSearchingStores
-      ? filteredOtherCustomers
-      : filteredOtherCustomers.slice(0, STORE_LIST_INITIAL);
+  const filteredPendingCustomers = useMemo(
+    () => filteredOtherCustomers.filter((s) => !interviewedStoreIdSet.has(s.id)),
+    [filteredOtherCustomers, interviewedStoreIdSet]
+  );
+  const filteredInterviewedCustomers = useMemo(
+    () =>
+      [...filteredOtherCustomers.filter((s) => interviewedStoreIdSet.has(s.id))].sort((a, b) => {
+        const da =
+          customerStores.find((c) => c.id === a.id)?.lastInterviewDate || a.appointmentDate || "";
+        const db =
+          customerStores.find((c) => c.id === b.id)?.lastInterviewDate || b.appointmentDate || "";
+        if (da !== db) return db.localeCompare(da);
+        return a.name.localeCompare(b.name, "ja");
+      }),
+    [filteredOtherCustomers, interviewedStoreIdSet, customerStores]
+  );
+  const [showAllPending, setShowAllPending] = useState(false);
+  const [showAllInterviewed, setShowAllInterviewed] = useState(false);
+  const visiblePendingCustomers =
+    showAllPending || isSearchingStores
+      ? filteredPendingCustomers
+      : filteredPendingCustomers.slice(0, STORE_LIST_INITIAL);
+  const visibleInterviewedCustomers =
+    showAllInterviewed || isSearchingStores
+      ? filteredInterviewedCustomers
+      : filteredInterviewedCustomers.slice(0, STORE_LIST_INITIAL);
+
+  const startedStoreId =
+    (session.isSessionActive && session.sessionStore?.id) ||
+    readStartedInterviewId(getLocalTodayYmd()) ||
+    "";
+  const interviewPick = pickCurrentAndNextInterview(
+    filteredScheduled,
+    (s) => ({
+      id: s.id,
+      appointmentDate: s.appointmentDate,
+      appointmentTime: s.appointmentTime,
+    }),
+    { startedId: startedStoreId }
+  );
+  const nowHmTick = getLocalNowHm(new Date(nowTick));
+
+  const proposeNextAfter = (finishedStoreId: string) => {
+    const remaining = scheduledStores.filter((s) => s.id !== finishedStoreId);
+    const pick = pickCurrentAndNextInterview(
+      remaining,
+      (s) => ({
+        id: s.id,
+        appointmentDate: s.appointmentDate,
+        appointmentTime: s.appointmentTime,
+      }),
+      { startedId: finishedStoreId }
+    );
+    setNextAfterDone(pick.next ?? pick.current ?? null);
+    clearStartedInterview();
+  };
 
   useEffect(() => {
     const q = storeSearch.trim();
@@ -1271,6 +1346,8 @@ export function RecordingScreen({
                     event.target.value = "";
                     if (!file) return;
                     void finishInterviewWithImportedFile(profile, file).then(() => {
+                      const finishedId = session.sessionStore?.id || startedStoreId;
+                      if (finishedId) proposeNextAfter(finishedId);
                       void reloadAppts();
                     });
                   }}
@@ -1297,7 +1374,9 @@ export function RecordingScreen({
               <button
                 type="button"
                 onClick={() => {
+                  const finishedId = session.sessionStore?.id || startedStoreId;
                   finishInterviewNonBlocking(profile);
+                  if (finishedId) proposeNextAfter(finishedId);
                   void reloadAppts();
                 }}
                 className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80"
@@ -2107,7 +2186,11 @@ export function RecordingScreen({
             </button>
             <button
               type="button"
-              onClick={() => confirmResumeInterview(profile)}
+              onClick={() => {
+                const id = session.pendingResume?.sessionStore?.id;
+                if (id) rememberStartedInterview(id, getLocalTodayYmd());
+                confirmResumeInterview(profile);
+              }}
               className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white"
             >
               再開する
@@ -2206,14 +2289,62 @@ export function RecordingScreen({
                   同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
                 </p>
               )}
+              {nextAfterDone && (
+                <div className={`${GURUPO_NEXT_PICK} rounded-control border border-line bg-surface-2 px-3 py-2.5`}>
+                  <p className="text-xs font-medium text-sub">取材が終わりました。次の取材先</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChosenExternalCandidate(null);
+                      setChosenStoreId(nextAfterDone.id);
+                    }}
+                    className="mt-1 w-full text-left"
+                  >
+                    <p className="text-sm font-semibold text-ink">
+                      次は{nextAfterDone.name}
+                      {(nextAfterDone.appointmentTime || nextAfterDone.appointmentDate) ? (
+                        <span className="ml-1 text-xs font-medium text-sub">
+                          （{nextAfterDone.appointmentDate} {nextAfterDone.appointmentTime}）
+                        </span>
+                      ) : null}
+                    </p>
+                  </button>
+                </div>
+              )}
+              {interviewPick.started && interviewPick.next && !nextAfterDone && (
+                <div className={`${GURUPO_NEXT_PICK} rounded-control border border-line bg-surface-2 px-3 py-2.5`}>
+                  <p className="text-xs font-medium text-sub">次の取材先</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChosenExternalCandidate(null);
+                      setChosenStoreId(interviewPick.next!.id);
+                    }}
+                    className="mt-1 w-full text-left"
+                  >
+                    <p className="text-sm font-semibold text-ink">
+                      次は{interviewPick.next.name}
+                      {(interviewPick.next.appointmentTime || interviewPick.next.appointmentDate) ? (
+                        <span className="ml-1 text-xs font-medium text-sub">
+                          （{interviewPick.next.appointmentDate} {interviewPick.next.appointmentTime}）
+                        </span>
+                      ) : null}
+                    </p>
+                  </button>
+                </div>
+              )}
               {filteredScheduled.length > 0 && (
                 <p className="text-xs font-medium text-main-text">
                   取材予定が近い店舗（{filteredScheduled.length}件）
                 </p>
               )}
-              {visibleScheduled.map((st, idx) => {
+              {visibleScheduled.map((st) => {
                 const selected = st.id === chosenStoreId;
                 const isToday = st.appointmentDate === todayYmd;
+                const isCurrent = interviewPick.current?.id === st.id;
+                const isNext = Boolean(interviewPick.started && interviewPick.next && interviewPick.next.id === st.id);
+                const late = isLateAppointment(st.appointmentDate, st.appointmentTime, todayYmd, nowHmTick);
+                const doneBefore = interviewedStoreIdSet.has(st.id);
                 return (
                   <button
                     key={st.id}
@@ -2227,14 +2358,29 @@ export function RecordingScreen({
                   >
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        {idx === 0 && !searchLower && (
-                          <span className="rounded-badge bg-main px-1.5 py-0.5 text-[11px] font-semibold text-on-main">
-                            次にやる取材
+                        {isCurrent && !searchLower && (
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-main px-1.5 py-0.5 font-semibold text-on-main">
+                            今の取材
+                          </span>
+                        )}
+                        {isNext && !searchLower && (
+                          <span className={`${GURUPO_NEXT_PICK} gurupo-type-badge gurupo-nowrap rounded-badge bg-accent px-1.5 py-0.5 font-semibold text-on-accent`}>
+                            次の取材先
+                          </span>
+                        )}
+                        {late && isCurrent && (
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+                            遅れ
                           </span>
                         )}
                         {isToday && (
-                          <span className="rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-ink">
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-ink">
                             本日
+                          </span>
+                        )}
+                        {doneBefore && (
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface px-1.5 py-0.5 font-semibold text-sub">
+                            取材済み
                           </span>
                         )}
                         <span className="text-xs font-semibold text-ink">
@@ -2268,12 +2414,12 @@ export function RecordingScreen({
                 </button>
               )}
 
-              {filteredOtherCustomers.length > 0 && (
+              {filteredPendingCustomers.length > 0 && (
                 <p className="pt-1 text-xs font-medium text-sub">
-                  顧客リストから選択（{filteredOtherCustomers.length}件）
+                  顧客リストから選択（{filteredPendingCustomers.length}件）
                 </p>
               )}
-              {visibleOtherCustomers.map((st) => {
+              {visiblePendingCustomers.map((st) => {
                 const selected = st.id === chosenStoreId;
                 return (
                   <button
@@ -2295,15 +2441,59 @@ export function RecordingScreen({
                   </button>
                 );
               })}
-              {!isSearchingStores && filteredOtherCustomers.length > STORE_LIST_INITIAL && (
+              {!isSearchingStores && filteredPendingCustomers.length > STORE_LIST_INITIAL && (
                 <button
                   type="button"
-                  onClick={() => setShowAllOthers((v) => !v)}
-                  className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-semibold text-sub"
+                  onClick={() => setShowAllPending((v) => !v)}
+                  className="w-full rounded-badge border border-dashed border-line py-2 text-xs font-semibold text-sub"
                 >
-                  {showAllOthers
+                  {showAllPending
                     ? "閉じる"
-                    : `もっと見る（残り${filteredOtherCustomers.length - STORE_LIST_INITIAL}件）`}
+                    : `もっと見る（残り${filteredPendingCustomers.length - STORE_LIST_INITIAL}件）`}
+                </button>
+              )}
+
+              {filteredInterviewedCustomers.length > 0 && (
+                <p className="pt-1 text-xs font-medium text-sub">
+                  取材済みの店舗（{filteredInterviewedCustomers.length}件）
+                </p>
+              )}
+              {visibleInterviewedCustomers.map((st) => {
+                const selected = st.id === chosenStoreId;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
+                    className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
+                      selected
+                        ? "border-main bg-main-soft"
+                        : "border-line bg-surface"
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+                        取材済み
+                      </span>
+                      <StoreNameLine name={st.name} />
+                    </div>
+                    {st.address && (
+                      <p className="mt-0.5 truncate text-xs font-medium text-sub">
+                        {st.address}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+              {!isSearchingStores && filteredInterviewedCustomers.length > STORE_LIST_INITIAL && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllInterviewed((v) => !v)}
+                  className="w-full rounded-badge border border-dashed border-line py-2 text-xs font-semibold text-sub"
+                >
+                  {showAllInterviewed
+                    ? "閉じる"
+                    : `もっと見る（残り${filteredInterviewedCustomers.length - STORE_LIST_INITIAL}件）`}
                 </button>
               )}
 
@@ -2451,6 +2641,10 @@ export function RecordingScreen({
                     setConfirmStartStore(null);
                     setSessionViewMode("flow");
                     beginInterviewSessionState(profile, target);
+                    if (target.id) {
+                      rememberStartedInterview(target.id, getLocalTodayYmd());
+                      setNextAfterDone(null);
+                    }
                     const opened = openGurupoRecordShortcut();
                     showAppToast(
                       opened
