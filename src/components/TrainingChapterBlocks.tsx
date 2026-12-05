@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, Info } from "lucide-react";
+import { Fragment } from "react";
 import { KeyPointBox, renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
@@ -76,6 +77,16 @@ function uniq<T>(list: T[]): T[] {
   return Array.from(new Set(list));
 }
 
+/**
+ * 「提供エリア」のような長い補足の列（先頭以外の key が area の列）。
+ * スマホでは列にせず、各行の下に別の行で出す（列が1文字幅まで縮んで縦書きになるのを防ぐ）。
+ */
+function isSubRowColumn(c: PlanTable["columns"][number], index: number): boolean {
+  return index > 0 && c.key === "area";
+}
+/** この文字数以下の短い文字のマス（例：1ギガ、タイプC）は途中で改行しない */
+const NOWRAP_TEXT_MAX = 6;
+
 function PlanTableView({ table }: { table: PlanTable }) {
   const moneys = table.groups.flatMap((g) => g.rows.flatMap((r) => Object.values(r.cells).filter(isMoney)));
   const priced = moneys.filter((m) => m.amountYen !== null && m.status !== "official_check");
@@ -98,10 +109,12 @@ function PlanTableView({ table }: { table: PlanTable }) {
         <table className="w-full border-collapse text-xs text-ink">
           <thead>
             <tr className="bg-surface-2">
-              {table.columns.map((c) => (
+              {table.columns.map((c, ci) => (
                 <th
                   key={c.key}
-                  className={`px-1.5 py-2 align-bottom font-semibold sm:px-2.5 ${c.align === "right" ? "text-right" : "text-left"}`}
+                  className={`px-1.5 py-2 align-bottom font-semibold sm:px-2.5 ${c.align === "right" ? "text-right" : "text-left"} ${
+                    isSubRowColumn(c, ci) ? "hidden sm:table-cell" : ""
+                  }`}
                 >
                   {c.label}
                 </th>
@@ -146,25 +159,57 @@ function PlanGroup({
   table: PlanTable;
   compact: boolean;
 }) {
+  const subCols = table.columns.filter((c, ci) => isSubRowColumn(c, ci));
+  const mobileColCount = table.columns.length - subCols.length;
   return (
     <>
       <tr className="bg-main-soft/60">
-        <th colSpan={table.columns.length} className="px-1.5 py-1.5 text-left font-semibold text-main-text sm:px-2.5">
+        {/* 長い見出しも折り返して全部見せる（右端で切れない） */}
+        <th
+          colSpan={table.columns.length}
+          className="whitespace-normal px-1.5 py-1.5 text-left font-semibold text-main-text [overflow-wrap:anywhere] sm:px-2.5"
+        >
           {group.label}
         </th>
       </tr>
-      {group.rows.map((row, i) => (
-        <tr key={i} className="border-t border-line">
-          {table.columns.map((c) => {
-            const v = row.cells[c.key];
-            return (
-              <td key={c.key} className={`px-1.5 py-2 sm:px-2.5 ${c.align === "right" ? "text-right" : "text-left"}`}>
-                {v === undefined ? "" : isMoney(v) ? <MoneyAmount m={v} compact={compact} /> : v}
-              </td>
-            );
-          })}
-        </tr>
-      ))}
+      {group.rows.map((row, i) => {
+        const subTexts = subCols
+          .map((c) => ({ c, v: row.cells[c.key] }))
+          .filter((x): x is { c: PlanTable["columns"][number]; v: string } => typeof x.v === "string" && x.v !== "");
+        return (
+          <Fragment key={i}>
+            <tr className="border-t border-line">
+              {table.columns.map((c, ci) => {
+                const v = row.cells[c.key];
+                const nowrap = typeof v === "string" && v.length <= NOWRAP_TEXT_MAX;
+                return (
+                  <td
+                    key={c.key}
+                    className={`px-1.5 py-2 sm:px-2.5 ${c.align === "right" ? "text-right" : "text-left"} ${
+                      nowrap ? "whitespace-nowrap" : "[overflow-wrap:anywhere]"
+                    } ${isSubRowColumn(c, ci) ? "hidden sm:table-cell" : ""} ${
+                      subTexts.length > 0 ? "max-sm:pb-1" : ""
+                    }`}
+                  >
+                    {v === undefined ? "" : isMoney(v) ? <MoneyAmount m={v} compact={compact} /> : v}
+                  </td>
+                );
+              })}
+            </tr>
+            {subTexts.length > 0 && (
+              <tr className="sm:hidden">
+                <td colSpan={mobileColCount} className="px-1.5 pb-2 pt-0 text-xs text-sub [overflow-wrap:anywhere]">
+                  {subTexts.map(({ c, v }) => (
+                    <span key={c.key} className="block">
+                      {c.label}：{v}
+                    </span>
+                  ))}
+                </td>
+              </tr>
+            )}
+          </Fragment>
+        );
+      })}
     </>
   );
 }
