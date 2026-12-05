@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { ProductTrainingMaterial, ReferencePlatform } from "../data/trainingMaterials";
 import { getFiberFaqs, getFiberFit } from "../data/trainingLessonContentFiber";
+import { ExpandableList } from "./TrainingExpandable";
 
 // 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
 const PLATFORM_NEUTRAL = "bg-surface-2 text-ink border-line-strong";
@@ -39,7 +40,8 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
     <p className="text-xs text-sub">準備中</p>
   );
   return (
-  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+  // 2列にするかは画面幅ではなく、章の中身の幅（@container）で決める。実践チェック欄の中では1列のまま
+  <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
     <div className="rounded-card border border-success/40 bg-success-soft/60 p-4">
       <div className="mb-3 flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-badge bg-success text-white">
@@ -55,17 +57,18 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
       </div>
       {recommendedFor.length === 0 ? empty : (
-      <ul className="space-y-2">
-        {recommendedFor.map((item, idx) => (
-          <li
-            key={idx}
-            className="flex items-start gap-2 rounded-control border border-success-soft bg-surface p-3 text-xs font-semibold text-ink"
-          >
+      <ExpandableList
+        items={recommendedFor}
+        previewCount={3}
+        idPrefix="fit-recommended"
+        listClassName="space-y-2"
+        renderItem={(item) => (
+          <div className="flex items-start gap-2 rounded-control border border-success-soft bg-surface p-3 text-xs font-semibold text-ink">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
             <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
       )}
     </div>
 
@@ -84,17 +87,18 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
       </div>
       {notRecommendedFor.length === 0 ? empty : (
-      <ul className="space-y-2">
-        {notRecommendedFor.map((item, idx) => (
-          <li
-            key={idx}
-            className="flex items-start gap-2 rounded-control border border-error-soft bg-surface p-3 text-xs font-semibold text-ink"
-          >
+      <ExpandableList
+        items={notRecommendedFor}
+        previewCount={3}
+        idPrefix="fit-not-recommended"
+        listClassName="space-y-2"
+        renderItem={(item) => (
+          <div className="flex items-start gap-2 rounded-control border border-error-soft bg-surface p-3 text-xs font-semibold text-ink">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" />
             <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
       )}
     </div>
   </div>

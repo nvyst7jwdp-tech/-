@@ -1,4 +1,6 @@
 import { AlertTriangle, CheckCircle2, Clock, Info } from "lucide-react";
+import { KeyPointBox, renderEmphasis } from "./TrainingEmphasis";
+import { ExpandableList } from "./TrainingExpandable";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import type {
   Block,
@@ -7,12 +9,7 @@ import type {
   Money,
   PlanTable,
 } from "../data/trainingLessonTypes";
-import {
-  BeforeAfterVisual,
-  DifferentiationChart,
-  FlowDiagram,
-  GenreVisualIllustration,
-} from "./TrainingCharts";
+import { BeforeAfterVisual, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
 import { FaqList, FitLists, QuizPanel, ReferenceList, type QuizState } from "./TrainingPractice";
 import { TrainingVisualSlide } from "./TrainingVisualSlide";
 
@@ -329,12 +326,22 @@ function BulletList({
   title,
   items,
   tone,
+  previewCount,
 }: {
   title?: string;
   items: string[];
   tone?: "default" | "warning";
+  /** 指定があれば、最初の previewCount 件＋「もっと見る（あとN件）」。見出しに「（全N件）」 */
+  previewCount?: number;
 }) {
   const warn = tone === "warning";
+  const preview = typeof previewCount === "number" && previewCount > 0 ? previewCount : undefined;
+  const renderRow = (it: string) => (
+    <div className="flex items-start gap-2">
+      <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`} />
+      <span>{renderEmphasis(it)}</span>
+    </div>
+  );
   return (
     <div
       className={`rounded-card border p-4 ${
@@ -342,18 +349,33 @@ function BulletList({
       }`}
     >
       {title && (
-        <h4 className={`mb-2 text-xs font-semibold ${warn ? "text-error-text" : "text-ink"}`}>{title}</h4>
+        <h4 className={`mb-2 text-xs font-semibold ${warn ? "text-error-text" : "text-ink"}`}>
+          {title}
+          {preview !== undefined && `（全${items.length}件）`}
+        </h4>
       )}
+      {preview !== undefined ? (
+        <div className="text-sm leading-relaxed text-ink">
+          <ExpandableList
+            items={items}
+            previewCount={preview}
+            idPrefix="bullets"
+            listClassName="space-y-1.5"
+            renderItem={(it) => renderRow(it)}
+          />
+        </div>
+      ) : (
       <ul className="space-y-1.5 text-sm leading-relaxed text-ink">
         {items.map((it, i) => (
           <li key={i} className="flex items-start gap-2">
             <span
               className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`}
             />
-            <span>{it}</span>
+            <span>{renderEmphasis(it)}</span>
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }
@@ -376,16 +398,20 @@ export function ChapterBlock({
 }) {
   switch (block.type) {
     case "text":
-      return <p className="text-sm leading-relaxed text-ink">{block.body}</p>;
+      return <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>;
     case "bullets":
-      return <BulletList title={block.title} items={block.items} tone={block.tone} />;
+      return (
+        <BulletList title={block.title} items={block.items} tone={block.tone} previewCount={block.previewCount} />
+      );
     case "talk":
       return (
         <div className="rounded-control border border-main-soft bg-main-soft/40 p-3">
           {block.speaker && <div className="mb-1 text-xs font-semibold text-main-text">{block.speaker}</div>}
-          <p className="text-sm leading-relaxed text-ink">{block.body}</p>
+          <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>
         </div>
       );
+    case "keypoint":
+      return <KeyPointBox items={block.items} />;
     case "planTable":
       return <PlanTableView table={block.table} />;
     case "costCompare":
@@ -411,8 +437,6 @@ export function ChapterBlock({
           <span>{block.label}は準備中です。</span>
         </div>
       );
-    case "genreVisual":
-      return <GenreVisualIllustration genre={material.genre} />;
     case "overview":
       return (
         <div className="rounded-card border border-main-soft bg-main-soft/50 p-4">
@@ -430,8 +454,8 @@ export function ChapterBlock({
       return (
         <BulletList title="導入に必要なもの・事前確認事項" items={material.requirements} />
       );
-    case "flowDiagram":
-      return <FlowDiagram steps={material.flowSteps} />;
+    case "flowSteps":
+      return <FlowStepsView steps={block.steps} totalNote={block.totalNote} />;
     case "beforeAfter":
       return (
         <BeforeAfterVisual solvedIssues={material.solvedIssues} caseStudies={material.caseStudies} />

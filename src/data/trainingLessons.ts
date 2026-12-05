@@ -35,14 +35,16 @@ const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[]
 ];
 
 function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
-  const list = (title: string, items: string[], tone?: "warning"): Block[] =>
-    items.length > 0 ? [{ type: "bullets", title, items, tone }] : [];
+  // previewCount を付けたリストは、最初の3件＋「もっと見る（あとN件）」で出す
+  const list = (title: string, items: string[], tone?: "warning", previewCount?: number): Block[] =>
+    items.length > 0
+      ? [{ type: "bullets", title, items, tone, ...(previewCount ? { previewCount } : {}) }]
+      : [];
 
   switch (kind) {
     case "overview":
       return [
         { type: "image", slideNo: 1 },
-        { type: "genreVisual" },
         { type: "overview" },
         ...list("商談前の要点（これだけは押さえる）", m.keyPoints),
         ...(m.scaleAndStats
@@ -52,9 +54,8 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
     case "fit_and_pitch":
       return [
         { type: "fit" },
-        ...list("導入で解決できる課題", m.solvedIssues),
-        ...list("商材の強み", m.strengths),
-        ...list("利便性・運用メリット", m.convenience),
+        ...list("導入で解決できる課題", m.solvedIssues, undefined, 3),
+        ...list("利便性・運用メリット", m.convenience, undefined, 3),
         ...(m.solvedIssues.length > 0 && m.caseStudies.length > 0
           ? ([{ type: "beforeAfter" }] as Block[])
           : []),
@@ -75,18 +76,21 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
     case "bundle_discount":
       return [{ type: "pending", label: "セット割の情報" }];
     case "comparison":
-      return m.differentiation.length > 0 ? [{ type: "differentiation" }] : [];
+      // 先頭に商材の強み（章2から移動）。違いのデータが無くても強みだけは出す
+      return [
+        ...list("商材の強み", m.strengths, undefined, 3),
+        ...(m.differentiation.length > 0 ? ([{ type: "differentiation" }] as Block[]) : []),
+      ];
     case "flow":
       return [
         { type: "image", slideNo: 3 },
         ...(m.requirements.length > 0 ? ([{ type: "requirements" }] as Block[]) : []),
-        ...(m.flowSteps.length > 0 ? ([{ type: "flowDiagram" }] as Block[]) : []),
       ];
     case "objections":
       return [
         { type: "image", slideNo: 4 },
         ...(m.faqCounters.length > 0 ? ([{ type: "faq" }] as Block[]) : []),
-        ...list("提案・運用時の注意点（リスク回避）", m.cautions, "warning"),
+        ...list("提案・運用時の注意点（リスク回避）", m.cautions, "warning", 3),
       ];
     case "quiz_sources":
       return [
