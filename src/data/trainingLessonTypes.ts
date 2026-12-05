@@ -64,6 +64,14 @@ export interface BundleDiscount {
   conditions?: string[];
 }
 
+/** 縦ステップの1段（spec §9） */
+export interface FlowStep {
+  title: string; // 20字まで
+  who: "お店" | "営業" | "営業＋お店" | "商材会社" | "ぐるポ事務";
+  prepare?: string; // 40字まで
+  days?: string; // 10字まで 例「1〜3営業日」
+}
+
 /**
  * 章の中の部品。章ごとに自由に並べる（枚数は固定しない）。
  * material を参照する部品（fit / faq / quiz / references など）は、実践チェック欄と同じ描画を使う。
@@ -78,12 +86,11 @@ export type Block =
   | { type: "image"; slideNo: number } // 公式ビジュアル manifest の旧スライド番号の画像をまとめて出す
   | { type: "callout"; tone: "info" | "warning" | "check"; body: string }
   | { type: "pending"; label: string } // 中身がまだない部分（「準備中」と出す）
-  | { type: "genreVisual" }
   | { type: "overview" }
   | { type: "fit" }
   | { type: "differentiation" }
   | { type: "requirements" }
-  | { type: "flowDiagram" }
+  | { type: "flowSteps"; steps: FlowStep[]; totalNote?: string } // 縦ステップ。who / days がそろった商材だけ
   | { type: "beforeAfter" }
   | { type: "faq" }
   | { type: "quiz" }
