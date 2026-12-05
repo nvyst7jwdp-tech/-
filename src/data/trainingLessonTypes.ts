@@ -1,0 +1,119 @@
+// 研修タブ：レッスン（章立て）のデータの形。
+// 既存の ProductTrainingMaterial は書き換えず、そこから章を組み立てる（trainingLessons.ts）。
+
+/** 金額。確かめられないときは amountYen を null にして status を "official_check" にする（画面では「公式で確認」） */
+export interface Money {
+  amountYen: number | null;
+  tax: "税込" | "税抜" | "非課税" | "不明";
+  unit?: "月" | "回" | "一括";
+  status: "confirmed" | "official_check";
+  note?: string; // 例：「2年定期」「13ヵ月目以降」「割引適用後」
+  sourceIds: string[]; // Source.id
+  checkedDate: string; // YYYY-MM-DD
+}
+
+export interface Source {
+  id: string;
+  label: string;
+  url: string;
+  checkedDate: string;
+}
+
+export type ChapterKind =
+  | "overview" // 1 概要
+  | "fit_and_pitch" // 2 向いている人・提案
+  | "plans" // 3 基本料金の全プラン
+  | "initial_campaign" // 4 初期費用とキャンペーン後の実際の金額
+  | "bundle_discount" // 5 セット割
+  | "comparison" // 6 他との違い
+  | "flow" // 7 申込の流れ
+  | "objections" // 8 断り文句と返し方・注意点
+  | "quiz_sources"; // 9 クイズと出典
+
+/** 基本料金の全プラン表 */
+export interface PlanTable {
+  columns: { key: string; label: string; align?: "left" | "right" }[];
+  groups: {
+    label: string;
+    rows: { cells: Record<string, string | Money> }[];
+  }[];
+  footnotes?: string[];
+}
+
+/** 初期費用・月額の「通常」と「キャンペーン適用後」 */
+export interface CostCompareRow {
+  item: string;
+  normal: Money;
+  afterCampaign: Money | { text: string; status: "confirmed" | "official_check" };
+  campaign?: {
+    name: string;
+    kind: "point_refund" | "monthly_discount" | "cashback" | "fee_waiver" | "other";
+    period?: string;
+    timing?: string;
+    conditions?: string[];
+  };
+}
+
+/** セット割 */
+export interface BundleDiscount {
+  exists: "yes" | "no" | "official_check";
+  name?: string;
+  targetMobiles?: string[];
+  discount?: Money;
+  appliesTo: "mobile_bill" | "line_bill" | "other";
+  conditions?: string[];
+}
+
+/**
+ * 章の中の部品。章ごとに自由に並べる（枚数は固定しない）。
+ * material を参照する部品（fit / faq / quiz / references など）は、実践チェック欄と同じ描画を使う。
+ */
+export type Block =
+  | { type: "text"; body: string }
+  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning" }
+  | { type: "talk"; speaker?: string; body: string }
+  | { type: "planTable"; table: PlanTable }
+  | { type: "costCompare"; rows: CostCompareRow[] }
+  | { type: "bundle"; bundle: BundleDiscount }
+  | { type: "image"; slideNo: number } // 公式ビジュアル manifest の旧スライド番号の画像をまとめて出す
+  | { type: "callout"; tone: "info" | "warning" | "check"; body: string }
+  | { type: "pending"; label: string } // 中身がまだない部分（「準備中」と出す）
+  | { type: "genreVisual" }
+  | { type: "overview" }
+  | { type: "fit" }
+  | { type: "differentiation" }
+  | { type: "requirements" }
+  | { type: "flowDiagram" }
+  | { type: "beforeAfter" }
+  | { type: "faq" }
+  | { type: "quiz" }
+  | { type: "references" }
+  | { type: "needsConfirmation" };
+
+export interface Chapter {
+  id: string;
+  kind: ChapterKind;
+  title: string; // 画面の見出し
+  shortLabel: string; // 章の帯・目次用の短い名前
+  blocks: Block[];
+}
+
+/** 実践チェックのチェックリスト項目 */
+export interface PracticeCheckItem {
+  id: string;
+  label: string;
+  relatedChapterId?: string; // タップで移動する章
+}
+
+export interface PracticePanel {
+  checklist: PracticeCheckItem[];
+}
+
+/** 商材1件のレッスン */
+export interface TrainingLesson {
+  productId: string;
+  chapters: Chapter[]; // 枚数は可変
+  practice: PracticePanel;
+  sources: Source[];
+  quizzes?: import("./trainingTypes").TrainingQuizQuestion[];
+}
