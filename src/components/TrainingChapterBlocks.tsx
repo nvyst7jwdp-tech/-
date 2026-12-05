@@ -32,27 +32,79 @@ export function moneyText(m: Money): string {
   return `${m.amountYen.toLocaleString("ja-JP")}円${unit}${tax}`;
 }
 
-function MoneyCell({ value }: { value: string | Money }) {
-  if (!isMoney(value)) return <>{value}</>;
+/** 「公式で確認」は緑の文字ではなく、破線の枠のタグで出す */
+function OfficialCheckTag() {
+  return (
+    <span className="inline-block whitespace-nowrap rounded-[6px] border border-dashed border-line-strong bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-sub">
+      {OFFICIAL_CHECK}
+    </span>
+  );
+}
+
+const UNIT_LABEL: Record<NonNullable<Money["unit"]>, string> = { 月: "月額", 回: "1回あたり", 一括: "一括" };
+
+/** 金額だけ（注記は表の外へ出す）。compact なら単位・税区分も付けない（表の下に一度だけ書く） */
+function MoneyAmount({ m, compact }: { m: Money; compact?: boolean }) {
+  if (m.status === "official_check" || m.amountYen === null) return <OfficialCheckTag />;
+  const yen = <span className="whitespace-nowrap tabular-nums">{m.amountYen.toLocaleString("ja-JP")}円</span>;
+  if (compact) return yen;
+  const unit = m.unit ? `/${m.unit}` : "";
+  const tax = m.tax === "不明" ? "" : `・${m.tax}`;
   return (
     <>
-      <span className="tabular-nums">{moneyText(value)}</span>
-      {value.note && <span className="block text-xs text-sub">{value.note}</span>}
+      {yen}
+      {(unit || tax) && <span className="block text-[11px] font-normal text-sub">{`${unit}${tax}`.replace(/^・/, "")}</span>}
     </>
   );
 }
 
+function Marker({ n }: { n: number }) {
+  return <sup className="ml-0.5 text-[10px] font-semibold text-warning-text">※{n}</sup>;
+}
+
+function fmtDate(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  return m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ymd;
+}
+
+function DateTag({ ymd }: { ymd: string }) {
+  return (
+    <span className="inline-block whitespace-nowrap rounded-[6px] border border-line bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-sub">
+      確認日 {fmtDate(ymd)}
+    </span>
+  );
+}
+
+function uniq<T>(list: T[]): T[] {
+  return Array.from(new Set(list));
+}
+
 function PlanTableView({ table }: { table: PlanTable }) {
+  const moneys = table.groups.flatMap((g) => g.rows.flatMap((r) => Object.values(r.cells).filter(isMoney)));
+  const priced = moneys.filter((m) => m.amountYen !== null && m.status !== "official_check");
+  // 単位と税区分が全部同じなら、マスには金額だけを出し、表の下に一度だけ書く
+  const uniform =
+    priced.length > 0 && priced.every((m) => m.unit === priced[0].unit && m.tax === priced[0].tax);
+  const basis = uniform
+    ? [priced[0].unit ? UNIT_LABEL[priced[0].unit] : "", priced[0].tax === "不明" ? "" : priced[0].tax]
+        .filter(Boolean)
+        .join("・")
+    : "";
+  // 金額のマスに入っていた長い出典・注記は、表の下にまとめる（最大2行）
+  const notes = uniq(moneys.map((m) => m.note?.trim() ?? "").filter(Boolean));
+  const dates = uniq(moneys.map((m) => m.checkedDate).filter(Boolean)).sort();
+
   return (
     <div className="space-y-2">
+      {/* スマホでも横スクロールにならない幅（最小幅なし・金額は折り返さない・見出しは折り返す） */}
       <div className="overflow-x-auto rounded-control border border-line">
-        <table className="w-full min-w-[420px] border-collapse text-xs text-ink">
+        <table className="w-full border-collapse text-xs text-ink">
           <thead>
             <tr className="bg-surface-2">
               {table.columns.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-2.5 py-2 font-semibold ${c.align === "right" ? "text-right" : "text-left"}`}
+                  className={`px-1.5 py-2 align-bottom font-semibold sm:px-2.5 ${c.align === "right" ? "text-right" : "text-left"}`}
                 >
                   {c.label}
                 </th>
@@ -61,11 +113,24 @@ function PlanTableView({ table }: { table: PlanTable }) {
           </thead>
           <tbody>
             {table.groups.map((g) => (
-              <PlanGroup key={g.label} group={g} table={table} />
+              <PlanGroup key={g.label} group={g} table={table} compact={uniform} />
             ))}
           </tbody>
         </table>
       </div>
+      {(basis || notes.length > 0 || dates.length > 0) && (
+        <div className="space-y-1 text-xs text-sub">
+          {basis && <p>金額は{basis}です。</p>}
+          {notes.length > 0 && <p className="line-clamp-2">出典：{notes.join("／")}</p>}
+          {dates.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {dates.map((d) => (
+                <DateTag key={d} ymd={d} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {table.footnotes?.map((f) => (
         <p key={f} className="text-xs text-sub">
           {f}
@@ -75,11 +140,19 @@ function PlanTableView({ table }: { table: PlanTable }) {
   );
 }
 
-function PlanGroup({ group, table }: { group: PlanTable["groups"][number]; table: PlanTable }) {
+function PlanGroup({
+  group,
+  table,
+  compact,
+}: {
+  group: PlanTable["groups"][number];
+  table: PlanTable;
+  compact: boolean;
+}) {
   return (
     <>
       <tr className="bg-main-soft/60">
-        <th colSpan={table.columns.length} className="px-2.5 py-1.5 text-left font-semibold text-main-text">
+        <th colSpan={table.columns.length} className="px-1.5 py-1.5 text-left font-semibold text-main-text sm:px-2.5">
           {group.label}
         </th>
       </tr>
@@ -88,8 +161,8 @@ function PlanGroup({ group, table }: { group: PlanTable["groups"][number]; table
           {table.columns.map((c) => {
             const v = row.cells[c.key];
             return (
-              <td key={c.key} className={`px-2.5 py-2 ${c.align === "right" ? "text-right" : "text-left"}`}>
-                {v === undefined ? "" : <MoneyCell value={v} />}
+              <td key={c.key} className={`px-1.5 py-2 sm:px-2.5 ${c.align === "right" ? "text-right" : "text-left"}`}>
+                {v === undefined ? "" : isMoney(v) ? <MoneyAmount m={v} compact={compact} /> : v}
               </td>
             );
           })}
@@ -99,51 +172,112 @@ function PlanGroup({ group, table }: { group: PlanTable["groups"][number]; table
   );
 }
 
+const CAMPAIGN_KIND_LABEL: Record<NonNullable<CostCompareRow["campaign"]>["kind"], string> = {
+  point_refund: "ポイント付与",
+  monthly_discount: "月額の割引",
+  cashback: "キャッシュバック",
+  fee_waiver: "手数料の免除",
+  other: "特典あり",
+};
+/** これより長いキャンペーン文は表に入れず、表の下の「条件：」の箱へ出す */
+const SHORT_TEXT_MAX = 16;
+
 function CostCompareView({ rows }: { rows: CostCompareRow[] }) {
+  // 表の外に出す文（※番号つき）と、キャンペーン（同じものは一度だけ）
+  const notes: string[] = [];
+  const addNote = (text: string | undefined): number | null => {
+    const t = text?.trim();
+    if (!t) return null;
+    const found = notes.indexOf(t);
+    if (found >= 0) return found + 1;
+    notes.push(t);
+    return notes.length;
+  };
+  const campaigns = uniq(rows.map((r) => r.campaign).filter((c): c is NonNullable<typeof c> => !!c)).filter(
+    (c, i, all) => all.findIndex((x) => x.name === c.name) === i
+  );
+
+  const view = rows.map((r) => {
+    const isTotal = r.item.includes("合計");
+    const normalMark = addNote(r.normal.note);
+    let after: React.ReactNode;
+    let afterMark: number | null = null;
+    if (isMoney(r.afterCampaign)) {
+      after = <MoneyAmount m={r.afterCampaign} />;
+      afterMark = addNote(r.afterCampaign.note);
+    } else if (r.afterCampaign.status === "official_check") {
+      after = <OfficialCheckTag />;
+      afterMark = addNote(r.afterCampaign.text);
+    } else if (r.afterCampaign.text.length <= SHORT_TEXT_MAX) {
+      after = r.afterCampaign.text;
+    } else {
+      after = (
+        <span className="font-semibold">{r.campaign ? CAMPAIGN_KIND_LABEL[r.campaign.kind] : "条件あり"}</span>
+      );
+      afterMark = addNote(`${r.item}：${r.afterCampaign.text}`);
+    }
+    return { r, isTotal, normalMark, after, afterMark };
+  });
+
   return (
-    <div className="overflow-x-auto rounded-control border border-line">
-      <table className="w-full min-w-[360px] border-collapse text-xs text-ink">
-        <thead>
-          <tr className="bg-surface-2">
-            <th className="px-2.5 py-2 text-left font-semibold">項目</th>
-            <th className="px-2.5 py-2 text-right font-semibold">通常</th>
-            <th className="px-2.5 py-2 text-right font-semibold">キャンペーン適用後</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const isTotal = r.item.includes("合計");
-            return (
+    <div className="space-y-2">
+      <div className="overflow-x-auto rounded-control border border-line">
+        <table className="w-full border-collapse text-xs text-ink">
+          <thead>
+            <tr className="bg-surface-2">
+              <th className="px-1.5 py-2 text-left align-bottom font-semibold sm:px-2.5">項目</th>
+              <th className="px-1.5 py-2 text-right align-bottom font-semibold sm:px-2.5">通常</th>
+              <th className="px-1.5 py-2 text-right align-bottom font-semibold sm:px-2.5">キャンペーン適用後</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.map(({ r, isTotal, normalMark, after, afterMark }) => (
               <tr
                 key={r.item}
                 className={`align-top ${isTotal ? "bg-[#FBF6EE] font-semibold" : "border-t border-line"}`}
               >
-                <td className="px-2.5 py-2">{r.item}
-                  {r.campaign && (
-                    <span className="block text-xs font-normal text-sub">
-                      {r.campaign.name}
-                      {r.campaign.period ? `／${r.campaign.period}` : ""}
-                      {r.campaign.timing ? `／${r.campaign.timing}` : ""}
-                    </span>
-                  )}
+                <td className="px-1.5 py-2 sm:px-2.5">{r.item}</td>
+                <td className="px-1.5 py-2 text-right sm:px-2.5">
+                  <MoneyAmount m={r.normal} />
+                  {normalMark !== null && <Marker n={normalMark} />}
                 </td>
-                <td className="px-2.5 py-2 text-right tabular-nums">
-                  <MoneyCell value={r.normal} />
-                </td>
-                <td className={`px-2.5 py-2 text-right tabular-nums ${isTotal ? "text-success-text" : ""}`}>
-                  {isMoney(r.afterCampaign) ? (
-                    <MoneyCell value={r.afterCampaign} />
-                  ) : r.afterCampaign.status === "official_check" ? (
-                    OFFICIAL_CHECK
-                  ) : (
-                    r.afterCampaign.text
-                  )}
+                <td className="px-1.5 py-2 text-right sm:px-2.5">
+                  {after}
+                  {afterMark !== null && <Marker n={afterMark} />}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {(campaigns.length > 0 || notes.length > 0) && (
+        <div className="space-y-2 rounded-control bg-warning-soft p-3 text-xs leading-relaxed text-warning-text">
+          <p className="font-semibold">条件：</p>
+          {campaigns.map((c) => (
+            <div key={c.name} className="space-y-0.5">
+              <p className="font-semibold">{c.name}</p>
+              {c.period && <p>期間：{c.period}</p>}
+              {c.timing && <p>時期：{c.timing}</p>}
+              {c.conditions && c.conditions.length > 0 && (
+                <ul className="space-y-0.5">
+                  {c.conditions.map((x) => (
+                    <li key={x}>・{x}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+          {notes.length > 0 && (
+            <ol className="space-y-0.5">
+              {notes.map((n, i) => (
+                <li key={i}>
+                  ※{i + 1} {n}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
     </div>
   );
 }

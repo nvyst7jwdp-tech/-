@@ -64,7 +64,8 @@ export function AppShell({
     <div className="flex h-full flex-col overflow-hidden bg-canvas text-ink">
       <Toast message={session.toastMsg} />
 
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-hidden bg-canvas shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-hidden bg-canvas shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl lg:has-[.gurupo-lesson-wide]:max-w-[1440px]!">
+        {/* PCでレッスンを開いている間だけ 1440px まで広げる（研修のレッスン画面に .gurupo-lesson-wide がある） */}
         {session.isSessionActive && activeTab !== "recording" && (
         <header className="sticky top-0 z-30 border-b-2 border-line bg-surface px-4 py-2">
           <button
@@ -181,7 +182,7 @@ export function AppShell({
                   onClick={() => onTabChange(item.id)}
                   aria-current={active ? "page" : undefined}
                   aria-label={item.id === "roleplay" ? "ロープレ、準備中" : undefined}
-                  className={`relative flex min-h-[52px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-control transition-colors duration-200 active:opacity-80 ${
+                  className={`relative flex min-h-[52px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-control pt-2 transition-colors duration-200 active:opacity-80 ${
                     active ? "text-main-text" : "text-sub hover:bg-surface-2"
                   }`}
                 >
@@ -195,8 +196,9 @@ export function AppShell({
                   )}
                   <span className="relative">
                     <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.9} />
+                    {/* 上に3pxの選択バーがあるので、バッジの上端はボタン上端から4px以上あける（ボタンの pt-2 とあわせて） */}
                     {item.id === "roleplay" && (
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-2.5 flex justify-center">
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-2 flex justify-center">
                         <span className="whitespace-nowrap rounded-full bg-warning-soft px-[3px] py-px text-[10px] font-bold leading-none tracking-tighter text-warning-text">
                           準備中
                         </span>

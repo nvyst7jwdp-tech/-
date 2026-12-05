@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDown,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   Clipboard,
   ExternalLink,
@@ -76,7 +77,7 @@ function PracticeBody(p: PanelProps) {
               role="tab"
               aria-selected={active}
               onClick={() => p.onTab(t.id)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-badge px-2.5 py-2 text-xs font-semibold ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-badge px-2.5 py-2 text-xs font-semibold ${
                 active ? "bg-accent text-white" : "bg-surface-2 text-sub hover:bg-line"
               }`}
             >
@@ -95,18 +96,28 @@ function PracticeBody(p: PanelProps) {
             return (
               <li
                 key={item.id}
+                data-related={related ? "true" : undefined}
                 className={`rounded-control border p-2.5 ${
                   related ? "border-main bg-main-soft" : "border-line bg-surface"
                 }`}
               >
                 <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() => p.onToggle(item.id)}
-                    className="mt-0.5 h-6 w-6 shrink-0 accent-[#B0431D]"
-                  />
-                  <span className={`text-sm leading-snug ${on ? "text-sub line-through" : "text-ink"}`}>
+                  {/* 四角は自前で描く。チェック済みは bg-success border-success（位置は inset と flex。transform は使わない） */}
+                  <span className="relative mt-0.5 flex h-6 w-6 shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => p.onToggle(item.id)}
+                      className="peer h-6 w-6 cursor-pointer appearance-none rounded-[6px] border-2 border-line-strong bg-surface checked:border-success checked:bg-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 hidden items-center justify-center text-on-main peer-checked:flex"
+                    >
+                      <Check className="h-4 w-4" strokeWidth={3} />
+                    </span>
+                  </span>
+                  <span className={`text-sm leading-snug ${on ? "text-sub" : "text-ink"}`}>
                     {item.label}
                   </span>
                 </label>
@@ -176,10 +187,15 @@ export function TrainingLessonView({
 
   const chapterNo = (id: string) => chapters.findIndex((c) => c.id === id) + 1;
 
+  // 目次・↓で選んだ章。最後のほうの短い章は上端まで来ないことがあるので、下端に着いたときの判定に使う
+  const targetIdxRef = useRef<number | null>(null);
+
   const goChapter = useCallback(
     (idx: number) => {
       const c = chapters[idx];
-      if (c) scrollToEl(document.getElementById(chapterElId(c.id)));
+      if (!c) return;
+      targetIdxRef.current = idx;
+      scrollToEl(document.getElementById(chapterElId(c.id)));
     },
     [chapters]
   );
@@ -192,6 +208,31 @@ export function TrainingLessonView({
         const el = document.getElementById(chapterElId(c.id));
         if (el && el.getBoundingClientRect().top <= 170) cur = i;
       });
+      // 下端まで来た（それ以上スクロールできない）ときは、上端まで届かない後ろの章も「今見ている章」にできるようにする。
+      // 選んだ章が画面に見えていればその章、そうでなければ画面に見えている最後の章。
+      const scroller = document.querySelector<HTMLElement>(".gurupo-app-scroll");
+      const atBottom = scroller
+        ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4
+        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) {
+        const visible = (i: number) => {
+          const el = document.getElementById(chapterElId(chapters[i].id));
+          return el ? el.getBoundingClientRect().top < window.innerHeight - 120 : false;
+        };
+        const target = targetIdxRef.current;
+        if (target !== null && target > cur && target < chapters.length && visible(target)) {
+          cur = target;
+        } else {
+          for (let i = chapters.length - 1; i > cur; i -= 1) {
+            if (visible(i)) {
+              cur = i;
+              break;
+            }
+          }
+        }
+      } else if (targetIdxRef.current !== null && targetIdxRef.current === cur) {
+        targetIdxRef.current = null;
+      }
       setActiveIdx(cur);
       const curEl = document.getElementById(chapterElId(chapters[cur].id));
       setEndVisible(
@@ -219,6 +260,22 @@ export function TrainingLessonView({
       });
     }
   }, [activeIdx]);
+
+  // PCの実践チェック欄：今の章の行が強調されたら、欄の中だけをその行までスクロールする（ページは動かさない）
+  const activeChapterId = chapters[activeIdx]?.id ?? "";
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || tab !== "checklist" || panel.offsetParent === null) return;
+    const row = panel.querySelector<HTMLElement>('[data-related="true"]');
+    if (!row) return;
+    const pr = panel.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    if (rr.top >= pr.top && rr.bottom <= pr.bottom) return;
+    panel.scrollTo({
+      top: panel.scrollTop + (rr.top - pr.top) - 48,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [activeChapterId, tab]);
 
   const focusPractice = useCallback(() => {
     if (window.matchMedia("(min-width: 768px)").matches) {
@@ -269,7 +326,7 @@ export function TrainingLessonView({
     onTab: setTab,
     checked,
     onToggle: toggleCheck,
-    activeChapterId: chapters[activeIdx]?.id ?? "",
+    activeChapterId,
     chapterNo,
     onGoChapter: (id) => {
       setDrawerOpen(false);
@@ -289,7 +346,7 @@ export function TrainingLessonView({
   );
 
   return (
-    <div className="mx-auto max-w-6xl pb-24">
+    <div className="gurupo-lesson-wide mx-auto max-w-6xl pb-24 lg:max-w-[1440px]">
       {/* 上：見出しと章の帯（スマホ・タブレット。PCは左の目次） */}
       <div className="sticky top-0 z-20 -mx-3 border-b border-line bg-canvas px-3 pb-2 lg:hidden">
         <div className="flex items-center justify-between gap-2">
@@ -334,7 +391,7 @@ export function TrainingLessonView({
                       type="button"
                       aria-current={active ? "step" : undefined}
                       onClick={() => goChapter(i)}
-                      className={`flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm ${
+                      className={`flex min-h-[44px] w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm ${
                         active
                           ? "bg-main font-semibold text-white"
                           : "text-ink hover:bg-surface-2"
@@ -390,9 +447,9 @@ export function TrainingLessonView({
                       type="button"
                       onClick={() => (next ? goChapter(i + 1) : focusPractice())}
                       aria-label={next ? `次の章 ${i + 2} ${next.shortLabel}` : "実践チェックで確認する"}
-                      className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-white shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-on-main shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
-                      <ArrowDown className="h-6 w-6" />
+                      <ChevronDown className="h-6 w-6" strokeWidth={2.4} />
                     </button>
                     <span className="bg-canvas px-1.5 text-xs font-semibold leading-[1.3] text-sub">
                       {next ? `次の章　${i + 2} ${next.shortLabel}` : "実践チェックで確認する"}
@@ -427,9 +484,9 @@ export function TrainingLessonView({
           type="button"
           onClick={goNext}
           aria-label={chapters[activeIdx + 1] ? `次の章へ、${activeIdx + 2} ${chapters[activeIdx + 1].shortLabel}` : "次へ進む"}
-          className="fixed right-[44px] bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px)] z-30 flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-white shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+          className="fixed right-[44px] bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px)] z-30 flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-on-main shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
         >
-          <ArrowDown className="h-6 w-6" />
+          <ChevronDown className="h-6 w-6" strokeWidth={2.4} />
         </button>
       )}
 
