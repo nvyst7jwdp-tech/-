@@ -64,6 +64,13 @@ export interface BundleDiscount {
   conditions?: string[];
 }
 
+/** 導入イメージの1件（spec §6） */
+export interface BeforeAfterItem {
+  before: string; // 40字まで
+  after: string; // 40字まで
+  caseStudy?: { body: string; meta?: string }; // body 120字まで、meta 例「居酒屋／導入3か月」
+}
+
 /** 縦ステップの1段（spec §9） */
 export interface FlowStep {
   title: string; // 20字まで
@@ -92,7 +99,7 @@ export type Block =
   | { type: "differentiation" }
   | { type: "requirements" }
   | { type: "flowSteps"; steps: FlowStep[]; totalNote?: string } // 縦ステップ。who / days がそろった商材だけ
-  | { type: "beforeAfter" }
+  | { type: "beforeAfter"; items?: BeforeAfterItem[] } // items が無い従来データは先頭の1組を出す
   | { type: "faq" }
   | { type: "quiz" }
   | { type: "references" }

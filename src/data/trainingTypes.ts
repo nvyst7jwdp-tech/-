@@ -24,6 +24,7 @@ export interface TrainingFaqCounter {
   question: string;
   counterTalk: string;
   checkPoint: string;
+  category?: string; // 4字まで（料金・契約・導入 など）。10件以上あれば絞り込みのチップを出す
 }
 
 export interface TrainingQuizQuestion {

@@ -31,7 +31,8 @@ const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[]
   { kind: "comparison", title: "他との違い", shortLabel: "他との違い" },
   { kind: "flow", title: "申込の流れ", shortLabel: "申込の流れ" },
   { kind: "objections", title: "断り文句と返し方・注意点", shortLabel: "断り文句・注意点" },
-  { kind: "quiz_sources", title: "クイズと出典", shortLabel: "クイズ・出典" },
+  // クイズは実践チェック欄のクイズタブだけ（spec §11 案A）。章9の頭に入口の行を出す
+  { kind: "quiz_sources", title: "出典と要確認事項", shortLabel: "出典・要確認" },
 ];
 
 function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
@@ -94,7 +95,6 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
       ];
     case "quiz_sources":
       return [
-        ...(m.quizzes.length > 0 ? ([{ type: "quiz" }] as Block[]) : []),
         ...(m.references.length > 0 ? ([{ type: "references" }] as Block[]) : []),
         ...(m.needsConfirmation.length > 0
           ? ([{ type: "needsConfirmation" }] as Block[])

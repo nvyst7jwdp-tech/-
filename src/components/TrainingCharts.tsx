@@ -1,5 +1,8 @@
 import type { DifferentiationPoint } from "../data/trainingTypes";
-import type { FlowStep } from "../data/trainingLessonTypes";
+import { ArrowDown } from "lucide-react";
+import type { BeforeAfterItem, FlowStep } from "../data/trainingLessonTypes";
+import { renderEmphasis } from "./TrainingEmphasis";
+import { ExpandableList } from "./TrainingExpandable";
 
 export function DifferentiationChart({
   productName,
@@ -47,41 +50,73 @@ export function DifferentiationChart({
   );
 }
 
+function BeforeAfterRow({ item, showCase }: { item: BeforeAfterItem; showCase: boolean }) {
+  return (
+    <div className="rounded-control border border-line bg-surface p-3">
+      {/* 章の中身が 512px 以上なら横並び（→ は文字）、未満は縦（↓ のアイコン。回転しない） */}
+      <div className="flex flex-col gap-2 @lg:grid @lg:grid-cols-[1fr_auto_1fr] @lg:items-stretch">
+        <div className="rounded-control border border-error/40 bg-error-soft/40 p-3">
+          <span className="text-xs font-semibold text-error-text">BEFORE（導入前）</span>
+          <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{renderEmphasis(item.before)}</p>
+        </div>
+        <span aria-hidden="true" className="flex items-center justify-center font-bold text-main">
+          <ArrowDown className="h-5 w-5 @lg:hidden" />
+          <span className="hidden text-base @lg:inline">→</span>
+        </span>
+        <div className="rounded-control border border-success/40 bg-success-soft/40 p-3">
+          <span className="text-xs font-semibold text-success-text">AFTER（導入後）</span>
+          <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{renderEmphasis(item.after)}</p>
+        </div>
+      </div>
+      {showCase &&
+        (item.caseStudy && item.caseStudy.body ? (
+          <div className="mt-2 rounded-control bg-surface-2 p-3 text-sm leading-relaxed text-ink">
+            <span className="text-xs font-semibold text-accent-text">導入事例</span>
+            <p className="mt-1">{item.caseStudy.body}</p>
+            {item.caseStudy.meta && <p className="mt-1 text-xs text-sub">{item.caseStudy.meta}</p>}
+          </div>
+        ) : (
+          <p className="mt-2 rounded-control border border-dashed border-line-strong bg-surface-2/50 p-3 text-xs text-sub">
+            事例は準備中です
+          </p>
+        ))}
+    </div>
+  );
+}
+
+/** 導入イメージ（spec §6）。items があれば3件＋もっと見る。無い従来データは先頭の1組だけ（事例の枠は出さない） */
 export function BeforeAfterVisual({
+  items,
   solvedIssues,
   caseStudies,
 }: {
+  items?: BeforeAfterItem[];
   solvedIssues: string[];
   caseStudies: string[];
 }) {
+  const list = (items ?? []).filter((it) => it && (it.before || it.after));
   return (
     <div className="rounded-card border border-line bg-surface-2 p-4">
-      <div className="mb-2.5 text-xs font-medium text-sub">
-        導入イメージ図解（Before 課題 → After 導入効果）
-      </div>
-      <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-11">
-        <div className="rounded-control border border-error/40 bg-surface p-3 md:col-span-5">
-          <span className="rounded bg-error-soft px-2 py-0.5 text-[11px] font-semibold text-error-text">
-            BEFORE（導入前の悩み）
-          </span>
-          <p className="mt-1.5 text-xs font-semibold text-sub">
-            {solvedIssues[0] ?? "現状のコスト・集客・業務負荷の課題"}
-          </p>
-        </div>
-        <div className="flex justify-center md:col-span-1">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-main text-xs font-semibold text-white">
-            →
-          </div>
-        </div>
-        <div className="rounded-control border border-success/40 bg-surface p-3 md:col-span-5">
-          <span className="rounded bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">
-            AFTER（導入後の変化）
-          </span>
-          <p className="mt-1.5 text-xs font-semibold text-sub">
-            {caseStudies[0] ?? "課題解決・売上や業務効率の改善"}
-          </p>
-        </div>
-      </div>
+      <h4 className="mb-2.5 text-xs font-semibold text-ink">
+        導入イメージ（Before → After）{list.length > 0 && `（全${list.length}件）`}
+      </h4>
+      {list.length > 0 ? (
+        <ExpandableList
+          items={list}
+          previewCount={3}
+          idPrefix="before-after"
+          listClassName="space-y-2.5"
+          renderItem={(it) => <BeforeAfterRow item={it} showCase />}
+        />
+      ) : (
+        <BeforeAfterRow
+          item={{
+            before: solvedIssues[0] ?? "現状のコスト・集客・業務負荷の課題",
+            after: caseStudies[0] ?? "課題解決・売上や業務効率の改善",
+          }}
+          showCase={false}
+        />
+      )}
     </div>
   );
 }

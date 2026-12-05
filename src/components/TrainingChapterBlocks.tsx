@@ -10,7 +10,7 @@ import type {
   PlanTable,
 } from "../data/trainingLessonTypes";
 import { BeforeAfterVisual, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
-import { FaqList, FitLists, QuizPanel, ReferenceList, type QuizState } from "./TrainingPractice";
+import { FaqList, FitLists, ReferenceList } from "./TrainingPractice";
 import { TrainingVisualSlide } from "./TrainingVisualSlide";
 
 type VisualSlides = Parameters<typeof TrainingVisualSlide>[0]["slides"];
@@ -385,15 +385,11 @@ export function ChapterBlock({
   block,
   material,
   visualSlides,
-  quiz,
-  questions,
   sources,
 }: {
   block: Block;
   material: ProductTrainingMaterial;
   visualSlides: VisualSlides;
-  quiz: QuizState;
-  questions?: ProductTrainingMaterial["quizzes"];
   sources?: import("../data/trainingLessonTypes").Source[];
 }) {
   switch (block.type) {
@@ -458,12 +454,17 @@ export function ChapterBlock({
       return <FlowStepsView steps={block.steps} totalNote={block.totalNote} />;
     case "beforeAfter":
       return (
-        <BeforeAfterVisual solvedIssues={material.solvedIssues} caseStudies={material.caseStudies} />
+        <BeforeAfterVisual
+          items={block.items}
+          solvedIssues={material.solvedIssues}
+          caseStudies={material.caseStudies}
+        />
       );
     case "faq":
       return <FaqList material={material} />;
     case "quiz":
-      return <QuizPanel material={material} quiz={quiz} questions={questions} />;
+      // クイズは実践チェック欄のクイズタブだけで出す（spec §11 案A）。章の中には出さない（入口の行は章9の頭）
+      return null;
     case "references":
       return <ReferenceList material={material} sources={sources} />;
     case "needsConfirmation":
