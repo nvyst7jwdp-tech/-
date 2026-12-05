@@ -425,7 +425,8 @@ export function TrainingLessonView({
                     {i + 1} {c.shortLabel}
                   </div>
                   <h4 className="mb-3 text-lg font-bold text-ink">{c.title}</h4>
-                  <div className="space-y-3">
+                  {/* 章の中身の幅で並びを切り替えるための @container（section には付けない） */}
+                  <div className="@container space-y-3">
                     {c.blocks.map((b, bi) => (
                       <ChapterBlock
                         key={bi}
