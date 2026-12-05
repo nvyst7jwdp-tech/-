@@ -71,6 +71,19 @@ export interface BeforeAfterItem {
   caseStudy?: { body: string; meta?: string }; // body 120字まで、meta 例「居酒屋／導入3か月」
 }
 
+/** 他との違い（観点別）の他社。最大2社 */
+export interface CompareRival {
+  id: string;
+  name: string;
+}
+/** 観点1行。verdict は ◎ win（自社が強い）／○ even（同程度）／△ lose（他社が強い） */
+export interface CompareAngle {
+  label: string; // 観点名 8字まで
+  self: string; // 30字まで
+  rivals: Record<string, string>; // 他社 id ごと 30字まで
+  verdict: "win" | "even" | "lose";
+}
+
 /** 縦ステップの1段（spec §9） */
 export interface FlowStep {
   title: string; // 20字まで
@@ -96,7 +109,8 @@ export type Block =
   | { type: "pending"; label: string } // 中身がまだない部分（「準備中」と出す）
   | { type: "overview" }
   | { type: "fit" }
-  | { type: "differentiation" }
+  | { type: "differentiation" } // 旧形式（rival / difference / winPoint）。compareAngles が無い商材だけ
+  | { type: "compareAngles"; rivals: CompareRival[]; angles: CompareAngle[] } // 他との違い（観点別。spec §8 案A）
   | { type: "requirements" }
   | { type: "flowSteps"; steps: FlowStep[]; totalNote?: string } // 縦ステップ。who / days がそろった商材だけ
   | { type: "beforeAfter"; items?: BeforeAfterItem[] } // items が無い従来データは先頭の1組を出す

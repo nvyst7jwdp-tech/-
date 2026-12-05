@@ -1,9 +1,108 @@
 import type { DifferentiationPoint } from "../data/trainingTypes";
 import { ArrowDown } from "lucide-react";
-import type { BeforeAfterItem, FlowStep } from "../data/trainingLessonTypes";
+import type { BeforeAfterItem, CompareAngle, CompareRival, FlowStep } from "../data/trainingLessonTypes";
 import { renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
 
+const VERDICT: Record<CompareAngle["verdict"], { mark: string; text: string; cls: string }> = {
+  win: { mark: "◎", text: "自社が強い", cls: "border-success/40 bg-success-soft text-success-text" },
+  even: { mark: "○", text: "同程度", cls: "border-line-strong bg-surface-2 text-ink" },
+  lose: { mark: "△", text: "他社が強い", cls: "border-warning/40 bg-warning-soft text-warning-text" },
+};
+
+function VerdictTag({ verdict }: { verdict: CompareAngle["verdict"] }) {
+  const v = VERDICT[verdict] ?? VERDICT.even;
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-badge border px-2 py-0.5 text-xs font-semibold ${v.cls}`}>
+      <span aria-hidden="true">{v.mark}</span>
+      {v.text}
+    </span>
+  );
+}
+
+/**
+ * 他との違い（spec §8 案A：観点別）。行＝観点、列＝この商材／他社A／他社B／判定。
+ * 章の中身が 512px 以上（@lg）で表、未満は観点ごとのカード。判定は記号＋文字。他社は最大2社。
+ */
+export function CompareAnglesView({
+  productName,
+  rivals,
+  angles,
+}: {
+  productName: string;
+  rivals: CompareRival[];
+  angles: CompareAngle[];
+}) {
+  const rs = (rivals ?? []).slice(0, 2);
+  const list = (angles ?? []).filter((a) => a && a.label);
+  if (list.length === 0) return null;
+  return (
+    <div className="rounded-card border border-line bg-surface-2 p-4">
+      <h4 className="mb-1 text-xs font-semibold text-ink">他との違い（観点別）</h4>
+      <p className="mb-3 text-xs text-sub">◎ 自社が強い／○ 同程度／△ 他社が強い</p>
+
+      {/* 広いとき：表 */}
+      <div className="hidden overflow-hidden rounded-control border border-line @lg:block">
+        <table className="w-full border-collapse text-sm text-ink">
+          <thead>
+            <tr className="bg-surface text-left text-xs">
+              <th className="px-2.5 py-2 font-semibold">観点</th>
+              <th className="px-2.5 py-2 font-semibold text-main-text">{productName}</th>
+              {rs.map((r) => (
+                <th key={r.id} className="px-2.5 py-2 font-semibold">
+                  {r.name}
+                </th>
+              ))}
+              <th className="px-2.5 py-2 font-semibold">判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((a, i) => (
+              <tr key={`${i}-${a.label}`} className="border-t border-line bg-surface align-top">
+                <th scope="row" className="px-2.5 py-2 text-left text-xs font-semibold">
+                  {a.label}
+                </th>
+                <td className="px-2.5 py-2 font-semibold [overflow-wrap:anywhere]">{a.self}</td>
+                {rs.map((r) => (
+                  <td key={r.id} className="px-2.5 py-2 text-sub [overflow-wrap:anywhere]">
+                    {a.rivals?.[r.id] ?? "—"}
+                  </td>
+                ))}
+                <td className="px-2.5 py-2">
+                  <VerdictTag verdict={a.verdict} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* 狭いとき：観点ごとのカード */}
+      <ul className="space-y-2 @lg:hidden">
+        {list.map((a, i) => (
+          <li key={`${i}-${a.label}`} className="rounded-control border border-line bg-surface p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-bold text-ink">{a.label}</span>
+              <VerdictTag verdict={a.verdict} />
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-sm">
+              <dt className="text-xs font-semibold text-main-text">{productName}</dt>
+              <dd className="font-semibold text-ink [overflow-wrap:anywhere]">{a.self}</dd>
+              {rs.map((r) => (
+                <div key={r.id} className="contents">
+                  <dt className="text-xs font-semibold text-sub">{r.name}</dt>
+                  <dd className="text-ink [overflow-wrap:anywhere]">{a.rivals?.[r.id] ?? "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 旧形式の「他との違い」（rival / difference / winPoint）。compareAngles のデータが無い商材だけで使う */
 export function DifferentiationChart({
   productName,
   items,
@@ -22,7 +121,7 @@ export function DifferentiationChart({
             「{productName}」を他社と比べてどう使い分けるか一目で比較
           </p>
         </div>
-        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-white">
+        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-white">
           競合比較
         </span>
       </div>
@@ -33,10 +132,10 @@ export function DifferentiationChart({
             className="rounded-control border border-line bg-surface p-3 shadow-2xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
+              <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-xs font-semibold text-sub">
                 vs {item.rival}
               </span>
-              <span className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">
+              <span className="rounded-badge bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-text">
                 勝ち筋：{item.winPoint}
               </span>
             </div>

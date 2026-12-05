@@ -9,7 +9,7 @@ import type {
   Money,
   PlanTable,
 } from "../data/trainingLessonTypes";
-import { BeforeAfterVisual, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
+import { BeforeAfterVisual, CompareAnglesView, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
 import { FaqList, FitLists, ReferenceList } from "./TrainingPractice";
 import { TrainingVisualSlide } from "./TrainingVisualSlide";
 
@@ -442,6 +442,8 @@ export function ChapterBlock({
       );
     case "fit":
       return <FitLists material={material} />;
+    case "compareAngles":
+      return <CompareAnglesView productName={material.productName} rivals={block.rivals} angles={block.angles} />;
     case "differentiation":
       return (
         <DifferentiationChart productName={material.productName} items={material.differentiation} />
