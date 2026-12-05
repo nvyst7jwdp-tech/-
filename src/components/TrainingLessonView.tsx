@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Clipboard,
   ExternalLink,
   HelpCircle,
@@ -277,6 +278,17 @@ export function TrainingLessonView({
     });
   }, [activeChapterId, tab]);
 
+  // 章9の入口の行から、実践チェック欄（スマホは引き出し）のクイズタブを開く
+  const quizCount = (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes).length;
+  const openQuiz = useCallback(() => {
+    setTab("quiz");
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      panelRef.current?.focus();
+    } else {
+      setDrawerOpen(true);
+    }
+  }, []);
+
   const focusPractice = useCallback(() => {
     if (window.matchMedia("(min-width: 768px)").matches) {
       setTab("checklist");
@@ -425,15 +437,28 @@ export function TrainingLessonView({
                     {i + 1} {c.shortLabel}
                   </div>
                   <h4 className="mb-3 text-lg font-bold text-ink">{c.title}</h4>
-                  <div className="space-y-3">
+                  {/* 章の中身の幅で並びを切り替えるための @container（section には付けない） */}
+                  <div className="@container space-y-3">
+                    {/* 章9の頭：クイズの入口（クイズは実践チェック欄のクイズタブだけ。spec §11 案A） */}
+                    {c.kind === "quiz_sources" && quizCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={openQuiz}
+                        className="flex min-h-[56px] w-full items-center gap-3 rounded-control border border-main/40 bg-main-soft/50 px-3 py-2 text-left hover:bg-main-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                        <HelpCircle className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 text-sm font-semibold text-ink">
+                          理解度クイズ（{quizCount}問）→ 実践チェック欄で挑戦
+                        </span>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
+                      </button>
+                    )}
                     {c.blocks.map((b, bi) => (
                       <ChapterBlock
                         key={bi}
                         block={b}
                         material={material}
                         visualSlides={visualSlides}
-                        quiz={quiz}
-                        questions={lesson.quizzes}
                         sources={lesson.sources}
                       />
                     ))}

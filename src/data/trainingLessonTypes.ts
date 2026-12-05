@@ -64,13 +64,42 @@ export interface BundleDiscount {
   conditions?: string[];
 }
 
+/** 導入イメージの1件（spec §6） */
+export interface BeforeAfterItem {
+  before: string; // 40字まで
+  after: string; // 40字まで
+  caseStudy?: { body: string; meta?: string }; // body 120字まで、meta 例「居酒屋／導入3か月」
+}
+
+/** 他との違い（観点別）の他社。最大2社 */
+export interface CompareRival {
+  id: string;
+  name: string;
+}
+/** 観点1行。verdict は ◎ win（自社が強い）／○ even（同程度）／△ lose（他社が強い） */
+export interface CompareAngle {
+  label: string; // 観点名 8字まで
+  self: string; // 30字まで
+  rivals: Record<string, string>; // 他社 id ごと 30字まで
+  verdict: "win" | "even" | "lose";
+}
+
+/** 縦ステップの1段（spec §9） */
+export interface FlowStep {
+  title: string; // 20字まで
+  who: "お店" | "営業" | "営業＋お店" | "商材会社" | "ぐるポ事務";
+  prepare?: string; // 40字まで
+  days?: string; // 10字まで 例「1〜3営業日」
+}
+
 /**
  * 章の中の部品。章ごとに自由に並べる（枚数は固定しない）。
  * material を参照する部品（fit / faq / quiz / references など）は、実践チェック欄と同じ描画を使う。
  */
 export type Block =
   | { type: "text"; body: string }
-  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning" }
+  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning"; previewCount?: number }
+  | { type: "keypoint"; items: string[] } // 要点ボックス（1章に1つ・3行まで）。文字の ==語== はマーカーになる
   | { type: "talk"; speaker?: string; body: string }
   | { type: "planTable"; table: PlanTable }
   | { type: "costCompare"; rows: CostCompareRow[] }
@@ -78,13 +107,13 @@ export type Block =
   | { type: "image"; slideNo: number } // 公式ビジュアル manifest の旧スライド番号の画像をまとめて出す
   | { type: "callout"; tone: "info" | "warning" | "check"; body: string }
   | { type: "pending"; label: string } // 中身がまだない部分（「準備中」と出す）
-  | { type: "genreVisual" }
   | { type: "overview" }
   | { type: "fit" }
-  | { type: "differentiation" }
+  | { type: "differentiation" } // 旧形式（rival / difference / winPoint）。compareAngles が無い商材だけ
+  | { type: "compareAngles"; rivals: CompareRival[]; angles: CompareAngle[] } // 他との違い（観点別。spec §8 案A）
   | { type: "requirements" }
-  | { type: "flowDiagram" }
-  | { type: "beforeAfter" }
+  | { type: "flowSteps"; steps: FlowStep[]; totalNote?: string } // 縦ステップ。who / days がそろった商材だけ
+  | { type: "beforeAfter"; items?: BeforeAfterItem[] } // items が無い従来データは先頭の1組を出す
   | { type: "faq" }
   | { type: "quiz" }
   | { type: "references" }

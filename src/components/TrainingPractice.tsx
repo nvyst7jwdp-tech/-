@@ -1,5 +1,8 @@
+import { useId, useState } from "react";
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   RotateCcw,
   ThumbsDown,
@@ -7,7 +10,8 @@ import {
   XCircle,
 } from "lucide-react";
 import type { ProductTrainingMaterial, ReferencePlatform } from "../data/trainingMaterials";
-import { getFiberFaqs, getFiberFit } from "../data/trainingLessonContentFiber";
+import { getFiberFaqs, getFiberFit, type FiberTalkFaq } from "../data/trainingLessonContentFiber";
+import { ExpandableList } from "./TrainingExpandable";
 
 // 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
 const PLATFORM_NEUTRAL = "bg-surface-2 text-ink border-line-strong";
@@ -39,7 +43,8 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
     <p className="text-xs text-sub">準備中</p>
   );
   return (
-  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+  // 2列にするかは画面幅ではなく、章の中身の幅（@container）で決める。実践チェック欄の中では1列のまま
+  <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
     <div className="rounded-card border border-success/40 bg-success-soft/60 p-4">
       <div className="mb-3 flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-badge bg-success text-white">
@@ -55,17 +60,18 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
       </div>
       {recommendedFor.length === 0 ? empty : (
-      <ul className="space-y-2">
-        {recommendedFor.map((item, idx) => (
-          <li
-            key={idx}
-            className="flex items-start gap-2 rounded-control border border-success-soft bg-surface p-3 text-xs font-semibold text-ink"
-          >
+      <ExpandableList
+        items={recommendedFor}
+        previewCount={3}
+        idPrefix="fit-recommended"
+        listClassName="space-y-2"
+        renderItem={(item) => (
+          <div className="flex items-start gap-2 rounded-control border border-success-soft bg-surface p-3 text-xs font-semibold text-ink">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
             <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
       )}
     </div>
 
@@ -84,67 +90,133 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
       </div>
       {notRecommendedFor.length === 0 ? empty : (
-      <ul className="space-y-2">
-        {notRecommendedFor.map((item, idx) => (
-          <li
-            key={idx}
-            className="flex items-start gap-2 rounded-control border border-error-soft bg-surface p-3 text-xs font-semibold text-ink"
-          >
+      <ExpandableList
+        items={notRecommendedFor}
+        previewCount={3}
+        idPrefix="fit-not-recommended"
+        listClassName="space-y-2"
+        renderItem={(item) => (
+          <div className="flex items-start gap-2 rounded-control border border-error-soft bg-surface p-3 text-xs font-semibold text-ink">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" />
             <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
       )}
     </div>
   </div>
   );
 }
 
+type FaqView = { question: string; counterTalk: string; checkPoint?: string; category?: string };
+
+/** 断り文句（spec §10）。Q を見出しボタン（56px）にして、押すと返しの例・確認ポイントが開く。最初の1件だけ開いておく */
 export function FaqList({ material }: { material: ProductTrainingMaterial }) {
-  const fiberFaqs = getFiberFaqs(material.productId);
-  const faqs: { question: string; counterTalk: string; checkPoint?: string }[] = fiberFaqs
-    ?? material.faqCounters.map((faq) => ({
-        question: faq.question,
-        counterTalk: faq.counterTalk,
-        checkPoint: faq.checkPoint,
-      }));
+  const fiberFaqs = getFiberFaqs(material.productId) as
+    | (FiberTalkFaq & { checkPoint?: string; category?: string })[]
+    | undefined;
+  const source: { question: string; counterTalk: string; checkPoint?: string; category?: string }[] =
+    fiberFaqs ?? material.faqCounters;
+  const faqs: FaqView[] = source.map((f) => ({
+    question: f.question,
+    counterTalk: f.counterTalk,
+    checkPoint: f.checkPoint || undefined,
+    category: f.category?.trim() || undefined,
+  }));
+  const baseId = useId().replace(/:/g, "");
+  const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([0]));
+  const [filter, setFilter] = useState<string | null>(null);
   if (faqs.length === 0) {
     return <p className="text-sm text-sub">準備中</p>;
   }
-  return (
-  <div className="space-y-3">
-    {faqs.map((faq, idx) => (
-      <div
-        key={idx}
-        className="space-y-2 rounded-card border border-line bg-surface-2/60 p-4"
+  // 10件以上で、カテゴリが1つでもあれば絞り込みのチップを出す
+  const categories = Array.from(new Set(faqs.map((f) => f.category).filter((c): c is string => !!c)));
+  const showChips = faqs.length >= 10 && categories.length > 0;
+  const toggle = (idx: number) =>
+    setOpenSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
+  const chip = (label: string, value: string | null) => {
+    const on = filter === value;
+    return (
+      <button
+        key={label}
+        type="button"
+        aria-pressed={on}
+        onClick={() => setFilter(value)}
+        className={`min-h-[48px] shrink-0 rounded-badge border px-3 text-sm font-semibold ${
+          on ? "border-main bg-main-soft text-main-text" : "border-line bg-surface text-ink hover:bg-surface-2"
+        }`}
       >
-        <div className="flex items-start gap-2">
-          <span className="rounded-badge bg-error px-2 py-0.5 text-xs font-semibold text-white">
-            Q{idx + 1}
-          </span>
-          <p className="text-sm font-semibold text-ink">{faq.question}</p>
+        {on ? "✓ " : ""}
+        {label}
+      </button>
+    );
+  };
+  return (
+    <div className="space-y-2">
+      {showChips && (
+        <div role="group" aria-label="断り文句の絞り込み" className="flex flex-wrap gap-2 pb-1">
+          {chip("すべて", null)}
+          {categories.map((c) => chip(c, c))}
         </div>
-        <div className="rounded-control border border-main-soft bg-surface p-3">
-          <div className="mb-1 text-xs font-medium text-main-text">
-            アウト返しトーク例
+      )}
+      {faqs.map((faq, idx) => {
+        if (filter !== null && faq.category !== filter) return null;
+        const open = openSet.has(idx);
+        const panelId = `${baseId}-faq-${idx}`;
+        return (
+          <div key={idx} className="rounded-card border border-line bg-surface-2/60">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => toggle(idx)}
+              className="flex min-h-[56px] w-full items-center gap-2 rounded-card px-3 py-2 text-left hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <span className="shrink-0 rounded-badge bg-error px-2 py-0.5 text-xs font-semibold text-white">
+                Q{idx + 1}
+              </span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{faq.question}</span>
+              {faq.category && (
+                <span className="shrink-0 rounded-badge border border-line px-1.5 py-0.5 text-xs text-sub">
+                  {faq.category}
+                </span>
+              )}
+              {open ? (
+                <ChevronUp className="h-5 w-5 shrink-0 text-sub" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-5 w-5 shrink-0 text-sub" aria-hidden="true" />
+              )}
+            </button>
+            <div id={panelId} hidden={!open} className="px-3 pb-3">
+              <div className="space-y-2">
+                <div className="rounded-control border border-main-soft bg-surface p-3">
+                  <div className="mb-1 text-xs font-semibold text-main-text">返しの例</div>
+                  <p className="text-sm leading-relaxed text-ink">{faq.counterTalk}</p>
+                </div>
+                {faq.checkPoint && (
+                  <div className="flex items-start gap-1.5 text-xs font-semibold text-success-text">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>確認ポイント：{faq.checkPoint}</span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-          <p className="text-xs leading-relaxed text-sub">
-            {faq.counterTalk}
-          </p>
-        </div>
-        {faq.checkPoint ? (
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-success-text">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          <span>確認ポイント：{faq.checkPoint}</span>
-        </div>
-        ) : null}
-      </div>
-    ))}
-  </div>
+        );
+      })}
+    </div>
   );
 }
 
+/**
+ * 理解度クイズ（spec §11 案A）。実践チェック欄のクイズタブだけで、1問ずつ出す。
+ * 「済」の記録の仕組み（親の onSubmit → gurupo_training_passed_ids_v1）は変えない。最後の問題で onSubmit を呼ぶ。
+ */
 export function QuizPanel({
   material,
   quiz,
@@ -155,121 +227,153 @@ export function QuizPanel({
   questions?: ProductTrainingMaterial["quizzes"];
 }) {
   const quizzes = questions && questions.length > 0 ? questions : material.quizzes;
-  const quizAnswers = quiz.answers;
-  const quizSubmitted = quiz.submitted;
-  const quizCorrectCount = quiz.correctCount;
-  const handleResetQuiz = quiz.onReset;
-  const handleSelectChoice = quiz.onSelect;
-  const handleSubmitQuiz = quiz.onSubmit;
+  const [index, setIndex] = useState(0);
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  if (quizzes.length === 0) return <p className="text-sm text-sub">準備中</p>;
+  const total = quizzes.length;
+
+  const reset = () => {
+    quiz.onReset();
+    setRevealed({});
+    setIndex(0);
+  };
+
+  if (quiz.submitted) {
+    const allCorrect = quiz.correctCount === total;
+    return (
+      <div className="space-y-3">
+        <div
+          className={`rounded-card border p-4 ${
+            allCorrect ? "border-success/40 bg-success-soft text-success-text" : "border-warning/40 bg-warning-soft text-warning-text"
+          }`}
+        >
+          <p className="text-base font-bold">
+            {allCorrect ? "◎ 全問正解" : "△ もう一度"}：{quiz.correctCount} / {total} 問正解
+          </p>
+          <p className="mt-1 text-xs">
+            {allCorrect
+              ? "この項目に「済」が付きました。記録はこの端末に保存されます。"
+              : "1問でも間違えると「済」は付きません。「やり直す」で再挑戦できます。"}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={reset}
+          className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-semibold text-ink hover:bg-surface-2"
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          やり直す
+        </button>
+      </div>
+    );
+  }
+
+  const i = Math.min(index, total - 1);
+  const q = quizzes[i];
+  const selected = quiz.answers[q.id];
+  const shown = !!revealed[q.id];
+  const isCorrect = selected === q.answerIndex;
+  const last = i === total - 1;
+  const progress = Math.round(((i + (shown ? 1 : 0)) / total) * 100);
+
   return (
-  <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-sub">
-        全{quizzes.length}問すべて正解すると、この項目に「済」が付きます（1問でも間違えたら「やり直す」で再挑戦）。記録はこの端末に保存されます。
-      </p>
-      {quizSubmitted && (
-        <div className="flex items-center gap-2">
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              quizCorrectCount === quizzes.length
-                ? "bg-success-soft text-success-text"
-                : "bg-warning-soft text-warning-text"
+    <div className="space-y-3">
+      <p className="text-xs text-sub">全{total}問すべて正解すると、この項目に「済」が付きます。</p>
+      {/* 進み具合のバー（幅だけで描く。transform は使わない） */}
+      <div className="flex items-center gap-2">
+        <span className="shrink-0 text-sm font-bold text-ink">
+          問{i + 1}/{total}
+        </span>
+        <div
+          className="h-2 flex-1 overflow-hidden rounded-full bg-line"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={i + (shown ? 1 : 0)}
+          aria-label="クイズの進み具合"
+        >
+          <div className="h-full rounded-full bg-main" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+      <div className="rounded-card border border-line bg-surface-2/50 p-4">
+        <span className="rounded-badge bg-line px-2 py-0.5 text-xs font-semibold text-sub">{q.aspect}</span>
+        <p className="mb-3 mt-2 text-sm font-semibold text-ink">{q.question}</p>
+        <div className="space-y-2">
+          {q.choices.map((choice, cIdx) => {
+            const chosen = selected === cIdx;
+            let style = "border-line bg-surface text-ink hover:border-main/40";
+            let mark = "";
+            if (shown) {
+              if (cIdx === q.answerIndex) {
+                style = "border-success bg-success-soft text-success-text font-semibold";
+                mark = "◎ ";
+              } else if (chosen) {
+                style = "border-error bg-error-soft text-error-text";
+                mark = "× ";
+              }
+            } else if (chosen) {
+              style = "border-main bg-main-soft text-main-text font-semibold";
+              mark = "✓ ";
+            }
+            return (
+              <button
+                key={cIdx}
+                type="button"
+                disabled={shown}
+                aria-pressed={chosen}
+                onClick={() => quiz.onSelect(q.id, cIdx)}
+                className={`flex min-h-[48px] w-full items-center gap-2 rounded-control border px-3 py-2 text-left text-sm ${style}`}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-semibold">
+                  {cIdx + 1}
+                </span>
+                <span>
+                  {mark}
+                  {choice}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {shown && (
+          <div
+            className={`mt-3 rounded-control p-3 text-sm ${
+              isCorrect
+                ? "border border-success/40 bg-success-soft text-success-text"
+                : "border border-warning/40 bg-warning-soft text-warning-text"
             }`}
           >
-            結果：{quizCorrectCount} / {quizzes.length} 問正解
-          </span>
-          <button
-            type="button"
-            onClick={handleResetQuiz}
-            className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-sub hover:bg-surface-2"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            やり直す
-          </button>
-        </div>
+            <span className="font-semibold">{isCorrect ? "◎ 正解！" : "△ 不正解："}</span> {q.explanation}
+          </div>
+        )}
+      </div>
+      {!shown ? (
+        <button
+          type="button"
+          disabled={selected === undefined}
+          onClick={() => setRevealed((r) => ({ ...r, [q.id]: true }))}
+          className="min-h-[48px] w-full rounded-control bg-main text-sm font-semibold text-on-main hover:bg-main-text disabled:cursor-not-allowed disabled:bg-line disabled:text-sub"
+        >
+          回答する
+        </button>
+      ) : last ? (
+        <button
+          type="button"
+          onClick={quiz.onSubmit}
+          className="min-h-[48px] w-full rounded-control bg-main text-sm font-semibold text-on-main hover:bg-main-text"
+        >
+          結果を見る
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIndex(i + 1)}
+          className="min-h-[48px] w-full rounded-control bg-main text-sm font-semibold text-on-main hover:bg-main-text"
+        >
+          次の問題へ（問{i + 2}/{total}）
+        </button>
       )}
     </div>
-
-    <div className="space-y-3">
-      {quizzes.map((q, qIdx) => {
-        const selected = quizAnswers[q.id];
-        const isCorrect = selected === q.answerIndex;
-        return (
-          <div
-            key={q.id}
-            className="rounded-card border border-line bg-surface-2/50 p-4"
-          >
-            <div className="mb-2 flex items-center gap-2">
-              <span className="rounded bg-main px-2 py-0.5 text-xs font-semibold text-white">
-                問{qIdx + 1}
-              </span>
-              <span className="rounded bg-line px-2 py-0.5 text-xs font-semibold text-sub">
-                {q.aspect}
-              </span>
-            </div>
-            <p className="mb-3 text-sm font-semibold text-ink">{q.question}</p>
-            <div className="space-y-1.5">
-              {q.choices.map((choice, cIdx) => {
-                const chosen = selected === cIdx;
-                let style =
-                  "border-line bg-surface text-ink hover:border-main/40";
-                if (quizSubmitted) {
-                  if (cIdx === q.answerIndex) {
-                    style =
-                      "border-success bg-success-soft text-success-text font-semibold";
-                  } else if (chosen && cIdx !== q.answerIndex) {
-                    style = "border-error bg-error-soft text-error-text";
-                  }
-                } else if (chosen) {
-                  style =
-                    "border-main bg-main-soft text-main-text font-semibold";
-                }
-                return (
-                  <button
-                    key={cIdx}
-                    type="button"
-                    onClick={() => handleSelectChoice(q.id, cIdx)}
-                    className={`flex w-full items-center gap-2 rounded-control border px-3 py-2 text-left text-xs transition ${style}`}
-                  >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs font-semibold">
-                      {cIdx + 1}
-                    </span>
-                    <span>{choice}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {quizSubmitted && (
-              <div
-                className={`mt-3 rounded-control p-3 text-xs ${
-                  isCorrect
-                    ? "border border-success/40 bg-success-soft text-success-text"
-                    : "border border-warning/40 bg-warning-soft text-warning-text"
-                }`}
-              >
-                <span className="font-semibold">
-                  {isCorrect ? "◎ 正解！" : "△ 不正解："}
-                </span>{" "}
-                {q.explanation}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-
-    {!quizSubmitted && (
-      <button
-        type="button"
-        onClick={handleSubmitQuiz}
-        disabled={Object.keys(quizAnswers).length < quizzes.length}
-        className="w-full rounded-control bg-main py-3 text-sm font-semibold text-white shadow-card transition hover:bg-main disabled:cursor-not-allowed disabled:bg-line"
-      >
-        回答を採点する（{Object.keys(quizAnswers).length}/
-        {quizzes.length}問回答済み）
-      </button>
-    )}
-  </div>
   );
 }
 

@@ -1,6 +1,108 @@
-import React from "react";
 import type { DifferentiationPoint } from "../data/trainingTypes";
+import { ArrowDown } from "lucide-react";
+import type { BeforeAfterItem, CompareAngle, CompareRival, FlowStep } from "../data/trainingLessonTypes";
+import { renderEmphasis } from "./TrainingEmphasis";
+import { ExpandableList } from "./TrainingExpandable";
 
+const VERDICT: Record<CompareAngle["verdict"], { mark: string; text: string; cls: string }> = {
+  win: { mark: "◎", text: "自社が強い", cls: "border-success/40 bg-success-soft text-success-text" },
+  even: { mark: "○", text: "同程度", cls: "border-line-strong bg-surface-2 text-ink" },
+  lose: { mark: "△", text: "他社が強い", cls: "border-warning/40 bg-warning-soft text-warning-text" },
+};
+
+function VerdictTag({ verdict }: { verdict: CompareAngle["verdict"] }) {
+  const v = VERDICT[verdict] ?? VERDICT.even;
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-badge border px-2 py-0.5 text-xs font-semibold ${v.cls}`}>
+      <span aria-hidden="true">{v.mark}</span>
+      {v.text}
+    </span>
+  );
+}
+
+/**
+ * 他との違い（spec §8 案A：観点別）。行＝観点、列＝この商材／他社A／他社B／判定。
+ * 章の中身が 512px 以上（@lg）で表、未満は観点ごとのカード。判定は記号＋文字。他社は最大2社。
+ */
+export function CompareAnglesView({
+  productName,
+  rivals,
+  angles,
+}: {
+  productName: string;
+  rivals: CompareRival[];
+  angles: CompareAngle[];
+}) {
+  const rs = (rivals ?? []).slice(0, 2);
+  const list = (angles ?? []).filter((a) => a && a.label);
+  if (list.length === 0) return null;
+  return (
+    <div className="rounded-card border border-line bg-surface-2 p-4">
+      <h4 className="mb-1 text-xs font-semibold text-ink">他との違い（観点別）</h4>
+      <p className="mb-3 text-xs text-sub">◎ 自社が強い／○ 同程度／△ 他社が強い</p>
+
+      {/* 広いとき：表 */}
+      <div className="hidden overflow-hidden rounded-control border border-line @lg:block">
+        <table className="w-full border-collapse text-sm text-ink">
+          <thead>
+            <tr className="bg-surface text-left text-xs">
+              <th className="px-2.5 py-2 font-semibold">観点</th>
+              <th className="px-2.5 py-2 font-semibold text-main-text">{productName}</th>
+              {rs.map((r) => (
+                <th key={r.id} className="px-2.5 py-2 font-semibold">
+                  {r.name}
+                </th>
+              ))}
+              <th className="px-2.5 py-2 font-semibold">判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((a, i) => (
+              <tr key={`${i}-${a.label}`} className="border-t border-line bg-surface align-top">
+                <th scope="row" className="px-2.5 py-2 text-left text-xs font-semibold">
+                  {a.label}
+                </th>
+                <td className="px-2.5 py-2 font-semibold [overflow-wrap:anywhere]">{a.self}</td>
+                {rs.map((r) => (
+                  <td key={r.id} className="px-2.5 py-2 text-sub [overflow-wrap:anywhere]">
+                    {a.rivals?.[r.id] ?? "—"}
+                  </td>
+                ))}
+                <td className="px-2.5 py-2">
+                  <VerdictTag verdict={a.verdict} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* 狭いとき：観点ごとのカード */}
+      <ul className="space-y-2 @lg:hidden">
+        {list.map((a, i) => (
+          <li key={`${i}-${a.label}`} className="rounded-control border border-line bg-surface p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-bold text-ink">{a.label}</span>
+              <VerdictTag verdict={a.verdict} />
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-sm">
+              <dt className="text-xs font-semibold text-main-text">{productName}</dt>
+              <dd className="font-semibold text-ink [overflow-wrap:anywhere]">{a.self}</dd>
+              {rs.map((r) => (
+                <div key={r.id} className="contents">
+                  <dt className="text-xs font-semibold text-sub">{r.name}</dt>
+                  <dd className="text-ink [overflow-wrap:anywhere]">{a.rivals?.[r.id] ?? "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 旧形式の「他との違い」（rival / difference / winPoint）。compareAngles のデータが無い商材だけで使う */
 export function DifferentiationChart({
   productName,
   items,
@@ -19,7 +121,7 @@ export function DifferentiationChart({
             「{productName}」を他社と比べてどう使い分けるか一目で比較
           </p>
         </div>
-        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-white">
+        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-white">
           競合比較
         </span>
       </div>
@@ -30,10 +132,10 @@ export function DifferentiationChart({
             className="rounded-control border border-line bg-surface p-3 shadow-2xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
+              <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-xs font-semibold text-sub">
                 vs {item.rival}
               </span>
-              <span className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">
+              <span className="rounded-badge bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-text">
                 勝ち筋：{item.winPoint}
               </span>
             </div>
@@ -47,138 +149,121 @@ export function DifferentiationChart({
   );
 }
 
+function BeforeAfterRow({ item, showCase }: { item: BeforeAfterItem; showCase: boolean }) {
+  return (
+    <div className="rounded-control border border-line bg-surface p-3">
+      {/* 章の中身が 512px 以上なら横並び（→ は文字）、未満は縦（↓ のアイコン。回転しない） */}
+      <div className="flex flex-col gap-2 @lg:grid @lg:grid-cols-[1fr_auto_1fr] @lg:items-stretch">
+        <div className="rounded-control border border-error/40 bg-error-soft/40 p-3">
+          <span className="text-xs font-semibold text-error-text">BEFORE（導入前）</span>
+          <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{renderEmphasis(item.before)}</p>
+        </div>
+        <span aria-hidden="true" className="flex items-center justify-center font-bold text-main">
+          <ArrowDown className="h-5 w-5 @lg:hidden" />
+          <span className="hidden text-base @lg:inline">→</span>
+        </span>
+        <div className="rounded-control border border-success/40 bg-success-soft/40 p-3">
+          <span className="text-xs font-semibold text-success-text">AFTER（導入後）</span>
+          <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{renderEmphasis(item.after)}</p>
+        </div>
+      </div>
+      {showCase &&
+        (item.caseStudy && item.caseStudy.body ? (
+          <div className="mt-2 rounded-control bg-surface-2 p-3 text-sm leading-relaxed text-ink">
+            <span className="text-xs font-semibold text-accent-text">導入事例</span>
+            <p className="mt-1">{item.caseStudy.body}</p>
+            {item.caseStudy.meta && <p className="mt-1 text-xs text-sub">{item.caseStudy.meta}</p>}
+          </div>
+        ) : (
+          <p className="mt-2 rounded-control border border-dashed border-line-strong bg-surface-2/50 p-3 text-xs text-sub">
+            事例は準備中です
+          </p>
+        ))}
+    </div>
+  );
+}
+
+/** 導入イメージ（spec §6）。items があれば3件＋もっと見る。無い従来データは先頭の1組だけ（事例の枠は出さない） */
 export function BeforeAfterVisual({
+  items,
   solvedIssues,
   caseStudies,
 }: {
+  items?: BeforeAfterItem[];
   solvedIssues: string[];
   caseStudies: string[];
 }) {
+  const list = (items ?? []).filter((it) => it && (it.before || it.after));
   return (
     <div className="rounded-card border border-line bg-surface-2 p-4">
-      <div className="mb-2.5 text-xs font-medium text-sub">
-        導入イメージ図解（Before 課題 → After 導入効果）
-      </div>
-      <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-11">
-        <div className="rounded-control border border-error/40 bg-surface p-3 md:col-span-5">
-          <span className="rounded bg-error-soft px-2 py-0.5 text-[11px] font-semibold text-error-text">
-            BEFORE（導入前の悩み）
-          </span>
-          <p className="mt-1.5 text-xs font-semibold text-sub">
-            {solvedIssues[0] ?? "現状のコスト・集客・業務負荷の課題"}
-          </p>
-        </div>
-        <div className="flex justify-center md:col-span-1">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-main text-xs font-semibold text-white">
-            →
-          </div>
-        </div>
-        <div className="rounded-control border border-success/40 bg-surface p-3 md:col-span-5">
-          <span className="rounded bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">
-            AFTER（導入後の変化）
-          </span>
-          <p className="mt-1.5 text-xs font-semibold text-sub">
-            {caseStudies[0] ?? "課題解決・売上や業務効率の改善"}
-          </p>
-        </div>
-      </div>
+      <h4 className="mb-2.5 text-xs font-semibold text-ink">
+        導入イメージ（Before → After）{list.length > 0 && `（全${list.length}件）`}
+      </h4>
+      {list.length > 0 ? (
+        <ExpandableList
+          items={list}
+          previewCount={3}
+          idPrefix="before-after"
+          listClassName="space-y-2.5"
+          renderItem={(it) => <BeforeAfterRow item={it} showCase />}
+        />
+      ) : (
+        <BeforeAfterRow
+          item={{
+            before: solvedIssues[0] ?? "現状のコスト・集客・業務負荷の課題",
+            after: caseStudies[0] ?? "課題解決・売上や業務効率の改善",
+          }}
+          showCase={false}
+        />
+      )}
     </div>
   );
 }
 
-type GenreDiagram = { left: string[]; mid: string[]; right: string[] };
-
-const GENRE_DIAGRAM_DEFAULT: GenreDiagram = {
-  left: ["課題ヒアリング", "ニーズ確認"],
-  mid: ["条件マッチング", "適正案内・比較"],
-  right: ["成約", "満足度"],
-};
-
-function pickGenreDiagram(genre: string): GenreDiagram {
-  if (genre === "デリバリー") {
-    return { left: ["飲食店", "調理・梱包"], mid: ["アプリ集客", "配達網活用"], right: ["顧客", "新規売上"] };
-  }
-  if (genre === "ぐるポ" || genre === "USEN関連") {
-    return { left: ["店舗運営", "インフラ"], mid: ["集客・決済", "BGM・光・電気", "一括最適化"], right: ["利益", "UP"] };
-  }
-  if (genre === "光回線・インターネット" || genre === "法人携帯") {
-    return { left: ["現行回線", "料金・速度確認"], mid: ["新規 / 転用", "事業者変更", "セット割・高速化"], right: ["通信", "快適"] };
-  }
-  if (genre === "エアコン" || genre === "電気") {
-    return { left: ["現在の設備", "電気代・年式"], mid: ["省エネ更新", "単価・プラン", "見直し", "明細で試算"], right: ["固定費", "削減"] };
-  }
-  return GENRE_DIAGRAM_DEFAULT;
-}
-
-function DiagramBox({ lines, accent = false }: { lines: string[]; accent?: boolean }) {
+/** 縦ステップ（spec §9）。who と days が全ステップにそろっている時だけ出す（数字を作れない商材では出さない） */
+export function FlowStepsView({ steps, totalNote }: { steps: FlowStep[]; totalNote?: string }) {
+  const ready =
+    Array.isArray(steps) &&
+    steps.length > 0 &&
+    steps.every((st) => !!st && !!st.title && !!st.who && typeof st.days === "string" && st.days.trim() !== "");
+  if (!ready) return null;
   return (
-    <div
-      className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border-2 px-2 py-3 text-center ${
-        accent ? "border-main bg-main-soft" : "border-line-strong bg-surface"
-      }`}
-    >
-      {lines.map((line, i) => (
-        <span
-          key={`${i}-${line}`}
-          className={`text-xs leading-snug ${i === 0 ? "font-semibold text-ink" : "font-medium text-sub"}`}
-        >
-          {line}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/**
- * ジャンルごとの流れ図。色でジャンルを分けず、ジャンル名と流れの言葉を文字で出す（中立色＋主色の矢印だけ）。
- * 図は SVG ではなく HTML で組む。SVG だと幅に合わせて文字ごと縮み、iPhone SE の幅で 8px 台になるため。
- * 文字は常に 12px（実効 11px 以上）。幅が狭いとき（420px 未満）は縦に積み、広いときは横に並べる。
- * 文字 #2A1F17 / #66574A は #FFFCF6 上で 15.7:1 / 6.8:1、薄い朱の箱 #FBE9E1 上でも 13.7:1 / 5.9:1、枠 #8E7B66 は 3.96:1、矢印・主色 #B0431D は 5.59:1。
- */
-export function GenreVisualIllustration({ genre }: { genre: string }) {
-  const d = pickGenreDiagram(genre);
-  const label = `${genre}の流れ：${d.left.join(" ")} → ${d.mid.join(" ")} → ${d.right.join(" ")}`;
-  return (
-    <div className="gurupo-genre-diagram rounded-control border border-line bg-surface-2 p-2">
-      <p className="mb-2 px-1 text-xs font-semibold text-ink">ジャンル：{genre}</p>
-      <div
-        role="img"
-        aria-label={label}
-        className="flex flex-col items-stretch gap-1 min-[420px]:grid min-[420px]:grid-cols-[1fr_auto_1.3fr_auto_0.8fr] min-[420px]:items-stretch min-[420px]:gap-1.5"
-      >
-        <DiagramBox lines={d.left} />
-        <span aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-main">
-          <span className="min-[420px]:hidden">↓</span>
-          <span className="hidden min-[420px]:inline">→</span>
-        </span>
-        <DiagramBox lines={d.mid} accent />
-        <span aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-main">
-          <span className="min-[420px]:hidden">↓</span>
-          <span className="hidden min-[420px]:inline">→</span>
-        </span>
-        <DiagramBox lines={d.right} />
-      </div>
-    </div>
-  );
-}
-
-export function FlowDiagram({ steps }: { steps: string[] }) {
-  return (
-    <div className="rounded-card border border-line bg-surface-2 p-4">
-      <div className="mb-3 text-xs font-medium text-sub">提案〜導入の基本フロー図解</div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-        {steps.map((step, idx) => (
-          <div
-            key={`${idx}-${step}`}
-            className="relative flex items-center gap-2 rounded-control border border-line bg-surface p-3 shadow-xs"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-main text-xs font-semibold text-white">
-              {idx + 1}
-            </span>
-            <span className="text-xs font-semibold leading-snug text-ink">{step}</span>
-          </div>
-        ))}
-      </div>
+    <div className="rounded-card border border-line bg-surface-2/60 p-4">
+      <h4 className="mb-3 text-xs font-semibold text-ink">申込から導入までのステップ</h4>
+      <ol>
+        {steps.map((st, i) => {
+          const last = i === steps.length - 1;
+          return (
+            <li key={`${i}-${st.title}`} className="flex gap-3">
+              {/* 番号の丸と、次のステップへつなぐ線（線は flex の伸びで描く。transform は使わない） */}
+              <div className="flex shrink-0 flex-col items-center">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-main text-xs font-bold text-white">
+                  {i + 1}
+                </span>
+                {!last && <span aria-hidden="true" className="w-[2px] flex-1 bg-line-strong" />}
+              </div>
+              <div className={`min-w-0 flex-1 ${last ? "" : "pb-4"}`}>
+                <p className="text-sm font-bold leading-snug text-ink">{st.title}</p>
+                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs leading-relaxed text-ink">
+                  <dt className="font-semibold text-sub">誰が</dt>
+                  <dd>{st.who}</dd>
+                  {st.prepare && (
+                    <>
+                      <dt className="font-semibold text-sub">用意するもの</dt>
+                      <dd className="[overflow-wrap:anywhere]">{st.prepare}</dd>
+                    </>
+                  )}
+                  <dt className="font-semibold text-sub">目安</dt>
+                  <dd>{st.days}</dd>
+                </dl>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {totalNote && (
+        <p className="mt-3 rounded-control bg-main-soft px-3 py-2 text-xs font-semibold text-main-text">{totalNote}</p>
+      )}
     </div>
   );
 }
