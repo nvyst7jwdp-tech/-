@@ -105,7 +105,7 @@ function PlanTableView({ table }: { table: PlanTable }) {
   return (
     <div className="space-y-2">
       {/* スマホでも横スクロールにならない幅（最小幅なし・金額は折り返さない・見出しは折り返す） */}
-      <div className="overflow-x-auto rounded-control border border-line">
+      <div className="max-w-full min-w-0 overflow-x-auto rounded-control border border-line">
         <table className="w-full border-collapse text-xs text-ink">
           <thead>
             <tr className="bg-surface-2">
@@ -263,7 +263,7 @@ function CostCompareView({ rows }: { rows: CostCompareRow[] }) {
 
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-control border border-line">
+      <div className="max-w-full min-w-0 overflow-x-auto rounded-control border border-line">
         <table className="w-full border-collapse text-xs text-ink">
           <thead>
             <tr className="bg-surface-2">
@@ -391,12 +391,12 @@ function BulletList({
     ) : (
     <div className="flex items-start gap-2">
       <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`} />
-      <span>{renderEmphasis(it)}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{renderEmphasis(it)}</span>
     </div>
     );
   return (
     <div
-      className={`rounded-card border p-4 ${
+      className={`min-w-0 rounded-card border p-4 ${
         warn ? "border-error/40 bg-error-soft/60" : "border-line bg-surface-2/60"
       }`}
     >
@@ -428,7 +428,7 @@ function BulletList({
             <span
               className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`}
             />
-            <span>{renderEmphasis(it)}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{renderEmphasis(it)}</span>
           </li>
           )
         )}
