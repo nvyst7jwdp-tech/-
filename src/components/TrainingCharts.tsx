@@ -1,5 +1,5 @@
-import React from "react";
 import type { DifferentiationPoint } from "../data/trainingTypes";
+import type { FlowStep } from "../data/trainingLessonTypes";
 
 export function DifferentiationChart({
   productName,
@@ -86,99 +86,50 @@ export function BeforeAfterVisual({
   );
 }
 
-type GenreDiagram = { left: string[]; mid: string[]; right: string[] };
-
-const GENRE_DIAGRAM_DEFAULT: GenreDiagram = {
-  left: ["課題ヒアリング", "ニーズ確認"],
-  mid: ["条件マッチング", "適正案内・比較"],
-  right: ["成約", "満足度"],
-};
-
-function pickGenreDiagram(genre: string): GenreDiagram {
-  if (genre === "デリバリー") {
-    return { left: ["飲食店", "調理・梱包"], mid: ["アプリ集客", "配達網活用"], right: ["顧客", "新規売上"] };
-  }
-  if (genre === "ぐるポ" || genre === "USEN関連") {
-    return { left: ["店舗運営", "インフラ"], mid: ["集客・決済", "BGM・光・電気", "一括最適化"], right: ["利益", "UP"] };
-  }
-  if (genre === "光回線・インターネット" || genre === "法人携帯") {
-    return { left: ["現行回線", "料金・速度確認"], mid: ["新規 / 転用", "事業者変更", "セット割・高速化"], right: ["通信", "快適"] };
-  }
-  if (genre === "エアコン" || genre === "電気") {
-    return { left: ["現在の設備", "電気代・年式"], mid: ["省エネ更新", "単価・プラン", "見直し", "明細で試算"], right: ["固定費", "削減"] };
-  }
-  return GENRE_DIAGRAM_DEFAULT;
-}
-
-function DiagramBox({ lines, accent = false }: { lines: string[]; accent?: boolean }) {
+/** 縦ステップ（spec §9）。who と days が全ステップにそろっている時だけ出す（数字を作れない商材では出さない） */
+export function FlowStepsView({ steps, totalNote }: { steps: FlowStep[]; totalNote?: string }) {
+  const ready =
+    Array.isArray(steps) &&
+    steps.length > 0 &&
+    steps.every((st) => !!st && !!st.title && !!st.who && typeof st.days === "string" && st.days.trim() !== "");
+  if (!ready) return null;
   return (
-    <div
-      className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-control border-2 px-2 py-3 text-center ${
-        accent ? "border-main bg-main-soft" : "border-line-strong bg-surface"
-      }`}
-    >
-      {lines.map((line, i) => (
-        <span
-          key={`${i}-${line}`}
-          className={`text-xs leading-snug ${i === 0 ? "font-semibold text-ink" : "font-medium text-sub"}`}
-        >
-          {line}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/**
- * ジャンルごとの流れ図。色でジャンルを分けず、ジャンル名と流れの言葉を文字で出す（中立色＋主色の矢印だけ）。
- * 図は SVG ではなく HTML で組む。SVG だと幅に合わせて文字ごと縮み、iPhone SE の幅で 8px 台になるため。
- * 文字は常に 12px（実効 11px 以上）。幅が狭いとき（420px 未満）は縦に積み、広いときは横に並べる。
- * 文字 #2A1F17 / #66574A は #FFFCF6 上で 15.7:1 / 6.8:1、薄い朱の箱 #FBE9E1 上でも 13.7:1 / 5.9:1、枠 #8E7B66 は 3.96:1、矢印・主色 #B0431D は 5.59:1。
- */
-export function GenreVisualIllustration({ genre }: { genre: string }) {
-  const d = pickGenreDiagram(genre);
-  const label = `${genre}の流れ：${d.left.join(" ")} → ${d.mid.join(" ")} → ${d.right.join(" ")}`;
-  return (
-    <div className="gurupo-genre-diagram rounded-control border border-line bg-surface-2 p-2">
-      <p className="mb-2 px-1 text-xs font-semibold text-ink">ジャンル：{genre}</p>
-      <div
-        role="img"
-        aria-label={label}
-        className="flex flex-col items-stretch gap-1 min-[420px]:grid min-[420px]:grid-cols-[1fr_auto_1.3fr_auto_0.8fr] min-[420px]:items-stretch min-[420px]:gap-1.5"
-      >
-        <DiagramBox lines={d.left} />
-        <span aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-main">
-          <span className="min-[420px]:hidden">↓</span>
-          <span className="hidden min-[420px]:inline">→</span>
-        </span>
-        <DiagramBox lines={d.mid} accent />
-        <span aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-main">
-          <span className="min-[420px]:hidden">↓</span>
-          <span className="hidden min-[420px]:inline">→</span>
-        </span>
-        <DiagramBox lines={d.right} />
-      </div>
-    </div>
-  );
-}
-
-export function FlowDiagram({ steps }: { steps: string[] }) {
-  return (
-    <div className="rounded-card border border-line bg-surface-2 p-4">
-      <div className="mb-3 text-xs font-medium text-sub">提案〜導入の基本フロー図解</div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-        {steps.map((step, idx) => (
-          <div
-            key={`${idx}-${step}`}
-            className="relative flex items-center gap-2 rounded-control border border-line bg-surface p-3 shadow-xs"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-main text-xs font-semibold text-white">
-              {idx + 1}
-            </span>
-            <span className="text-xs font-semibold leading-snug text-ink">{step}</span>
-          </div>
-        ))}
-      </div>
+    <div className="rounded-card border border-line bg-surface-2/60 p-4">
+      <h4 className="mb-3 text-xs font-semibold text-ink">申込から導入までのステップ</h4>
+      <ol>
+        {steps.map((st, i) => {
+          const last = i === steps.length - 1;
+          return (
+            <li key={`${i}-${st.title}`} className="flex gap-3">
+              {/* 番号の丸と、次のステップへつなぐ線（線は flex の伸びで描く。transform は使わない） */}
+              <div className="flex shrink-0 flex-col items-center">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-main text-xs font-bold text-white">
+                  {i + 1}
+                </span>
+                {!last && <span aria-hidden="true" className="w-[2px] flex-1 bg-line-strong" />}
+              </div>
+              <div className={`min-w-0 flex-1 ${last ? "" : "pb-4"}`}>
+                <p className="text-sm font-bold leading-snug text-ink">{st.title}</p>
+                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs leading-relaxed text-ink">
+                  <dt className="font-semibold text-sub">誰が</dt>
+                  <dd>{st.who}</dd>
+                  {st.prepare && (
+                    <>
+                      <dt className="font-semibold text-sub">用意するもの</dt>
+                      <dd className="[overflow-wrap:anywhere]">{st.prepare}</dd>
+                    </>
+                  )}
+                  <dt className="font-semibold text-sub">目安</dt>
+                  <dd>{st.days}</dd>
+                </dl>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {totalNote && (
+        <p className="mt-3 rounded-control bg-main-soft px-3 py-2 text-xs font-semibold text-main-text">{totalNote}</p>
+      )}
     </div>
   );
 }
