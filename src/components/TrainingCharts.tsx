@@ -1,50 +1,5 @@
 import React from "react";
-import type { DifferentiationPoint, TrainingMetric } from "../data/trainingTypes";
-
-// 特性バーは色で意味を分けない（項目名と点数を文字で出す）。1色（B案の茶）にそろえる。
-// バー #5B3A29 は白地で 10.1:1、点数バッジの文字 #5B3A29 on #EFE4DA は 8.1:1。
-const METRIC_PALETTE = { bar: "#5B3A29", bg: "#EFE4DA", text: "#5B3A29" };
-
-export function MetricsBarChart({ metrics }: { metrics: TrainingMetric[] }) {
-  return (
-    <div className="rounded-card border border-line bg-surface p-4 shadow-card">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-medium tracking-wide text-sub">
-          商材特性グラフ（営業視点 100点評価目安）
-        </span>
-        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
-          導入判断チャート
-        </span>
-      </div>
-      <div className="space-y-3">
-        {metrics.map((m) => {
-          const palette = METRIC_PALETTE;
-          const widthPct = Math.max(8, Math.min(100, m.score));
-          return (
-            <div key={m.label}>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="font-semibold text-ink">{m.label}</span>
-                <span
-                  className="rounded-badge px-1.5 py-0.5 text-[11px] font-semibold"
-                  style={{ backgroundColor: palette.bg, color: palette.text }}
-                >
-                  {m.score} / 100
-                </span>
-              </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className="h-full rounded-full transition-[width] duration-500"
-                  style={{ width: `${widthPct}%`, backgroundColor: palette.bar }}
-                />
-              </div>
-              <p className="mt-1 text-xs text-sub">{m.note}</p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+import type { DifferentiationPoint } from "../data/trainingTypes";
 
 export function DifferentiationChart({
   productName,
@@ -87,60 +42,6 @@ export function DifferentiationChart({
             </p>
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-const GAUGE_ARC = "M40 8 a32 32 0 1 1 0 64 a32 32 0 1 1 0 -64";
-
-export function ReadinessGauge({
-  metrics,
-  reqCount,
-  stepCount,
-}: {
-  metrics: TrainingMetric[];
-  reqCount: number;
-  stepCount: number;
-}) {
-  const avg = Math.round(
-    metrics.reduce((acc, m) => acc + m.score, 0) / Math.max(1, metrics.length)
-  );
-
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-3.5 shadow-2xs">
-        <svg className="h-20 w-20 shrink-0" viewBox="0 0 80 80" role="img" aria-label={`総合おすすめ度 ${avg}点`}>
-          {/* 真上から時計回りに描く円（path）。回転ではなく始点を上にして、transform を使わない */}
-          <path d={GAUGE_ARC} stroke="#E3D5C0" strokeWidth="8" fill="none" />
-          <path
-            d={GAUGE_ARC}
-            pathLength={100}
-            stroke="#B0431D"
-            strokeWidth="8"
-            strokeDasharray={100}
-            strokeDashoffset={100 - Math.max(0, Math.min(100, avg))}
-            strokeLinecap="round"
-            fill="none"
-          />
-        </svg>
-        <div>
-          <div className="text-xs font-medium text-sub">総合おすすめ度</div>
-          <div className="text-xl font-bold text-main-text">{avg}点</div>
-          <div className="text-xs text-sub">特性平均スコア</div>
-        </div>
-      </div>
-
-      <div className="flex flex-col justify-center rounded-card border border-line bg-surface-2 p-3.5">
-        <div className="text-xs font-medium text-sub">事前準備アイテム</div>
-        <div className="mt-0.5 text-xl font-bold text-ink">{reqCount}項目</div>
-        <div className="text-xs text-sub">商談前に確認・回収</div>
-      </div>
-
-      <div className="flex flex-col justify-center rounded-card border border-line bg-surface-2 p-3.5">
-        <div className="text-xs font-medium text-sub">導入完了までの手順</div>
-        <div className="mt-0.5 text-xl font-bold text-ink">{stepCount}ステップ</div>
-        <div className="text-xs text-sub">申込〜利用開始まで</div>
       </div>
     </div>
   );

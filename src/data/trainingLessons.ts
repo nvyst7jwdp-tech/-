@@ -1,0 +1,168 @@
+import type { ProductTrainingMaterial } from "./trainingTypes";
+import {
+  getFiberChapterContent,
+  getFiberChecklist,
+  getFiberQuizzes,
+  getFiberSources,
+} from "./trainingLessonContentFiber";
+import type { TrainingQuizQuestion } from "./trainingTypes";
+import type {
+  Block,
+  Chapter,
+  ChapterKind,
+  PracticeCheckItem,
+  Source,
+  TrainingLesson,
+} from "./trainingLessonTypes";
+
+export const FIBER_GENRE = "光回線・インターネット";
+
+/** 章の枠（順番どおり）。章の数・並びはここと buildTrainingLesson で変えられる */
+const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[] = [
+  { kind: "overview", title: "概要", shortLabel: "概要" },
+  { kind: "fit_and_pitch", title: "向いている人・提案", shortLabel: "向いている人・提案" },
+  { kind: "plans", title: "基本料金の全プラン", shortLabel: "基本料金" },
+  {
+    kind: "initial_campaign",
+    title: "初期費用と、キャンペーン後の実際の金額",
+    shortLabel: "初期費用・キャンペーン",
+  },
+  { kind: "bundle_discount", title: "セット割", shortLabel: "セット割" },
+  { kind: "comparison", title: "他との違い", shortLabel: "他との違い" },
+  { kind: "flow", title: "申込の流れ", shortLabel: "申込の流れ" },
+  { kind: "objections", title: "断り文句と返し方・注意点", shortLabel: "断り文句・注意点" },
+  { kind: "quiz_sources", title: "クイズと出典", shortLabel: "クイズ・出典" },
+];
+
+function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
+  const list = (title: string, items: string[], tone?: "warning"): Block[] =>
+    items.length > 0 ? [{ type: "bullets", title, items, tone }] : [];
+
+  switch (kind) {
+    case "overview":
+      return [
+        { type: "image", slideNo: 1 },
+        { type: "genreVisual" },
+        { type: "overview" },
+        ...list("商談前の要点（これだけは押さえる）", m.keyPoints),
+        ...(m.scaleAndStats
+          ? ([{ type: "callout", tone: "info", body: m.scaleAndStats }] as Block[])
+          : []),
+      ];
+    case "fit_and_pitch":
+      return [
+        { type: "fit" },
+        ...list("導入で解決できる課題", m.solvedIssues),
+        ...list("商材の強み", m.strengths),
+        ...list("利便性・運用メリット", m.convenience),
+        ...(m.solvedIssues.length > 0 && m.caseStudies.length > 0
+          ? ([{ type: "beforeAfter" }] as Block[])
+          : []),
+        ...list("導入事例・活用イメージ", m.caseStudies),
+      ];
+    case "plans":
+      // 今は既存の箇条書きのまま。全プランの表（planTable）は後でデータが用意できてから入れる
+      return [
+        { type: "image", slideNo: 2 },
+        ...list("料金体系・キャンペーン・特典詳細", m.pricingAndCampaigns),
+        { type: "pending", label: "全プランの料金表" },
+      ];
+    case "initial_campaign":
+      return [
+        { type: "image", slideNo: 5 },
+        { type: "pending", label: "初期費用とキャンペーン後の実際の金額" },
+      ];
+    case "bundle_discount":
+      return [{ type: "pending", label: "セット割の情報" }];
+    case "comparison":
+      return m.differentiation.length > 0 ? [{ type: "differentiation" }] : [];
+    case "flow":
+      return [
+        { type: "image", slideNo: 3 },
+        ...(m.requirements.length > 0 ? ([{ type: "requirements" }] as Block[]) : []),
+        ...(m.flowSteps.length > 0 ? ([{ type: "flowDiagram" }] as Block[]) : []),
+      ];
+    case "objections":
+      return [
+        { type: "image", slideNo: 4 },
+        ...(m.faqCounters.length > 0 ? ([{ type: "faq" }] as Block[]) : []),
+        ...list("提案・運用時の注意点（リスク回避）", m.cautions, "warning"),
+      ];
+    case "quiz_sources":
+      return [
+        ...(m.quizzes.length > 0 ? ([{ type: "quiz" }] as Block[]) : []),
+        ...(m.references.length > 0 ? ([{ type: "references" }] as Block[]) : []),
+        ...(m.needsConfirmation.length > 0
+          ? ([{ type: "needsConfirmation" }] as Block[])
+          : []),
+      ];
+  }
+}
+
+const CHAPTER_ID_PREFIX = "ch-";
+
+function checklistFor(m: ProductTrainingMaterial): PracticeCheckItem[] {
+  const id = (kind: ChapterKind) => `${CHAPTER_ID_PREFIX}${kind}`;
+  // 特定の金額や条件は書かない、一般的な確認項目だけにする
+  if (m.genre === FIBER_GENRE) {
+    return [
+      { id: "new-or-switch", label: "新規か、転用・事業者変更かを確かめた", relatedChapterId: id("overview") },
+      { id: "fit", label: "お客様の状況に合う提案かを確かめた", relatedChapterId: id("fit_and_pitch") },
+      { id: "home-speed", label: "戸建かマンションか、速さを確かめた", relatedChapterId: id("plans") },
+      {
+        id: "initial-campaign",
+        label: "初期費用と、キャンペーン後の実際の金額を説明できる",
+        relatedChapterId: id("initial_campaign"),
+      },
+      { id: "bundle", label: "セット割の対象か確かめた", relatedChapterId: id("bundle_discount") },
+      { id: "cancel-fee", label: "解約金・工事費の注意を伝えた", relatedChapterId: id("objections") },
+    ];
+  }
+  return [
+    { id: "overview", label: "サービスの内容を一言で説明できる", relatedChapterId: id("overview") },
+    { id: "fit", label: "お客様の状況に合う提案かを確かめた", relatedChapterId: id("fit_and_pitch") },
+    { id: "price", label: "料金と、キャンペーンの条件を説明できる", relatedChapterId: id("plans") },
+    { id: "flow", label: "申込の流れと必要なものを案内した", relatedChapterId: id("flow") },
+    { id: "cautions", label: "注意点を伝えた", relatedChapterId: id("objections") },
+    { id: "counter", label: "断り文句への返し方を確認した", relatedChapterId: id("objections") },
+  ];
+}
+
+/** 既存の ProductTrainingMaterial から、章立てのレッスンを組み立てる */
+export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
+  const chapters: Chapter[] = CHAPTER_FRAMES.map((f) => {
+    // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
+    const blocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
+    // 中身が何もない章は「準備中」にする
+    return {
+      id: `${CHAPTER_ID_PREFIX}${f.kind}`,
+      kind: f.kind,
+      title: f.title,
+      shortLabel: f.shortLabel,
+      blocks: blocks.length > 0 ? blocks : [{ type: "pending", label: f.title }],
+    };
+  });
+
+  const fiberSources = getFiberSources(material.productId);
+  const sources: Source[] =
+    fiberSources ??
+    material.references.map((r, i) => ({
+      id: `ref-${i + 1}`,
+      label: r.title,
+      url: r.url,
+      checkedDate: material.checkedDate,
+    }));
+
+  return {
+    productId: material.productId,
+    chapters,
+    practice: { checklist: getFiberChecklist(material.productId) ?? checklistFor(material) },
+    sources,
+    quizzes: getFiberQuizzes(material.productId),
+  };
+}
+
+/** 研修クイズ。光回線で取り込み済みならその3問、なければ既存の material.quizzes */
+export function quizzesFor(material: ProductTrainingMaterial): TrainingQuizQuestion[] {
+  return getFiberQuizzes(material.productId) ?? material.quizzes;
+}
