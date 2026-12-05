@@ -24,7 +24,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "plans": [
         {
           "type": "text",
-          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。割引適用前の月額基本料は、公式FAQと表示額の食い違いがあるため『公式で確認』とします。ホーム1ギガについては、割引額からの逆算で約6,380円（プロバイダ料込み）という参考値がありますが、公式の直接記載ではないため『公式で確認』のままにします。"
+          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です。出典はキャンペーンページと重要事項説明書（2026/12/5確認）。6ギガ・10ギガおよびマンションの通常料金は公式で確認です。"
         },
         {
           "type": "planTable",
@@ -52,7 +52,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               },
               {
                 "key": "base",
-                "label": "割引適用前の月額基本料",
+                "label": "通常料金（13か月目以降）",
                 "align": "right"
               }
             ],
@@ -87,15 +87,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "公式注記※3（つづけて割550＋まとめてあんしん割最大330）適用後。対応表でも『13カ月目以降5,500円（つづけて割等の割引適用後）』と記載"
                       },
                       "base": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 6380,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
+                        "note": "通常料金6,380円（13か月目以降）。プロバイダ料込み。出典：キャンペーンページと重要事項説明書（2026/12/5確認）",
                         "sourceIds": [
-                          "s-bbiq-price"
+                          "s-bbiq-recommend-start",
+                          "s-bbiq-jyuyoujikou"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式FAQの『戸建住宅は通常4,950円/月』は、ホームの割引後表示（13カ月目以降5,500円）と整合しないため採用しない（対応表）。割引適用前の基本料は公式で確認。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -130,11 +131,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "割引適用前の基本料は公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -169,11 +170,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "割引適用前の基本料は公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   }
@@ -193,11 +194,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "加入戸数ごとの通常料金は公式で確認。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式FAQの『集合住宅は通常6,380円/月』は割引後表示と整合しないため採用しない。加入戸数ごとの基本料は公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -212,11 +213,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -231,11 +232,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   }
@@ -247,7 +248,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "開通月0円/月は、キャンペーン表示のカードに載っている。キャンペーンなしでも開通月が0円かは公式で確認。",
               "法人向け（プラスタイプ・オフィスタイプ）は別プランで、本表・キャンペーンの対象外。",
               "つづけて割はホームタイプ・プラスタイプ対象、36カ月自動更新、更新期間外の解約は前月プランの1カ月分の基本料相当。24カ月以内の解約は期間内解約料、全撤去は11,000円。",
-              "割引適用前の月額基本料は『公式で確認』のまま。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。出典 https://www.bbiq.jp/hikari/internet/price/（2026/12/5）。"
+              "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5確認）。"
             ]
           }
         },
@@ -259,7 +260,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "initial_campaign": [
         {
           "type": "text",
-          "body": "初期費用は事務手数料880円＋標準工事費43,560円（分割）です。工事費割引後は、公式の分割額と同じ金額を月額から割り引く、という公式の仕組みで説明します。『実質無料』とは書きません。月額のキャンペーン後の額は、基本料が未確認のため公式の表示額を『割引適用後表示』として載せ、こちらで引き算してはいません。割引適用前の月額は『公式で確認』のままです。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。"
+          "body": "初期費用は事務手数料880円＋標準工事費43,560円（分割）です。工事費割引後は、公式の分割額と同じ金額を月額から割り引く、という公式の仕組みで説明します。『実質無料』とは書きません。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です（キャンペーンページ・重要事項説明書、2026/12/5確認）。月額のキャンペーン適用後の公式表示（2〜12カ月目2,970円、13カ月目以降5,500円）は、通常料金とは分けて載せています。"
         },
         {
           "type": "costCompare",
@@ -348,14 +349,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "tax": "不明",
                 "unit": "月",
                 "status": "official_check",
+                "note": "2〜12カ月目の通常料金の公式記載は今回確認していない。ホーム1ギガの通常料金6,380円は13か月目以降（キャンペーンページ・重要事項説明書、2026/12/5）。",
                 "sourceIds": [
+                  "s-bbiq-recommend-start",
+                  "s-bbiq-jyuyoujikou",
                   "s-bbiq-price"
                 ],
-                "checkedDate": "2026-12-05",
-                "note": "割引適用前の基本料は公式表で未確認（FAQと表示額の食い違い）。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。"
+                "checkedDate": "2026-12-05"
               },
               "afterCampaign": {
-                "text": "公式のWeb・電話手続き限定表示は2,970円/月。内訳は公式注記：月額料金割引キャンペーン1,100円＋ギガスタート割1,430円＋つづけて割550円＋九電グループまとめてあんしん割最大330円。割引適用前の基本料は公式の直接記載がないため『公式で確認』のまま。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。ぐるポ経由がこの表示の対象かは公式で確認。",
+                "text": "公式のWeb・電話手続き限定表示は2,970円/月。内訳は公式注記：月額料金割引キャンペーン1,100円＋ギガスタート割1,430円＋つづけて割550円＋九電グループまとめてあんしん割最大330円。ホーム1ギガの通常料金は6,380円（13か月目以降）。ぐるポ経由がこの表示の対象かは公式で確認。",
                 "status": "confirmed"
               },
               "campaign": {
@@ -368,6 +371,25 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                   "プラスタイプ、オフィスタイプ、一括契約プラン、メールプランは対象外",
                   "公式サイト・自社窓口（BBIQ公式サイトまたはQTnetお客さまセンター）からの手続きが対象（ぐるポ経由は公式で確認）（りくさん回答・2026/12/5）。公式条件文に取次・販売パートナー経由は含まれていない。"
                 ]
+              }
+            },
+            {
+              "item": "ホーム1ギガの通常料金（13か月目以降）",
+              "normal": {
+                "amountYen": 6380,
+                "tax": "税込",
+                "unit": "月",
+                "status": "confirmed",
+                "note": "通常料金6,380円（13か月目以降）。プロバイダ料込み。出典：キャンペーンページと重要事項説明書（2026/12/5確認）",
+                "sourceIds": [
+                  "s-bbiq-recommend-start",
+                  "s-bbiq-jyuyoujikou"
+                ],
+                "checkedDate": "2026-12-05"
+              },
+              "afterCampaign": {
+                "text": "13カ月目以降の公式の割引適用後表示は5,500円/月（つづけて割等。料金ページ、2026/12/5）。通常料金6,380円（13か月目以降）とは分けて記載。",
+                "status": "confirmed"
               }
             }
           ]
@@ -461,13 +483,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQ 公式トップ（確認日 2026-12-03） https://www.bbiq.jp/",
             "BBIQ 料金・初期費用 公式（確認日 2026-12-05） https://www.bbiq.jp/hikari/internet/price/",
             "BBIQ 開通までの流れ 公式（確認日 2026-12-03） https://www.bbiq.jp/hikari/start/",
-            "BBIQ 販売パートナー（取次の参考）（確認日 2026-12-03） https://www.bbiq.jp/businesspartner/"
+            "BBIQ 販売パートナー（取次の参考）（確認日 2026-12-03） https://www.bbiq.jp/businesspartner/",
+            "BBIQ キャンペーンページ（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/recommend/start/",
+            "BBIQ 重要事項説明書PDF（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf"
           ]
         },
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：割引適用前の月額基本料は公式で確認（参考：ホーム1ギガは逆算で約6,380円。公式の直接記載ではない）／ぐるポ経由が月額割引・工事費相当割の対象か／取次での申込窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか／マンションの加入戸数ごとの基本料。"
+          "body": "残っている確認事項：6ギガ・10ギガおよびマンションの通常料金／ぐるポ経由が月額割引・工事費相当割の対象か／取次での手続き窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか／マンションの加入戸数ごとの料金。ホーム1ギガの通常料金は6,380円（13か月目以降）で確認済み（2026/12/5）。"
         }
       ],
       "fit_and_pitch": [
@@ -523,7 +547,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQは九州7県が対象の地域の回線。九州の外では使えないので、まずエリアを確かめる。",
             "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
-            "割引適用前の月額基本料は公式で確認。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。出典 https://www.bbiq.jp/hikari/internet/price/（2026/12/5）。",
+            "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後。",
             "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホのセット割ではない。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
@@ -597,6 +621,18 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "BBIQ 販売パートナー（取次の参考）",
         "url": "https://www.bbiq.jp/businesspartner/",
         "checkedDate": "2026-12-03"
+      },
+      {
+        "id": "s-bbiq-recommend-start",
+        "label": "BBIQ キャンペーンページ（通常料金の記載）",
+        "url": "https://www.bbiq.jp/hikari/recommend/start/",
+        "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-bbiq-jyuyoujikou",
+        "label": "BBIQ 重要事項説明書PDF（通常料金の記載）",
+        "url": "https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf",
+        "checkedDate": "2026-12-05"
       }
     ],
     "checklist": [
@@ -705,7 +741,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "plans": [
         {
           "type": "text",
-          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。（T）は取次（トスアップ）経由の案内です。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。割引適用前の月額基本料は、公式FAQと表示額の食い違いがあるため『公式で確認』とします。ホーム1ギガについては、割引額からの逆算で約6,380円（プロバイダ料込み）という参考値がありますが、公式の直接記載ではないため『公式で確認』のままにします。"
+          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です。出典はキャンペーンページと重要事項説明書（2026/12/5確認）。6ギガ・10ギガおよびマンションの通常料金は公式で確認です。"
         },
         {
           "type": "planTable",
@@ -733,7 +769,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               },
               {
                 "key": "base",
-                "label": "割引適用前の月額基本料",
+                "label": "通常料金（13か月目以降）",
                 "align": "right"
               }
             ],
@@ -768,15 +804,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "公式注記※3（つづけて割550＋まとめてあんしん割最大330）適用後。対応表でも『13カ月目以降5,500円（つづけて割等の割引適用後）』と記載"
                       },
                       "base": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 6380,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
+                        "note": "通常料金6,380円（13か月目以降）。プロバイダ料込み。出典：キャンペーンページと重要事項説明書（2026/12/5確認）",
                         "sourceIds": [
-                          "s-bbiq-price"
+                          "s-bbiq-recommend-start",
+                          "s-bbiq-jyuyoujikou"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式FAQの『戸建住宅は通常4,950円/月』は、ホームの割引後表示（13カ月目以降5,500円）と整合しないため採用しない（対応表）。割引適用前の基本料は公式で確認。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -811,11 +848,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "割引適用前の基本料は公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -850,11 +887,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "割引適用前の基本料は公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   }
@@ -874,11 +911,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "加入戸数ごとの通常料金は公式で確認。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式FAQの『集合住宅は通常6,380円/月』は割引後表示と整合しないため採用しない。加入戸数ごとの基本料は公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -893,11 +930,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   },
@@ -912,11 +949,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
+                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
-                        "checkedDate": "2026-12-05",
-                        "note": "公式で確認"
+                        "checkedDate": "2026-12-05"
                       }
                     }
                   }
@@ -928,7 +965,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "開通月0円/月は、キャンペーン表示のカードに載っている。キャンペーンなしでも開通月が0円かは公式で確認。",
               "法人向け（プラスタイプ・オフィスタイプ）は別プランで、本表・キャンペーンの対象外。",
               "つづけて割はホームタイプ・プラスタイプ対象、36カ月自動更新、更新期間外の解約は前月プランの1カ月分の基本料相当。24カ月以内の解約は期間内解約料、全撤去は11,000円。",
-              "割引適用前の月額基本料は『公式で確認』のまま。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。出典 https://www.bbiq.jp/hikari/internet/price/（2026/12/5）。"
+              "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5確認）。"
             ]
           }
         },
@@ -940,7 +977,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "initial_campaign": [
         {
           "type": "text",
-          "body": "初期費用は事務手数料880円＋標準工事費43,560円（分割）です。工事費割引後は、公式の分割額と同じ金額を月額から割り引く、という公式の仕組みで説明します。『実質無料』とは書きません。月額のキャンペーン後の額は、基本料が未確認のため公式の表示額を『割引適用後表示』として載せ、こちらで引き算してはいません。割引適用前の月額は『公式で確認』のままです。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。"
+          "body": "初期費用は事務手数料880円＋標準工事費43,560円（分割）です。工事費割引後は、公式の分割額と同じ金額を月額から割り引く、という公式の仕組みで説明します。『実質無料』とは書きません。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です（キャンペーンページ・重要事項説明書、2026/12/5確認）。月額のキャンペーン適用後の公式表示（2〜12カ月目2,970円、13カ月目以降5,500円）は、通常料金とは分けて載せています。"
         },
         {
           "type": "costCompare",
@@ -1029,14 +1066,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "tax": "不明",
                 "unit": "月",
                 "status": "official_check",
+                "note": "2〜12カ月目の通常料金の公式記載は今回確認していない。ホーム1ギガの通常料金6,380円は13か月目以降（キャンペーンページ・重要事項説明書、2026/12/5）。",
                 "sourceIds": [
+                  "s-bbiq-recommend-start",
+                  "s-bbiq-jyuyoujikou",
                   "s-bbiq-price"
                 ],
-                "checkedDate": "2026-12-05",
-                "note": "割引適用前の基本料は公式表で未確認（FAQと表示額の食い違い）。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。"
+                "checkedDate": "2026-12-05"
               },
               "afterCampaign": {
-                "text": "公式のWeb・電話手続き限定表示は2,970円/月。内訳は公式注記：月額料金割引キャンペーン1,100円＋ギガスタート割1,430円＋つづけて割550円＋九電グループまとめてあんしん割最大330円。割引適用前の基本料は公式の直接記載がないため『公式で確認』のまま。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。ぐるポ経由がこの表示の対象かは公式で確認。",
+                "text": "公式のWeb・電話手続き限定表示は2,970円/月。内訳は公式注記：月額料金割引キャンペーン1,100円＋ギガスタート割1,430円＋つづけて割550円＋九電グループまとめてあんしん割最大330円。ホーム1ギガの通常料金は6,380円（13か月目以降）。ぐるポ経由がこの表示の対象かは公式で確認。",
                 "status": "confirmed"
               },
               "campaign": {
@@ -1049,6 +1088,25 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                   "プラスタイプ、オフィスタイプ、一括契約プラン、メールプランは対象外",
                   "公式サイト・自社窓口（BBIQ公式サイトまたはQTnetお客さまセンター）からの手続きが対象（ぐるポ経由は公式で確認）（りくさん回答・2026/12/5）。公式条件文に取次・販売パートナー経由は含まれていない。"
                 ]
+              }
+            },
+            {
+              "item": "ホーム1ギガの通常料金（13か月目以降）",
+              "normal": {
+                "amountYen": 6380,
+                "tax": "税込",
+                "unit": "月",
+                "status": "confirmed",
+                "note": "通常料金6,380円（13か月目以降）。プロバイダ料込み。出典：キャンペーンページと重要事項説明書（2026/12/5確認）",
+                "sourceIds": [
+                  "s-bbiq-recommend-start",
+                  "s-bbiq-jyuyoujikou"
+                ],
+                "checkedDate": "2026-12-05"
+              },
+              "afterCampaign": {
+                "text": "13カ月目以降の公式の割引適用後表示は5,500円/月（つづけて割等。料金ページ、2026/12/5）。通常料金6,380円（13か月目以降）とは分けて記載。",
+                "status": "confirmed"
               }
             }
           ]
@@ -1152,13 +1210,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQ 公式トップ（確認日 2026-12-03） https://www.bbiq.jp/",
             "BBIQ 料金・初期費用 公式（確認日 2026-12-05） https://www.bbiq.jp/hikari/internet/price/",
             "BBIQ 開通までの流れ 公式（確認日 2026-12-03） https://www.bbiq.jp/hikari/start/",
-            "BBIQ 販売パートナー（取次の参考）（確認日 2026-12-03） https://www.bbiq.jp/businesspartner/"
+            "BBIQ 販売パートナー（取次の参考）（確認日 2026-12-03） https://www.bbiq.jp/businesspartner/",
+            "BBIQ キャンペーンページ（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/recommend/start/",
+            "BBIQ 重要事項説明書PDF（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf"
           ]
         },
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：割引適用前の月額基本料は公式で確認（参考：ホーム1ギガは逆算で約6,380円。公式の直接記載ではない）／ぐるポ経由が月額割引・工事費相当割の対象か／取次での申込窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか／マンションの加入戸数ごとの基本料。"
+          "body": "残っている確認事項：6ギガ・10ギガおよびマンションの通常料金／ぐるポ経由が月額割引・工事費相当割の対象か／取次での手続き窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか／マンションの加入戸数ごとの料金。ホーム1ギガの通常料金は6,380円（13か月目以降）で確認済み（2026/12/5）。"
         }
       ],
       "fit_and_pitch": [
@@ -1214,7 +1274,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQは九州7県が対象の地域の回線。まずエリアを確かめる。",
             "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
-            "割引適用前の月額基本料は公式で確認。参考：逆算で約6,380円（ホーム1ギガ・プロバイダ料込み。割引額からの逆算であり、公式の直接記載ではない）。出典 https://www.bbiq.jp/hikari/internet/price/（2026/12/5）。",
+            "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後。",
             "BBIQ（通常）との中身の違いは、対応表では5枚目の窓口の記載だけ。お店に話す内容（コース・料金・工事）は同じ。",
             "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホのセット割ではない。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
@@ -1289,6 +1349,18 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "BBIQ 販売パートナー（取次の参考）",
         "url": "https://www.bbiq.jp/businesspartner/",
         "checkedDate": "2026-12-03"
+      },
+      {
+        "id": "s-bbiq-recommend-start",
+        "label": "BBIQ キャンペーンページ（通常料金の記載）",
+        "url": "https://www.bbiq.jp/hikari/recommend/start/",
+        "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-bbiq-jyuyoujikou",
+        "label": "BBIQ 重要事項説明書PDF（通常料金の記載）",
+        "url": "https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf",
+        "checkedDate": "2026-12-05"
       }
     ],
     "checklist": [
@@ -12623,8 +12695,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "tax": "不明",
                 "unit": "回",
                 "status": "official_check",
-                "note": "AIR-1の公式（料金表画像・特商法の画像）に事務手数料の記載なし。AiR-WiFiの3,300円は別サービスのため使わない。",
+                "note": "公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認",
                 "sourceIds": [
+                  "teras-wifi",
                   "teras-air1-img",
                   "teras-air1-img2"
                 ],
@@ -12684,7 +12757,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "支払いは本人名義のクレジットカードのみ（海外発行・デビット等は不可）。弊社規定の審査あり。",
             "契約書面を受け取った日から8日以内は初期契約解除・クーリングオフの対象（契約確認書）。",
-            "AIR-1の事務手数料は公式に記載がないため公式で確認。AiR-WiFiの3,300円は別サービスのため使わない。"
+            "公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認"
           ],
           "title": "注意"
         },
@@ -12751,7 +12824,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "items": [
             "AIR-1：2026/12/5確認。Air2：2026/12/3取得の契約確認書PDFで確認。",
-            "AIR-1の事務手数料は公式に記載がないため公式で確認（AiR-WiFiの3,300円は別サービスのため使わない）。問い合わせ電話、発送時期：公式資料で異なるため公式で確認。",
+            "公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認。問い合わせ電話、発送時期：公式資料で異なるため公式で確認。",
             "扱うプラン（AIR-1／Air2）：両方掲載。"
           ],
           "title": "確認日・公式で確認が残る点"
@@ -12809,7 +12882,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "光回線は工事で光ファイバーを引く。Go-Fiは工事不要のモバイルWi-Fiルーター。",
             "【通常】AIR-1（公式料金表）：Go-Fi20 3,718円／Go-Fi100 6,578円/月（3年割適用・3年契約）。解除料3,630円／6,490円。ユニバーサルサービス料などは別途。",
             "【通常】Air2（契約確認書）：20GB 4,381円／100GB 6,581円/月（1〜36ヶ月目）。解除料1,760円／3,960円。3年以内の解約は端末の分割残額も。",
-            "AIR-1の事務手数料は公式に記載がないため公式で確認。AiR-WiFiの3,300円は別サービスのため使わない。Air2（契約確認書）は4,950円。"
+            "AIR-1の事務手数料：公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認"
           ]
         }
       ],
