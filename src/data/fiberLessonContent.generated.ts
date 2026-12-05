@@ -13732,12 +13732,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "table": {
             "columns": [
               {
-                "key": "region",
-                "label": "エリア"
-              },
-              {
                 "key": "plan",
                 "label": "プラン"
+              },
+              {
+                "key": "area",
+                "label": "提供エリア"
               },
               {
                 "key": "speed",
@@ -13755,7 +13755,6 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "rows": [
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンション・スーパーハイスピードタイプ 隼（ひかり配線方式）プラン2",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13768,12 +13767,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンション・スーパーハイスピードタイプ 隼（ひかり配線方式）プラン1",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13785,12 +13784,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンション・スーパーハイスピードタイプ 隼（ひかり配線方式）ミニ",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13803,12 +13802,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンションタイプ（LAN方式）プラン2",
                       "speed": "100Mbps",
                       "price": {
@@ -13821,12 +13820,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンションタイプ（LAN方式）プラン1",
                       "speed": "100Mbps",
                       "price": {
@@ -13838,12 +13837,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンションタイプ（LAN方式）ミニ",
                       "speed": "100Mbps",
                       "price": {
@@ -13856,12 +13855,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "マンション・ギガラインタイプ 16契約以上見込める場合（プラン2）",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13873,12 +13872,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-mn"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "マンション・ギガラインタイプ 8契約以上見込める場合（プラン1）",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13890,12 +13889,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-mn"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "マンション・ギガラインタイプ 4契約以上見込める場合（ミニ）",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13907,7 +13906,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-mn"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   }
                 ]
@@ -13917,7 +13917,6 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "rows": [
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "ファミリー・スーパーハイスピードタイプ 隼",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13929,12 +13928,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-next"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "ファミリー・ギガラインタイプ",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13946,7 +13945,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-next"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   }
                 ]
