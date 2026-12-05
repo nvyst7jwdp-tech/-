@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, Info } from "lucide-react";
+import { KeyPointBox, renderEmphasis } from "./TrainingEmphasis";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import type {
   Block,
@@ -350,7 +351,7 @@ function BulletList({
             <span
               className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`}
             />
-            <span>{it}</span>
+            <span>{renderEmphasis(it)}</span>
           </li>
         ))}
       </ul>
@@ -376,16 +377,18 @@ export function ChapterBlock({
 }) {
   switch (block.type) {
     case "text":
-      return <p className="text-sm leading-relaxed text-ink">{block.body}</p>;
+      return <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>;
     case "bullets":
       return <BulletList title={block.title} items={block.items} tone={block.tone} />;
     case "talk":
       return (
         <div className="rounded-control border border-main-soft bg-main-soft/40 p-3">
           {block.speaker && <div className="mb-1 text-xs font-semibold text-main-text">{block.speaker}</div>}
-          <p className="text-sm leading-relaxed text-ink">{block.body}</p>
+          <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>
         </div>
       );
+    case "keypoint":
+      return <KeyPointBox items={block.items} />;
     case "planTable":
       return <PlanTableView table={block.table} />;
     case "costCompare":

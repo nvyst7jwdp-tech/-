@@ -70,7 +70,8 @@ export interface BundleDiscount {
  */
 export type Block =
   | { type: "text"; body: string }
-  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning" }
+  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning"; previewCount?: number }
+  | { type: "keypoint"; items: string[] } // 要点ボックス（1章に1つ・3行まで）。文字の ==語== はマーカーになる
   | { type: "talk"; speaker?: string; body: string }
   | { type: "planTable"; table: PlanTable }
   | { type: "costCompare"; rows: CostCompareRow[] }
