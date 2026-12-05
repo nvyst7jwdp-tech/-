@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Copy, Plus, Shield, UserCheck, UserX, Ban } from "lucide-react";
 import {
   createInvite,
+  fetchFirstAdminUid,
   listAllUsers,
   listInvites,
   revokeInvite,
@@ -13,15 +14,21 @@ import { Toast, useToast } from "./Toast";
 export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [invites, setInvites] = useState<InviteRecord[]>([]);
+  const [firstAdminUid, setFirstAdminUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, notify] = useToast(2200);
+
+  // 最終承認（参加の承認）は最初の管理者だけ。bootstrap が読めないときは誰にも出さない
+  const canFinalApprove = firstAdminUid !== null && firstAdminUid === currentAdmin.uid;
+  const pendingUsers = users.filter((u) => !u.approved);
 
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [u, inv] = await Promise.all([listAllUsers(), listInvites()]);
+      const [u, inv, firstUid] = await Promise.all([listAllUsers(), listInvites(), fetchFirstAdminUid()]);
       setUsers(u);
       setInvites(inv);
+      setFirstAdminUid(firstUid);
     } finally {
       setLoading(false);
     }
@@ -48,6 +55,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   };
 
   const handleApprove = async (uid: string) => {
+    if (!canFinalApprove) return;
     await updateMemberAccess(uid, { approved: true });
     setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, approved: true } : u)));
     notify("参加を承認しました");
@@ -80,6 +88,49 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   return (
     <div className="space-y-4">
       <Toast message={toast} />
+
+      {/* 参加承認（最終承認は最初の管理者だけ） */}
+      <section className="rounded-card border border-line bg-surface p-4">
+        <div className="flex items-center gap-2">
+          <UserCheck className="h-5 w-5 text-main-text" />
+          <h2 className="text-sm font-semibold">
+            <span className="gurupo-nowrap">参加承認</span>
+            <span className="gurupo-nowrap">（承認待ち {pendingUsers.length}名）</span>
+          </h2>
+        </div>
+        {!canFinalApprove && (
+          <p className="mt-2 text-xs font-medium text-sub">最終承認は最初の管理者が行います。</p>
+        )}
+        <div className="mt-3 space-y-2">
+          {pendingUsers.length === 0 ? (
+            <p className="text-xs font-medium text-sub">承認待ちのメンバーはいません。</p>
+          ) : (
+            pendingUsers.map((u) => (
+              <div
+                key={u.uid}
+                className="flex items-center justify-between gap-2 rounded-control border border-line bg-surface p-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{u.name}</p>
+                  <p className="truncate text-xs font-medium text-sub">{u.email}</p>
+                  {u.createdAt && (
+                    <p className="text-xs font-medium text-sub">登録 {u.createdAt.slice(0, 10)}</p>
+                  )}
+                </div>
+                {canFinalApprove && (
+                  <button
+                    type="button"
+                    onClick={() => handleApprove(u.uid)}
+                    className="gurupo-nowrap min-h-[38px] shrink-0 rounded-badge bg-main px-3 text-xs font-semibold text-white active:opacity-80"
+                  >
+                    承認する
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
       {/* 招待コード発行 */}
       <section className="rounded-card border border-line bg-surface p-4">
@@ -166,10 +217,12 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 {!u.approved && !u.active && (
                   <p className="w-full text-xs font-medium text-sub">
-                    未承認のまま利用停止中です。参加させる場合は「参加を承認」と「再開する」の両方を押してください。
+                    {canFinalApprove
+                      ? "未承認のまま利用停止中です。参加させる場合は「参加を承認」と「再開する」の両方を押してください。"
+                      : "未承認のまま利用停止中です。参加の承認は最初の管理者が行います。"}
                   </p>
                 )}
-                {!u.approved && (
+                {!u.approved && canFinalApprove && (
                   <button
                     type="button"
                     onClick={() => handleApprove(u.uid)}
