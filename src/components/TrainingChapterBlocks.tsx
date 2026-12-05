@@ -8,12 +8,7 @@ import type {
   Money,
   PlanTable,
 } from "../data/trainingLessonTypes";
-import {
-  BeforeAfterVisual,
-  DifferentiationChart,
-  FlowDiagram,
-  GenreVisualIllustration,
-} from "./TrainingCharts";
+import { BeforeAfterVisual, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
 import { FaqList, FitLists, QuizPanel, ReferenceList, type QuizState } from "./TrainingPractice";
 import { TrainingVisualSlide } from "./TrainingVisualSlide";
 
@@ -414,8 +409,6 @@ export function ChapterBlock({
           <span>{block.label}は準備中です。</span>
         </div>
       );
-    case "genreVisual":
-      return <GenreVisualIllustration genre={material.genre} />;
     case "overview":
       return (
         <div className="rounded-card border border-main-soft bg-main-soft/50 p-4">
@@ -433,8 +426,8 @@ export function ChapterBlock({
       return (
         <BulletList title="導入に必要なもの・事前確認事項" items={material.requirements} />
       );
-    case "flowDiagram":
-      return <FlowDiagram steps={material.flowSteps} />;
+    case "flowSteps":
+      return <FlowStepsView steps={block.steps} totalNote={block.totalNote} />;
     case "beforeAfter":
       return (
         <BeforeAfterVisual solvedIssues={material.solvedIssues} caseStudies={material.caseStudies} />
