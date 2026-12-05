@@ -108,7 +108,7 @@ function PracticeBody(p: PanelProps) {
                       type="checkbox"
                       checked={on}
                       onChange={() => p.onToggle(item.id)}
-                      className="peer h-6 w-6 cursor-pointer appearance-none rounded-[6px] border-2 border-line-strong bg-surface checked:border-success checked:bg-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="peer h-6 w-6 cursor-pointer appearance-none rounded-[7px] border-2 border-line-strong bg-surface checked:border-success checked:bg-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     />
                     <span
                       aria-hidden="true"
@@ -375,7 +375,7 @@ export function TrainingLessonView({
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[236px_minmax(0,1fr)_372px]">
+      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[236px_minmax(0,1fr)_372px]">
         {/* 左：章の目次（PC） */}
         <nav aria-label="章の目次" className="hidden lg:block">
           <div className="sticky top-2 space-y-2">
@@ -478,15 +478,18 @@ export function TrainingLessonView({
         </aside>
       </div>
 
-      {/* スマホ：右下の固定「↓」。右 44px、下部ナビの上。位置は fixed + bottom（transform は使わない） */}
+      {/* スマホ：右下の固定「↓」。表の右端の金額に重ならないよう、右端の余白（約29px）に収まる縦長のタブにする。
+          見た目 26px（チェックタブと同じ幅）、当たり幅 44px、下部ナビの上。位置は fixed + bottom（transform は使わない） */}
       {!drawerOpen && !endVisible && (
         <button
           type="button"
           onClick={goNext}
           aria-label={chapters[activeIdx + 1] ? `次の章へ、${activeIdx + 2} ${chapters[activeIdx + 1].shortLabel}` : "次へ進む"}
-          className="fixed right-[44px] bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px)] z-30 flex h-12 w-12 items-center justify-center rounded-full border-4 border-canvas bg-main text-on-main shadow-[0_4px_10px_rgba(91,58,41,0.22)] hover:bg-main-text active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+          className="group fixed right-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px)] z-30 flex h-12 w-11 items-center justify-end bg-transparent active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
         >
-          <ChevronDown className="h-6 w-6" strokeWidth={2.4} />
+          <span className="flex h-12 w-[26px] items-center justify-center rounded-l-[12px] bg-main text-on-main shadow-[-2px_2px_8px_rgba(91,58,41,0.22)] group-hover:bg-main-text">
+            <ChevronDown className="h-6 w-6 shrink-0" strokeWidth={2.4} />
+          </span>
         </button>
       )}
 
