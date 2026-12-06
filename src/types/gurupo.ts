@@ -10,6 +10,8 @@ export interface UserProfile {
   approved: boolean;
   active: boolean;
   loginMethod: "google" | "email";
+  /** 新規登録のときに使った招待コード（承認待ちの一覧で、どの招待経由かを見分けるために保存する） */
+  inviteCode?: string;
   createdAt?: string;
 }
 
