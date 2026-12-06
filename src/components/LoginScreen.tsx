@@ -13,7 +13,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [inviteCode, setInviteCode] = useState(initialInvite);
+  // 招待はリンクの ?invite= だけを使い、入力欄は出さない
+  const inviteFromLink = initialInvite;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,7 +22,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
     setError("");
     setLoading(true);
     try {
-      const profile = await loginWithGoogle(inviteCode);
+      const profile = await loginWithGoogle(inviteFromLink);
       onSuccess(profile);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Googleログインに失敗しました。");
@@ -37,8 +38,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
     try {
       const profile =
         mode === "register"
-          ? await registerWithEmail(name, email, password, inviteCode)
-          : await loginWithEmail(email, password, inviteCode);
+          ? await registerWithEmail(name, email, password, inviteFromLink)
+          : await loginWithEmail(email, password, inviteFromLink);
       onSuccess(profile);
     } catch (err) {
       setError(err instanceof Error ? err.message : "認証に失敗しました。");
@@ -136,14 +137,6 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
                 className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium placeholder:text-xs focus:border-main focus:outline-none"
               />
             </div>
-            <input
-              type="text"
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder="招待コード（任意）"
-              className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold uppercase placeholder:normal-case placeholder:text-xs focus:border-main focus:outline-none"
-            />
-
             {error && (
               <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
                 <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-semibold text-white">×</span>
@@ -165,7 +158,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
         </div>
 
         <p className="mt-4 text-xs font-medium leading-relaxed text-sub">
-          ※登録すると承認待ちになり、木村が承認すると使えるようになります。
+          ※登録すると承認待ちになります。
         </p>
       </section>
     </main>

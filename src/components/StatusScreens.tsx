@@ -2,11 +2,10 @@ import React from "react";
 import { Clock, ShieldAlert, Settings, LogOut, RefreshCw } from "lucide-react";
 
 export function PendingApprovalScreen({
-  name,
   onRefresh,
   onLogout,
 }: {
-  name: string;
+  name?: string;
   onRefresh: () => void;
   onLogout: () => void;
 }) {
@@ -16,10 +15,7 @@ export function PendingApprovalScreen({
         <div className="flex h-12 w-12 items-center justify-center rounded-card bg-warning-soft text-warning-text">
           <Clock className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-bold">参加承認をお待ちください</h1>
-        <p className="text-sm font-medium leading-relaxed text-sub">
-          {name} さんのアカウントは現在「承認待ち」です。木村が承認すると、営業ポータルをご利用いただけます。
-        </p>
+        <h1 className="text-xl font-bold">承認待ちです。お待ちください。</h1>
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <button
             type="button"

@@ -42,13 +42,13 @@ export async function validateInviteCode(inviteCode?: string): Promise<void> {
   const { db } = requireClients();
   const invSnap = await getDoc(doc(db, "invites", normalizedCode));
   if (!invSnap.exists()) {
-    throw new Error("招待コードが見つかりません。");
+    throw new Error("この招待リンクは見つかりません。");
   }
   const inv = invSnap.data() as InviteRecord;
   const expired = inv.expiresAt ? new Date(inv.expiresAt).getTime() <= Date.now() : false;
   const limitReached = inv.maxUses !== null && inv.usedCount >= inv.maxUses;
   if (inv.revoked || expired || limitReached) {
-    throw new Error("招待コードは無効または有効期限・回数上限に達しています。");
+    throw new Error("この招待リンクは無効か、有効期限・回数の上限に達しています。");
   }
 }
 
@@ -67,7 +67,7 @@ async function ensureUserProfile(
     const existingSnap = await tx.get(userRef);
     if (existingSnap.exists()) {
       // 登録済みの人は何も書き換えない。承認は最初の管理者だけが行うので、
-      // 本人が approved を変えたり、招待コードの使用回数を増やしたりしない。
+      // 本人が approved を変えたり、招待の使用回数を増やしたりしない。
       return existingSnap.data() as UserProfile;
     }
 
@@ -81,18 +81,18 @@ async function ensureUserProfile(
       invRef = doc(db, "invites", normalizedCode);
       const invSnap = await tx.get(invRef);
       if (!invSnap.exists()) {
-        throw new Error("招待コードが見つかりません。");
+        throw new Error("この招待リンクは見つかりません。");
       }
       const inv = invSnap.data() as InviteRecord;
       const expired = inv.expiresAt ? new Date(inv.expiresAt).getTime() <= Date.now() : false;
       const limitReached = inv.maxUses !== null && inv.usedCount >= inv.maxUses;
       if (inv.revoked || expired || limitReached) {
-        throw new Error("招待コードは無効または有効期限・回数上限に達しています。");
+        throw new Error("この招待リンクは無効か、有効期限・回数の上限に達しています。");
       }
       nextUsedCount = inv.usedCount + 1;
     }
 
-    // 招待コードがあっても承認済みにはしない（承認待ちで作る）。
+    // 招待リンク経由でも承認済みにはしない（承認待ちで作る）。
     // 例外は、最初の1人（meta/bootstrap がまだ無い）だけ。管理者・承認済みで作る。
     const profile: UserProfile = {
       uid: fbUser.uid,
