@@ -132,9 +132,18 @@ function checklistFor(m: ProductTrainingMaterial): PracticeCheckItem[] {
   ];
 }
 
+/** セット割の章を出すか。実データ（exists が yes / official_check）の bundle ブロックがあるときだけ true */
+function hasBundleData(blocks: Block[]): boolean {
+  return blocks.some((b) => b.type === "bundle" && !!b.bundle && b.bundle.exists !== "no");
+}
+
 /** 既存の ProductTrainingMaterial から、章立てのレッスンを組み立てる */
 export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
-  const chapters: Chapter[] = CHAPTER_FRAMES.map((f) => {
+  const bundleKind: ChapterKind = "bundle_discount";
+  const showBundle = hasBundleData(getFiberChapterContent(material.productId, bundleKind) ?? []);
+  const frames = CHAPTER_FRAMES.filter((f) => f.kind !== bundleKind || showBundle);
+  const bundleChapterId = `${CHAPTER_ID_PREFIX}${bundleKind}`;
+  const chapters: Chapter[] = frames.map((f) => {
     // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
     const blocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
     // 中身が何もない章は「準備中」にする
@@ -160,7 +169,12 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   return {
     productId: material.productId,
     chapters,
-    practice: { checklist: getFiberChecklist(material.productId) ?? checklistFor(material) },
+    practice: {
+      // セット割の章を出さないときは、その章を指す項目を外す
+      checklist: (getFiberChecklist(material.productId) ?? checklistFor(material)).filter(
+        (item) => showBundle || item.relatedChapterId !== bundleChapterId,
+      ),
+    },
     sources,
     quizzes: getFiberQuizzes(material.productId),
   };
