@@ -149,9 +149,10 @@ export function DifferentiationChart({
   );
 }
 
-function BeforeAfterRow({ item, showCase }: { item: BeforeAfterItem; showCase: boolean }) {
+function BeforeAfterRow({ item, showCase, no }: { item: BeforeAfterItem; showCase: boolean; no?: number }) {
   return (
     <div className="rounded-control border border-line bg-surface p-3">
+      {no !== undefined && <p className="mb-2 text-xs font-bold text-main-text">導入イメージ {no}</p>}
       {/* 章の中身が 512px 以上なら横並び（→ は文字）、未満は縦（↓ のアイコン。回転しない） */}
       <div className="flex flex-col gap-2 @lg:grid @lg:grid-cols-[1fr_auto_1fr] @lg:items-stretch">
         <div className="rounded-control border border-error/40 bg-error-soft/40 p-3">
@@ -207,7 +208,7 @@ export function BeforeAfterVisual({
           previewCount={3}
           idPrefix="before-after"
           listClassName="space-y-2.5"
-          renderItem={(it) => <BeforeAfterRow item={it} showCase />}
+          renderItem={(it, i) => <BeforeAfterRow item={it} showCase no={i + 1} />}
         />
       ) : (
         <BeforeAfterRow

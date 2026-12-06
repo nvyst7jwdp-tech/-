@@ -6,6 +6,7 @@ import {
   getFiberSources,
 } from "./trainingLessonContentFiber";
 import type { TrainingQuizQuestion } from "./trainingTypes";
+import { beforeAfterItemsFor } from "./trainingBeforeAfter";
 import type {
   Block,
   Chapter,
@@ -34,6 +35,13 @@ const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[]
   // クイズは実践チェック欄のクイズタブだけ（spec §11 案A）。章9の頭に入口の行を出す
   { kind: "quiz_sources", title: "出典と要確認事項", shortLabel: "出典・要確認" },
 ];
+
+/** 導入イメージ。5件以上の専用データがあればそれを、無ければ従来どおり先頭の1組 */
+function beforeAfterBlocks(m: ProductTrainingMaterial): Block[] {
+  const items = beforeAfterItemsFor(m.productId);
+  if (items && items.length > 0) return [{ type: "beforeAfter", items }];
+  return m.solvedIssues.length > 0 && m.caseStudies.length > 0 ? [{ type: "beforeAfter" }] : [];
+}
 
 function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
   // previewCount を付けたリストは、最初の3件＋「もっと見る（あとN件）」で出す
@@ -73,9 +81,7 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
         { type: "fit" },
         ...list("導入で解決できる課題", m.solvedIssues, undefined, 3, true),
         ...list("利便性・運用メリット", m.convenience, undefined, 3),
-        ...(m.solvedIssues.length > 0 && m.caseStudies.length > 0
-          ? ([{ type: "beforeAfter" }] as Block[])
-          : []),
+        ...beforeAfterBlocks(m),
         ...list("導入事例・活用イメージ", m.caseStudies, undefined, undefined, true),
       ];
     case "plans":
