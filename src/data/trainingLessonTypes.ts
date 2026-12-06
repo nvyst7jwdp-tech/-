@@ -108,6 +108,7 @@ export type Block =
   | { type: "callout"; tone: "info" | "warning" | "check"; body: string }
   | { type: "pending"; label: string } // 中身がまだない部分（「準備中」と出す）
   | { type: "overview" }
+  | { type: "genreSummary"; body: string } // ジャンル全体の課題解決まとめ（概要章の先頭）
   | { type: "fit" }
   | { type: "differentiation" } // 旧形式（rival / difference / winPoint）。compareAngles が無い商材だけ
   | { type: "compareAngles"; rivals: CompareRival[]; angles: CompareAngle[] } // 他との違い（観点別。spec §8 案A）

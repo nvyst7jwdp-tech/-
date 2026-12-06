@@ -48,6 +48,8 @@ export interface ProductTrainingMaterial {
   productName: string;
   genre: string;
   isGenreOverview?: boolean;
+  /** ジャンル全体で解決できる課題のまとめ（1〜3文）。値があるときだけ詳細の冒頭に出す */
+  genreSummary?: string;
   tagline: string;
   overview: string;
   keyPoints: string[];
