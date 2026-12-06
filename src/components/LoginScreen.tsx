@@ -140,7 +140,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
               type="text"
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder="招待コード（任意・自動承認）"
+              placeholder="招待コード（任意）"
               className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold uppercase placeholder:normal-case placeholder:text-xs focus:border-main focus:outline-none"
             />
 
@@ -165,7 +165,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (profile: UserProfile) =
         </div>
 
         <p className="mt-4 text-xs font-medium leading-relaxed text-sub">
-          ※招待コードなしで登録した場合は「参加承認待ち」となり、管理者が承認すると利用開始できます。最初に登録した1人目は自動で管理者になります。
+          ※登録すると承認待ちになり、木村が承認すると使えるようになります。
         </p>
       </section>
     </main>

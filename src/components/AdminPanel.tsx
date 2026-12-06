@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Copy, Plus, Shield, UserCheck, UserX, Ban } from "lucide-react";
 import {
   createInvite,
@@ -11,16 +11,52 @@ import {
 import type { InviteRecord, UserProfile, UserRole } from "../types/gurupo";
 import { Toast, useToast } from "./Toast";
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  member: "メンバー",
+  manager: "マネージャー",
+  admin: "管理者",
+};
+
+/** 書き込みに失敗したときの日本語メッセージ。ルールで拒否された場合は permission-denied */
+function writeErrorMessage(err: unknown): string {
+  const code = typeof err === "object" && err !== null ? (err as { code?: unknown }).code : undefined;
+  if (code === "permission-denied") {
+    return "権限がないため操作できませんでした。この操作は最初の管理者だけが行えます。";
+  }
+  if (code === "unavailable" || code === "deadline-exceeded") {
+    return "通信に失敗しました。電波の良い場所でもう一度お試しください。";
+  }
+  return "操作に失敗しました。時間をおいてもう一度お試しください。";
+}
+
 export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [invites, setInvites] = useState<InviteRecord[]>([]);
   const [firstAdminUid, setFirstAdminUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, notify] = useToast(2200);
+  // 共通の Toast は成功用の見た目（緑のチェック）なので、失敗は赤い帯で出す
+  const [writeError, setWriteError] = useState("");
+  const writeErrorRef = useRef<HTMLParagraphElement>(null);
 
-  // 最終承認（参加の承認）は最初の管理者だけ。bootstrap が読めないときは誰にも出さない
+  // 参加の承認と権限（role）の変更は最初の管理者だけ。bootstrap が読めないときは誰にも出さない
   const canFinalApprove = firstAdminUid !== null && firstAdminUid === currentAdmin.uid;
   const pendingUsers = users.filter((u) => !u.approved);
+
+  // 停止・再開できる相手：自分以外で、最初の管理者ではない人。
+  // bootstrap が読めないときは最初の管理者を見分けられないので、誰にも出さない。
+  const canToggleActiveOf = (target: UserProfile) =>
+    firstAdminUid !== null && target.uid !== currentAdmin.uid && target.uid !== firstAdminUid;
+
+  /** 書き込みを実行し、失敗したら日本語のメッセージを赤い帯で出す（画面を落とさない） */
+  const runWrite = async (action: () => Promise<void>) => {
+    setWriteError("");
+    try {
+      await action();
+    } catch (err) {
+      setWriteError(writeErrorMessage(err));
+    }
+  };
 
   const loadAll = async () => {
     setLoading(true);
@@ -38,11 +74,17 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
     void loadAll();
   }, []);
 
-  const handleCreateInvite = async () => {
-    const created = await createInvite(currentAdmin, 14, 20);
-    setInvites((prev) => [created, ...prev]);
-    notify(`招待コード ${created.code} を発行しました`);
-  };
+  // 長い一覧の下のほうで操作したときも、エラーに気づけるようにする
+  useEffect(() => {
+    if (writeError) writeErrorRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [writeError]);
+
+  const handleCreateInvite = () =>
+    runWrite(async () => {
+      const created = await createInvite(currentAdmin, 14, 20);
+      setInvites((prev) => [created, ...prev]);
+      notify(`招待コード ${created.code} を発行しました`);
+    });
 
   const handleCopyInviteUrl = async (code: string) => {
     const url = `${window.location.origin}/?invite=${code}`;
@@ -54,32 +96,38 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
     }
   };
 
-  const handleApprove = async (uid: string) => {
-    if (!canFinalApprove) return;
-    await updateMemberAccess(uid, { approved: true });
-    setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, approved: true } : u)));
-    notify("参加を承認しました");
-  };
+  const handleApprove = (uid: string) =>
+    runWrite(async () => {
+      if (!canFinalApprove) return;
+      await updateMemberAccess(uid, { approved: true });
+      setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, approved: true } : u)));
+      notify("参加を承認しました");
+    });
 
-  const handleToggleActive = async (target: UserProfile) => {
-    if (target.uid === currentAdmin.uid) return;
-    const next = !target.active;
-    await updateMemberAccess(target.uid, { active: next });
-    setUsers((prev) => prev.map((u) => (u.uid === target.uid ? { ...u, active: next } : u)));
-    notify(`${target.name} を${next ? "有効化" : "利用停止"}しました`);
-  };
+  const handleToggleActive = (target: UserProfile) =>
+    runWrite(async () => {
+      if (!canToggleActiveOf(target)) return;
+      const next = !target.active;
+      await updateMemberAccess(target.uid, { active: next });
+      setUsers((prev) => prev.map((u) => (u.uid === target.uid ? { ...u, active: next } : u)));
+      notify(`${target.name} を${next ? "有効化" : "利用停止"}しました`);
+    });
 
-  const handleRoleChange = async (uid: string, role: UserRole) => {
-    await updateMemberAccess(uid, { role });
-    setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, role } : u)));
-    notify("権限を変更しました");
-  };
+  const handleRoleChange = (uid: string, role: UserRole) =>
+    runWrite(async () => {
+      // 権限の変更は最初の管理者だけ。自分自身の権限は変えない
+      if (!canFinalApprove || uid === currentAdmin.uid) return;
+      await updateMemberAccess(uid, { role });
+      setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, role } : u)));
+      notify("権限を変更しました");
+    });
 
-  const handleRevokeInvite = async (code: string) => {
-    await revokeInvite(code);
-    setInvites((prev) => prev.map((i) => (i.code === code ? { ...i, revoked: true } : i)));
-    notify(`招待コード ${code} を無効化しました`);
-  };
+  const handleRevokeInvite = (code: string) =>
+    runWrite(async () => {
+      await revokeInvite(code);
+      setInvites((prev) => prev.map((i) => (i.code === code ? { ...i, revoked: true } : i)));
+      notify(`招待コード ${code} を無効化しました`);
+    });
 
   if (loading) {
     return <p className="py-6 text-center text-sm font-medium text-sub">読み込み中...</p>;
@@ -88,6 +136,16 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   return (
     <div className="space-y-4">
       <Toast message={toast} />
+      {writeError && (
+        <p
+          ref={writeErrorRef}
+          role="alert"
+          className="rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text"
+        >
+          <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-semibold text-white">×</span>
+          {writeError}
+        </p>
+      )}
 
       {/* 参加承認（最終承認は最初の管理者だけ） */}
       <section className="rounded-card border border-line bg-surface p-4">
@@ -113,6 +171,9 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{u.name}</p>
                   <p className="truncate text-xs font-medium text-sub">{u.email}</p>
+                  <p className="truncate text-xs font-medium text-sub">
+                    {u.inviteCode ? `招待コード ${u.inviteCode}` : "招待コードなし"}
+                  </p>
                   {u.createdAt && (
                     <p className="text-xs font-medium text-sub">登録 {u.createdAt.slice(0, 10)}</p>
                   )}
@@ -192,7 +253,12 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
 
       {/* メンバー一覧・承認・利用停止 */}
       <section className="rounded-card border border-line bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold">メンバー管理（{users.length}名）</h2>
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold">メンバー管理（{users.length}名）</h2>
+          {!canFinalApprove && (
+            <p className="mt-2 text-xs font-medium text-sub">権限の変更は最初の管理者が行います。</p>
+          )}
+        </div>
         <div className="space-y-2.5">
           {users.map((u) => (
             <div key={u.uid} className="rounded-control border border-line bg-surface p-3">
@@ -232,18 +298,24 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                   </button>
                 )}
 
-                <select
-                  value={u.role}
-                  disabled={u.uid === currentAdmin.uid}
-                  onChange={(e) => handleRoleChange(u.uid, e.target.value as UserRole)}
-                  className="min-h-[38px] rounded-badge border border-line-strong bg-surface px-2 text-xs font-semibold"
-                >
-                  <option value="member">メンバー</option>
-                  <option value="manager">マネージャー</option>
-                  <option value="admin">管理者</option>
-                </select>
+                {canFinalApprove ? (
+                  <select
+                    value={u.role}
+                    disabled={u.uid === currentAdmin.uid}
+                    onChange={(e) => handleRoleChange(u.uid, e.target.value as UserRole)}
+                    className="min-h-[38px] rounded-badge border border-line-strong bg-surface px-2 text-xs font-semibold"
+                  >
+                    <option value="member">{ROLE_LABELS.member}</option>
+                    <option value="manager">{ROLE_LABELS.manager}</option>
+                    <option value="admin">{ROLE_LABELS.admin}</option>
+                  </select>
+                ) : (
+                  <span className="flex min-h-[38px] items-center rounded-badge border border-line bg-surface-2 px-2.5 text-xs font-semibold text-sub">
+                    {ROLE_LABELS[u.role]}
+                  </span>
+                )}
 
-                {u.uid !== currentAdmin.uid && (
+                {canToggleActiveOf(u) && (
                   <button
                     type="button"
                     onClick={() => handleToggleActive(u)}

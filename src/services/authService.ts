@@ -17,6 +17,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  type DocumentReference,
 } from "firebase/firestore";
 import { auth, db, googleProvider } from "../lib/firebase";
 import type { InviteRecord, UserProfile } from "../types/gurupo";
@@ -64,12 +65,20 @@ async function ensureUserProfile(
 
   return runTransaction(db, async (tx) => {
     const existingSnap = await tx.get(userRef);
+    if (existingSnap.exists()) {
+      // 登録済みの人は何も書き換えない。承認は最初の管理者だけが行うので、
+      // 本人が approved を変えたり、招待コードの使用回数を増やしたりしない。
+      return existingSnap.data() as UserProfile;
+    }
+
+    // ここから先は新規登録。Firestore のトランザクションは「読む → 書く」の順にする。
     const bootstrapSnap = await tx.get(bootstrapRef);
     const isFirstUser = !bootstrapSnap.exists();
 
-    let inviteApproved = false;
+    let invRef: DocumentReference | null = null;
+    let nextUsedCount = 0;
     if (normalizedCode) {
-      const invRef = doc(db, "invites", normalizedCode);
+      invRef = doc(db, "invites", normalizedCode);
       const invSnap = await tx.get(invRef);
       if (!invSnap.exists()) {
         throw new Error("招待コードが見つかりません。");
@@ -80,30 +89,27 @@ async function ensureUserProfile(
       if (inv.revoked || expired || limitReached) {
         throw new Error("招待コードは無効または有効期限・回数上限に達しています。");
       }
-      tx.update(invRef, { usedCount: inv.usedCount + 1 });
-      inviteApproved = true;
+      nextUsedCount = inv.usedCount + 1;
     }
 
-    if (existingSnap.exists()) {
-      const current = existingSnap.data() as UserProfile;
-      if (!current.approved && inviteApproved) {
-        tx.update(userRef, { approved: true });
-        return { ...current, approved: true };
-      }
-      return current;
-    }
-
+    // 招待コードがあっても承認済みにはしない（承認待ちで作る）。
+    // 例外は、最初の1人（meta/bootstrap がまだ無い）だけ。管理者・承認済みで作る。
     const profile: UserProfile = {
       uid: fbUser.uid,
       name: fbUser.displayName || fallbackName || fbUser.email || "メンバー",
       email: fbUser.email || "",
       role: isFirstUser ? "admin" : "member",
-      approved: isFirstUser || inviteApproved,
+      approved: isFirstUser,
       active: true,
       loginMethod,
+      // Firestore は undefined を保存できないので、コードがあるときだけ項目を足す
+      ...(normalizedCode ? { inviteCode: normalizedCode } : {}),
       createdAt: new Date().toISOString(),
     };
 
+    if (invRef) {
+      tx.update(invRef, { usedCount: nextUsedCount });
+    }
     if (isFirstUser) {
       tx.set(bootstrapRef, {
         firstAdminUid: fbUser.uid,

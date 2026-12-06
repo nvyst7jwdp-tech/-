@@ -18,7 +18,7 @@ export function PendingApprovalScreen({
         </div>
         <h1 className="text-xl font-bold">参加承認をお待ちください</h1>
         <p className="text-sm font-medium leading-relaxed text-sub">
-          {name} さんのアカウントは現在「承認待ち」です。管理者が承認すると、営業ポータルをご利用いただけます。
+          {name} さんのアカウントは現在「承認待ち」です。木村が承認すると、営業ポータルをご利用いただけます。
         </p>
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <button
