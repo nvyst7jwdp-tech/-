@@ -1046,7 +1046,7 @@ export function TodayScreen({
                       </span>
                     </div>
                     <h4 className="mt-1.5 text-sm font-semibold text-ink">{a.title}</h4>
-                    <p className="mt-1 text-xs font-medium leading-relaxed text-sub">
+                    <p className="mt-1 whitespace-pre-wrap break-words text-xs font-medium leading-relaxed text-sub">
                       {a.body}
                     </p>
                     {!a.read && (
