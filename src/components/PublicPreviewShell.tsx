@@ -2395,7 +2395,7 @@ export function PublicPreviewShell() {
                     <span className="font-extrabold">{a.read ? "既読" : "未読"}</span>
                   </div>
                   <h4 className="mt-1 text-sm font-extrabold">{a.title}</h4>
-                  <p className="mt-1 text-xs text-sub">{a.body}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-xs text-sub">{a.body}</p>
                   {!a.read && (
                     <button
                       type="button"
