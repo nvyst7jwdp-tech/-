@@ -422,7 +422,7 @@ export function ChapterBlock({
       return (
         <div className={`flex items-start gap-2 rounded-control border p-3 text-sm leading-relaxed ${box}`}>
           <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{block.body}</span>
+          <span>{renderEmphasis(block.body)}</span>
         </div>
       );
     }
@@ -437,7 +437,7 @@ export function ChapterBlock({
       return (
         <div className="rounded-card border border-main-soft bg-main-soft/50 p-4">
           <h4 className="text-xs font-semibold text-main-text">サービス概要・全体像</h4>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink">{material.overview}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink">{renderEmphasis(material.overview)}</p>
         </div>
       );
     case "fit":
@@ -473,7 +473,7 @@ export function ChapterBlock({
       return (
         <div className="rounded-control border border-warning/40 bg-warning-soft p-3 text-xs text-warning-text">
           <span className="font-semibold">要確認事項：</span>
-          {material.needsConfirmation.join(" ／ ")}
+          {renderEmphasis(material.needsConfirmation.join(" ／ "))}
         </div>
       );
   }
