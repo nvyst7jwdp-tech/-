@@ -142,6 +142,8 @@ export interface RecordingRecord {
   transcriptPending?: boolean;
   /** ボット録音の取材セッションID（開始と完了の合図をひも付ける。gurupo-botmeet） */
   botSessionId?: string;
+  /** 解析結果をManusから貼り付けて作成した記録 */
+  analysisSource?: "manus";
 }
 
 export type RecordingSource = "audio" | "transcript" | "bot";
@@ -302,6 +304,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
     transcriptPending: data.transcriptPending === true ? true : undefined,
     botSessionId:
       typeof data.botSessionId === "string" && data.botSessionId ? data.botSessionId : undefined,
+    analysisSource: data.analysisSource === "manus" ? "manus" : undefined,
     sourceTranscript:
       typeof data.sourceTranscript === "string" && data.sourceTranscript
         ? data.sourceTranscript
@@ -1794,6 +1797,68 @@ export async function updateRecordingTasks(
 ): Promise<void> {
   if (!db) return;
   await updateDoc(doc(db, "recordings", recordingId), { tasks });
+}
+
+/** Manusが作成した解析の5項目を新規記録として作成するか、指定された本人の記録へ置き換える。 */
+export async function saveManusAnalysisImport(params: {
+  profile: UserProfile;
+  store: { id: string; name: string };
+  existingRecordId?: string;
+  analysis: {
+    summaryPoints: string[];
+    productProposals: ProductProposalItem[];
+    outPoints: string[];
+    feedback: RecordingFeedback;
+    tasks: string[];
+  };
+}): Promise<{ id: string }> {
+  if (!db) throw new Error("データベースに接続できません。");
+  const { profile, store, existingRecordId, analysis } = params;
+  const tasks: RecordingTaskItem[] = analysis.tasks.map((text, index) => ({
+    id: `manus-task-${Date.now()}-${index}`,
+    text,
+    done: false,
+  }));
+  const fields = {
+    summaryPoints: analysis.summaryPoints,
+    productProposals: analysis.productProposals,
+    outPoints: analysis.outPoints,
+    feedback: analysis.feedback,
+    tasks,
+    scoreCard: null,
+    analysisSource: "manus" as const,
+  };
+
+  if (existingRecordId) {
+    await updateDoc(doc(db, "recordings", existingRecordId), fields);
+    return { id: existingRecordId };
+  }
+
+  const recordedAt = new Date().toISOString();
+  const docRef = await addDoc(collection(db, "recordings"), {
+    title: `${store.name} 取材記録`,
+    ownerUid: profile.uid,
+    ownerName: profile.name,
+    recordedAt,
+    interviewDate: getLocalTodayYmd(),
+    durationSec: 0,
+    audioUrl: "",
+    storagePath: "",
+    mimeType: "",
+    recordingType: "full",
+    status: "completed",
+    storeId: store.id,
+    storeName: store.name,
+    transcript: "",
+    transcriptTurns: [],
+    ...fields,
+    selectedProducts: normalizeProductNameList(analysis.productProposals.map((item) => item.productName)),
+    contractProducts: [],
+    bundleSuggestions: [],
+    tasks,
+    analysisError: "",
+  });
+  return { id: docRef.id };
 }
 
 export async function deleteRecordingRecord(recordingId: string): Promise<void> {
