@@ -37,9 +37,25 @@ const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[]
 
 function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
   // previewCount を付けたリストは、最初の3件＋「もっと見る（あとN件）」で出す
-  const list = (title: string, items: string[], tone?: "warning", previewCount?: number): Block[] =>
+  // caseStyle を付けた事例の要点は、1文ずつ左線＋囲みで目立たせる
+  const list = (
+    title: string,
+    items: string[],
+    tone?: "warning",
+    previewCount?: number,
+    caseStyle?: boolean
+  ): Block[] =>
     items.length > 0
-      ? [{ type: "bullets", title, items, tone, ...(previewCount ? { previewCount } : {}) }]
+      ? [
+          {
+            type: "bullets",
+            title,
+            items,
+            tone,
+            ...(previewCount ? { previewCount } : {}),
+            ...(caseStyle ? { caseStyle } : {}),
+          },
+        ]
       : [];
 
   switch (kind) {
@@ -55,12 +71,12 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
     case "fit_and_pitch":
       return [
         { type: "fit" },
-        ...list("導入で解決できる課題", m.solvedIssues, undefined, 3),
+        ...list("導入で解決できる課題", m.solvedIssues, undefined, 3, true),
         ...list("利便性・運用メリット", m.convenience, undefined, 3),
         ...(m.solvedIssues.length > 0 && m.caseStudies.length > 0
           ? ([{ type: "beforeAfter" }] as Block[])
           : []),
-        ...list("導入事例・活用イメージ", m.caseStudies),
+        ...list("導入事例・活用イメージ", m.caseStudies, undefined, undefined, true),
       ];
     case "plans":
       // 今は既存の箇条書きのまま。全プランの表（planTable）は後でデータが用意できてから入れる

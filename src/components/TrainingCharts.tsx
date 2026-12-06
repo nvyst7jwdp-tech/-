@@ -164,7 +164,9 @@ function BeforeAfterRow({ item, showCase }: { item: BeforeAfterItem; showCase: b
         </span>
         <div className="rounded-control border border-success/40 bg-success-soft/40 p-3">
           <span className="text-xs font-semibold text-success-text">AFTER（導入後）</span>
-          <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{renderEmphasis(item.after)}</p>
+          <p className="mt-1 border-l-4 border-main pl-2 text-sm font-bold leading-relaxed text-ink">
+            {renderEmphasis(item.after)}
+          </p>
         </div>
       </div>
       {showCase &&
