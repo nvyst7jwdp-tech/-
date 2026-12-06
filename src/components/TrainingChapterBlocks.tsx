@@ -327,21 +327,28 @@ function BulletList({
   items,
   tone,
   previewCount,
+  caseStyle,
 }: {
   title?: string;
   items: string[];
   tone?: "default" | "warning";
   /** 指定があれば、最初の previewCount 件＋「もっと見る（あとN件）」。見出しに「（全N件）」 */
   previewCount?: number;
+  /** 事例の要点：1文ずつ左の縦線＋薄い地の囲みで目立たせる（点は出さない） */
+  caseStyle?: boolean;
 }) {
   const warn = tone === "warning";
   const preview = typeof previewCount === "number" && previewCount > 0 ? previewCount : undefined;
-  const renderRow = (it: string) => (
+  const caseBox = "rounded-r-control border-l-4 border-main bg-main-soft/60 px-3 py-2 font-medium [overflow-wrap:anywhere]";
+  const renderRow = (it: string) =>
+    caseStyle ? (
+      <div className={caseBox}>{renderEmphasis(it)}</div>
+    ) : (
     <div className="flex items-start gap-2">
       <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`} />
       <span>{renderEmphasis(it)}</span>
     </div>
-  );
+    );
   return (
     <div
       className={`rounded-card border p-4 ${
@@ -366,14 +373,20 @@ function BulletList({
         </div>
       ) : (
       <ul className="space-y-1.5 text-sm leading-relaxed text-ink">
-        {items.map((it, i) => (
+        {items.map((it, i) =>
+          caseStyle ? (
+            <li key={i} className={caseBox}>
+              {renderEmphasis(it)}
+            </li>
+          ) : (
           <li key={i} className="flex items-start gap-2">
             <span
               className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`}
             />
             <span>{renderEmphasis(it)}</span>
           </li>
-        ))}
+          )
+        )}
       </ul>
       )}
     </div>
@@ -397,7 +410,9 @@ export function ChapterBlock({
       return <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>;
     case "bullets":
       return (
-        <BulletList title={block.title} items={block.items} tone={block.tone} previewCount={block.previewCount} />
+        <BulletList title={block.title} items={block.items} tone={block.tone} previewCount={block.previewCount}
+          caseStyle={block.caseStyle}
+        />
       );
     case "talk":
       return (
