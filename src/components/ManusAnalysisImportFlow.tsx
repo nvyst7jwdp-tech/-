@@ -176,19 +176,122 @@ function loadDraft(uid: string): LocalDraft | null {
   }
 }
 
-function formatCurrent(record: RecordingRecord, field: keyof EditableFields): string {
-  if (field === "summaryPoints") return record.summaryPoints.map((item) => `・${item}`).join("\n") || "（記載なし）";
-  if (field === "productProposals") return JSON.stringify(record.productProposals, null, 2) || "（記載なし）";
-  if (field === "outPoints") return record.outPoints.map((item) => `・${item}`).join("\n") || "（記載なし）";
-  if (field === "feedback") return JSON.stringify(record.feedback ?? {}, null, 2) || "（記載なし）";
-  return record.tasks.map((item) => `・${item.text}`).join("\n") || "（記載なし）";
+function bulletLines(items: string[]): string[] {
+  return items.map((item) => item.trim()).filter(Boolean).map((item) => `・${item}`);
 }
 
-function formatNew(fields: EditableFields, field: keyof EditableFields): string {
-  if (field === "summaryPoints" || field === "outPoints" || field === "tasks") {
-    return fields[field].split("\n").map((line) => line.trim()).filter(Boolean).map((line) => `・${line}`).join("\n") || "（記載なし）";
+function proposalLines(items: ProductProposalItem[]): string[] {
+  const lines: string[] = [];
+  for (const item of items) {
+    lines.push(`【${item.productName || "商材"}】`);
+    const rows: Array<[string, string | undefined]> = [
+      ["根拠", item.evidences?.length ? item.evidences.join(" / ") : item.evidence],
+      ["プラン", item.planDetails],
+      ["価格帯", item.priceRange],
+      ["注意", item.cautions],
+      ["店舗メリット", item.storeBenefit],
+      ["不足情報", item.missingInfo],
+    ];
+    for (const [label, value] of rows) {
+      if (value && value.trim()) lines.push(`${label}：${value.trim()}`);
+    }
   }
-  return fields[field] || "（記載なし）";
+  return lines;
+}
+
+function feedbackLines(feedback: RecordingFeedback | undefined | null): string[] {
+  if (!feedback) return [];
+  const advices = feedback.nextAdvices?.length ? feedback.nextAdvices : feedback.nextAdvice ? [feedback.nextAdvice] : [];
+  return [
+    ...feedback.goodPoints.filter((item) => item.trim()).map((item) => `良い点：${item.trim()}`),
+    ...feedback.improvements.filter((item) => item.trim()).map((item) => `改善点：${item.trim()}`),
+    ...advices.filter((item) => item.trim()).map((item) => `次の助言：${item.trim()}`),
+  ];
+}
+
+function currentLines(record: RecordingRecord, field: keyof EditableFields): string[] {
+  if (field === "summaryPoints") return bulletLines(record.summaryPoints);
+  if (field === "productProposals") return proposalLines(record.productProposals);
+  if (field === "outPoints") return bulletLines(record.outPoints);
+  if (field === "feedback") return feedbackLines(record.feedback);
+  return bulletLines(record.tasks.map((item) => item.text));
+}
+
+function newLines(fields: EditableFields, field: keyof EditableFields): string[] | null {
+  if (field === "summaryPoints" || field === "outPoints" || field === "tasks") {
+    return bulletLines(fields[field].split("\n"));
+  }
+  try {
+    const value: unknown = JSON.parse(fields[field] || (field === "feedback" ? "{}" : "[]"));
+    if (field === "productProposals") {
+      if (!Array.isArray(value)) return null;
+      return proposalLines(value.map(normalizeProposal));
+    }
+    return feedbackLines(parseAnalysis({
+      summaryPoints: [], productProposals: [], outPoints: [], tasks: [], feedback: value,
+    }).feedback);
+  } catch {
+    return null;
+  }
+}
+
+type DiffRow = { kind: "same" | "add" | "del"; text: string };
+
+function diffLines(before: string[], after: string[]): DiffRow[] {
+  const n = before.length;
+  const m = after.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      lcs[i][j] = before[i] === after[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const rows: DiffRow[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (before[i] === after[j]) {
+      rows.push({ kind: "same", text: before[i] });
+      i += 1;
+      j += 1;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+      rows.push({ kind: "del", text: before[i] });
+      i += 1;
+    } else {
+      rows.push({ kind: "add", text: after[j] });
+      j += 1;
+    }
+  }
+  while (i < n) rows.push({ kind: "del", text: before[i++] });
+  while (j < m) rows.push({ kind: "add", text: after[j++] });
+  return rows;
+}
+
+function parseProposalsField(text: string): ProductProposalItem[] | null {
+  try {
+    const value: unknown = JSON.parse(text || "[]");
+    return Array.isArray(value) ? value.map(normalizeProposal) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseFeedbackField(text: string): RecordingFeedback | null {
+  try {
+    const value: unknown = JSON.parse(text || "{}");
+    if (!isRecord(value)) return null;
+    const list = (input: unknown) => (Array.isArray(input) ? input.map(String) : []);
+    const advices = list(value.nextAdvices);
+    const single = typeof value.nextAdvice === "string" ? value.nextAdvice : "";
+    return {
+      goodPoints: list(value.goodPoints),
+      improvements: list(value.improvements),
+      nextAdvices: advices.length ? advices : single ? [single] : [],
+      nextAdvice: single,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function createOption(store: StoreSource): StoreOption {
@@ -292,6 +395,8 @@ export function ManusAnalysisImportFlow({
   }, [allStores, queryText]);
 
   const persistDraft = (patch: Partial<LocalDraft>) => {
+    // 前回の下書きが残っている間は、戻す／捨てるを選ぶまで上書きしない
+    if (savedDraft) return;
     const current: LocalDraft = {
       storeId: selectedStore?.id ?? "",
       storeName: selectedStore?.name ?? "",
@@ -452,6 +557,140 @@ export function ManusAnalysisImportFlow({
     );
   };
 
+  const draftBanner = savedDraft ? (
+    <section className="space-y-2 rounded-card border border-main/40 bg-main-soft p-3.5">
+      <p className="text-sm font-semibold text-ink">前回の下書きがあります</p>
+      <p className="text-xs font-medium text-sub">{savedDraft.storeName || "店舗未設定"} の入力内容を端末に保存しています。戻す／捨てるを選ぶまで、新しい入力は端末に保存されません。</p>
+      <div className="grid grid-cols-2 gap-2"><button type="button" onClick={restoreDraft} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white">戻す</button><button type="button" onClick={discardDraft} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-accent">捨てる</button></div>
+    </section>
+  ) : null;
+
+  const inputClass = "min-h-[48px] w-full rounded-control border border-line bg-surface p-3 text-sm leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20";
+  const linesOf = (text: string) => text.split("\n");
+  const updateProposals = (update: (items: ProductProposalItem[]) => ProductProposalItem[]) => {
+    const items = parseProposalsField(activeFields.productProposals);
+    if (!items) return;
+    setEditableField("productProposals", JSON.stringify(update(items), null, 2));
+  };
+  const updateFeedback = (patch: Partial<RecordingFeedback>) => {
+    const feedback = parseFeedbackField(activeFields.feedback);
+    if (!feedback) return;
+    const merged = { ...feedback, ...patch };
+    if (patch.nextAdvices) merged.nextAdvice = patch.nextAdvices.find((item) => item.trim()) ?? "";
+    setEditableField("feedback", JSON.stringify(merged, null, 2));
+  };
+  const renderRawJson = (key: "productProposals" | "feedback") => (
+    <details className="rounded-control border border-line bg-surface-2">
+      <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集（上級者向け）</summary>
+      <div className="space-y-2 p-3 pt-0">
+        <label htmlFor={`manus-field-${key}`} className="text-xs font-semibold text-sub">JSON</label>
+        <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => setEditableField(key, event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+      </div>
+    </details>
+  );
+  const renderProposalInputs = () => {
+    const items = parseProposalsField(activeFields.productProposals);
+    if (!items) {
+      return (
+        <div className="space-y-2">
+          <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
+          <details open className="rounded-control border border-line bg-surface-2">
+            <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集</summary>
+            <div className="p-3 pt-0"><textarea aria-label="商材提案のJSON" value={activeFields.productProposals} onChange={(event) => setEditableField("productProposals", event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
+          </details>
+        </div>
+      );
+    }
+    const textFields: Array<[keyof ProductProposalItem, string, boolean]> = [
+      ["productName", "商材名", false],
+      ["evidence", "根拠", true],
+      ["planDetails", "プラン内容", true],
+      ["priceRange", "価格帯", false],
+      ["cautions", "注意点", true],
+      ["storeBenefit", "店舗メリット", true],
+      ["missingInfo", "不足情報", true],
+    ];
+    return (
+      <div className="space-y-3">
+        {items.length === 0 ? <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">商材提案はありません。</p> : null}
+        {items.map((item, index) => (
+          <div key={index} className="space-y-2 rounded-control border border-line bg-canvas p-3">
+            <p className="text-xs font-semibold text-main-text">提案 {index + 1}</p>
+            {textFields.map(([name, label, multiline]) => {
+              const id = `manus-proposal-${index}-${name}`;
+              const value = typeof item[name] === "string" ? (item[name] as string) : "";
+              const change = (next: string) => updateProposals((list) => list.map((entry, i) => (i === index ? { ...entry, [name]: next } : entry)));
+              return (
+                <div key={name} className="space-y-1">
+                  <label htmlFor={id} className="text-xs font-semibold text-sub">{label}</label>
+                  {multiline
+                    ? <textarea id={id} value={value} onChange={(event) => change(event.target.value)} rows={3} className={`${inputClass} min-h-[96px]`} />
+                    : <input id={id} value={value} onChange={(event) => change(event.target.value)} className={inputClass} />}
+                </div>
+              );
+            })}
+            <button type="button" onClick={() => updateProposals((list) => list.filter((_, i) => i !== index))} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-accent">この提案を削除</button>
+          </div>
+        ))}
+        <button type="button" onClick={() => updateProposals((list) => [...list, { productName: "", evidence: "", storeBenefit: "", missingInfo: "" }])} className="min-h-[48px] w-full rounded-control border border-main bg-surface px-3 text-xs font-semibold text-main-text">提案を追加</button>
+        {renderRawJson("productProposals")}
+      </div>
+    );
+  };
+  const renderFeedbackInputs = () => {
+    const feedback = parseFeedbackField(activeFields.feedback);
+    if (!feedback) {
+      return (
+        <div className="space-y-2">
+          <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
+          <details open className="rounded-control border border-line bg-surface-2">
+            <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集</summary>
+            <div className="p-3 pt-0"><textarea aria-label="フィードバックのJSON" value={activeFields.feedback} onChange={(event) => setEditableField("feedback", event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
+          </details>
+        </div>
+      );
+    }
+    const advices = feedback.nextAdvices ?? [];
+    const lists: Array<["goodPoints" | "improvements" | "nextAdvices", string, string[]]> = [
+      ["goodPoints", "良い点", feedback.goodPoints],
+      ["improvements", "改善点", feedback.improvements],
+      ["nextAdvices", "次回へのアドバイス", advices],
+    ];
+    return (
+      <div className="space-y-3">
+        {lists.map(([name, label, values]) => (
+          <div key={name} className="space-y-1">
+            <label htmlFor={`manus-feedback-${name}`} className="text-xs font-semibold text-sub">{label}（1行に1項目）</label>
+            <textarea id={`manus-feedback-${name}`} value={values.join("\n")} onChange={(event) => updateFeedback({ [name]: linesOf(event.target.value) })} rows={4} className={`${inputClass} min-h-[100px]`} />
+          </div>
+        ))}
+        {renderRawJson("feedback")}
+      </div>
+    );
+  };
+  const renderDiff = (key: keyof EditableFields) => {
+    if (!selectedRecord) return null;
+    const after = newLines(activeFields, key);
+    if (!after) return null;
+    const rows = diffLines(currentLines(selectedRecord, key), after);
+    const changed = rows.some((row) => row.kind !== "same");
+    return (
+      <div className="space-y-1 rounded-control border border-line bg-surface p-3">
+        <p className="text-xs font-semibold text-sub">差分（＋追加 ／ －削除）</p>
+        {rows.length === 0 ? <p className="text-xs font-medium text-sub">どちらも記載なし</p> : !changed ? <p className="text-xs font-medium text-sub">変更はありません。</p> : (
+          <ul className="max-h-48 space-y-0.5 overflow-auto text-xs font-medium">
+            {rows.map((row, index) => (
+              <li key={index} className={`flex gap-2 rounded px-1.5 py-0.5 ${row.kind === "add" ? "bg-success-soft text-success-text" : row.kind === "del" ? "bg-error-soft text-error-text line-through" : "text-sub"}`}>
+                <span aria-label={row.kind === "add" ? "追加" : row.kind === "del" ? "削除" : "変更なし"} className="w-4 shrink-0 font-bold">{row.kind === "add" ? "＋" : row.kind === "del" ? "－" : "\u00a0"}</span>
+                <span className="min-w-0 break-words">{row.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  };
+
   const stepOne = step === "store";
   const stepTwo = step === "paste";
   const stepThree = step === "review";
@@ -472,6 +711,7 @@ export function ManusAnalysisImportFlow({
 
       {stepOne ? (
         <>
+          {draftBanner}
           <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
             <h2 className="text-sm font-semibold text-ink">今日の予定</h2>
             {todayStores.length ? <div className="space-y-2">{todayStores.map((store) => renderStoreButton(store, "本日の取材予定"))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">今日の予定はありません。</p>}
@@ -512,13 +752,7 @@ export function ManusAnalysisImportFlow({
 
       {stepTwo ? (
         <>
-          {savedDraft ? (
-            <section className="space-y-2 rounded-card border border-main/40 bg-main-soft p-3.5">
-              <p className="text-sm font-semibold text-ink">前回の下書きがあります</p>
-              <p className="text-xs font-medium text-sub">{savedDraft.storeName || "店舗未設定"} の入力内容を端末に保存しています。</p>
-              <div className="grid grid-cols-2 gap-2"><button type="button" onClick={restoreDraft} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white">戻す</button><button type="button" onClick={discardDraft} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-accent">捨てる</button></div>
-            </section>
-          ) : null}
+          {draftBanner}
           <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
             <label htmlFor="manus-json" className="text-sm font-semibold text-ink">Manusの解析結果（JSON）</label>
             <p className="text-xs font-medium text-sub">要点・商材提案・outPoints・フィードバック・タスクの5項目を含むJSONを貼り付けてください。</p>
@@ -527,7 +761,7 @@ export function ManusAnalysisImportFlow({
           </section>
           {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
           <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
-            {cancelButton}<button type="button" onClick={() => setStep(isDetailEntry ? "paste" : "store")} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">戻る</button><button type="button" onClick={reviewPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white"><ClipboardPaste className="h-4 w-4" />内容を確認</button>
+            {cancelButton}<button type="button" onClick={() => { if (isDetailEntry) setShowCancel(true); else setStep("store"); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">戻る</button><button type="button" onClick={reviewPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white"><ClipboardPaste className="h-4 w-4" />内容を確認</button>
           </div>
         </>
       ) : null}
@@ -540,18 +774,22 @@ export function ManusAnalysisImportFlow({
           </div>
           {([
             ["summaryPoints", "要点", "1行に1項目を入力してください。"],
-            ["productProposals", "商材提案", "既存の項目形式を保つためJSON配列で編集してください。"],
+            ["productProposals", "商材提案", ""],
             ["outPoints", "アウト", "1行に1項目を入力してください。"],
-            ["feedback", "フィードバック", "goodPoints・improvements・nextAdviceを含むJSONで編集してください。"],
+            ["feedback", "フィードバック", ""],
             ["tasks", "タスク", "1行に1項目を入力してください。"],
           ] as const).map(([key, title, hint]) => (
             <section key={key} className="space-y-2 rounded-card border border-line bg-surface p-3.5">
               <h2 className="text-sm font-semibold text-ink">{title}</h2>
-              {selectedRecord ? <div className="space-y-1 rounded-control bg-surface-2 p-3"><p className="text-xs font-semibold text-sub">現在の内容</p><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs font-medium text-ink">{formatCurrent(selectedRecord, key)}</pre></div> : null}
-              <label htmlFor={`manus-field-${key}`} className="text-xs font-semibold text-sub">新しい内容</label>
-              <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => setEditableField(key, event.target.value)} rows={key === "productProposals" || key === "feedback" ? 7 : 4} className="min-h-[100px] w-full rounded-control border border-line bg-surface p-3 text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
-              <p className="text-xs font-medium text-sub">{hint}</p>
-              {selectedRecord ? <div className="space-y-1 rounded-control border border-line bg-surface p-3"><p className="text-xs font-semibold text-sub">新しい内容との差分</p><pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words text-xs font-medium text-ink">{formatNew(activeFields, key)}</pre></div> : null}
+              {selectedRecord ? <div className="space-y-1 rounded-control bg-surface-2 p-3"><p className="text-xs font-semibold text-sub">現在の内容</p><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs font-medium text-ink">{currentLines(selectedRecord, key).join("\n") || "（記載なし）"}</pre></div> : null}
+              {key === "productProposals" ? renderProposalInputs() : key === "feedback" ? renderFeedbackInputs() : (
+                <>
+                  <label htmlFor={`manus-field-${key}`} className="text-xs font-semibold text-sub">新しい内容</label>
+                  <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => setEditableField(key, event.target.value)} rows={4} className="min-h-[100px] w-full rounded-control border border-line bg-surface p-3 text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+                  <p className="text-xs font-medium text-sub">{hint}</p>
+                </>
+              )}
+              {renderDiff(key)}
             </section>
           ))}
           {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
