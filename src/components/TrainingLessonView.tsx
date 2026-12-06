@@ -6,18 +6,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Clipboard,
-  ExternalLink,
   HelpCircle,
+  List,
   ListChecks,
-  MessageSquareQuote,
-  ThumbsUp,
   X,
 } from "lucide-react";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
 import type { TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterBlock } from "./TrainingChapterBlocks";
-import { FaqList, FitLists, QuizPanel, ReferenceList, type QuizState } from "./TrainingPractice";
+import { QuizPanel, type QuizState } from "./TrainingPractice";
 import { useTrainingVisualSlides } from "./TrainingVisualSlide";
 
 // チェックリストの記録は端末の localStorage にユーザーごとに保存する（サーバー保存はしない）
@@ -34,13 +32,12 @@ function loadChecks(uid: string): Record<string, string[]> {
   return {};
 }
 
-type PanelTab = "checklist" | "fit" | "faq" | "quiz" | "refs";
+// 実践チェック欄のタブは「チェックリスト」と「クイズ」だけ。
+// 向いている人・断り文句と返し・出典は、研修本文（章2・章8・章9）にあるので、ここには出さない。
+type PanelTab = "checklist" | "quiz";
 const PANEL_TABS: { id: PanelTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "checklist", label: "チェックリスト", icon: ListChecks },
-  { id: "fit", label: "向いている人", icon: ThumbsUp },
-  { id: "faq", label: "断り文句と返し", icon: MessageSquareQuote },
   { id: "quiz", label: "クイズ", icon: HelpCircle },
-  { id: "refs", label: "出典", icon: ExternalLink },
 ];
 
 const chapterElId = (id: string) => `training-${id}`;
@@ -65,9 +62,20 @@ interface PanelProps {
 
 /** 実践チェック欄の中身（PCの右の欄とスマホの引き出しで共通） */
 function PracticeBody(p: PanelProps) {
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // 選ばれたタブが横にはみ出して見えないときは、そのタブまで横スクロールする
+  useEffect(() => {
+    const list = listRef.current;
+    const btn = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !btn || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({
+      left: btn.offsetLeft - list.clientWidth / 2 + btn.clientWidth / 2,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [p.tab]);
   return (
     <div className="space-y-3">
-      <div role="tablist" className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
+      <div ref={listRef} role="tablist" className="relative flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
         {PANEL_TABS.map((t) => {
           const Icon = t.icon;
           const active = p.tab === t.id;
@@ -136,10 +144,7 @@ function PracticeBody(p: PanelProps) {
           })}
         </ul>
       )}
-      {p.tab === "fit" && <FitLists material={p.material} />}
-      {p.tab === "faq" && <FaqList material={p.material} />}
       {p.tab === "quiz" && <QuizPanel material={p.material} quiz={p.quiz} questions={p.lesson.quizzes} />}
-      {p.tab === "refs" && <ReferenceList material={p.material} sources={p.lesson.sources} />}
     </div>
   );
 }
@@ -162,7 +167,11 @@ export function TrainingLessonView({
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [endVisible, setEndVisible] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // 実践チェック欄（PC・タブレットは右の欄、スマホは引き出し）と、PCの左の章メニュー。どちらも最初は閉じる
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
   const [tab, setTab] = useState<PanelTab>("checklist");
   const [allChecks, setAllChecks] = useState<Record<string, string[]>>(() => loadChecks(uid));
   const bandRef = useRef<HTMLDivElement | null>(null);
@@ -266,7 +275,7 @@ export function TrainingLessonView({
   const activeChapterId = chapters[activeIdx]?.id ?? "";
   useEffect(() => {
     const panel = panelRef.current;
-    if (!panel || tab !== "checklist" || panel.offsetParent === null) return;
+    if (!panel || !practiceOpen || tab !== "checklist" || panel.offsetParent === null) return;
     const row = panel.querySelector<HTMLElement>('[data-related="true"]');
     if (!row) return;
     const pr = panel.getBoundingClientRect();
@@ -276,26 +285,31 @@ export function TrainingLessonView({
       top: panel.scrollTop + (rr.top - pr.top) - 48,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [activeChapterId, tab]);
+  }, [activeChapterId, tab, practiceOpen]);
+
+  // 開いたら欄へフォーカス（PC・タブレット。スマホは引き出しが出るので何もしない）。閉じたら開くボタンへ戻す
+  useEffect(() => {
+    if (practiceOpen) {
+      wasOpenRef.current = true;
+      panelRef.current?.focus({ preventScroll: true });
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      openerRef.current?.focus({ preventScroll: true });
+    }
+  }, [practiceOpen]);
 
   // 章9の入口の行から、実践チェック欄（スマホは引き出し）のクイズタブを開く
   const quizCount = (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes).length;
+  // 閉じていても欄を開き、クイズタブを選ぶ（タブの見た目は tab の値から決まる）。幅の判定は不要：
+  // 右の欄は md 以上、引き出しは md 未満と、CSS が出し分ける
   const openQuiz = useCallback(() => {
     setTab("quiz");
-    if (window.matchMedia("(min-width: 768px)").matches) {
-      panelRef.current?.focus();
-    } else {
-      setDrawerOpen(true);
-    }
+    setPracticeOpen(true);
   }, []);
 
   const focusPractice = useCallback(() => {
-    if (window.matchMedia("(min-width: 768px)").matches) {
-      setTab("checklist");
-      panelRef.current?.focus();
-    } else {
-      setDrawerOpen(true);
-    }
+    setTab("checklist");
+    setPracticeOpen(true);
   }, []);
 
   const goNext = useCallback(() => {
@@ -311,7 +325,7 @@ export function TrainingLessonView({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (!window.matchMedia("(min-width: 1024px)").matches || drawerOpen) return;
+      if (!window.matchMedia("(min-width: 1024px)").matches) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       e.preventDefault();
@@ -320,15 +334,15 @@ export function TrainingLessonView({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeIdx, total, drawerOpen, goChapter, focusPractice]);
+  }, [activeIdx, total, goChapter, focusPractice]);
 
-  // 引き出しが開いている間は Esc で閉じる
+  // 実践チェック欄が開いている間は Esc で閉じる
   useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
+    if (!practiceOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPracticeOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
+  }, [practiceOpen]);
 
   const panelProps: PanelProps = {
     lesson,
@@ -341,10 +355,26 @@ export function TrainingLessonView({
     activeChapterId,
     chapterNo,
     onGoChapter: (id) => {
-      setDrawerOpen(false);
+      // 右の欄（md 以上）は開いたまま。スマホの引き出しだけ閉じて本文を見せる
+      if (!window.matchMedia("(min-width: 768px)").matches) setPracticeOpen(false);
       goChapter(chapters.findIndex((c) => c.id === id));
     },
   };
+
+  // 章の目次の完了チェック：今見ている章より前の章。最後の章は、その章を見ているときに付ける
+  const chapterDone = (i: number) => i < activeIdx || (i === total - 1 && activeIdx === total - 1);
+
+  // 列の組み立て。左の章メニュー（PC）と右の実践チェック欄は、閉じているときは列ごと無くして本文を広げる
+  const gridCols = [
+    practiceOpen ? "md:grid-cols-[minmax(0,1fr)_340px]" : "md:grid-cols-1",
+    navOpen
+      ? practiceOpen
+        ? "lg:grid-cols-[236px_minmax(0,1fr)_372px]"
+        : "lg:grid-cols-[236px_minmax(0,1fr)]"
+      : practiceOpen
+        ? "lg:grid-cols-[56px_minmax(0,1fr)_372px]"
+        : "lg:grid-cols-[56px_minmax(0,1fr)]",
+  ].join(" ");
 
   const backButton = (
     <button
@@ -387,43 +417,113 @@ export function TrainingLessonView({
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[236px_minmax(0,1fr)_372px]">
-        {/* 左：章の目次（PC） */}
+      <div className={`mt-3 grid grid-cols-1 gap-4 ${gridCols}`}>
+        {/* 左：章の目次（PC）。最初は閉じていて、章番号だけの細い帯。開くと章名と完了チェックが見える */}
         <nav aria-label="章の目次" className="hidden lg:block">
           <div className="sticky top-2 space-y-2">
-            {backButton}
-            <p className="px-1 text-xs text-sub">{material.genre}</p>
-            <p className="px-1 text-sm font-bold text-ink">{material.productName}</p>
-            <ol className="space-y-1">
-              {chapters.map((c, i) => {
-                const active = i === activeIdx;
-                return (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      aria-current={active ? "step" : undefined}
-                      onClick={() => goChapter(i)}
-                      className={`flex min-h-[44px] w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm ${
-                        active
-                          ? "bg-main font-semibold text-white"
-                          : "text-ink hover:bg-surface-2"
-                      }`}
-                    >
-                      <span className="w-4 shrink-0 text-xs font-semibold">{i + 1}</span>
-                      <span>{c.shortLabel}</span>
-                      {i < activeIdx && <CheckCircle2 className="ml-auto h-3.5 w-3.5 shrink-0 text-success" />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+            {navOpen ? (
+              <>
+                <div className="flex items-center justify-between gap-1">
+                  {backButton}
+                  <button
+                    type="button"
+                    aria-label="章の目次を閉じる"
+                    aria-expanded={true}
+                    onClick={() => setNavOpen(false)}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-sub hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="px-1 text-xs text-sub">{material.genre}</p>
+                <p className="px-1 text-sm font-bold text-ink">{material.productName}</p>
+                <ol className="space-y-1">
+                  {chapters.map((c, i) => {
+                    const active = i === activeIdx;
+                    return (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          aria-current={active ? "step" : undefined}
+                          onClick={() => goChapter(i)}
+                          className={`flex min-h-[44px] w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm ${
+                            active
+                              ? "bg-main font-semibold text-white"
+                              : "text-ink hover:bg-surface-2"
+                          }`}
+                        >
+                          <span className="w-4 shrink-0 text-xs font-semibold">{i + 1}</span>
+                          <span>{c.shortLabel}</span>
+                          {chapterDone(i) && (
+                            <CheckCircle2
+                              data-done="true"
+                              className={`ml-auto h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-success"}`}
+                            />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            ) : (
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="研修一覧へ戻る"
+                  onClick={onBack}
+                  className="flex min-h-[48px] w-full flex-col items-center justify-center rounded-control text-main-text hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <span className="text-xs font-semibold">一覧</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="章の目次を開く"
+                  aria-expanded={false}
+                  onClick={() => setNavOpen(true)}
+                  className="flex min-h-[56px] w-full flex-col items-center justify-center rounded-control bg-surface-2 text-ink hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  <List className="h-5 w-5" aria-hidden="true" />
+                  <span className="text-xs font-semibold">目次</span>
+                </button>
+                <ol className="w-full space-y-1">
+                  {chapters.map((c, i) => {
+                    const active = i === activeIdx;
+                    return (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          aria-label={`章${i + 1} ${c.shortLabel}`}
+                          title={`${i + 1} ${c.shortLabel}`}
+                          aria-current={active ? "step" : undefined}
+                          onClick={() => goChapter(i)}
+                          className={`flex min-h-[44px] w-full items-center justify-center gap-0.5 rounded-control text-sm font-semibold ${
+                            active ? "bg-main text-white" : "text-ink hover:bg-surface-2"
+                          }`}
+                        >
+                          <span>{i + 1}</span>
+                          {chapterDone(i) && (
+                            <CheckCircle2
+                              data-done="true"
+                              className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-success"}`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
           </div>
         </nav>
 
         {/* 中：章を縦に積んだスライド */}
         <div className="min-w-0 space-y-2">
           <p className="hidden text-xs text-sub lg:block">
-            章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
+            {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
           </p>
           {chapters.map((c, i) => {
             const next = chapters[i + 1];
@@ -486,25 +586,37 @@ export function TrainingLessonView({
           })}
         </div>
 
-        {/* 右：実践チェック欄（タブレット・PC。スクロールしても固定） */}
-        <aside
-          ref={panelRef}
-          tabIndex={-1}
-          aria-label="実践チェック"
-          className="hidden self-start rounded-card border border-line bg-surface p-3 shadow-card focus:outline-2 focus:outline-main md:sticky md:top-24 md:block md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto lg:top-2 lg:max-h-[calc(100dvh-6rem)]"
-        >
-          <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-sm font-bold text-ink">実践チェック</h4>
-            <span className="text-xs font-semibold text-sub">
-              {checkDone} / {checkTotal}
-            </span>
-          </div>
-          <PracticeBody {...panelProps} />
-        </aside>
+        {/* 右：実践チェック欄（タブレット・PC。最初は閉じる。開くとスクロールしても固定）。閉じているときは列ごと出さない */}
+        {practiceOpen && (
+          <aside
+            ref={panelRef}
+            tabIndex={-1}
+            aria-label="実践チェック"
+            className="hidden self-start rounded-card border border-line bg-surface p-3 shadow-card focus:outline-2 focus:outline-main md:sticky md:top-24 md:block md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto lg:top-2 lg:max-h-[calc(100dvh-6rem)]"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h4 className="text-sm font-bold text-ink">
+                実践チェック{" "}
+                <span className="ml-1 text-xs font-semibold text-sub">
+                  {checkDone} / {checkTotal}
+                </span>
+              </h4>
+              <button
+                type="button"
+                aria-label="実践チェックを閉じる"
+                onClick={() => setPracticeOpen(false)}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <PracticeBody {...panelProps} />
+          </aside>
+        )}
       </div>
 
       {/* スマホ：右下の固定「↓」。右 44px、下部ナビの上。位置は fixed + bottom（transform は使わない） */}
-      {!drawerOpen && !endVisible && (
+      {!practiceOpen && !endVisible && (
         <button
           type="button"
           onClick={goNext}
@@ -515,15 +627,15 @@ export function TrainingLessonView({
         </button>
       )}
 
-      {/* スマホ：右端の縦「チェック」タブ。見た目 26px、当たり幅 44px、塗り ink */}
-      {!drawerOpen && (
+      {/* 右端の縦「チェック」タブ（実践チェック欄を開く入口。スマホ・タブレット・PC 共通）。見た目 26px、当たり幅 48px、塗り ink */}
+      {!practiceOpen && (
         <button
+          ref={openerRef}
           type="button"
-          onClick={() => setDrawerOpen(true)}
+          onClick={() => setPracticeOpen(true)}
           aria-expanded={false}
-          aria-controls="practice-sheet"
-          aria-label={`実践チェック、${checkTotal}件中${checkDone}件済み`}
-          className="fixed top-[38%] right-0 z-30 flex w-11 flex-col items-end bg-transparent active:opacity-80 md:hidden"
+          aria-label={`実践チェックを開く、${checkTotal}件中${checkDone}件済み`}
+          className="fixed top-[38%] right-0 z-30 flex w-12 flex-col items-end bg-transparent active:opacity-80"
         >
           <span className="flex w-[26px] flex-col items-center gap-1.5 rounded-l-[12px] bg-ink py-2.5 text-white shadow-[-2px_2px_8px_rgba(42,31,23,0.25)]">
             <Clipboard className="h-4 w-4 shrink-0" />
@@ -538,12 +650,12 @@ export function TrainingLessonView({
       )}
 
       {/* スマホ：下からの引き出し。bottom-0・高さ 68dvh。動きは opacity だけ（index.css に transform を足さない） */}
-      {drawerOpen && (
+      {practiceOpen && (
         <div className="md:hidden">
           <button
             type="button"
             aria-label="実践チェックを閉じる"
-            onClick={() => setDrawerOpen(false)}
+            onClick={() => setPracticeOpen(false)}
             className="gurupo-screen-enter fixed inset-0 z-40 bg-[rgba(42,31,23,0.42)]"
           />
           <section
@@ -561,8 +673,8 @@ export function TrainingLessonView({
               <button
                 type="button"
                 aria-label="閉じる"
-                onClick={() => setDrawerOpen(false)}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-ink"
+                onClick={() => setPracticeOpen(false)}
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink"
               >
                 <X className="h-5 w-5" />
               </button>

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ProductTrainingMaterial, ReferencePlatform } from "../data/trainingMaterials";
 import { getFiberFaqs, getFiberFit, type FiberTalkFaq } from "../data/trainingLessonContentFiber";
+import { renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
 
 // 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
@@ -68,7 +69,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         renderItem={(item) => (
           <div className="flex items-start gap-2 rounded-control border border-success-soft bg-surface p-3 text-xs font-semibold text-ink">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-            <span>{item}</span>
+            <span>{renderEmphasis(item)}</span>
           </div>
         )}
       />
@@ -98,7 +99,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         renderItem={(item) => (
           <div className="flex items-start gap-2 rounded-control border border-error-soft bg-surface p-3 text-xs font-semibold text-ink">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" />
-            <span>{item}</span>
+            <span>{renderEmphasis(item)}</span>
           </div>
         )}
       />
@@ -180,7 +181,7 @@ export function FaqList({ material }: { material: ProductTrainingMaterial }) {
               <span className="shrink-0 rounded-badge bg-error px-2 py-0.5 text-xs font-semibold text-white">
                 Q{idx + 1}
               </span>
-              <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{faq.question}</span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{renderEmphasis(faq.question)}</span>
               {faq.category && (
                 <span className="shrink-0 rounded-badge border border-line px-1.5 py-0.5 text-xs text-sub">
                   {faq.category}
@@ -196,12 +197,12 @@ export function FaqList({ material }: { material: ProductTrainingMaterial }) {
               <div className="space-y-2">
                 <div className="rounded-control border border-main-soft bg-surface p-3">
                   <div className="mb-1 text-xs font-semibold text-main-text">返しの例</div>
-                  <p className="text-sm leading-relaxed text-ink">{faq.counterTalk}</p>
+                  <p className="text-sm leading-relaxed text-ink">{renderEmphasis(faq.counterTalk)}</p>
                 </div>
                 {faq.checkPoint && (
                   <div className="flex items-start gap-1.5 text-xs font-semibold text-success-text">
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>確認ポイント：{faq.checkPoint}</span>
+                    <span>確認ポイント：{renderEmphasis(faq.checkPoint)}</span>
                   </div>
                 )}
               </div>
