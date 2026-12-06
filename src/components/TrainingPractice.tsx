@@ -64,7 +64,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
         <div>
           <h5 className="text-sm font-semibold text-success-text">
-            おすすめする人（◎ 提案対象）
+            おすすめする人（◎ 提案対象）{recommendedFor.length > 0 && `${recommendedFor.length}件`}
           </h5>
           <p className="text-xs text-success-text">
             以下の条件に当てはまる場合は積極提案
@@ -94,7 +94,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
         <div>
           <h5 className="text-sm font-semibold text-error-text">
-            おすすめしない人（△ 提案を控える条件）
+            おすすめしない人（△ 提案を控える条件）{notRecommendedFor.length > 0 && `${notRecommendedFor.length}件`}
           </h5>
           <p className="text-xs text-error-text">
             クレーム・ミスマッチ防止のため要注意
