@@ -731,6 +731,14 @@ export function ManusAnalysisImportFlow({
         </>
       ) : null}
 
+      {showCancel ? (
+        <div className="rounded-card border-2 border-main bg-surface p-4" role="alertdialog" aria-modal="false" aria-labelledby="manus-cancel-title">
+          <h2 id="manus-cancel-title" className="text-sm font-semibold text-ink">取り込みを中止しますか？</h2>
+          <p className="mt-1 text-xs font-medium text-sub">入力中の内容を破棄して{isDetailEntry ? "詳細" : "一覧"}へ戻ります。保存済みの記録は変更しません。</p>
+          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setShowCancel(false)} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">続ける</button><button type="button" onClick={cancelFlow} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white"><X className="mr-1 inline h-4 w-4" />破棄して{isDetailEntry ? "詳細" : "一覧"}へ</button></div>
+        </div>
+      ) : null}
+
       {stepOne ? (
         <>
           {draftBanner}
@@ -830,14 +838,6 @@ export function ManusAnalysisImportFlow({
           <p className="text-xs font-medium text-sub">5項目を保存し、端末の下書きを削除しました。点数カード・再解析ボタンは表示しません。</p>
           <button type="button" onClick={onFinish} className="min-h-[48px] w-full rounded-control bg-main px-4 text-sm font-semibold text-white">取材一覧へ戻る</button>
         </section>
-      ) : null}
-
-      {showCancel ? (
-        <div className="rounded-card border-2 border-main bg-surface p-4" role="alertdialog" aria-modal="false" aria-labelledby="manus-cancel-title">
-          <h2 id="manus-cancel-title" className="text-sm font-semibold text-ink">取り込みを中止しますか？</h2>
-          <p className="mt-1 text-xs font-medium text-sub">入力中の内容を破棄して{isDetailEntry ? "詳細" : "一覧"}へ戻ります。保存済みの記録は変更しません。</p>
-          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setShowCancel(false)} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">続ける</button><button type="button" onClick={cancelFlow} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white"><X className="mr-1 inline h-4 w-4" />破棄して{isDetailEntry ? "詳細" : "一覧"}へ</button></div>
-        </div>
       ) : null}
 
       {step === "done" ? <p className="sr-only">保存ID：{savedRecordId}</p> : null}
