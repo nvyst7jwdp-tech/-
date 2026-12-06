@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
 import { dedupeStoresForDisplay, isUnnamedStore } from "../lib/storeDedup";
 import { AnalysisProgressNote } from "./AnalysisProgressNote";
+import { ManusAnalysisImportFlow } from "./ManusAnalysisImportFlow";
 import {
   Mic,
   Loader2,
@@ -631,6 +632,9 @@ export function RecordingScreen({
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
+  const [manusImportOpen, setManusImportOpen] = useState(false);
+  const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
+  const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
   const [detailTab, setDetailTab] = useState<DetailAnalysisTab>("summary");
   const [transcriptTagFilter, setTranscriptTagFilter] = useState<"すべて" | TranscriptTag>("すべて");
   const [activeSummaryIdx, setActiveSummaryIdx] = useState<number | null>(null);
@@ -727,6 +731,9 @@ export function RecordingScreen({
     isAnalysisStuck(rec, getAnalysisProgress(rec.id) !== undefined, nowTick);
   // 再解析できるか（firestore.rules と同じ：本人またはマネージャー・管理者）と、音声が手元にあるか
   const retryInfo = (rec: RecordingRecord): { allowed: boolean; reason: string } => {
+    if (rec.analysisSource === "manus") {
+      return { allowed: false, reason: "Manus作成の記録は再解析できません。" };
+    }
     const permitted =
       profile.role === "manager" || profile.role === "admin" || rec.ownerUid === profile.uid;
     if (!permitted) {
@@ -1359,6 +1366,31 @@ export function RecordingScreen({
   const selectedDetail = recordings.find((r) => r.id === selectedDetailId) ?? null;
   const displayError = localError || session.errorMsg;
   const displayStatus = localStatus || session.statusMsg;
+
+  if (manusImportOpen) {
+    return (
+      <ManusAnalysisImportFlow
+        profile={profile}
+        scheduledStores={scheduledStores}
+        customerStores={customerStores}
+        recordings={recordings}
+        initialStore={manusImportStore}
+        initialRecordId={manusImportRecordId}
+        onCancel={() => {
+          setManusImportOpen(false);
+          setManusImportStore(null);
+          setManusImportRecordId(undefined);
+        }}
+        onSaved={() => setLocalStatus("Manusの解析結果を取材記録に保存しました。")}
+        onFinish={() => {
+          setManusImportOpen(false);
+          setManusImportStore(null);
+          setManusImportRecordId(undefined);
+          setSelectedDetailId(null);
+        }}
+      />
+    );
+  }
 
   const sessionTopBanner = session.isSessionActive ? (
     <div className="space-y-2.5">
@@ -2078,6 +2110,11 @@ export function RecordingScreen({
                   {selectedDetail.transcriptPending ? "文字起こし待ち" : "ボット録音"}
                 </span>
               )}
+              {selectedDetail.analysisSource === "manus" && (
+                <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                  Manus作成
+                </span>
+              )}
               {selectedDetail.outcome && (
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
@@ -2109,6 +2146,21 @@ export function RecordingScreen({
               </span>
             )}
           </div>
+
+          {selectedDetail.analysisSource !== "manus" && selectedDetail.ownerUid === profile.uid && selectedDetail.storeName ? (
+            <button
+              type="button"
+              onClick={() => {
+                setManusImportStore({ id: selectedDetail.storeId ?? "", name: selectedDetail.storeName ?? "" });
+                setManusImportRecordId(selectedDetail.id);
+                setManusImportOpen(true);
+              }}
+              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-control border border-accent/40 bg-surface px-3 text-xs font-semibold text-accent"
+            >
+              <FileText className="h-4 w-4" />
+              <span>Manus解析をこの記録に取り込む</span>
+            </button>
+          ) : null}
 
           {selectedDetail.outcome === "再対応" && selectedDetail.followUpDate && (
             <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
@@ -2271,7 +2323,8 @@ export function RecordingScreen({
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
-              {/* 取材採点カード */}
+              {/* 取材採点カード（Manus作成の記録は仮点数になるため出さない） */}
+              {selectedDetail.analysisSource !== "manus" && (
               <section className="rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -2327,6 +2380,7 @@ export function RecordingScreen({
                   ))}
                 </div>
               </section>
+              )}
 
               {/* iPad横画面・デスクトップでは左右2カラム表示 */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">
@@ -3597,6 +3651,19 @@ export function RecordingScreen({
           </span>
         </div>
 
+        <button
+          type="button"
+          onClick={() => {
+            setManusImportStore(storeFilter ? { id: storeFilter.id, name: storeFilter.name } : null);
+            setManusImportRecordId(undefined);
+            setManusImportOpen(true);
+          }}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card border border-accent/40 bg-surface px-3 text-xs font-semibold text-accent"
+        >
+          <FileText className="h-4 w-4" />
+          <span>Manusの解析結果を取り込む</span>
+        </button>
+
         <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
           {(["すべて", "掲載のみ", "再対応", "契約済み"] as const).map((tab) => (
             <button
@@ -3666,6 +3733,11 @@ export function RecordingScreen({
                           {rec.source === "bot" && (
                             <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
                               {rec.transcriptPending ? "文字起こし待ち" : "ボット録音"}
+                            </span>
+                          )}
+                          {rec.analysisSource === "manus" && (
+                            <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                              Manus作成
                             </span>
                           )}
                           {rec.outcome && (
