@@ -11,6 +11,41 @@ const LINK_KEY_PREFIX = "gurupo_bot_meet_link_v1";
 /** 以前の端末共通キー（移行用） */
 const LEGACY_ENABLED_KEY = "gurupo_bot_meet_enabled_v1";
 const LEGACY_LINK_KEY = "gurupo_bot_meet_link_v1";
+/**
+ * 端末共通キーを一度引き継いだ印。"1" なら以後だれも引き継がない（共通キー自体は消さずに残す）。
+ * 共有端末で、別の人が古いオンの設定を引き継いでしまうのを防ぐ。
+ */
+export const LEGACY_MIGRATED_KEY = "gurupo_bot_meet_legacy_migrated_v1";
+
+function isLegacyMigrated(): boolean {
+  return window.localStorage.getItem(LEGACY_MIGRATED_KEY) === "1";
+}
+function markLegacyMigrated(): void {
+  window.localStorage.setItem(LEGACY_MIGRATED_KEY, "1");
+}
+/**
+ * この修正より前に、だれかがすでに引き継いでいるか（アカウント別のキーが端末にあるか）。
+ * 印が無い端末でも、すでに引き継ぎ済みなら別の人には引き継がせない。
+ */
+function hasAnyAccountKey(): boolean {
+  const ls = window.localStorage;
+  if (typeof ls.length !== "number" || typeof ls.key !== "function") return false;
+  for (let i = 0; i < ls.length; i += 1) {
+    const k = ls.key(i);
+    if (!k) continue;
+    if (k.startsWith(`${ENABLED_KEY_PREFIX}:`) || k.startsWith(`${LINK_KEY_PREFIX}:`)) {
+      if (!k.endsWith(":anon")) return true;
+    }
+  }
+  return false;
+}
+function hasUnmigratedLegacy(): boolean {
+  if (isLegacyMigrated()) return false;
+  return (
+    window.localStorage.getItem(LEGACY_ENABLED_KEY) !== null ||
+    window.localStorage.getItem(LEGACY_LINK_KEY) !== null
+  );
+}
 
 function storageUid(uid?: string): string {
   return (uid || "anon").trim() || "anon";
@@ -47,19 +82,23 @@ export function readBotMeetSettings(uid?: string): BotMeetSettings {
   try {
     const enabledKey = botMeetEnabledStorageKey(uid);
     const linkKey = botMeetLinkStorageKey(uid);
-    let enabledRaw = window.localStorage.getItem(enabledKey);
-    let linkRaw = window.localStorage.getItem(linkKey);
-    // 以前の端末共通キーから、このアカウント用へ一度だけ移す
-    if (enabledRaw === null && linkRaw === null && storageUid(uid) !== "anon") {
-      enabledRaw = window.localStorage.getItem(LEGACY_ENABLED_KEY);
-      linkRaw = window.localStorage.getItem(LEGACY_LINK_KEY);
-      if (enabledRaw !== null || linkRaw !== null) {
+    const enabledRaw = window.localStorage.getItem(enabledKey);
+    const linkRaw = window.localStorage.getItem(linkKey);
+    // 以前の端末共通キーから、この端末で最初の1人のアカウント用へ一度だけ移す。
+    // 引き継いだら印を付け、以後はだれも引き継がない（共通キーは消さずに残す）。
+    if (storageUid(uid) !== "anon" && hasUnmigratedLegacy()) {
+      if (enabledRaw !== null || linkRaw !== null || hasAnyAccountKey()) {
+        // 自分の設定がある・すでにだれかが引き継いでいる → 引き継がずに印だけ付ける
+        markLegacyMigrated();
+      } else {
+        const legacyEnabled = window.localStorage.getItem(LEGACY_ENABLED_KEY);
+        const legacyLink = window.localStorage.getItem(LEGACY_LINK_KEY);
         const migrated = {
-          enabled: enabledRaw === "1",
-          meetLink: normalizeMeetLink(linkRaw ?? ""),
+          enabled: legacyEnabled === "1",
+          meetLink: normalizeMeetLink(legacyLink ?? ""),
         };
-        // 端末共通キーは残す。他のアカウントも、自分のキーが無ければ同じ設定を一度引き継げる（gurupo-transcriptfix3）
         saveBotMeetSettings(migrated, uid);
+        markLegacyMigrated();
         return migrated;
       }
     }
@@ -114,8 +153,8 @@ function hasAnyLocal(uid: string): boolean {
     return (
       window.localStorage.getItem(botMeetEnabledStorageKey(uid)) !== null ||
       window.localStorage.getItem(botMeetLinkStorageKey(uid)) !== null ||
-      window.localStorage.getItem(LEGACY_ENABLED_KEY) !== null ||
-      window.localStorage.getItem(LEGACY_LINK_KEY) !== null
+      // 引き継ぎ済みの共通キーは、この人の設定とはみなさない
+      hasUnmigratedLegacy()
     );
   } catch {
     return false;

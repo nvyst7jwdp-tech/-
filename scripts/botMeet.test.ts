@@ -18,6 +18,7 @@ import {
   clearAbortedNotifyForTest,
   discardedBotInterviewFromDraft,
   isValidMeetLink,
+  LEGACY_MIGRATED_KEY,
   normalizeMeetLink,
   notifyBotInterviewAbortedOnce,
   openMeetLinkSync,
@@ -76,6 +77,10 @@ const mem = new Map<string, string>();
   getItem: (k: string) => (mem.has(k) ? mem.get(k)! : null),
   setItem: (k: string, v: string) => void mem.set(k, String(v)),
   removeItem: (k: string) => void mem.delete(k),
+  get length() {
+    return mem.size;
+  },
+  key: (i: number) => Array.from(mem.keys())[i] ?? null,
 };
 
 await test("正しいトークンは受け入れる", () => {
@@ -340,9 +345,52 @@ await test("以前の端末共通の設定は、そのアカウントへ移す",
   assert(s.enabled === true && s.meetLink === "https://meet.google.com/abc-defg-hij", JSON.stringify(s));
   assert(mem.get("gurupo_bot_meet_enabled_v1:uid-a") === "1");
   assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "共通キーは残す");
-  assert(readBotMeetSettings("uid-b").enabled === true, "他のアカウントも共通キーを一度引き継げる");
-  assert(readBotMeetSettings("uid-b").meetLink === "https://meet.google.com/abc-defg-hij");
-  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "引き継いでも共通キーは残る");
+  assert(mem.get(LEGACY_MIGRATED_KEY) === "1", "引き継ぎ済みの印を付ける");
+});
+await test("共通キーを一度引き継いだら、別の人は引き継がない（共通キーは残す）", () => {
+  mem.clear();
+  mem.set("gurupo_bot_meet_enabled_v1", "1");
+  mem.set("gurupo_bot_meet_link_v1", "https://meet.google.com/abc-defg-hij");
+  assert(readBotMeetSettings("uid-a").enabled === true);
+  const b = readBotMeetSettings("uid-b");
+  assert(b.enabled === false && b.meetLink === "", JSON.stringify(b));
+  assert(mem.get("gurupo_bot_meet_enabled_v1:uid-b") === undefined, "別の人のキーは作らない");
+  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "共通キーは消さない");
+  assert(mem.get("gurupo_bot_meet_link_v1") === "https://meet.google.com/abc-defg-hij", "共通リンクも消さない");
+});
+await test("共有端末：Aがオフにしても、Bは古いオンを引き継がない", () => {
+  mem.clear();
+  mem.set("gurupo_bot_meet_enabled_v1", "1");
+  mem.set("gurupo_bot_meet_link_v1", "https://meet.google.com/abc-defg-hij");
+  readBotMeetSettings("uid-a");
+  saveBotMeetSettings({ enabled: false, meetLink: "https://meet.google.com/abc-defg-hij" }, "uid-a");
+  assert(readBotMeetSettings("uid-a").enabled === false);
+  assert(readBotMeetSettings("uid-b").enabled === false, "Bはオフのまま");
+});
+await test("印が無くても、すでに誰かが引き継いだ端末（修正前に引き継いだ）なら別の人は引き継がない", () => {
+  mem.clear();
+  mem.set("gurupo_bot_meet_enabled_v1", "1");
+  mem.set("gurupo_bot_meet_link_v1", "https://meet.google.com/abc-defg-hij");
+  mem.set("gurupo_bot_meet_enabled_v1:uid-a", "0");
+  mem.set("gurupo_bot_meet_link_v1:uid-a", "https://meet.google.com/abc-defg-hij");
+  assert(readBotMeetSettings("uid-b").enabled === false, "Bは引き継がない");
+  assert(mem.get(LEGACY_MIGRATED_KEY) === "1", "印を付ける");
+  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "共通キーは残す");
+});
+await test("自分の設定がある人が読んでも引き継がず、印だけ付ける", () => {
+  mem.clear();
+  mem.set("gurupo_bot_meet_enabled_v1", "1");
+  mem.set("gurupo_bot_meet_enabled_v1:uid-a", "0");
+  assert(readBotMeetSettings("uid-a").enabled === false);
+  assert(mem.get(LEGACY_MIGRATED_KEY) === "1");
+  assert(readBotMeetSettings("uid-b").enabled === false);
+});
+await test("ログイン前（uidなし）では引き継がず、印も付けない", () => {
+  mem.clear();
+  mem.set("gurupo_bot_meet_enabled_v1", "1");
+  assert(readBotMeetSettings().enabled === false);
+  assert(mem.get(LEGACY_MIGRATED_KEY) === undefined);
+  assert(readBotMeetSettings("uid-a").enabled === true, "その後ログインした最初の人は引き継げる");
 });
 await test("window.open が開けたら true、null なら false。開けたら opener を切る", () => {
   const calls: unknown[] = [];

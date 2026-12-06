@@ -3,7 +3,7 @@
  * 1. ボット記録への取り込み成功後は、同じ記録への再送を無視する
  * 2. 再開待ちの破棄からボット中断の内容を取り出せる
  * 3. Firestore REST の読み取りは時間切れで unavailable
- * 4. 端末共通の古い設定キーは消さず、アカウントごとに一度引き継ぐ
+ * 4. 端末共通の古い設定キーは消さず、端末で最初の1人だけが一度引き継ぐ
  * 実行: node --experimental-strip-types scripts/transcriptFix3.test.ts
  */
 import {
@@ -80,7 +80,7 @@ await test("Firestore の読み取りは時間切れなら unavailable", async (
   assert(elapsed >= 20 && elapsed < 2000, `elapsed ${elapsed}`);
 });
 
-await test("端末共通の古い設定は残し、キーの無いアカウントがそれぞれ一度引き継ぐ", () => {
+await test("端末共通の古い設定は残し、最初の1人だけが引き継ぐ（次の人は引き継がない）", () => {
   const mem = new Map<string, string>();
   (globalThis as unknown as { window: unknown; localStorage: Storage }).window = globalThis;
   (globalThis as unknown as { localStorage: { getItem: Function; setItem: Function; removeItem: Function } }).localStorage = {
@@ -95,10 +95,10 @@ await test("端末共通の古い設定は残し、キーの無いアカウン�
   assert(a.enabled && a.meetLink === "https://meet.google.com/abc-defg-hij");
   assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "共通キーは残る");
   const b = readBotMeetSettings("u_other");
-  assert(b.enabled && b.meetLink === "https://meet.google.com/abc-defg-hij", "次の人も引き継げる");
+  assert(!b.enabled && b.meetLink === "", "次の人は引き継がない");
   assert(mem.get("gurupo_bot_meet_enabled_v1") === "1");
-  saveBotMeetSettings({ enabled: false, meetLink: "" }, "u_other");
-  assert(readBotMeetSettings("u_other").enabled === false, "自分のキーを書いたあとは共通キーを見ない");
+  saveBotMeetSettings({ enabled: true, meetLink: "https://meet.google.com/aaa-bbbb-ccc" }, "u_other");
+  assert(readBotMeetSettings("u_other").meetLink === "https://meet.google.com/aaa-bbbb-ccc", "自分のキーを書いたあとは自分の設定");
   assert(readBotMeetSettings("u_member").enabled === true, "先に引き継いだ人の設定は残る");
 });
 
