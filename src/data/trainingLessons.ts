@@ -145,7 +145,12 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   const bundleChapterId = `${CHAPTER_ID_PREFIX}${bundleKind}`;
   const chapters: Chapter[] = frames.map((f) => {
     // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
-    const blocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
+    const baseBlocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
+    // ジャンル全体のまとめは、値があるときだけ概要章の先頭に足す
+    const blocks: Block[] =
+      f.kind === "overview" && material.genreSummary
+        ? [{ type: "genreSummary", body: material.genreSummary }, ...baseBlocks]
+        : baseBlocks;
     // 中身が何もない章は「準備中」にする
     return {
       id: `${CHAPTER_ID_PREFIX}${f.kind}`,

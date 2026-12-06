@@ -440,6 +440,13 @@ export function ChapterBlock({
           <p className="mt-1.5 text-sm leading-relaxed text-ink">{renderEmphasis(material.overview)}</p>
         </div>
       );
+    case "genreSummary":
+      return (
+        <div className="rounded-card border border-main-soft border-l-4 border-l-main bg-main-soft/50 p-4">
+          <h4 className="text-xs font-semibold text-main-text">このジャンルで解決できる課題（まとめ）</h4>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>
+        </div>
+      );
     case "fit":
       return <FitLists material={material} />;
     case "compareAngles":
