@@ -40,6 +40,13 @@ export interface PlanTable {
   footnotes?: string[];
 }
 
+/** 金額比較表。行＝項目（月額・初期費用など）、列＝プラン名／商材名。Money が無いマスは省く（画面では「—」） */
+export interface MoneyCompareTable {
+  columns: { key: string; label: string }[];
+  rows: { item: string; cells: Record<string, Money | undefined> }[];
+  sourceIds?: string[]; // 表の下に出す出典（Source.id）
+}
+
 /** 初期費用・月額の「通常」と「キャンペーン適用後」 */
 export interface CostCompareRow {
   item: string;
@@ -103,6 +110,7 @@ export type Block =
   | { type: "talk"; speaker?: string; body: string }
   | { type: "planTable"; table: PlanTable }
   | { type: "costCompare"; rows: CostCompareRow[] }
+  | { type: "moneyCompare"; table: MoneyCompareTable } // 項目×プランの金額比較表（確認済みの金額だけ数字、他は「—」）
   | { type: "bundle"; bundle: BundleDiscount }
   | { type: "image"; slideNo: number } // 公式ビジュアル manifest の旧スライド番号の画像をまとめて出す
   | { type: "callout"; tone: "info" | "warning" | "check"; body: string }

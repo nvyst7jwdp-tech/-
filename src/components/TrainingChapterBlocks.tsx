@@ -7,7 +7,9 @@ import type {
   BundleDiscount,
   CostCompareRow,
   Money,
+  MoneyCompareTable,
   PlanTable,
+  Source,
 } from "../data/trainingLessonTypes";
 import { BeforeAfterVisual, CompareAnglesView, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
 import { FaqList, FitLists, ReferenceList } from "./TrainingPractice";
@@ -166,6 +168,82 @@ function PlanGroup({
         </tr>
       ))}
     </>
+  );
+}
+
+const DASH = "—";
+
+/** 確認済み（confirmed）かつ金額が数字のものだけ数字を出す。それ以外は「—」。文章からの読み取りはしない */
+function confirmedYen(m: Money | undefined): number | null {
+  return m && m.status === "confirmed" && typeof m.amountYen === "number" ? m.amountYen : null;
+}
+
+function MoneyCompareView({ table, sources }: { table: MoneyCompareTable; sources?: Source[] }) {
+  const shown = table.rows.flatMap((r) => table.columns.map((c) => r.cells[c.key])).filter((m) => confirmedYen(m) !== null) as Money[];
+  const notes = uniq(shown.map((m) => `${m.unit ? `/${m.unit}` : ""}${m.tax === "不明" ? "" : `・${m.tax}`}`.replace(/^・/, "")).filter(Boolean));
+  const links = (sources ?? []).filter((s) => table.sourceIds?.includes(s.id) && /^https?:\/\//.test(s.url));
+  return (
+    <div className="space-y-1.5">
+      <div className="overflow-x-auto rounded-control border border-line">
+        <table className="w-full border-collapse text-xs text-ink">
+          <thead>
+            <tr className="bg-surface-2">
+              <th className="px-1.5 py-2 text-left align-bottom font-semibold text-[#5B3A29] sm:px-2.5">項目</th>
+              {table.columns.map((c) => (
+                <th key={c.key} className="px-1.5 py-2 text-right align-bottom font-semibold text-[#5B3A29] sm:px-2.5">
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((r) => (
+              <tr key={r.item} className="border-t border-line align-top">
+                <th scope="row" className="px-1.5 py-2 text-left font-semibold sm:px-2.5">
+                  {r.item}
+                </th>
+                {table.columns.map((c) => {
+                  const m = r.cells[c.key];
+                  const yen = confirmedYen(m);
+                  return (
+                    <td key={c.key} className="px-1.5 py-2 text-right sm:px-2.5">
+                      {yen === null || !m ? (
+                        <span className="text-sub">{DASH}</span>
+                      ) : (
+                        <>
+                          <span className="whitespace-nowrap font-semibold tabular-nums text-[#B0431D]">
+                            {yen.toLocaleString("ja-JP")}円
+                          </span>
+                          <span className="block text-[11px] font-normal text-sub">
+                            {[m.unit ? `/${m.unit}` : "", m.tax === "不明" ? "" : m.tax].filter(Boolean).join("・")}
+                          </span>
+                        </>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[11px] text-sub">
+        「{DASH}」は未確認・準備中です。{notes.length > 0 && "金額の単位・税区分は各マスの下に表示。"}
+      </p>
+      {links.length > 0 && (
+        <p className="text-[11px] text-sub">
+          出典：
+          {links.map((s, i) => (
+            <span key={s.id}>
+              {i > 0 && "／"}
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[#B0431D] underline">
+                {s.label}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -412,6 +490,8 @@ export function ChapterBlock({
       return <PlanTableView table={block.table} />;
     case "costCompare":
       return <CostCompareView rows={block.rows} />;
+    case "moneyCompare":
+      return <MoneyCompareView table={block.table} sources={sources} />;
     case "bundle":
       return <BundleView bundle={block.bundle} />;
     case "image":
