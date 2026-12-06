@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Copy, Plus, Shield, UserCheck, UserX, Ban } from "lucide-react";
+import { Copy, Plus, Share2, Shield, UserCheck, UserX, Ban } from "lucide-react";
 import {
   createInvite,
   fetchFirstAdminUid,
@@ -79,22 +79,42 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
     if (writeError) writeErrorRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [writeError]);
 
+  const inviteLinkUrl = (code: string) => `${window.location.origin}/?invite=${code}`;
+
+  const handleCopyInviteUrl = async (code: string) => {
+    const url = inviteLinkUrl(code);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify("招待リンクをコピーしました。このリンクを送ってください。");
+      return true;
+    } catch {
+      notify("コピーできませんでした。共有ボタンから送るか、もう一度お試しください。");
+      return false;
+    }
+  };
+
+  const handleShareInviteUrl = async (code: string) => {
+    const url = inviteLinkUrl(code);
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "ぐるポ営業ポータルへの招待", url, text: "ぐるポ営業ポータルへの招待リンクです。" });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+      }
+    }
+    await handleCopyInviteUrl(code);
+  };
+
   const handleCreateInvite = () =>
     runWrite(async () => {
       const created = await createInvite(currentAdmin, 14, 20);
       setInvites((prev) => [created, ...prev]);
-      notify(`招待コード ${created.code} を発行しました`);
+      const copied = await handleCopyInviteUrl(created.code);
+      if (!copied) {
+        notify("招待リンクを作りました。コピーまたは共有から送ってください。");
+      }
     });
-
-  const handleCopyInviteUrl = async (code: string) => {
-    const url = `${window.location.origin}/?invite=${code}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      notify("招待URLをコピーしました");
-    } catch {
-      notify(`招待コード: ${code}`);
-    }
-  };
 
   const handleApprove = (uid: string) =>
     runWrite(async () => {
@@ -126,7 +146,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
     runWrite(async () => {
       await revokeInvite(code);
       setInvites((prev) => prev.map((i) => (i.code === code ? { ...i, revoked: true } : i)));
-      notify(`招待コード ${code} を無効化しました`);
+      notify("この招待リンクを無効にしました");
     });
 
   if (loading) {
@@ -172,7 +192,7 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                   <p className="truncate text-sm font-semibold">{u.name}</p>
                   <p className="truncate text-xs font-medium text-sub">{u.email}</p>
                   <p className="truncate text-xs font-medium text-sub">
-                    {u.inviteCode ? `招待コード ${u.inviteCode}` : "招待コードなし"}
+                    {u.inviteCode ? "招待リンクから" : "招待リンクなし"}
                   </p>
                   {u.createdAt && (
                     <p className="text-xs font-medium text-sub">登録 {u.createdAt.slice(0, 10)}</p>
@@ -193,12 +213,12 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
         </div>
       </section>
 
-      {/* 招待コード発行 */}
+      {/* 招待リンク（内部では従来のコードを URL に載せる。画面にはコードを出さない） */}
       <section className="rounded-card border border-line bg-surface p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-main-text" />
-            <h2 className="text-sm font-semibold"><span className="gurupo-nowrap">招待コード</span>・<span className="gurupo-nowrap">URL発行</span></h2>
+            <h2 className="text-sm font-semibold">招待リンク</h2>
           </div>
           <button
             type="button"
@@ -206,34 +226,45 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
             className="gurupo-nowrap flex min-h-[40px] shrink-0 items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80"
           >
             <Plus className="h-4 w-4" />
-            <span>新規発行</span>
+            <span>リンクを作る</span>
           </button>
         </div>
+        <p className="mt-2 text-xs font-medium text-sub">作ったリンクを送ると、相手は登録できます。登録後は承認待ちになります。</p>
 
         <div className="mt-3 space-y-2">
           {invites.length === 0 ? (
-            <p className="text-xs font-medium text-sub">発行済みの招待コードはありません。</p>
+            <p className="text-xs font-medium text-sub">発行済みの招待リンクはありません。</p>
           ) : (
             invites.map((inv) => (
               <div
                 key={inv.code}
                 className="flex items-center justify-between gap-2 rounded-control border border-line bg-surface p-3"
               >
-                <div>
-                  <p className="text-sm font-semibold tracking-wider">{inv.code}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">
+                    {inv.createdAt ? `${inv.createdAt.slice(0, 10)} の招待リンク` : "招待リンク"}
+                  </p>
                   <p className="text-xs font-medium text-sub">
                     使用 {inv.usedCount}/{inv.maxUses ?? "∞"} ・ {inv.revoked ? "無効" : "有効"}
                   </p>
                 </div>
                 {!inv.revoked && (
-                  <div className="flex gap-1.5">
+                  <div className="flex shrink-0 gap-1.5">
                     <button
                       type="button"
-                      onClick={() => handleCopyInviteUrl(inv.code)}
+                      onClick={() => void handleCopyInviteUrl(inv.code)}
                       className="flex min-h-[38px] items-center gap-1 rounded-badge border border-line-strong bg-surface px-2.5 text-xs font-semibold"
                     >
                       <Copy className="h-3.5 w-3.5" />
-                      <span>URL</span>
+                      <span>コピー</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleShareInviteUrl(inv.code)}
+                      className="flex min-h-[38px] items-center gap-1 rounded-badge border border-line-strong bg-surface px-2.5 text-xs font-semibold"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>共有</span>
                     </button>
                     <button
                       type="button"
