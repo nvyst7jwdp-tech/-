@@ -63,16 +63,20 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
         ...list("導入事例・活用イメージ", m.caseStudies),
       ];
     case "plans":
-      // 今は既存の箇条書きのまま。全プランの表（planTable）は後でデータが用意できてから入れる
+      // 既存の箇条書きはそのまま残し、構造化データ（planTable）があればその下に表を出す
       return [
         { type: "image", slideNo: 2 },
         ...list("料金体系・キャンペーン・特典詳細", m.pricingAndCampaigns),
-        { type: "pending", label: "全プランの料金表" },
+        m.lessonExtras?.planTable
+          ? { type: "planTable", table: m.lessonExtras.planTable }
+          : { type: "pending", label: "全プランの料金表" },
       ];
     case "initial_campaign":
       return [
         { type: "image", slideNo: 5 },
-        { type: "pending", label: "初期費用とキャンペーン後の実際の金額" },
+        m.lessonExtras?.costCompare && m.lessonExtras.costCompare.length > 0
+          ? { type: "costCompare", rows: m.lessonExtras.costCompare }
+          : { type: "pending", label: "初期費用とキャンペーン後の実際の金額" },
       ];
     case "bundle_discount":
       return [{ type: "pending", label: "セット割の情報" }];
@@ -150,6 +154,7 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   const fiberSources = getFiberSources(material.productId);
   const sources: Source[] =
     fiberSources ??
+    material.lessonExtras?.sources ??
     material.references.map((r, i) => ({
       id: `ref-${i + 1}`,
       label: r.title,

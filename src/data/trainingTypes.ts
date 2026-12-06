@@ -43,6 +43,13 @@ export interface TrainingReference {
   url: string;
 }
 
+/** 研修レッスン用の構造化データ（料金表・出典）。値は取り込み担当が別PRで入れる */
+export interface LessonExtras {
+  costCompare?: import("./trainingLessonTypes").CostCompareRow[];
+  planTable?: import("./trainingLessonTypes").PlanTable;
+  sources?: import("./trainingLessonTypes").Source[];
+}
+
 export interface ProductTrainingMaterial {
   productId: string;
   productName: string;
@@ -56,6 +63,8 @@ export interface ProductTrainingMaterial {
   strengths: string[];
   convenience: string[];
   pricingAndCampaigns: string[];
+  /** 構造化した料金データ（任意）。無い商材は従来どおりの表示。金額は confirmed のものだけ入れる */
+  lessonExtras?: LessonExtras;
   requirements: string[];
   caseStudies: string[];
   cautions: string[];
