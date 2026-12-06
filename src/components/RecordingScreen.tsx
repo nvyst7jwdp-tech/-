@@ -2299,7 +2299,7 @@ export function RecordingScreen({
           );
         })()}
 
-        {selectedDetail.analysisSource !== "manus" && selectedDetail.status === "completed" && (() => {
+        {selectedDetail.status === "completed" && (() => {
           const score =
             selectedDetail.scoreCard ??
             computeFallbackScoreCard({
@@ -2323,7 +2323,8 @@ export function RecordingScreen({
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
-              {/* 取材採点カード */}
+              {/* 取材採点カード（Manus作成の記録は仮点数になるため出さない） */}
+              {selectedDetail.analysisSource !== "manus" && (
               <section className="rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -2379,6 +2380,7 @@ export function RecordingScreen({
                   ))}
                 </div>
               </section>
+              )}
 
               {/* iPad横画面・デスクトップでは左右2カラム表示 */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">

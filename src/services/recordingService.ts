@@ -7,6 +7,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  setDoc,
   updateDoc,
   where,
   type Unsubscribe,
@@ -1799,11 +1800,34 @@ export async function updateRecordingTasks(
   await updateDoc(doc(db, "recordings", recordingId), { tasks });
 }
 
+/** Firestoreはundefinedを受け付けないため、保存前に再帰的にundefinedのキーを取り除く。 */
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (item !== undefined) out[key] = stripUndefinedDeep(item);
+    }
+    return out as T;
+  }
+  return value;
+}
+
+/** 新規記録のドキュメントIDを先に発行する（通信切れ後の再試行で二重作成にしないため）。 */
+export function createRecordingDocId(): string {
+  if (!db) throw new Error("データベースに接続できません。");
+  return doc(collection(db, "recordings")).id;
+}
+
 /** Manusが作成した解析の5項目を新規記録として作成するか、指定された本人の記録へ置き換える。 */
 export async function saveManusAnalysisImport(params: {
   profile: UserProfile;
   store: { id: string; name: string };
   existingRecordId?: string;
+  /** 新規作成時に使うID。同じIDなら再試行しても1件のまま。 */
+  newRecordId?: string;
   analysis: {
     summaryPoints: string[];
     productProposals: ProductProposalItem[];
@@ -1813,7 +1837,7 @@ export async function saveManusAnalysisImport(params: {
   };
 }): Promise<{ id: string }> {
   if (!db) throw new Error("データベースに接続できません。");
-  const { profile, store, existingRecordId, analysis } = params;
+  const { profile, store, existingRecordId, newRecordId, analysis } = params;
   const tasks: RecordingTaskItem[] = analysis.tasks.map((text, index) => ({
     id: `manus-task-${Date.now()}-${index}`,
     text,
@@ -1821,9 +1845,9 @@ export async function saveManusAnalysisImport(params: {
   }));
   const fields = {
     summaryPoints: analysis.summaryPoints,
-    productProposals: analysis.productProposals,
+    productProposals: stripUndefinedDeep(analysis.productProposals),
     outPoints: analysis.outPoints,
-    feedback: analysis.feedback,
+    feedback: stripUndefinedDeep(analysis.feedback),
     tasks,
     scoreCard: null,
     analysisSource: "manus" as const,
@@ -1835,7 +1859,8 @@ export async function saveManusAnalysisImport(params: {
   }
 
   const recordedAt = new Date().toISOString();
-  const docRef = await addDoc(collection(db, "recordings"), {
+  const newRef = newRecordId ? doc(db, "recordings", newRecordId) : doc(collection(db, "recordings"));
+  await setDoc(newRef, {
     title: `${store.name} 取材記録`,
     ownerUid: profile.uid,
     ownerName: profile.name,
@@ -1858,7 +1883,7 @@ export async function saveManusAnalysisImport(params: {
     tasks,
     analysisError: "",
   });
-  return { id: docRef.id };
+  return { id: newRef.id };
 }
 
 export async function deleteRecordingRecord(recordingId: string): Promise<void> {

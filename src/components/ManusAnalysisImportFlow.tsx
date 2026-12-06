@@ -15,7 +15,7 @@ import type {
   RecordingRecord,
   ScheduledInterviewStore,
 } from "../services/recordingService";
-import { getLocalTodayYmd, saveManusAnalysisImport } from "../services/recordingService";
+import { createRecordingDocId, getLocalTodayYmd, saveManusAnalysisImport } from "../services/recordingService";
 import type { StoreRecord } from "../services/storesService";
 
 type Step = "store" | "paste" | "review" | "done";
@@ -44,6 +44,8 @@ type LocalDraft = {
 };
 
 const MAX_INPUT_BYTES = 250_000;
+const SAVE_TIMEOUT_MS = 15_000;
+const SAVE_TIMEOUT_MESSAGE = "保存が15秒以内に終わりませんでした（通信が切れている可能性があります）。";
 const DRAFT_KEY_PREFIX = "gurupo-manus-analysis-import-v1:";
 const FIELD_TITLES: Record<keyof EditableFields, string> = {
   summaryPoints: "要点",
@@ -74,16 +76,18 @@ function normalizeProposal(value: unknown, index: number): ProductProposalItem {
     };
   }
   if (!isRecord(value)) throw new Error("「商材提案」は文字列または項目の配列にしてください。");
-  return {
+  // Firestoreはundefinedを保存できないため、無いキーは入れない
+  const item: ProductProposalItem = {
     productName: String(value.productName ?? "").trim() || `商材提案 ${index + 1}`,
     evidence: String(value.evidence ?? ""),
-    evidences: Array.isArray(value.evidences) ? value.evidences.map(String).filter(Boolean) : undefined,
-    planDetails: typeof value.planDetails === "string" ? value.planDetails : undefined,
-    priceRange: typeof value.priceRange === "string" ? value.priceRange : undefined,
-    cautions: typeof value.cautions === "string" ? value.cautions : undefined,
     storeBenefit: String(value.storeBenefit ?? ""),
     missingInfo: String(value.missingInfo ?? ""),
   };
+  if (Array.isArray(value.evidences)) item.evidences = value.evidences.map(String).filter(Boolean);
+  if (typeof value.planDetails === "string") item.planDetails = value.planDetails;
+  if (typeof value.priceRange === "string") item.priceRange = value.priceRange;
+  if (typeof value.cautions === "string") item.cautions = value.cautions;
+  return item;
 }
 
 function parseAnalysis(value: unknown): ImportAnalysis {
@@ -345,6 +349,7 @@ export function ManusAnalysisImportFlow({
   const [saving, setSaving] = useState(false);
   const [savedRecordId, setSavedRecordId] = useState("");
   const saveLock = useRef(false);
+  const newRecordIdRef = useRef("");
 
   const todayYmd = getLocalTodayYmd();
   const ownRecords = useMemo(
@@ -504,12 +509,26 @@ export function ManusAnalysisImportFlow({
     setSaving(true);
     setError("");
     try {
-      const result = await saveManusAnalysisImport({
-        profile,
-        store: selectedStore,
-        existingRecordId: selectedRecord?.id,
-        analysis,
+      if (!selectedRecord && !newRecordIdRef.current) newRecordIdRef.current = createRecordingDocId();
+      let timer: number | undefined;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error(SAVE_TIMEOUT_MESSAGE)), SAVE_TIMEOUT_MS);
       });
+      let result: { id: string };
+      try {
+        result = await Promise.race([
+          saveManusAnalysisImport({
+            profile,
+            store: selectedStore,
+            existingRecordId: selectedRecord?.id,
+            newRecordId: selectedRecord ? undefined : newRecordIdRef.current,
+            analysis,
+          }),
+          timeout,
+        ]);
+      } finally {
+        window.clearTimeout(timer);
+      }
       setSavedRecordId(result.id);
       try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* ignore */ }
       setSavedDraft(null);
@@ -517,8 +536,11 @@ export function ManusAnalysisImportFlow({
       onSaved(result.id);
     } catch (err) {
       const message = err instanceof Error ? err.message : "保存できませんでした。";
+      const timedOut = message === SAVE_TIMEOUT_MESSAGE;
       const denied = /permission-denied|insufficient permissions|Missing or insufficient permissions/i.test(message);
-      setError(denied
+      setError(timedOut
+        ? `${message}下書きは端末に残っています。通信を確認してから、もう一度「この内容で保存する」を押してください。`
+        : denied
         ? "保存権限がありません。既存の firestore.rules の範囲で処理を止めました。ルールは変更していません。下書きは端末に残っています。"
         : `保存できませんでした。下書きは端末に残っています。通信を確認して再度お試しください。${message}`);
       persistDraft({ fields });
@@ -813,8 +835,8 @@ export function ManusAnalysisImportFlow({
       {showCancel ? (
         <div className="rounded-card border-2 border-main bg-surface p-4" role="alertdialog" aria-modal="false" aria-labelledby="manus-cancel-title">
           <h2 id="manus-cancel-title" className="text-sm font-semibold text-ink">取り込みを中止しますか？</h2>
-          <p className="mt-1 text-xs font-medium text-sub">入力中の内容を破棄して取材一覧へ戻ります。保存済みの記録は変更しません。</p>
-          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setShowCancel(false)} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">続ける</button><button type="button" onClick={cancelFlow} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white"><X className="mr-1 inline h-4 w-4" />破棄して一覧へ</button></div>
+          <p className="mt-1 text-xs font-medium text-sub">入力中の内容を破棄して{isDetailEntry ? "詳細" : "一覧"}へ戻ります。保存済みの記録は変更しません。</p>
+          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setShowCancel(false)} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">続ける</button><button type="button" onClick={cancelFlow} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white"><X className="mr-1 inline h-4 w-4" />破棄して{isDetailEntry ? "詳細" : "一覧"}へ</button></div>
         </div>
       ) : null}
 
