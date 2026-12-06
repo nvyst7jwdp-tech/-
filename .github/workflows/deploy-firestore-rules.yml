@@ -1,0 +1,89 @@
+# Firestore のセキュリティルールを、main の firestore.rules が変わったときだけ本番へ公開する。
+# このワークフローファイル自体の追加・変更では走らない（paths に自身を含めていない）。
+# 注意: .github/workflows/unzip.yml が main 上で ZIP を展開し、そのコミットで
+# firestore.rules が変わった場合も、このワークフローが走って公開される。
+name: Firestoreルールを公開
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+  # 手動実行は可能だが、実行するとその時点の firestore.rules（最終版ではない現行ファイル）が公開される。
+  # このPRの確認では実行しない。
+  workflow_dispatch:
+
+concurrency:
+  group: firestore-rules-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリを取り出す
+        uses: actions/checkout@v4
+
+      - name: Node.js を用意する
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: サービスアカウントを一時ファイルに書く
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          # 鍵の中身をログに出さない。xtrace も切る。echo しない。
+          set +x
+          set -euo pipefail
+          umask 077
+          export FIREBASE_SA_FILE="${RUNNER_TEMP}/firebase-sa.json"
+          python3 scripts/ci-write-firebase-sa.py
+          {
+            echo "GOOGLE_APPLICATION_CREDENTIALS=${FIREBASE_SA_FILE}"
+            echo "FIREBASE_SA_FILE=${FIREBASE_SA_FILE}"
+          } >> "${GITHUB_ENV}"
+
+      - name: 公開先のプロジェクトを確認する
+        run: |
+          set +x
+          set -euo pipefail
+          test -f firestore.rules
+          test -f firebase.json
+          test -f .firebaserc
+          PROJECT_ID="$(python3 -c 'import json; print(json.load(open(".firebaserc", encoding="utf-8"))["projects"]["default"])')"
+          if [ "${PROJECT_ID}" != "gurupo-7cead" ]; then
+            echo "公開先のプロジェクトIDが想定と違います" >&2
+            exit 1
+          fi
+          echo "公開先プロジェクト: ${PROJECT_ID}"
+          echo "PROJECT_ID=${PROJECT_ID}" >> "${GITHUB_ENV}"
+
+      - name: ルールの構文を確認する（公開はしない）
+        run: |
+          set +x
+          set -euo pipefail
+          npx --yes firebase-tools deploy --only firestore:rules --dry-run --non-interactive --project "${PROJECT_ID}"
+
+      - name: ルールを公開する
+        run: |
+          set +x
+          set -euo pipefail
+          npx --yes firebase-tools deploy --only firestore:rules --non-interactive --project "${PROJECT_ID}"
+
+      - name: 一時の認証ファイルを削除する
+        if: always()
+        run: |
+          set +x
+          set -euo pipefail
+          if [ -n "${FIREBASE_SA_FILE:-}" ]; then
+            rm -f "${FIREBASE_SA_FILE}"
+          fi
+          rm -f "${RUNNER_TEMP}/firebase-sa.json"
