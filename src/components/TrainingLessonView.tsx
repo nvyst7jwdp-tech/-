@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
-import type { TrainingLesson } from "../data/trainingLessonTypes";
+import type { ChapterKind, TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterBlock } from "./TrainingChapterBlocks";
 import { QuizPanel, type QuizState } from "./TrainingPractice";
+import { useQuizSets, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
 import { useTrainingVisualSlides } from "./TrainingVisualSlide";
 
 // チェックリストの記録は端末の localStorage にユーザーごとに保存する（サーバー保存はしない）
@@ -58,6 +59,9 @@ interface PanelProps {
   activeChapterId: string;
   chapterNo: (id: string) => number;
   onGoChapter: (id: string) => void;
+  /** 問題が 11 問以上の商材のセット方式の状態（無い商材では使われない） */
+  quizSets: QuizSetsApi;
+  chapterByKind: (kind: ChapterKind) => ChapterLink | undefined;
 }
 
 /** 実践チェック欄の中身（PCの右の欄とスマホの引き出しで共通） */
@@ -144,7 +148,16 @@ function PracticeBody(p: PanelProps) {
           })}
         </ul>
       )}
-      {p.tab === "quiz" && <QuizPanel material={p.material} quiz={p.quiz} questions={p.lesson.quizzes} />}
+      {p.tab === "quiz" && (
+        <QuizPanel
+          material={p.material}
+          quiz={p.quiz}
+          questions={p.lesson.quizzes}
+          quizSets={p.quizSets}
+          chapterByKind={p.chapterByKind}
+          onGoChapter={p.onGoChapter}
+        />
+      )}
     </div>
   );
 }
@@ -196,6 +209,18 @@ export function TrainingLessonView({
   };
 
   const chapterNo = (id: string) => chapters.findIndex((c) => c.id === id) + 1;
+  // クイズの解説の下に出す「章3 基本料金より」の行き先
+  const chapterByKind = (kind: ChapterKind): ChapterLink | undefined => {
+    const idx = chapters.findIndex((c) => c.kind === kind);
+    return idx < 0 ? undefined : { id: chapters[idx].id, no: idx + 1, label: chapters[idx].shortLabel };
+  };
+
+  // セット方式のクイズ（問題が 11 問以上の商材だけ使う）。右の欄と引き出しで同じ状態を見せる
+  const quizQuestions = useMemo(
+    () => (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes),
+    [lesson, material]
+  );
+  const quizSets = useQuizSets(quizQuestions, quiz.sets);
 
   // 目次・↓で選んだ章。最後のほうの短い章は上端まで来ないことがあるので、下端に着いたときの判定に使う
   const targetIdxRef = useRef<number | null>(null);
@@ -354,6 +379,8 @@ export function TrainingLessonView({
     onToggle: toggleCheck,
     activeChapterId,
     chapterNo,
+    quizSets,
+    chapterByKind,
     onGoChapter: (id) => {
       // 右の欄（md 以上）は開いたまま。スマホの引き出しだけ閉じて本文を見せる
       if (!window.matchMedia("(min-width: 768px)").matches) setPracticeOpen(false);

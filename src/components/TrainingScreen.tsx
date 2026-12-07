@@ -18,6 +18,15 @@ import {
   type ProductTrainingMaterial,
 } from "../data/trainingMaterials";
 import { quizzesFor } from "../data/trainingLessons";
+import {
+  allCorrect,
+  cleanProgress,
+  isQuizPassed,
+  loadQuizProgress,
+  saveQuizProgress,
+  usesQuizSets,
+  type QuizProgress,
+} from "../lib/quizProgress";
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
 
@@ -64,10 +73,32 @@ export function TrainingScreen({ uid }: { uid: string }) {
     }
   }, [passedIds, uid]);
 
-  const passedCount = useMemo(
-    () => passedIds.filter((id) => Boolean(TRAINING_MATERIALS_BY_ID[id])).length,
-    [passedIds]
-  );
+  // 問題が 11 問以上の商材のクイズ進捗（端末だけに保存。ユーザーごと）。uid が変わったら、その人の分を読み直す
+  const [progressState, setProgressState] = useState(() => ({ uid, map: loadQuizProgress(uid) }));
+  let progressMap = progressState.map;
+  if (progressState.uid !== uid) {
+    progressMap = loadQuizProgress(uid);
+    setProgressState({ uid, map: progressMap });
+  }
+
+  const saveProgress = (productId: string, next: QuizProgress) => {
+    const mat = TRAINING_MATERIALS_BY_ID[productId];
+    if (!mat) return;
+    const map = { ...progressMap, [productId]: next };
+    setProgressState({ uid, map });
+    saveQuizProgress(uid, map);
+    // 全問が正解済みになったら「済」（記録は今までと同じ passedIds）
+    const qs = quizzesFor(mat);
+    if (usesQuizSets(qs.length) && allCorrect(cleanProgress(next, qs), qs)) {
+      setPassedIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+    }
+  };
+
+  // 「済」か。11 問以上の商材は、古い「済」の記録を消さずに、今の進捗で全問が正解済みのときだけ済として数える
+  const isPassedMaterial = (m: ProductTrainingMaterial) =>
+    isQuizPassed(passedIds, m.productId, quizzesFor(m), progressMap[m.productId]);
+
+  const passedCount = TRAINING_MATERIALS.filter(isPassedMaterial).length;
 
   const filteredMaterials = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -126,6 +157,12 @@ export function TrainingScreen({ uid }: { uid: string }) {
       setQuizAnswers({});
       setQuizSubmitted(false);
     },
+    sets: material
+      ? {
+          progress: progressMap[material.productId],
+          save: (next) => saveProgress(material.productId, next),
+        }
+      : undefined,
   };
 
   if (material) {
@@ -221,7 +258,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
             </div>
             <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
               {filteredMaterials.map((item) => {
-                const isPassed = passedIds.includes(item.productId);
+                const isPassed = isPassedMaterial(item);
                 return (
                   <button
                     key={item.productId}

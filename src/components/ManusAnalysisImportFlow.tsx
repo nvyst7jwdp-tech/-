@@ -1,0 +1,847 @@
+import { useMemo, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Check,
+  ChevronRight,
+  ClipboardPaste,
+  Loader2,
+  Search,
+  X,
+} from "lucide-react";
+import type { UserProfile } from "../types/gurupo";
+import type {
+  ProductProposalItem,
+  RecordingFeedback,
+  RecordingRecord,
+  ScheduledInterviewStore,
+} from "../services/recordingService";
+import { createRecordingDocId, getLocalTodayYmd, saveManusAnalysisImport } from "../services/recordingService";
+import type { StoreRecord } from "../services/storesService";
+
+type Step = "store" | "paste" | "review" | "done";
+type EditableFields = {
+  summaryPoints: string;
+  productProposals: string;
+  outPoints: string;
+  feedback: string;
+  tasks: string;
+};
+type ImportAnalysis = {
+  summaryPoints: string[];
+  productProposals: ProductProposalItem[];
+  outPoints: string[];
+  feedback: RecordingFeedback;
+  tasks: string[];
+};
+type StoreOption = { id: string; name: string; address: string; appointmentDate: string; appointmentTime: string };
+type StoreSource = { id: string; name: string; address: string; appointmentDate?: string; appointmentTime?: string };
+type LocalDraft = {
+  storeId: string;
+  storeName: string;
+  targetId: string | null;
+  pasteText: string;
+  fields: EditableFields | null;
+};
+
+const MAX_INPUT_BYTES = 250_000;
+const SAVE_TIMEOUT_MS = 15_000;
+const SAVE_TIMEOUT_MESSAGE = "保存が15秒以内に終わりませんでした（通信が切れている可能性があります）。";
+const DRAFT_KEY_PREFIX = "gurupo-manus-analysis-import-v1:";
+const FIELD_TITLES: Record<keyof EditableFields, string> = {
+  summaryPoints: "要点",
+  productProposals: "商材提案",
+  outPoints: "アウト",
+  feedback: "フィードバック",
+  tasks: "タスク",
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function stringArray(value: unknown, label: string): string[] {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+    throw new Error(`「${label}」は文字列の配列にしてください。`);
+  }
+  return value.map((item) => item.trim()).filter(Boolean);
+}
+
+function normalizeProposal(value: unknown, index: number): ProductProposalItem {
+  if (typeof value === "string") {
+    return {
+      productName: `商材提案 ${index + 1}`,
+      evidence: "",
+      storeBenefit: value.trim(),
+      missingInfo: "",
+    };
+  }
+  if (!isRecord(value)) throw new Error("「商材提案」は文字列または項目の配列にしてください。");
+  // Firestoreはundefinedを保存できないため、無いキーは入れない
+  const item: ProductProposalItem = {
+    productName: String(value.productName ?? "").trim() || `商材提案 ${index + 1}`,
+    evidence: String(value.evidence ?? ""),
+    storeBenefit: String(value.storeBenefit ?? ""),
+    missingInfo: String(value.missingInfo ?? ""),
+  };
+  if (Array.isArray(value.evidences)) item.evidences = value.evidences.map(String).filter(Boolean);
+  if (typeof value.planDetails === "string") item.planDetails = value.planDetails;
+  if (typeof value.priceRange === "string") item.priceRange = value.priceRange;
+  if (typeof value.cautions === "string") item.cautions = value.cautions;
+  return item;
+}
+
+function parseAnalysis(value: unknown): ImportAnalysis {
+  if (!isRecord(value)) throw new Error("JSON全体を5項目のオブジェクトにしてください。");
+  const required = ["summaryPoints", "productProposals", "outPoints", "feedback", "tasks"] as const;
+  const missing = required.filter((key) => !(key in value));
+  if (missing.length) throw new Error(`不足している項目があります：${missing.join("、")}`);
+  if (!Array.isArray(value.productProposals)) throw new Error("「商材提案」は配列にしてください。");
+  if (!isRecord(value.feedback)) throw new Error("「フィードバック」はオブジェクトにしてください。");
+  const feedbackValue = value.feedback;
+  const nextAdvice = typeof feedbackValue.nextAdvice === "string" ? feedbackValue.nextAdvice : "";
+  const nextAdvices = Array.isArray(feedbackValue.nextAdvices)
+    ? feedbackValue.nextAdvices.map(String).filter(Boolean)
+    : nextAdvice
+      ? [nextAdvice]
+      : [];
+  if (!Array.isArray(feedbackValue.goodPoints) || !Array.isArray(feedbackValue.improvements)) {
+    throw new Error("「フィードバック」には goodPoints と improvements の配列が必要です。");
+  }
+  const rawTasks = value.tasks;
+  if (!Array.isArray(rawTasks) || rawTasks.some((task) => typeof task !== "string" && !isRecord(task))) {
+    throw new Error("「タスク」は文字列または text を持つ項目の配列にしてください。");
+  }
+  const tasks = rawTasks.map((task) =>
+    typeof task === "string" ? task.trim() : String(task.text ?? "").trim()
+  ).filter(Boolean);
+  return {
+    summaryPoints: stringArray(value.summaryPoints, "要点"),
+    productProposals: value.productProposals.map(normalizeProposal),
+    outPoints: stringArray(value.outPoints, "アウト"),
+    feedback: {
+      goodPoints: stringArray(feedbackValue.goodPoints, "フィードバック.goodPoints"),
+      improvements: stringArray(feedbackValue.improvements, "フィードバック.improvements"),
+      nextAdvices,
+      nextAdvice: nextAdvice || nextAdvices[0] || "",
+    },
+    tasks,
+  };
+}
+
+function editableFromAnalysis(data: ImportAnalysis): EditableFields {
+  return {
+    summaryPoints: data.summaryPoints.join("\n"),
+    productProposals: JSON.stringify(data.productProposals, null, 2),
+    outPoints: data.outPoints.join("\n"),
+    feedback: JSON.stringify(data.feedback, null, 2),
+    tasks: data.tasks.join("\n"),
+  };
+}
+
+function parseEditable(fields: EditableFields): ImportAnalysis {
+  let productProposals: unknown;
+  let feedback: unknown;
+  try {
+    productProposals = JSON.parse(fields.productProposals || "[]");
+  } catch {
+    throw new Error("商材提案のJSONを確認してください。");
+  }
+  try {
+    feedback = JSON.parse(fields.feedback || "{}");
+  } catch {
+    throw new Error("フィードバックのJSONを確認してください。");
+  }
+  return parseAnalysis({
+    summaryPoints: fields.summaryPoints.split("\n"),
+    productProposals,
+    outPoints: fields.outPoints.split("\n"),
+    feedback,
+    tasks: fields.tasks.split("\n"),
+  });
+}
+
+function loadDraft(uid: string): LocalDraft | null {
+  try {
+    const raw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${uid}`);
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    if (!isRecord(value) || typeof value.storeName !== "string" || typeof value.pasteText !== "string") return null;
+    return {
+      storeId: String(value.storeId ?? ""),
+      storeName: value.storeName,
+      targetId: typeof value.targetId === "string" ? value.targetId : null,
+      pasteText: value.pasteText,
+      fields: isRecord(value.fields) && typeof value.fields.summaryPoints === "string"
+        ? value.fields as unknown as EditableFields
+        : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function bulletLines(items: string[]): string[] {
+  return items.map((item) => item.trim()).filter(Boolean).map((item) => `・${item}`);
+}
+
+function proposalLines(items: ProductProposalItem[]): string[] {
+  const lines: string[] = [];
+  for (const item of items) {
+    lines.push(`【${item.productName || "商材"}】`);
+    const rows: Array<[string, string | undefined]> = [
+      ["根拠", item.evidences?.length ? item.evidences.join(" / ") : item.evidence],
+      ["プラン", item.planDetails],
+      ["価格帯", item.priceRange],
+      ["注意", item.cautions],
+      ["店舗メリット", item.storeBenefit],
+      ["不足情報", item.missingInfo],
+    ];
+    for (const [label, value] of rows) {
+      if (value && value.trim()) lines.push(`${label}：${value.trim()}`);
+    }
+  }
+  return lines;
+}
+
+function feedbackLines(feedback: RecordingFeedback | undefined | null): string[] {
+  if (!feedback) return [];
+  const advices = feedback.nextAdvices?.length ? feedback.nextAdvices : feedback.nextAdvice ? [feedback.nextAdvice] : [];
+  return [
+    ...feedback.goodPoints.filter((item) => item.trim()).map((item) => `良い点：${item.trim()}`),
+    ...feedback.improvements.filter((item) => item.trim()).map((item) => `改善点：${item.trim()}`),
+    ...advices.filter((item) => item.trim()).map((item) => `次の助言：${item.trim()}`),
+  ];
+}
+
+function currentLines(record: RecordingRecord, field: keyof EditableFields): string[] {
+  if (field === "summaryPoints") return bulletLines(record.summaryPoints);
+  if (field === "productProposals") return proposalLines(record.productProposals);
+  if (field === "outPoints") return bulletLines(record.outPoints);
+  if (field === "feedback") return feedbackLines(record.feedback);
+  return bulletLines(record.tasks.map((item) => item.text));
+}
+
+function newLines(fields: EditableFields, field: keyof EditableFields): string[] | null {
+  if (field === "summaryPoints" || field === "outPoints" || field === "tasks") {
+    return bulletLines(fields[field].split("\n"));
+  }
+  try {
+    const value: unknown = JSON.parse(fields[field] || (field === "feedback" ? "{}" : "[]"));
+    if (field === "productProposals") {
+      if (!Array.isArray(value)) return null;
+      return proposalLines(value.map(normalizeProposal));
+    }
+    return feedbackLines(parseAnalysis({
+      summaryPoints: [], productProposals: [], outPoints: [], tasks: [], feedback: value,
+    }).feedback);
+  } catch {
+    return null;
+  }
+}
+
+type DiffRow = { kind: "same" | "add" | "del"; text: string };
+
+function diffLines(before: string[], after: string[]): DiffRow[] {
+  const n = before.length;
+  const m = after.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      lcs[i][j] = before[i] === after[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const rows: DiffRow[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (before[i] === after[j]) {
+      rows.push({ kind: "same", text: before[i] });
+      i += 1;
+      j += 1;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+      rows.push({ kind: "del", text: before[i] });
+      i += 1;
+    } else {
+      rows.push({ kind: "add", text: after[j] });
+      j += 1;
+    }
+  }
+  while (i < n) rows.push({ kind: "del", text: before[i++] });
+  while (j < m) rows.push({ kind: "add", text: after[j++] });
+  return rows;
+}
+
+function parseProposalsField(text: string): ProductProposalItem[] | null {
+  try {
+    const value: unknown = JSON.parse(text || "[]");
+    return Array.isArray(value) ? value.map(normalizeProposal) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseFeedbackField(text: string): RecordingFeedback | null {
+  try {
+    const value: unknown = JSON.parse(text || "{}");
+    if (!isRecord(value)) return null;
+    const list = (input: unknown) => (Array.isArray(input) ? input.map(String) : []);
+    const advices = list(value.nextAdvices);
+    const single = typeof value.nextAdvice === "string" ? value.nextAdvice : "";
+    return {
+      goodPoints: list(value.goodPoints),
+      improvements: list(value.improvements),
+      nextAdvices: advices.length ? advices : single ? [single] : [],
+      nextAdvice: single,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function createOption(store: StoreSource): StoreOption {
+  return {
+    id: store.id,
+    name: store.name,
+    address: store.address,
+    appointmentDate: store.appointmentDate ?? "",
+    appointmentTime: store.appointmentTime ?? "",
+  };
+}
+
+export function ManusAnalysisImportFlow({
+  profile,
+  scheduledStores,
+  customerStores,
+  recordings,
+  initialStore,
+  initialRecordId,
+  onCancel,
+  onSaved,
+  onFinish,
+}: {
+  profile: UserProfile;
+  scheduledStores: ScheduledInterviewStore[];
+  customerStores: StoreRecord[];
+  recordings: RecordingRecord[];
+  initialStore?: { id: string; name: string } | null;
+  initialRecordId?: string;
+  onCancel: () => void;
+  onSaved: (recordId: string) => void;
+  onFinish: () => void;
+}) {
+  const isDetailEntry = Boolean(initialStore);
+  const initialStoreOption = initialStore
+    ? createOption(
+        scheduledStores.find((item) => item.id === initialStore.id) ??
+        customerStores.find((item) => item.id === initialStore.id) ??
+        { id: initialStore.id, name: initialStore.name, address: "", appointmentDate: "", appointmentTime: "" }
+      )
+    : null;
+  const [step, setStep] = useState<Step>(isDetailEntry ? "paste" : "store");
+  const [selectedStore, setSelectedStore] = useState<StoreOption | null>(initialStoreOption);
+  const [targetId, setTargetId] = useState<string | null>(initialRecordId ?? null);
+  const [queryText, setQueryText] = useState("");
+  const [pasteText, setPasteText] = useState("");
+  const [fields, setFields] = useState<EditableFields | null>(null);
+  const [savedDraft, setSavedDraft] = useState<LocalDraft | null>(() => loadDraft(profile.uid));
+  const [showCancel, setShowCancel] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [savedRecordId, setSavedRecordId] = useState("");
+  const saveLock = useRef(false);
+  const newRecordIdRef = useRef("");
+
+  const todayYmd = getLocalTodayYmd();
+  const ownRecords = useMemo(
+    () => recordings.filter((record) => record.ownerUid === profile.uid && record.status !== "uploading" && record.status !== "processing"),
+    [recordings, profile.uid]
+  );
+  const storeRecords = (store: StoreOption) => ownRecords.filter((record) =>
+    store.id ? record.storeId === store.id : record.storeName === store.name
+  );
+  const matchingOwnRecords = selectedStore ? storeRecords(selectedStore) : [];
+  const selectedRecord = matchingOwnRecords.find((record) => record.id === targetId) ?? null;
+
+  const allStores = useMemo(() => {
+    const map = new Map<string, StoreOption>();
+    for (const item of [...scheduledStores, ...customerStores]) {
+      const store = createOption(item);
+      if (store.id && !map.has(store.id)) map.set(store.id, store);
+    }
+    for (const record of ownRecords) {
+      const id = record.storeId || `name:${record.storeName ?? ""}`;
+      if (!map.has(id) && record.storeName) {
+        map.set(id, { id: record.storeId ?? "", name: record.storeName, address: "", appointmentDate: "", appointmentTime: "" });
+      }
+    }
+    return Array.from(map.values());
+  }, [scheduledStores, customerStores, ownRecords]);
+  const todayStores = useMemo(
+    () => scheduledStores.filter((store) => store.appointmentDate === todayYmd).map(createOption),
+    [scheduledStores, todayYmd]
+  );
+  const recentStores = useMemo(() => {
+    const latest = new Map<string, { at: string; store: StoreOption }>();
+    for (const record of ownRecords) {
+      if (!record.storeName) continue;
+      const id = record.storeId || `name:${record.storeName}`;
+      const store = allStores.find((item) => item.id === record.storeId) ?? {
+        id: record.storeId ?? "", name: record.storeName, address: "", appointmentDate: "", appointmentTime: "",
+      };
+      if (!latest.has(id) || (latest.get(id)?.at ?? "") < record.recordedAt) latest.set(id, { at: record.recordedAt, store });
+    }
+    return Array.from(latest.values()).sort((a, b) => b.at.localeCompare(a.at)).map((item) => item.store)
+      .filter((store) => !todayStores.some((today) => today.id === store.id)).slice(0, 5);
+  }, [ownRecords, allStores, todayStores]);
+  const searchResults = useMemo(() => {
+    const q = queryText.trim().toLocaleLowerCase("ja");
+    if (!q) return [];
+    return allStores.filter((store) => `${store.name} ${store.address}`.toLocaleLowerCase("ja").includes(q));
+  }, [allStores, queryText]);
+
+  const persistDraft = (patch: Partial<LocalDraft>) => {
+    // 前回の下書きが残っている間は、戻す／捨てるを選ぶまで上書きしない
+    if (savedDraft) return;
+    const current: LocalDraft = {
+      storeId: selectedStore?.id ?? "",
+      storeName: selectedStore?.name ?? "",
+      targetId,
+      pasteText,
+      fields,
+      ...patch,
+    };
+    try {
+      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${profile.uid}`, JSON.stringify(current));
+    } catch {
+      setError("端末に下書きを保存できませんでした。貼り付け内容をコピーしてから続けてください。");
+    }
+  };
+
+  const setInputText = (value: string) => {
+    setPasteText(value);
+    setError("");
+    persistDraft({ pasteText: value });
+  };
+  const setEditableField = (key: keyof EditableFields, value: string) => {
+    setFields((current) => {
+      if (!current) return current;
+      const next = { ...current, [key]: value };
+      persistDraft({ fields: next });
+      return next;
+    });
+    setError("");
+  };
+
+  const chooseStore = (store: StoreOption) => {
+    setSelectedStore(store);
+    setTargetId(null);
+    setError("");
+    persistDraft({ storeId: store.id, storeName: store.name, targetId: null });
+  };
+
+  const beginPaste = () => {
+    if (!selectedStore) {
+      setError("店舗を選んでください。");
+      return;
+    }
+    if (matchingOwnRecords.length === 0) setTargetId(null);
+    setStep("paste");
+    setError("");
+    persistDraft({ storeId: selectedStore.id, storeName: selectedStore.name, targetId });
+  };
+
+  const restoreDraft = () => {
+    if (!savedDraft) return;
+    const store = allStores.find((item) => item.id === savedDraft.storeId) ?? {
+      id: savedDraft.storeId, name: savedDraft.storeName, address: "", appointmentDate: "", appointmentTime: "",
+    };
+    setSelectedStore(store);
+    setTargetId(savedDraft.targetId);
+    setPasteText(savedDraft.pasteText);
+    setFields(savedDraft.fields);
+    setStep(savedDraft.fields ? "review" : "paste");
+    setSavedDraft(null);
+    setError("");
+  };
+
+  const discardDraft = () => {
+    try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* localStorage unavailable */ }
+    setSavedDraft(null);
+    setPasteText("");
+    setFields(null);
+    setError("");
+  };
+
+  const reviewPaste = () => {
+    if (!pasteText.trim()) {
+      setError("解析結果を貼り付けてください。");
+      return;
+    }
+    if (new TextEncoder().encode(pasteText).length > MAX_INPUT_BYTES) {
+      setError("貼り付け内容が上限（250KB）を超えています。説明や重複を整理してください。");
+      return;
+    }
+    let parsed: unknown;
+    try { parsed = JSON.parse(pasteText); } catch {
+      setError("JSONとして読み取れません。括弧やカンマを確認してください。貼り付け内容は残っています。");
+      return;
+    }
+    try {
+      const analysis = parseAnalysis(parsed);
+      const next = editableFromAnalysis(analysis);
+      setFields(next);
+      setStep("review");
+      setError("");
+      persistDraft({ fields: next });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Manus用の5項目の形式を確認してください。");
+    }
+  };
+
+  const saveImport = async () => {
+    if (saveLock.current || !fields || !selectedStore) return;
+    let analysis: ImportAnalysis;
+    try { analysis = parseEditable(fields); } catch (err) {
+      setError(err instanceof Error ? err.message : "5項目の内容を確認してください。");
+      return;
+    }
+    saveLock.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      if (!selectedRecord && !newRecordIdRef.current) newRecordIdRef.current = createRecordingDocId();
+      let timer: number | undefined;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error(SAVE_TIMEOUT_MESSAGE)), SAVE_TIMEOUT_MS);
+      });
+      let result: { id: string };
+      try {
+        result = await Promise.race([
+          saveManusAnalysisImport({
+            profile,
+            store: selectedStore,
+            existingRecordId: selectedRecord?.id,
+            newRecordId: selectedRecord ? undefined : newRecordIdRef.current,
+            analysis,
+          }),
+          timeout,
+        ]);
+      } finally {
+        window.clearTimeout(timer);
+      }
+      setSavedRecordId(result.id);
+      try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* ignore */ }
+      setSavedDraft(null);
+      setStep("done");
+      onSaved(result.id);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "保存できませんでした。";
+      const timedOut = message === SAVE_TIMEOUT_MESSAGE;
+      const denied = /permission-denied|insufficient permissions|Missing or insufficient permissions/i.test(message);
+      setError(timedOut
+        ? `${message}下書きは端末に残っています。通信を確認してから、もう一度「この内容で保存する」を押してください。`
+        : denied
+        ? "保存権限がありません。既存の firestore.rules の範囲で処理を止めました。ルールは変更していません。下書きは端末に残っています。"
+        : `保存できませんでした。下書きは端末に残っています。通信を確認して再度お試しください。${message}`);
+      persistDraft({ fields });
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  };
+
+  const cancelFlow = () => {
+    try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* ignore */ }
+    onCancel();
+  };
+
+  const cancelButton = (
+    <button type="button" onClick={() => setShowCancel(true)} className="min-h-[48px] rounded-control px-3 text-xs font-semibold text-accent underline underline-offset-2">
+      中止
+    </button>
+  );
+  const progress = (current: 1 | 2 | 3) => (
+    <div className="grid grid-cols-3 gap-1.5" aria-label={`進捗 ${current} ${["店舗", "貼付", "確認"][current - 1]}`}>
+      {["1 店舗", "2 貼付", "3 確認"].map((label, index) => (
+        <div key={label} className={`flex min-h-[34px] items-center justify-center rounded-badge px-1 text-xs font-semibold ${index + 1 < current ? "bg-accent text-white" : index + 1 === current ? "bg-main text-white" : "bg-surface-2 text-ink"}`}>
+          {label}
+        </div>
+      ))}
+    </div>
+  );
+  const renderStoreButton = (store: StoreOption, tag?: string) => {
+    const selected = selectedStore?.id === store.id && selectedStore?.name === store.name;
+    return (
+      <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${selected ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
+        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${selected ? "border-main bg-main text-white" : "border-line bg-canvas text-transparent"}`} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{store.name}</span><span className="mt-0.5 block truncate text-xs font-medium text-sub">{tag ?? (store.address || "店舗")}{store.appointmentTime ? ` ・ ${store.appointmentTime}` : ""}</span></span>
+      </button>
+    );
+  };
+
+  const draftBanner = savedDraft ? (
+    <section className="space-y-2 rounded-card border border-main/40 bg-main-soft p-3.5">
+      <p className="text-sm font-semibold text-ink">前回の下書きがあります</p>
+      <p className="text-xs font-medium text-sub">{savedDraft.storeName || "店舗未設定"} の入力内容を端末に保存しています。戻す／捨てるを選ぶまで、新しい入力は端末に保存されません。</p>
+      <div className="grid grid-cols-2 gap-2"><button type="button" onClick={restoreDraft} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white">戻す</button><button type="button" onClick={discardDraft} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-accent">捨てる</button></div>
+    </section>
+  ) : null;
+
+  const inputClass = "min-h-[48px] w-full rounded-control border border-line bg-surface p-3 text-sm leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20";
+  const linesOf = (text: string) => text.split("\n");
+  const updateProposals = (update: (items: ProductProposalItem[]) => ProductProposalItem[]) => {
+    const items = parseProposalsField(activeFields.productProposals);
+    if (!items) return;
+    setEditableField("productProposals", JSON.stringify(update(items), null, 2));
+  };
+  const updateFeedback = (patch: Partial<RecordingFeedback>) => {
+    const feedback = parseFeedbackField(activeFields.feedback);
+    if (!feedback) return;
+    const merged = { ...feedback, ...patch };
+    if (patch.nextAdvices) merged.nextAdvice = patch.nextAdvices.find((item) => item.trim()) ?? "";
+    setEditableField("feedback", JSON.stringify(merged, null, 2));
+  };
+  const renderRawJson = (key: "productProposals" | "feedback") => (
+    <details className="rounded-control border border-line bg-surface-2">
+      <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集（上級者向け）</summary>
+      <div className="space-y-2 p-3 pt-0">
+        <label htmlFor={`manus-field-${key}`} className="text-xs font-semibold text-sub">JSON</label>
+        <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => setEditableField(key, event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+      </div>
+    </details>
+  );
+  const renderProposalInputs = () => {
+    const items = parseProposalsField(activeFields.productProposals);
+    if (!items) {
+      return (
+        <div className="space-y-2">
+          <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
+          <details open className="rounded-control border border-line bg-surface-2">
+            <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集</summary>
+            <div className="p-3 pt-0"><textarea aria-label="商材提案のJSON" value={activeFields.productProposals} onChange={(event) => setEditableField("productProposals", event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
+          </details>
+        </div>
+      );
+    }
+    const textFields: Array<[keyof ProductProposalItem, string, boolean]> = [
+      ["productName", "商材名", false],
+      ["evidence", "根拠", true],
+      ["planDetails", "プラン内容", true],
+      ["priceRange", "価格帯", false],
+      ["cautions", "注意点", true],
+      ["storeBenefit", "店舗メリット", true],
+      ["missingInfo", "不足情報", true],
+    ];
+    return (
+      <div className="space-y-3">
+        {items.length === 0 ? <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">商材提案はありません。</p> : null}
+        {items.map((item, index) => (
+          <div key={index} className="space-y-2 rounded-control border border-line bg-canvas p-3">
+            <p className="text-xs font-semibold text-main-text">提案 {index + 1}</p>
+            {textFields.map(([name, label, multiline]) => {
+              const id = `manus-proposal-${index}-${name}`;
+              const value = typeof item[name] === "string" ? (item[name] as string) : "";
+              const change = (next: string) => updateProposals((list) => list.map((entry, i) => (i === index ? { ...entry, [name]: next } : entry)));
+              return (
+                <div key={name} className="space-y-1">
+                  <label htmlFor={id} className="text-xs font-semibold text-sub">{label}</label>
+                  {multiline
+                    ? <textarea id={id} value={value} onChange={(event) => change(event.target.value)} rows={3} className={`${inputClass} min-h-[96px]`} />
+                    : <input id={id} value={value} onChange={(event) => change(event.target.value)} className={inputClass} />}
+                </div>
+              );
+            })}
+            <button type="button" onClick={() => updateProposals((list) => list.filter((_, i) => i !== index))} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-accent">この提案を削除</button>
+          </div>
+        ))}
+        <button type="button" onClick={() => updateProposals((list) => [...list, { productName: "", evidence: "", storeBenefit: "", missingInfo: "" }])} className="min-h-[48px] w-full rounded-control border border-main bg-surface px-3 text-xs font-semibold text-main-text">提案を追加</button>
+        {renderRawJson("productProposals")}
+      </div>
+    );
+  };
+  const renderFeedbackInputs = () => {
+    const feedback = parseFeedbackField(activeFields.feedback);
+    if (!feedback) {
+      return (
+        <div className="space-y-2">
+          <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
+          <details open className="rounded-control border border-line bg-surface-2">
+            <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集</summary>
+            <div className="p-3 pt-0"><textarea aria-label="フィードバックのJSON" value={activeFields.feedback} onChange={(event) => setEditableField("feedback", event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
+          </details>
+        </div>
+      );
+    }
+    const advices = feedback.nextAdvices ?? [];
+    const lists: Array<["goodPoints" | "improvements" | "nextAdvices", string, string[]]> = [
+      ["goodPoints", "良い点", feedback.goodPoints],
+      ["improvements", "改善点", feedback.improvements],
+      ["nextAdvices", "次回へのアドバイス", advices],
+    ];
+    return (
+      <div className="space-y-3">
+        {lists.map(([name, label, values]) => (
+          <div key={name} className="space-y-1">
+            <label htmlFor={`manus-feedback-${name}`} className="text-xs font-semibold text-sub">{label}（1行に1項目）</label>
+            <textarea id={`manus-feedback-${name}`} value={values.join("\n")} onChange={(event) => updateFeedback({ [name]: linesOf(event.target.value) })} rows={4} className={`${inputClass} min-h-[100px]`} />
+          </div>
+        ))}
+        {renderRawJson("feedback")}
+      </div>
+    );
+  };
+  const renderDiff = (key: keyof EditableFields) => {
+    if (!selectedRecord) return null;
+    const after = newLines(activeFields, key);
+    if (!after) return null;
+    const rows = diffLines(currentLines(selectedRecord, key), after);
+    const changed = rows.some((row) => row.kind !== "same");
+    return (
+      <div className="space-y-1 rounded-control border border-line bg-surface p-3">
+        <p className="text-xs font-semibold text-sub">差分（＋追加 ／ －削除）</p>
+        {rows.length === 0 ? <p className="text-xs font-medium text-sub">どちらも記載なし</p> : !changed ? <p className="text-xs font-medium text-sub">変更はありません。</p> : (
+          <ul className="max-h-48 space-y-0.5 overflow-auto text-xs font-medium">
+            {rows.map((row, index) => (
+              <li key={index} className={`flex gap-2 rounded px-1.5 py-0.5 ${row.kind === "add" ? "bg-success-soft text-success-text" : row.kind === "del" ? "bg-error-soft text-error-text line-through" : "text-sub"}`}>
+                <span aria-label={row.kind === "add" ? "追加" : row.kind === "del" ? "削除" : "変更なし"} className="w-4 shrink-0 font-bold">{row.kind === "add" ? "＋" : row.kind === "del" ? "－" : "\u00a0"}</span>
+                <span className="min-w-0 break-words">{row.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  };
+
+  const stepOne = step === "store";
+  const stepTwo = step === "paste";
+  const stepThree = step === "review";
+  const activeFields = fields ?? { summaryPoints: "", productProposals: "[]", outPoints: "", feedback: "{}", tasks: "" };
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-4 pb-4" aria-live="polite">
+      {step !== "done" ? (
+        <>
+          {progress(stepOne ? 1 : stepTwo ? 2 : 3)}
+          <div>
+            <p className="text-xs font-semibold text-main-text">{stepOne ? "ステップ 1 / 3" : stepTwo ? "ステップ 2 / 3" : "ステップ 3 / 3"}</p>
+            <h1 className="mt-1 text-xl font-bold text-ink">{stepOne ? "店舗と取り込み先" : stepTwo ? "解析結果を貼り付け" : "確認・修正"}</h1>
+            <p className="mt-1 text-xs font-medium text-sub">{stepOne ? "解析結果を入れる店舗を選んでください。" : stepTwo ? `${selectedStore?.name ?? "店舗未選択"}／${selectedRecord?.title ?? (targetId ? "選択した記録" : "新しい記録")}` : "5項目を確認し、必要なら修正してください。"}</p>
+          </div>
+        </>
+      ) : null}
+
+      {showCancel ? (
+        <div className="rounded-card border-2 border-main bg-surface p-4" role="alertdialog" aria-modal="false" aria-labelledby="manus-cancel-title">
+          <h2 id="manus-cancel-title" className="text-sm font-semibold text-ink">取り込みを中止しますか？</h2>
+          <p className="mt-1 text-xs font-medium text-sub">入力中の内容を破棄して{isDetailEntry ? "詳細" : "一覧"}へ戻ります。保存済みの記録は変更しません。</p>
+          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => setShowCancel(false)} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">続ける</button><button type="button" onClick={cancelFlow} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white"><X className="mr-1 inline h-4 w-4" />破棄して{isDetailEntry ? "詳細" : "一覧"}へ</button></div>
+        </div>
+      ) : null}
+
+      {stepOne ? (
+        <>
+          {draftBanner}
+          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+            <h2 className="text-sm font-semibold text-ink">今日の予定</h2>
+            {todayStores.length ? <div className="space-y-2">{todayStores.map((store) => renderStoreButton(store, "本日の取材予定"))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">今日の予定はありません。</p>}
+          </section>
+          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+            <h2 className="text-sm font-semibold text-ink">最近の店</h2>
+            {recentStores.length ? <div className="space-y-2">{recentStores.map((store) => renderStoreButton(store))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">最近の取材店舗はありません。</p>}
+          </section>
+          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+            <label htmlFor="manus-store-search" className="text-sm font-semibold text-ink">店舗を検索</label>
+            <div className="relative"><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-sub" /><input id="manus-store-search" value={queryText} onChange={(event) => setQueryText(event.target.value)} placeholder="店舗名・住所を入力" className="min-h-[48px] w-full rounded-control border border-line bg-surface pl-10 pr-3 text-sm text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
+            {queryText.trim() ? searchResults.length ? <div className="space-y-2">{searchResults.map((store) => renderStoreButton(store))}</div> : <p className="text-xs font-medium text-sub">一致する店舗はありません。</p> : null}
+          </section>
+          {selectedStore ? (
+            matchingOwnRecords.length ? (
+              <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+                <h2 className="text-sm font-semibold text-ink">取り込み先</h2>
+                <button type="button" aria-pressed={!targetId} onClick={() => { setTargetId(null); persistDraft({ targetId: null }); }} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${!targetId ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-main text-main">{!targetId ? <Check className="h-3.5 w-3.5" /> : null}</span><span><strong className="block text-sm font-semibold text-ink">新しい記録</strong><span className="text-xs text-sub">新しい取材記録として保存</span></span>
+                </button>
+                <p className="text-xs font-medium text-sub">既存の自分の記録に取り込む場合は、下から1件選んでください。</p>
+                {matchingOwnRecords.map((record) => (
+                  <button key={record.id} type="button" aria-pressed={targetId === record.id} onClick={() => { setTargetId(record.id); persistDraft({ targetId: record.id }); }} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${targetId === record.id ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line text-main">{targetId === record.id ? <Check className="h-3.5 w-3.5" /> : null}</span><span><strong className="block text-sm font-semibold text-ink">{record.title}</strong><span className="text-xs text-sub">{record.recordedAt ? new Date(record.recordedAt).toLocaleDateString("ja-JP") : "日付未設定"} ・自分の記録</span></span>
+                  </button>
+                ))}
+              </section>
+            ) : (
+              <p className="rounded-card border border-line bg-surface p-3.5 text-xs font-medium text-sub">この店舗に自分の記録はありません。<strong className="font-semibold text-ink">新しい記録</strong>として進みます。</p>
+            )
+          ) : null}
+          {error ? <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">{error}</p> : null}
+          <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
+            {cancelButton}<button type="button" disabled={!selectedStore} onClick={beginPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-4 text-sm font-semibold text-white disabled:border disabled:border-line disabled:bg-surface-2 disabled:text-sub"><span>次へ</span><ChevronRight className="h-4 w-4" /></button>
+          </div>
+        </>
+      ) : null}
+
+      {stepTwo ? (
+        <>
+          {draftBanner}
+          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+            <label htmlFor="manus-json" className="text-sm font-semibold text-ink">Manusの解析結果（JSON）</label>
+            <p className="text-xs font-medium text-sub">要点・商材提案・outPoints・フィードバック・タスクの5項目を含むJSONを貼り付けてください。</p>
+            <textarea id="manus-json" value={pasteText} onChange={(event) => setInputText(event.target.value)} rows={10} placeholder={'{"summaryPoints":[],"productProposals":[],"outPoints":[],"feedback":{"goodPoints":[],"improvements":[],"nextAdvice":""},"tasks":[]}'} className="min-h-[220px] w-full rounded-control border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+            <p className="text-xs font-medium text-sub">入力内容はこの端末に下書き保存します（上限250KB）。保存が成功すると下書きを削除します。</p>
+          </section>
+          {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
+          <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
+            {cancelButton}<button type="button" onClick={() => { if (isDetailEntry) setShowCancel(true); else setStep("store"); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">戻る</button><button type="button" onClick={reviewPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white"><ClipboardPaste className="h-4 w-4" />内容を確認</button>
+          </div>
+        </>
+      ) : null}
+
+      {stepThree && fields ? (
+        <>
+          <div className="rounded-card border-2 border-main bg-main-soft p-3.5 text-sm font-semibold leading-relaxed text-ink">
+            {selectedStore?.name ?? "店舗未選択"}／{selectedRecord?.title ?? (targetId ? "選択した記録" : "新しい記録")}に保存。取り消せません。
+            {selectedRecord ? <p className="mt-1 text-xs font-medium text-sub">既存の自分の記録の5項目を置き換えます。差分を確認してください。</p> : null}
+          </div>
+          {([
+            ["summaryPoints", "要点", "1行に1項目を入力してください。"],
+            ["productProposals", "商材提案", ""],
+            ["outPoints", "アウト", "1行に1項目を入力してください。"],
+            ["feedback", "フィードバック", ""],
+            ["tasks", "タスク", "1行に1項目を入力してください。"],
+          ] as const).map(([key, title, hint]) => (
+            <section key={key} className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+              <h2 className="text-sm font-semibold text-ink">{title}</h2>
+              {selectedRecord ? <div className="space-y-1 rounded-control bg-surface-2 p-3"><p className="text-xs font-semibold text-sub">現在の内容</p><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs font-medium text-ink">{currentLines(selectedRecord, key).join("\n") || "（記載なし）"}</pre></div> : null}
+              {key === "productProposals" ? renderProposalInputs() : key === "feedback" ? renderFeedbackInputs() : (
+                <>
+                  <label htmlFor={`manus-field-${key}`} className="text-xs font-semibold text-sub">新しい内容</label>
+                  <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => setEditableField(key, event.target.value)} rows={4} className="min-h-[100px] w-full rounded-control border border-line bg-surface p-3 text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+                  <p className="text-xs font-medium text-sub">{hint}</p>
+                </>
+              )}
+              {renderDiff(key)}
+            </section>
+          ))}
+          {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
+          <div className="sticky bottom-0 z-20 -mx-1 grid grid-cols-[auto_1fr] gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
+            <button type="button" onClick={() => { setStep("paste"); setError(""); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">貼り付けへ</button>
+            <button type="button" disabled={saving} onClick={() => void saveImport()} className="flex min-h-[48px] items-center justify-center gap-2 rounded-control bg-main px-3 text-sm font-semibold text-white disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{saving ? "保存しています…" : "この内容で保存する"}</button>
+          </div>
+        </>
+      ) : null}
+
+      {step === "done" ? (
+        <section className="space-y-4 rounded-card border border-line bg-surface p-5 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success-text"><Check className="h-6 w-6" /></span>
+          <div><p className="text-xs font-semibold text-main-text">取り込み完了</p><h1 className="mt-1 text-xl font-bold text-ink">取材記録に保存しました</h1><p className="mt-2 text-sm font-medium text-sub">{selectedStore?.name}／{selectedRecord?.title ?? "新しい記録"}</p></div>
+          <span className="inline-flex min-h-[28px] items-center rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent">Manus作成</span>
+          <p className="text-xs font-medium text-sub">5項目を保存し、端末の下書きを削除しました。点数カード・再解析ボタンは表示しません。</p>
+          <button type="button" onClick={onFinish} className="min-h-[48px] w-full rounded-control bg-main px-4 text-sm font-semibold text-white">取材一覧へ戻る</button>
+        </section>
+      ) : null}
+
+      {step === "done" ? <p className="sr-only">保存ID：{savedRecordId}</p> : null}
+      {step !== "done" && stepTwo && !savedDraft && pasteText.trim() ? <p className="sr-only" role="status">{FIELD_TITLES.summaryPoints}を含む入力を端末に下書き保存しています。</p> : null}
+    </div>
+  );
+}

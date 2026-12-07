@@ -56,9 +56,29 @@ export interface CostCompareRow {
     name: string;
     kind: "point_refund" | "monthly_discount" | "cashback" | "fee_waiver" | "other";
     period?: string;
+    endDate?: string; // 終了日（YYYY-MM-DD）。分からなければ書かない（画面では「—」）
     timing?: string;
     conditions?: string[];
   };
+}
+
+/** 基本料金の比較表の1行（プラン1つ）。数字は Money のみ。未確認なら amountYen: null / official_check */
+export interface PlanPriceRow {
+  name: string;
+  monthly?: Money;
+  initial?: Money;
+  construction?: Money;
+  perk?: string; // 特典（文章）
+}
+
+/**
+ * 商材ごとの構造化した料金データ（任意）。無い商材は「料金の表は準備中です」を出す。
+ * 登録先：trainingLessonExtras.ts。金額は公式で確認した値だけを Money として入れる。
+ */
+export interface LessonExtras {
+  plans: PlanPriceRow[];
+  costCompare?: CostCompareRow[]; // キャンペーン表・導入後の概算表に使う
+  sources: Source[]; // 表の下の出典リンク
 }
 
 /** セット割 */
@@ -105,17 +125,19 @@ export interface FlowStep {
  */
 export type Block =
   | { type: "text"; body: string }
-  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning"; previewCount?: number }
+  | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning"; previewCount?: number; caseStyle?: boolean }
   | { type: "keypoint"; items: string[] } // 要点ボックス（1章に1つ・3行まで）。文字の ==語== はマーカーになる
   | { type: "talk"; speaker?: string; body: string }
   | { type: "planTable"; table: PlanTable }
   | { type: "costCompare"; rows: CostCompareRow[] }
   | { type: "moneyCompare"; table: MoneyCompareTable } // 項目×プランの金額比較表（確認済みの金額だけ数字、他は「—」）
+  | { type: "pricingTables"; extras: LessonExtras } // 基本料金・キャンペーン・導入後の概算の3表
   | { type: "bundle"; bundle: BundleDiscount }
   | { type: "image"; slideNo: number } // 公式ビジュアル manifest の旧スライド番号の画像をまとめて出す
   | { type: "callout"; tone: "info" | "warning" | "check"; body: string }
   | { type: "pending"; label: string } // 中身がまだない部分（「準備中」と出す）
   | { type: "overview" }
+  | { type: "genreSummary"; body: string } // ジャンル全体の課題解決まとめ（概要章の先頭）
   | { type: "fit" }
   | { type: "differentiation" } // 旧形式（rival / difference / winPoint）。compareAngles が無い商材だけ
   | { type: "compareAngles"; rivals: CompareRival[]; angles: CompareAngle[] } // 他との違い（観点別。spec §8 案A）

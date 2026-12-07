@@ -6,6 +6,7 @@ import {
   getFiberSources,
 } from "./trainingLessonContentFiber";
 import type { TrainingQuizQuestion } from "./trainingTypes";
+import { beforeAfterItemsFor } from "./trainingBeforeAfter";
 import type {
   Block,
   Chapter,
@@ -14,6 +15,8 @@ import type {
   Source,
   TrainingLesson,
 } from "./trainingLessonTypes";
+
+import { getLessonExtras } from "./trainingLessonExtras";
 
 export const FIBER_GENRE = "光回線・インターネット";
 
@@ -35,13 +38,37 @@ const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[]
   { kind: "quiz_sources", title: "出典と要確認事項", shortLabel: "出典・要確認" },
 ];
 
+/** 導入イメージ。5件以上の専用データがあればそれを、無ければ従来どおり先頭の1組 */
+function beforeAfterBlocks(m: ProductTrainingMaterial): Block[] {
+  const items = beforeAfterItemsFor(m.productId);
+  if (items && items.length > 0) return [{ type: "beforeAfter", items }];
+  return m.solvedIssues.length > 0 && m.caseStudies.length > 0 ? [{ type: "beforeAfter" }] : [];
+}
+
 function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
   // previewCount を付けたリストは、最初の3件＋「もっと見る（あとN件）」で出す
-  const list = (title: string, items: string[], tone?: "warning", previewCount?: number): Block[] =>
+  // caseStyle を付けた事例の要点は、1文ずつ左線＋囲みで目立たせる
+  const list = (
+    title: string,
+    items: string[],
+    tone?: "warning",
+    previewCount?: number,
+    caseStyle?: boolean
+  ): Block[] =>
     items.length > 0
-      ? [{ type: "bullets", title, items, tone, ...(previewCount ? { previewCount } : {}) }]
+      ? [
+          {
+            type: "bullets",
+            title,
+            items,
+            tone,
+            ...(previewCount ? { previewCount } : {}),
+            ...(caseStyle ? { caseStyle } : {}),
+          },
+        ]
       : [];
 
+  const extras = getLessonExtras(m.productId);
   switch (kind) {
     case "overview":
       return [
@@ -55,19 +82,19 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
     case "fit_and_pitch":
       return [
         { type: "fit" },
-        ...list("導入で解決できる課題", m.solvedIssues, undefined, 3),
+        ...list("導入で解決できる課題", m.solvedIssues, undefined, 3, true),
         ...list("利便性・運用メリット", m.convenience, undefined, 3),
-        ...(m.solvedIssues.length > 0 && m.caseStudies.length > 0
-          ? ([{ type: "beforeAfter" }] as Block[])
-          : []),
-        ...list("導入事例・活用イメージ", m.caseStudies),
+        ...beforeAfterBlocks(m),
+        ...list("導入事例・活用イメージ", m.caseStudies, undefined, undefined, true),
       ];
     case "plans":
-      // 今は既存の箇条書きのまま。全プランの表（planTable）は後でデータが用意できてから入れる
+      // 構造化した料金データ（lessonExtras）がある商材だけ3表を出す。無ければ「料金の表は準備中です」
       return [
         { type: "image", slideNo: 2 },
         ...list("料金体系・キャンペーン・特典詳細", m.pricingAndCampaigns),
-        { type: "pending", label: "全プランの料金表" },
+        extras
+          ? { type: "pricingTables", extras }
+          : { type: "pending", label: "料金の表" },
       ];
     case "initial_campaign":
       return [
@@ -132,11 +159,25 @@ function checklistFor(m: ProductTrainingMaterial): PracticeCheckItem[] {
   ];
 }
 
+/** セット割の章を出すか。実データ（exists が yes / official_check）の bundle ブロックがあるときだけ true */
+function hasBundleData(blocks: Block[]): boolean {
+  return blocks.some((b) => b.type === "bundle" && !!b.bundle && b.bundle.exists !== "no");
+}
+
 /** 既存の ProductTrainingMaterial から、章立てのレッスンを組み立てる */
 export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
-  const chapters: Chapter[] = CHAPTER_FRAMES.map((f) => {
+  const bundleKind: ChapterKind = "bundle_discount";
+  const showBundle = hasBundleData(getFiberChapterContent(material.productId, bundleKind) ?? []);
+  const frames = CHAPTER_FRAMES.filter((f) => f.kind !== bundleKind || showBundle);
+  const bundleChapterId = `${CHAPTER_ID_PREFIX}${bundleKind}`;
+  const chapters: Chapter[] = frames.map((f) => {
     // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
-    const blocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
+    const baseBlocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
+    // ジャンル全体のまとめは、値があるときだけ概要章の先頭に足す
+    const blocks: Block[] =
+      f.kind === "overview" && material.genreSummary
+        ? [{ type: "genreSummary", body: material.genreSummary }, ...baseBlocks]
+        : baseBlocks;
     // 中身が何もない章は「準備中」にする
     return {
       id: `${CHAPTER_ID_PREFIX}${f.kind}`,
@@ -160,7 +201,12 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   return {
     productId: material.productId,
     chapters,
-    practice: { checklist: getFiberChecklist(material.productId) ?? checklistFor(material) },
+    practice: {
+      // セット割の章を出さないときは、その章を指す項目を外す
+      checklist: (getFiberChecklist(material.productId) ?? checklistFor(material)).filter(
+        (item) => showBundle || item.relatedChapterId !== bundleChapterId,
+      ),
+    },
     sources,
     quizzes: getFiberQuizzes(material.productId),
   };

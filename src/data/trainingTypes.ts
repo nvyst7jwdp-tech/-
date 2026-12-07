@@ -34,6 +34,12 @@ export interface TrainingQuizQuestion {
   choices: [string, string, string, string];
   answerIndex: 0 | 1 | 2 | 3;
   explanation: string;
+  // 以下は任意（無くても動く）。問題が増えたときの出典・章への導線に使う
+  /** この問題が関わる章。あれば解説の下に「章3 基本料金より」を出し、タップでその章へ移動する */
+  chapterKind?: import("./trainingLessonTypes").ChapterKind;
+  level?: 1 | 2 | 3;
+  sourceIds?: string[];
+  checkedDate?: string;
 }
 
 export interface TrainingReference {
@@ -48,6 +54,8 @@ export interface ProductTrainingMaterial {
   productName: string;
   genre: string;
   isGenreOverview?: boolean;
+  /** ジャンル全体で解決できる課題のまとめ（1〜3文）。値があるときだけ詳細の冒頭に出す */
+  genreSummary?: string;
   tagline: string;
   overview: string;
   keyPoints: string[];
