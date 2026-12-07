@@ -87,6 +87,79 @@ export function isLateAppointment(
   return false;
 }
 
+/** 日本時間（Asia/Tokyo）の日付と時刻。端末のタイムゾーンに左右されない。 */
+export function getJstYmdHm(now: Date = new Date()): { ymd: string; hm: string } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const p = (type: string) => parts.find((x) => x.type === type)?.value ?? "00";
+  return { ymd: `${p("year")}-${p("month")}-${p("day")}`, hm: `${p("hour")}:${p("minute")}` };
+}
+
+function hmToMinutes(time: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+/** 次の予定の開始この分数前を過ぎると、「今の取材」が次の予定へ移る。 */
+export const CURRENT_SWITCH_LEAD_MINUTES = 60;
+
+export type TodayFirstResult<T> = {
+  /** 今日の予定（時刻順）→ 明日以降（近い順）→ 過去日（新しい順）。今の取材があれば先頭。 */
+  ordered: T[];
+  /** 「今の取材」。今日の未開始予定がなければ null（過去日には付けない）。 */
+  current: T | null;
+};
+
+/**
+ * 取材タブ用の並びと「今の取材」を決める純関数（日付基準は呼び出し側が渡す日本時間）。
+ * startedIds：今日すでに取材記録がある（開始済みの）予定のid。
+ * 今日の未開始予定のうち、次の未開始予定の開始1時間前を過ぎていない最も早いものが current。
+ */
+export function orderInterviewsTodayFirst<T>(
+  items: T[],
+  get: (item: T) => PickableInterview,
+  opts: { todayYmd: string; nowHm: string; startedIds?: ReadonlySet<string> }
+): TodayFirstResult<T> {
+  const { todayYmd, nowHm } = opts;
+  const started = opts.startedIds ?? new Set<string>();
+  const sorted = [...items].sort((a, b) => compareAppointments(get(a), get(b)));
+
+  const today = sorted.filter((x) => get(x).appointmentDate === todayYmd);
+  const future = sorted.filter((x) => {
+    const d = get(x).appointmentDate;
+    return d !== todayYmd && !(d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < todayYmd);
+  });
+  const past = sorted
+    .filter((x) => {
+      const d = get(x).appointmentDate;
+      return d !== todayYmd && Boolean(d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < todayYmd);
+    })
+    .reverse();
+
+  const pending = today.filter((x) => !started.has(get(x).id));
+  const nowMin = hmToMinutes(nowHm) ?? 0;
+  let current: T | null = null;
+  for (let i = 0; i < pending.length; i += 1) {
+    const nextMin = i + 1 < pending.length ? hmToMinutes(get(pending[i + 1]).appointmentTime) : null;
+    if (nextMin === null || nowMin <= nextMin - CURRENT_SWITCH_LEAD_MINUTES) {
+      current = pending[i];
+      break;
+    }
+  }
+
+  const rest = [...today, ...future, ...past];
+  const ordered = current ? [current, ...rest.filter((x) => x !== current)] : rest;
+  return { ordered, current };
+}
+
 function readDatedStoreId(
   key: string,
   todayYmd: string
