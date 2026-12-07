@@ -116,6 +116,37 @@ export interface FlowStep {
  * 章の中の部品。章ごとに自由に並べる（枚数は固定しない）。
  * material を参照する部品（fit / faq / quiz / references など）は、実践チェック欄と同じ描画を使う。
  */
+/**
+ * 研修のグラフ（横棒）。公式以外のデータ（実測速度・満足度調査・市場シェアなど）や、
+ * 公式の金額から計算した比較を出す。数字は出典と確認日を必ず付け、公式の数字と区別して表示する。
+ */
+export interface ChartItem {
+  label: string;
+  value: number;
+  /** この商材を強調する */
+  highlight?: boolean;
+  /** 棒の右の補足（例：「上り 579Mbps・Ping 24.9ms」） */
+  sub?: string;
+}
+export interface ChartSource {
+  label: string;
+  url: string;
+  checkedDate: string; // YYYY-MM-DD
+}
+export interface TrainingChart {
+  title: string;
+  /** third_party = 公式以外のデータ、official_calc = 公式の金額から計算、official = 各社の公式料金を並べたもの */
+  origin: "third_party" | "official_calc" | "official";
+  unit: string; // 例：Mbps、点、%、円
+  /** 数字の小数の桁数（例：満足度は1） */
+  digits?: number;
+  /** 何を表すか（例：「下りの平均速度。数字が大きいほど速い」） */
+  caption?: string;
+  items: ChartItem[];
+  notes?: string[];
+  sources: ChartSource[];
+}
+
 export type Block =
   | { type: "text"; body: string }
   | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning"; previewCount?: number; caseStyle?: boolean }
@@ -139,7 +170,8 @@ export type Block =
   | { type: "faq" }
   | { type: "quiz" }
   | { type: "references" }
-  | { type: "needsConfirmation" };
+  | { type: "needsConfirmation" }
+  | { type: "chart"; chart: TrainingChart }; // 横棒グラフ（公式以外のデータ・公式の金額からの計算）
 
 export interface Chapter {
   id: string;
