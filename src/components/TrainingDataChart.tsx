@@ -15,6 +15,64 @@ function fmtDate(ymd: string): string {
   return m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ymd;
 }
 
+/** ドーナツの色。朱と焦茶の2色と、その薄い色だけを使う（パレット外の色は使わない） */
+const DONUT_COLORS = ["#5B3A29", "#B0431D", "rgba(176,67,29,0.5)", "rgba(91,58,41,0.28)", "rgba(91,58,41,0.55)"];
+
+/**
+ * ドーナツ型の円グラフ（全体の中の割合）。円周を100とした円の線の長さで各部分を描く。
+ * 色だけに頼らないよう、右に名前と%の凡例を必ず出す。
+ */
+function DonutBody({ chart }: { chart: TrainingChart }) {
+  const digits = chart.digits ?? 0;
+  const total = chart.items.reduce((a, i) => a + i.value, 0);
+  let offset = 0;
+  const parts = chart.items.map((it, idx) => {
+    const len = total > 0 ? (it.value / total) * 100 : 0;
+    const part = { it, len, start: offset, color: DONUT_COLORS[idx % DONUT_COLORS.length] };
+    offset += len;
+    return part;
+  });
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+      <svg viewBox="0 0 42 42" className="h-40 w-40 shrink-0" role="img" aria-label={chart.title}>
+        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="currentColor" strokeWidth="6" className="text-surface-2" />
+        {parts.map((p) => (
+          <circle
+            key={p.it.label}
+            cx="21"
+            cy="21"
+            r="15.9155"
+            fill="none"
+            stroke={p.color}
+            strokeWidth={p.it.highlight ? 7 : 6}
+            strokeDasharray={`${p.len} ${100 - p.len}`}
+            strokeDashoffset={25 - p.start}
+          />
+        ))}
+        {chart.centerLabel && (
+          <text x="21" y="22.5" textAnchor="middle" className="fill-current text-ink" style={{ fontSize: "4px", fontWeight: 700 }}>
+            {chart.centerLabel}
+          </text>
+        )}
+      </svg>
+      <ul className="w-full min-w-0 space-y-1.5">
+        {parts.map((p) => (
+          <li key={p.it.label} className="flex items-start gap-2 text-xs">
+            <span className="mt-0.5 h-3 w-3 shrink-0 rounded-[3px]" style={{ background: p.color }} aria-hidden="true" />
+            <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${p.it.highlight ? "font-bold text-[#B0431D]" : "text-ink"}`}>
+              {p.it.label}
+            </span>
+            <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-ink">
+              {fmt(p.it.value, digits)}
+              {chart.unit}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * 研修の横棒グラフ。この商材は朱色（#B0431D）、ほかは焦茶（#5B3A29）の薄い色。
  * 動きは付けない（index.css に transform を足さない約束のため、棒の長さは幅の % だけで決める）。
@@ -40,36 +98,40 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
       </div>
       {chart.caption && <p className="text-xs text-sub">{chart.caption}</p>}
 
-      <ul className="space-y-2" aria-label={chart.title}>
-        {chart.items.map((it) => {
-          const pct = max > 0 ? Math.max(2, Math.round((it.value / max) * 100)) : 0;
-          return (
-            <li key={it.label} className="text-xs">
-              <div className="mb-0.5 flex items-baseline justify-between gap-2">
-                <span className={`min-w-0 [overflow-wrap:anywhere] ${it.highlight ? "font-bold text-[#B0431D]" : "text-ink"}`}>
-                  {it.label}
-                  {it.highlight && <span className="ml-1 text-[11px] font-semibold">（この商材）</span>}
-                </span>
-                <span
-                  className={`shrink-0 whitespace-nowrap tabular-nums ${
-                    it.highlight ? "font-bold text-[#B0431D]" : "font-semibold text-ink"
-                  }`}
-                >
-                  {fmt(it.value, digits)}
-                  {chart.unit}
-                </span>
-              </div>
-              <div className="h-3 w-full rounded-full bg-surface-2" aria-hidden="true">
-                <div
-                  className={`h-3 rounded-full ${it.highlight ? "bg-[#B0431D]" : "bg-[#5B3A29]/35"}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              {it.sub && <p className="mt-0.5 text-[11px] text-sub">{it.sub}</p>}
-            </li>
-          );
-        })}
-      </ul>
+      {chart.kind === "donut" ? (
+        <DonutBody chart={chart} />
+      ) : (
+        <ul className="space-y-2" aria-label={chart.title}>
+          {chart.items.map((it) => {
+            const pct = max > 0 ? Math.max(2, Math.round((it.value / max) * 100)) : 0;
+            return (
+              <li key={it.label} className="text-xs">
+                <div className="mb-0.5 flex items-baseline justify-between gap-2">
+                  <span className={`min-w-0 [overflow-wrap:anywhere] ${it.highlight ? "font-bold text-[#B0431D]" : "text-ink"}`}>
+                    {it.label}
+                    {it.highlight && <span className="ml-1 text-[11px] font-semibold">（この商材）</span>}
+                  </span>
+                  <span
+                    className={`shrink-0 whitespace-nowrap tabular-nums ${
+                      it.highlight ? "font-bold text-[#B0431D]" : "font-semibold text-ink"
+                    }`}
+                  >
+                    {fmt(it.value, digits)}
+                    {chart.unit}
+                  </span>
+                </div>
+                <div className="h-3 w-full rounded-full bg-surface-2" aria-hidden="true">
+                  <div
+                    className={`h-3 rounded-full ${it.highlight ? "bg-[#B0431D]" : "bg-[#5B3A29]/35"}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                {it.sub && <p className="mt-0.5 text-[11px] text-sub">{it.sub}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {chart.notes && chart.notes.length > 0 && (
         <ul className="space-y-0.5">

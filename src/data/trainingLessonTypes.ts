@@ -138,6 +138,10 @@ export interface TrainingChart {
   /** third_party = 公式以外のデータ、official_calc = 公式の金額から計算、official = 各社の公式料金を並べたもの */
   origin: "third_party" | "official_calc" | "official";
   unit: string; // 例：Mbps、点、%、円
+  /** bar = 横棒（比較に使う。既定）、donut = ドーナツ型の円グラフ（全体の中の割合だけに使う） */
+  kind?: "bar" | "donut";
+  /** ドーナツの真ん中に出す文字（例：「4,167万契約」） */
+  centerLabel?: string;
   /** 数字の小数の桁数（例：満足度は1） */
   digits?: number;
   /** 何を表すか（例：「下りの平均速度。数字が大きいほど速い」） */
