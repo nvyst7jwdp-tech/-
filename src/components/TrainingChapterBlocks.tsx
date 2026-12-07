@@ -41,7 +41,7 @@ function OfficialCheckTag() {
   );
 }
 
-const UNIT_LABEL: Record<NonNullable<Money["unit"]>, string> = { 月: "月額", 回: "1回あたり", 一括: "一括" };
+const UNIT_LABEL: Record<NonNullable<Money["unit"]>, string> = { 月: "月額", 年: "年額", 回: "1回あたり", 一括: "一括" };
 
 /** 金額だけ（注記は表の外へ出す）。compact なら単位・税区分も付けない（表の下に一度だけ書く） */
 function MoneyAmount({ m, compact }: { m: Money; compact?: boolean }) {
