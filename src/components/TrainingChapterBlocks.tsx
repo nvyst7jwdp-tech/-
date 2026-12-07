@@ -180,7 +180,7 @@ function PlanGroup({
           .filter((x): x is { c: PlanTable["columns"][number]; v: string } => typeof x.v === "string" && x.v !== "");
         return (
           <Fragment key={i}>
-            <tr className="border-t border-line">
+            <tr className={i % 2 === 1 ? "bg-surface-2/60" : ""}>
               {table.columns.map((c, ci) => {
                 const v = row.cells[c.key];
                 const nowrap = typeof v === "string" && v.length <= NOWRAP_TEXT_MAX;
@@ -199,7 +199,7 @@ function PlanGroup({
               })}
             </tr>
             {subTexts.length > 0 && (
-              <tr className="sm:hidden">
+              <tr className={`sm:hidden ${i % 2 === 1 ? "bg-surface-2/60" : ""}`}>
                 <td colSpan={mobileColCount} className="px-1.5 pb-2 pt-0 text-xs text-sub [overflow-wrap:anywhere]">
                   {subTexts.map(({ c, v }) => (
                     <span key={c.key} className="block">
@@ -275,10 +275,10 @@ function CostCompareView({ rows }: { rows: CostCompareRow[] }) {
             </tr>
           </thead>
           <tbody>
-            {view.map(({ r, isTotal, normalMark, after, afterMark }) => (
+            {view.map(({ r, isTotal, normalMark, after, afterMark }, vi) => (
               <tr
                 key={r.item}
-                className={`align-top ${isTotal ? "bg-[#FBF6EE] font-semibold" : "border-t border-line"}`}
+                className={`align-top ${isTotal ? "bg-[#FBF6EE] font-semibold" : vi % 2 === 1 ? "bg-surface-2/60" : ""}`}
               >
                 <td className="px-1.5 py-2 sm:px-2.5">{r.item}</td>
                 <td className="px-1.5 py-2 text-right sm:px-2.5">

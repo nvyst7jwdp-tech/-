@@ -53,6 +53,7 @@ function priceChart(title: string, cells: PriceCell[], highlight: string[], extr
     origin: "official",
     unit: "円",
     digits: 0,
+    showDiff: true,
     caption: "割引をのせる前の月額（税込）。数字が小さいほど安い。",
     items,
     notes: [
@@ -211,6 +212,8 @@ const SHARE_CHART: TrainingChart = {
   title: "光回線（FTTH）の会社別シェア（2026年6月末）",
   origin: "third_party",
   unit: "%",
+  kind: "donut",
+  centerLabel: "4,167万契約",
   digits: 1,
   caption: "全国の光回線 4,167万契約のうち、どの会社の設備かの割合。",
   items: [
