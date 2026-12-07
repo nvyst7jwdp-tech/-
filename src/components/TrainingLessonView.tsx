@@ -34,7 +34,7 @@ function loadChecks(uid: string): Record<string, string[]> {
 }
 
 // 実践チェック欄のタブは「チェックリスト」と「クイズ」だけ。
-// 向いている人・断り文句と返し・出典は、研修本文（章2・章8・章9）にあるので、ここには出さない。
+// 向いている人・断り文句と返し・出典は、研修本文（向いている人・断り文句・出典の章）にあるので、ここには出さない。
 type PanelTab = "checklist" | "quiz";
 const PANEL_TABS: { id: PanelTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "checklist", label: "チェックリスト", icon: ListChecks },
@@ -323,7 +323,7 @@ export function TrainingLessonView({
     }
   }, [practiceOpen]);
 
-  // 章9の入口の行から、実践チェック欄（スマホは引き出し）のクイズタブを開く
+  // 「まとめ・振り返り」の章の入口の行から、実践チェック欄（スマホは引き出し）のクイズタブを開く
   const quizCount = (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes).length;
   // 閉じていても欄を開き、クイズタブを選ぶ（タブの見た目は tab の値から決まる）。幅の判定は不要：
   // 右の欄は md 以上、引き出しは md 未満と、CSS が出し分ける
@@ -563,11 +563,22 @@ export function TrainingLessonView({
                   <div className="text-xs font-semibold text-main-text">
                     {i + 1} {c.shortLabel}
                   </div>
-                  <h4 className="mb-3 text-lg font-bold text-ink">{c.title}</h4>
+                  <h4 className={`${c.lead ? "mb-1" : "mb-3"} text-lg font-bold text-ink`}>{c.title}</h4>
+                  {/* この章で伝えること（1章1メッセージ） */}
+                  {c.lead && <p className="mb-3 text-sm font-semibold text-[#5B3A29]">この章で：{c.lead}</p>}
                   {/* 章の中身の幅で並びを切り替えるための @container（section には付けない） */}
                   <div className="@container space-y-3">
-                    {/* 章9の頭：クイズの入口（クイズは実践チェック欄のクイズタブだけ。spec §11 案A） */}
-                    {c.kind === "quiz_sources" && quizCount > 0 && (
+                    {c.blocks.map((b, bi) => (
+                      <ChapterBlock
+                        key={bi}
+                        block={b}
+                        material={material}
+                        visualSlides={visualSlides}
+                        sources={lesson.sources}
+                      />
+                    ))}
+                    {/* まとめ・振り返り：要点のあとにクイズの入口（クイズは実践チェック欄のクイズタブだけ。spec §11 案A） */}
+                    {c.kind === "summary" && quizCount > 0 && (
                       <button
                         type="button"
                         onClick={openQuiz}
@@ -580,15 +591,20 @@ export function TrainingLessonView({
                         <ChevronRight className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
                       </button>
                     )}
-                    {c.blocks.map((b, bi) => (
-                      <ChapterBlock
-                        key={bi}
-                        block={b}
-                        material={material}
-                        visualSlides={visualSlides}
-                        sources={lesson.sources}
-                      />
-                    ))}
+                    {/* まとめ・振り返り：実践チェック（研修後にできること）で振り返る */}
+                    {c.kind === "summary" && lesson.practice.checklist.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={focusPractice}
+                        className="flex min-h-[56px] w-full items-center gap-3 rounded-control border border-line bg-surface-2/60 px-3 py-2 text-left hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                        <ListChecks className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 text-sm font-semibold text-ink">
+                          実践チェック（{checkDone}/{checkTotal}）→ できるようになったかを確かめる
+                        </span>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                   {/* ↓はカード下端に半分重ねる。中央寄せは左右 inset + flex で行い、transform は使わない */}
                   <div

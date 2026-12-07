@@ -21,23 +21,52 @@ import { chartBlocksFor } from "./trainingChartsFiber";
 
 export const FIBER_GENRE = "光回線・インターネット";
 
-/** 章の枠（順番どおり）。章の数・並びはここと buildTrainingLesson で変えられる */
-const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string }[] = [
-  { kind: "overview", title: "概要", shortLabel: "概要" },
-  { kind: "fit_and_pitch", title: "向いている人・提案", shortLabel: "向いている人・提案" },
-  { kind: "plans", title: "基本料金の全プラン", shortLabel: "基本料金" },
+/**
+ * 章の枠（順番どおり）。章の数・並びはここと buildTrainingLesson で変えられる。
+ * 研修資料の型に合わせる：ゴール（概要の頭）→ 本題（課題→解決策→実践）→ まとめ・振り返り → 出典。
+ * lead は「この章で伝えること」（1章1メッセージ）。商材によらない、章の目的だけを書く。
+ */
+const CHAPTER_FRAMES: { kind: ChapterKind; title: string; shortLabel: string; lead: string }[] = [
+  { kind: "overview", title: "概要", shortLabel: "概要", lead: "この商材を一言で説明できるようになる" },
+  {
+    kind: "fit_and_pitch",
+    title: "向いている人・提案",
+    shortLabel: "向いている人・提案",
+    lead: "お店の悩みと、この商材で解決できることを結びつける",
+  },
+  { kind: "plans", title: "基本料金の全プラン", shortLabel: "基本料金", lead: "料金を正しく伝える" },
   {
     kind: "initial_campaign",
     title: "初期費用と、キャンペーン後の実際の金額",
     shortLabel: "初期費用・キャンペーン",
+    lead: "最初にかかるお金と、割引が終わったあとの金額を伝える",
   },
-  { kind: "bundle_discount", title: "セット割", shortLabel: "セット割" },
-  { kind: "comparison", title: "他との違い", shortLabel: "他との違い" },
-  { kind: "flow", title: "申込の流れ", shortLabel: "申込の流れ" },
-  { kind: "objections", title: "断り文句と返し方・注意点", shortLabel: "断り文句・注意点" },
-  // クイズは実践チェック欄のクイズタブだけ（spec §11 案A）。章9の頭に入口の行を出す
-  { kind: "quiz_sources", title: "出典と要確認事項", shortLabel: "出典・要確認" },
+  { kind: "bundle_discount", title: "セット割", shortLabel: "セット割", lead: "セット割の対象かどうかを確かめる" },
+  { kind: "comparison", title: "他との違い", shortLabel: "他との違い", lead: "比べられたときに選ばれる理由を話せるようにする" },
+  { kind: "flow", title: "申込の流れ", shortLabel: "申込の流れ", lead: "申込から使い始めるまでの手順と、準備するものを案内する" },
+  {
+    kind: "objections",
+    title: "断り文句と返し方・注意点",
+    shortLabel: "断り文句・注意点",
+    lead: "よくある断り文句に返せるようにし、注意点を先に伝える",
+  },
+  {
+    kind: "summary",
+    title: "まとめ・振り返り",
+    shortLabel: "まとめ・振り返り",
+    lead: "要点を振り返り、クイズと実践チェックで覚えたかを確かめる",
+  },
+  // クイズは実践チェック欄のクイズタブだけ（spec §11 案A）。入口の行は「まとめ・振り返り」の章に出す
+  { kind: "quiz_sources", title: "出典と要確認事項", shortLabel: "出典・要確認", lead: "情報のもとと、商談の前に確かめることを見る" },
 ];
+
+/** 研修のゴール（研修資料の型：What / Why / How）。既存のデータだけから組み立てる */
+function goalBlock(m: ProductTrainingMaterial, checklist: PracticeCheckItem[]): Block[] {
+  const what = (m.tagline || m.productName).trim();
+  const why = m.solvedIssues.slice(0, 2);
+  const how = checklist.map((c) => c.label);
+  return what ? [{ type: "goal", what, why, how }] : [];
+}
 
 /** 導入イメージ。5件以上の専用データがあればそれを、無ければ従来どおり先頭の1組 */
 function beforeAfterBlocks(m: ProductTrainingMaterial): Block[] {
@@ -121,6 +150,9 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
         ...(m.faqCounters.length > 0 ? ([{ type: "faq" }] as Block[]) : []),
         ...list("提案・運用時の注意点（リスク回避）", m.cautions, "warning", 3),
       ];
+    case "summary":
+      // 要点ボックス（3行まで）。クイズと実践チェックの入口は画面側（TrainingLessonView）で章の頭に出す
+      return m.keyPoints.length > 0 ? [{ type: "keypoint", items: m.keyPoints.slice(0, 3) }] : [];
     case "quiz_sources":
       return [
         ...(m.references.length > 0 ? ([{ type: "references" }] as Block[]) : []),
@@ -171,6 +203,10 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   const showBundle = hasBundleData(getFiberChapterContent(material.productId, bundleKind) ?? []);
   const frames = CHAPTER_FRAMES.filter((f) => f.kind !== bundleKind || showBundle);
   const bundleChapterId = `${CHAPTER_ID_PREFIX}${bundleKind}`;
+  // セット割の章を出さないときは、その章を指す項目を外す
+  const checklist = (getFiberChecklist(material.productId) ?? checklistFor(material)).filter(
+    (item) => showBundle || item.relatedChapterId !== bundleChapterId,
+  );
   const chapters: Chapter[] = frames.map((f) => {
     // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
     // グラフ（公式以外のデータなど）がある章は、その章の最後に足す
@@ -178,10 +214,14 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
       ...(getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material)),
       ...chartBlocksFor(material.productId, f.kind),
     ];
-    // ジャンル全体のまとめは、値があるときだけ概要章の先頭に足す
+    // 概要章の先頭：この研修のゴール → （あれば）ジャンル全体のまとめ
     const blocks: Block[] =
-      f.kind === "overview" && material.genreSummary
-        ? [{ type: "genreSummary", body: material.genreSummary }, ...baseBlocks]
+      f.kind === "overview"
+        ? [
+            ...goalBlock(material, checklist),
+            ...(material.genreSummary ? ([{ type: "genreSummary", body: material.genreSummary }] as Block[]) : []),
+            ...baseBlocks,
+          ]
         : baseBlocks;
     // 中身が何もない章は「準備中」にする
     return {
@@ -189,7 +229,9 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
       kind: f.kind,
       title: f.title,
       shortLabel: f.shortLabel,
-      blocks: blocks.length > 0 ? blocks : [{ type: "pending", label: f.title }],
+      lead: f.lead,
+      // まとめ・振り返りは、要点が無くてもクイズ・実践チェックの入口を出すので「準備中」にしない
+      blocks: blocks.length > 0 || f.kind === "summary" ? blocks : [{ type: "pending", label: f.title }],
     };
   });
 
@@ -206,12 +248,7 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   return {
     productId: material.productId,
     chapters,
-    practice: {
-      // セット割の章を出さないときは、その章を指す項目を外す
-      checklist: (getFiberChecklist(material.productId) ?? checklistFor(material)).filter(
-        (item) => showBundle || item.relatedChapterId !== bundleChapterId,
-      ),
-    },
+    practice: { checklist },
     sources,
     quizzes: getFiberQuizzes(material.productId),
   };

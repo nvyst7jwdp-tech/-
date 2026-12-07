@@ -29,7 +29,7 @@ const PLATFORM_STYLE: Record<ReferencePlatform, string> = {
   "比較・解説": PLATFORM_NEUTRAL,
 };
 
-/** 理解度クイズの状態（親が持つ。章9と実践チェック欄の両方が同じ状態を表示する） */
+/** 理解度クイズの状態（親が持つ。まとめ・振り返りの章と実践チェック欄の両方が同じ状態を表示する） */
 export interface QuizState {
   answers: Record<string, number>;
   submitted: boolean;
