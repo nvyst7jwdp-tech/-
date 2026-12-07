@@ -1,0 +1,466 @@
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import type { SalesDeck, SalesSlide } from "../data/salesDecks";
+import type { Money, Source } from "../data/trainingLessonTypes";
+
+// 商談モード：お店の前で iPad・スマホで1枚ずつ見せる営業資料。
+// iPad/iPhone Safari で fixed 要素が浮くため、transform は使わない。
+
+const BROWN = "text-[#5B3A29]";
+const ACCENT = "text-[#B0431D]";
+
+function yen(n: number): string {
+  return `${n.toLocaleString("ja-JP")}円`;
+}
+
+/** 確認済みの金額だけ数字にする */
+function amount(m: Money): number | null {
+  return m.status === "confirmed" && typeof m.amountYen === "number" ? m.amountYen : null;
+}
+
+function SourceLine({ ids, sources }: { ids: string[]; sources: Source[] }) {
+  const list = ids.map((id) => sources.find((s) => s.id === id)).filter((s): s is Source => !!s);
+  if (list.length === 0) return null;
+  return (
+    <p className="mt-4 text-[11px] text-sub [overflow-wrap:anywhere]">
+      出典：
+      {list.map((s, i) => (
+        <span key={s.id}>
+          {i > 0 && "／"}
+          <a href={s.url} target="_blank" rel="noopener noreferrer" className={`${ACCENT} underline`}>
+            {s.label}
+          </a>
+        </span>
+      ))}
+      （{list[0].checkedDate} 確認）
+    </p>
+  );
+}
+
+function SlideTitle({ children }: { children: ReactNode }) {
+  return <h2 className={`mb-4 text-xl font-bold leading-snug ${BROWN} sm:text-2xl`}>{children}</h2>;
+}
+
+/** 今の料金と比べる（入力した金額と、確認済みの金額だけで計算） */
+function Simulation({ slide }: { slide: Extract<SalesSlide, { kind: "simulation" }> }) {
+  const [planIdx, setPlanIdx] = useState(0);
+  const [withProvider, setWithProvider] = useState(true);
+  const [current, setCurrent] = useState("");
+  const plan = slide.plans[planIdx];
+  const line = amount(plan.line);
+  const provider = amount(plan.provider);
+  const lineInit = amount(slide.lineInitial);
+  const provInit = amount(slide.providerInitial);
+  const ready = line !== null && provider !== null && lineInit !== null && provInit !== null;
+  const after = ready ? line + (withProvider ? provider : 0) : null;
+  const initial = ready ? lineInit + (withProvider ? provInit : 0) : null;
+  const now = Number(current.replace(/[^0-9]/g, ""));
+  const hasNow = current.trim() !== "" && Number.isFinite(now) && now > 0;
+  const perMonth = hasNow && after !== null ? now - after : null;
+  const total = perMonth !== null && initial !== null ? perMonth * slide.months - initial : null;
+
+  const chip = (on: boolean) =>
+    `min-h-[44px] rounded-control border px-3 text-sm font-semibold ${
+      on ? "border-[#B0431D] bg-[#B0431D] text-white" : "border-line bg-surface text-ink"
+    }`;
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-ink">建物のタイプ</p>
+        <div className="flex flex-wrap gap-2">
+          {slide.plans.map((p, i) => (
+            <button key={p.name} type="button" className={chip(i === planIdx)} onClick={() => setPlanIdx(i)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-ink">比べる範囲</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={chip(withProvider)} onClick={() => setWithProvider(true)}>
+            回線＋プロバイダ
+          </button>
+          <button type="button" className={chip(!withProvider)} onClick={() => setWithProvider(false)}>
+            回線だけ
+          </button>
+        </div>
+      </div>
+      <label className="block space-y-2">
+        <span className="text-sm font-semibold text-ink">
+          今の月額（{withProvider ? "回線＋プロバイダの合計" : "回線だけ"}・税込）
+        </span>
+        <span className="flex items-center gap-2">
+          <input
+            inputMode="numeric"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            placeholder="例：7000"
+            className="min-h-[48px] w-40 rounded-control border border-line bg-surface px-3 text-lg tabular-nums text-ink"
+          />
+          <span className="text-sm text-ink">円 / 月</span>
+        </span>
+      </label>
+
+      {after !== null && initial !== null && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-card border border-line bg-surface-2/60 p-3">
+            <p className="text-xs text-sub">乗り換えたあとの月額</p>
+            <p className={`text-xl font-bold tabular-nums ${ACCENT}`}>{yen(after)}</p>
+            <p className="text-[11px] text-sub">
+              回線 {yen(line as number)}
+              {withProvider && ` ＋ プロバイダ ${yen(provider as number)}`}
+            </p>
+          </div>
+          <div className="rounded-card border border-line bg-surface-2/60 p-3">
+            <p className="text-xs text-sub">1か月の差</p>
+            <p className={`text-xl font-bold tabular-nums ${perMonth !== null && perMonth < 0 ? "text-ink" : ACCENT}`}>
+              {perMonth === null ? "—" : perMonth >= 0 ? `${yen(perMonth)} 安く` : `${yen(-perMonth)} 高く`}
+            </p>
+            <p className="text-[11px] text-sub">今の月額 − 乗り換えたあとの月額</p>
+          </div>
+          <div className="rounded-card border border-line bg-surface-2/60 p-3">
+            <p className="text-xs text-sub">{slide.months}か月の差（初期費用を引いたあと）</p>
+            <p className={`text-xl font-bold tabular-nums ${total !== null && total < 0 ? "text-ink" : ACCENT}`}>
+              {total === null ? "—" : total >= 0 ? `${yen(total)} 安く` : `${yen(-total)} 高く`}
+            </p>
+            <p className="text-[11px] text-sub">
+              1か月の差 × {slide.months} − 初期費用 {yen(initial)}
+            </p>
+          </div>
+        </div>
+      )}
+      <ul className="space-y-1 text-xs text-sub">
+        {slide.notes.map((n) => (
+          <li key={n}>※ {n}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] }) {
+  switch (slide.kind) {
+    case "cover":
+      return (
+        <div className="flex min-h-[50vh] flex-col justify-center">
+          <h1 className={`text-3xl font-bold leading-tight ${BROWN} sm:text-4xl`}>{slide.title}</h1>
+          <p className="mt-4 text-lg leading-relaxed text-ink sm:text-xl">{slide.catch}</p>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {slide.points.map((p) => (
+              <li key={p} className="rounded-full border border-[#B0431D] px-3 py-1.5 text-sm font-semibold text-[#B0431D]">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    case "problems":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <ul className="space-y-3">
+            {slide.items.map((t) => (
+              <li key={t} className="flex gap-3 rounded-card border border-line bg-surface p-4 text-base leading-relaxed text-ink">
+                <span aria-hidden="true" className={`font-bold ${ACCENT}`}>
+                  ✓
+                </span>
+                <span className="min-w-0">{t}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      );
+    case "solution":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <ol className="grid gap-3 md:grid-cols-3">
+            {slide.items.map((it, i) => (
+              <li key={it.head} className="rounded-card border border-line bg-surface p-4">
+                <p className={`text-sm font-bold ${ACCENT}`}>{i + 1}</p>
+                <p className="mt-1 text-base font-bold text-ink">{it.head}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink">{it.body}</p>
+              </li>
+            ))}
+          </ol>
+          <SourceLine ids={[...new Set(slide.items.flatMap((i) => i.sourceIds))]} sources={sources} />
+        </>
+      );
+    case "compare":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <div className="max-w-full overflow-x-auto rounded-control border border-line">
+            <table className="w-full border-collapse text-sm text-ink">
+              <thead>
+                <tr className="bg-surface-2">
+                  <th className="px-2 py-2 text-left font-semibold" />
+                  <th className="px-2 py-2 text-left font-semibold">{slide.columns[0]}</th>
+                  <th className="bg-[#B0431D] px-2 py-2 text-left font-semibold text-white">{slide.columns[1]}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slide.rows.map((r) => (
+                  <tr key={r.label} className="border-t border-line align-top">
+                    <th className="min-w-[6rem] px-2 py-2 text-left text-xs font-semibold text-sub">{r.label}</th>
+                    <td className="min-w-[7rem] px-2 py-2">{r.values[0]}</td>
+                    <td className={`min-w-[8rem] bg-[#B0431D]/5 px-2 py-2 font-semibold ${ACCENT}`}>{r.values[1]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {slide.note && <p className="mt-3 text-xs text-sub">※ {slide.note}</p>}
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
+    case "cases":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <div className="grid gap-3 md:grid-cols-2">
+            {slide.items.map((c) => (
+              <div key={c.who} className="rounded-card border border-line bg-surface p-4">
+                <p className="text-xs font-semibold text-sub">{c.who}</p>
+                <p className="mt-1 text-base font-bold text-ink">{c.head}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm tabular-nums">
+                  <span className="rounded-control bg-surface-2 px-2 py-1 text-ink">{c.before}</span>
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 text-sub" />
+                  <span className="rounded-control bg-[#B0431D]/10 px-2 py-1 font-semibold text-[#B0431D]">{c.after}</span>
+                </div>
+                <p className={`mt-3 text-base font-bold ${ACCENT}`}>{c.result}</p>
+                {c.note && <p className="mt-1 text-xs text-sub">※ {c.note}</p>}
+              </div>
+            ))}
+          </div>
+          {slide.note && <p className="mt-3 text-xs text-sub">※ {slide.note}</p>}
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
+    case "price":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <div className="grid gap-3 md:grid-cols-2">
+            {slide.rows.map((r) => {
+              const nums = r.parts.map((p) => amount(p.money));
+              const total = nums.every((n) => n !== null) ? (nums as number[]).reduce((a, b) => a + b, 0) : null;
+              return (
+                <div key={r.name} className="rounded-card border border-line bg-surface p-4">
+                  <p className="text-base font-bold text-ink">{r.name}</p>
+                  <p className={`mt-2 text-3xl font-bold tabular-nums ${ACCENT}`}>
+                    {total === null ? "—" : yen(total)}
+                    <span className="ml-1 text-sm font-semibold text-sub">/月・税込</span>
+                  </p>
+                  <ul className="mt-2 space-y-0.5 text-sm text-ink">
+                    {r.parts.map((p, i) => (
+                      <li key={p.label} className="flex justify-between gap-2">
+                        <span>{p.label}</span>
+                        <span className="tabular-nums">{nums[i] === null ? "—" : yen(nums[i] as number)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 rounded-card border border-line bg-surface p-4">
+            <p className="text-sm font-bold text-ink">初期費用（税込）</p>
+            <ul className="mt-2 space-y-1 text-sm text-ink">
+              {slide.extras.map((e) => {
+                const n = amount(e.money);
+                return (
+                  <li key={e.label} className="flex justify-between gap-2">
+                    <span className="min-w-0">{e.label}</span>
+                    <span className="shrink-0 tabular-nums">{n === null ? "—" : yen(n)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <ul className="mt-3 space-y-1 text-xs text-sub">
+            {slide.notes.map((n) => (
+              <li key={n}>※ {n}</li>
+            ))}
+          </ul>
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
+    case "simulation":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <Simulation slide={slide} />
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
+    case "flow":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <div className="grid gap-3 md:grid-cols-2">
+            {slide.routes.map((r) => (
+              <div key={r.name} className="rounded-card border border-line bg-surface p-4">
+                <p className="text-base font-bold text-ink">{r.name}</p>
+                <ol className="mt-3 space-y-2">
+                  {r.steps.map((s, i) => (
+                    <li key={s} className="flex items-center gap-3 text-sm text-ink">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-xs font-bold text-white">
+                        {i + 1}
+                      </span>
+                      {s}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+          <ul className="mt-3 space-y-1 text-xs text-sub">
+            {slide.notes.map((n) => (
+              <li key={n}>※ {n}</li>
+            ))}
+          </ul>
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
+    case "faq":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <dl className="space-y-3">
+            {slide.items.map((f) => (
+              <div key={f.q} className="rounded-card border border-line bg-surface p-4">
+                <dt className="text-sm font-bold text-ink">
+                  <span className={ACCENT}>Q. </span>
+                  {f.q}
+                </dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink">
+                  <span className={`font-bold ${BROWN}`}>A. </span>
+                  {f.a}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
+    case "next":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <ol className="space-y-3">
+            {slide.steps.map((s, i) => (
+              <li key={s} className="flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base text-ink">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-sm font-bold text-white">
+                  {i + 1}
+                </span>
+                {s}
+              </li>
+            ))}
+          </ol>
+        </>
+      );
+  }
+}
+
+/** 全画面の商談モード。← → キー・スワイプ・下のボタンでめくる。Esc で閉じる */
+export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () => void }) {
+  const [idx, setIdx] = useState(0);
+  const total = deck.slides.length;
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const touchX = useRef<number | null>(null);
+  const go = useCallback((n: number) => setIdx((cur) => Math.min(total - 1, Math.max(0, cur + n))), [total]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, onClose]);
+
+  // めくったら上から見せる
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [idx]);
+
+  const slide = useMemo(() => deck.slides[idx], [deck, idx]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${deck.productName} 商談モード`}
+      className="fixed inset-0 z-50 flex flex-col bg-canvas"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <p className={`min-w-0 truncate text-sm font-semibold ${BROWN}`}>{deck.productName}</p>
+        <div className="flex items-center gap-2">
+          <span className="text-xs tabular-nums text-sub">
+            {idx + 1} / {total}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="商談モードを閉じる"
+            className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-surface-2"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+      <div
+        ref={bodyRef}
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8"
+        onTouchStart={(e) => {
+          touchX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchX.current;
+          const end = e.changedTouches[0]?.clientX;
+          touchX.current = null;
+          if (start === null || end === undefined) return;
+          const t = e.target as HTMLElement;
+          if (t.closest("input, .overflow-x-auto")) return;
+          if (end - start < -60) go(1);
+          else if (end - start > 60) go(-1);
+        }}
+      >
+        <div className="mx-auto max-w-4xl">
+          <SlideBody slide={slide} sources={deck.sources} />
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          onClick={() => go(-1)}
+          disabled={idx === 0}
+          className="inline-flex min-h-[48px] items-center gap-1 rounded-control px-3 text-sm font-semibold text-ink disabled:opacity-30"
+        >
+          <ChevronLeft className="h-5 w-5" />
+          前へ
+        </button>
+        <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
+          {deck.slides.map((s, i) => (
+            <span key={i} className={`h-2 w-2 rounded-full ${i === idx ? "bg-[#B0431D]" : "bg-line-strong"}`} title={s.kind} />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => (idx === total - 1 ? onClose() : go(1))}
+          className="inline-flex min-h-[48px] items-center gap-1 rounded-control bg-[#B0431D] px-4 text-sm font-semibold text-white"
+        >
+          {idx === total - 1 ? "閉じる" : "次へ"}
+          {idx < total - 1 && <ChevronRight className="h-5 w-5" />}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -9,8 +9,11 @@ import {
   HelpCircle,
   List,
   ListChecks,
+  Presentation,
   X,
 } from "lucide-react";
+import { getSalesDeck } from "../data/salesDecks";
+import { SalesDeckView } from "./SalesDeckView";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
 import type { ChapterKind, TrainingLesson } from "../data/trainingLessonTypes";
@@ -183,6 +186,8 @@ export function TrainingLessonView({
   // 実践チェック欄（PC・タブレットは右の欄、スマホは引き出し）と、PCの左の章メニュー。どちらも最初は閉じる
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  // 商談モード（全画面）を開いているあいだは、↓キーで章を送らない
+  const [salesOpen, setSalesOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
   const [tab, setTab] = useState<PanelTab>("checklist");
@@ -349,7 +354,7 @@ export function TrainingLessonView({
   // PC：キーボードの↓キーで次の章へ
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (salesOpen || e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (!window.matchMedia("(min-width: 1024px)").matches) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -359,7 +364,7 @@ export function TrainingLessonView({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeIdx, total, goChapter, focusPractice]);
+  }, [activeIdx, total, goChapter, focusPractice, salesOpen]);
 
   // 実践チェック欄が開いている間は Esc で閉じる
   useEffect(() => {
@@ -403,6 +408,19 @@ export function TrainingLessonView({
         : "lg:grid-cols-[56px_minmax(0,1fr)]",
   ].join(" ");
 
+  // 商談モード（お店に見せる営業資料）。データがある商材だけボタンを出す
+  const salesDeck = useMemo(() => getSalesDeck(material.productId), [material.productId]);
+  const salesButton = salesDeck ? (
+    <button
+      type="button"
+      onClick={() => setSalesOpen(true)}
+      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-[#B0431D] px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+    >
+      <Presentation className="h-4 w-4" aria-hidden="true" />
+      商談モード
+    </button>
+  ) : null;
+
   const backButton = (
     <button
       type="button"
@@ -416,13 +434,17 @@ export function TrainingLessonView({
 
   return (
     <div className="gurupo-lesson-wide mx-auto max-w-6xl pb-24 lg:max-w-[1440px]">
+      {salesOpen && salesDeck && <SalesDeckView deck={salesDeck} onClose={() => setSalesOpen(false)} />}
       {/* 上：見出しと章の帯（スマホ・タブレット。PCは左の目次） */}
       <div className="sticky top-0 z-20 -mx-3 border-b border-line bg-canvas px-3 pb-2 lg:hidden">
         <div className="flex items-center justify-between gap-2">
           {backButton}
-          <span className="gurupo-nowrap text-xs font-semibold text-sub">
-            章 {activeIdx + 1} / {total}
-          </span>
+          <div className="flex items-center gap-2">
+            {salesButton}
+            <span className="gurupo-nowrap text-xs font-semibold text-sub">
+              章 {activeIdx + 1} / {total}
+            </span>
+          </div>
         </div>
         <p className="truncate text-xs text-sub">{material.genre}</p>
         <h3 className="truncate text-base font-bold text-ink">{material.productName}</h3>
@@ -549,9 +571,12 @@ export function TrainingLessonView({
 
         {/* 中：章を縦に積んだスライド */}
         <div className="min-w-0 space-y-2">
-          <p className="hidden text-xs text-sub lg:block">
-            {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
-          </p>
+          <div className="hidden items-center justify-between gap-2 lg:flex">
+            <p className="text-xs text-sub">
+              {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
+            </p>
+            {salesButton}
+          </div>
           {chapters.map((c, i) => {
             const next = chapters[i + 1];
             return (
