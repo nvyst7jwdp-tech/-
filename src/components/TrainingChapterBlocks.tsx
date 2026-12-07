@@ -144,7 +144,7 @@ function PlanTableView({ table }: { table: PlanTable }) {
         </div>
       )}
       {table.footnotes?.map((f) => (
-        <p key={f} className="text-xs text-sub">
+        <p key={f} className="text-xs text-sub [overflow-wrap:anywhere]">
           {f}
         </p>
       ))}
@@ -533,7 +533,7 @@ export function ChapterBlock({
       return (
         <div className={`flex items-start gap-2 rounded-control border p-3 text-sm leading-relaxed ${box}`}>
           <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{renderEmphasis(block.body)}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{renderEmphasis(block.body)}</span>
         </div>
       );
     }
