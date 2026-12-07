@@ -17,6 +17,7 @@ import type {
 } from "./trainingLessonTypes";
 
 import { getLessonExtras } from "./trainingLessonExtras";
+import { chartBlocksFor } from "./trainingChartsFiber";
 
 export const FIBER_GENRE = "光回線・インターネット";
 
@@ -172,7 +173,11 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
   const bundleChapterId = `${CHAPTER_ID_PREFIX}${bundleKind}`;
   const chapters: Chapter[] = frames.map((f) => {
     // 専用データファイルに中身がある章はそれを使い、ない章は既存の組み立て（→なければ「準備中」）
-    const baseBlocks = getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material);
+    // グラフ（公式以外のデータなど）がある章は、その章の最後に足す
+    const baseBlocks = [
+      ...(getFiberChapterContent(material.productId, f.kind) ?? blocksFor(f.kind, material)),
+      ...chartBlocksFor(material.productId, f.kind),
+    ];
     // ジャンル全体のまとめは、値があるときだけ概要章の先頭に足す
     const blocks: Block[] =
       f.kind === "overview" && material.genreSummary
