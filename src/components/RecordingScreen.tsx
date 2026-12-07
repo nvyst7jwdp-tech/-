@@ -732,7 +732,7 @@ export function RecordingScreen({
   // 再解析できるか（firestore.rules と同じ：本人またはマネージャー・管理者）と、音声が手元にあるか
   const retryInfo = (rec: RecordingRecord): { allowed: boolean; reason: string } => {
     if (rec.analysisSource === "manus") {
-      return { allowed: false, reason: "Manus作成の記録は再解析できません。" };
+      return { allowed: false, reason: "AI解析で作成した記録は再解析できません。" };
     }
     const permitted =
       profile.role === "manager" || profile.role === "admin" || rec.ownerUid === profile.uid;
@@ -1381,7 +1381,7 @@ export function RecordingScreen({
           setManusImportStore(null);
           setManusImportRecordId(undefined);
         }}
-        onSaved={() => setLocalStatus("Manusの解析結果を取材記録に保存しました。")}
+        onSaved={() => setLocalStatus("AI解析の結果を取材記録に保存しました。")}
         onFinish={() => {
           setManusImportOpen(false);
           setManusImportStore(null);
@@ -2112,7 +2112,7 @@ export function RecordingScreen({
               )}
               {selectedDetail.analysisSource === "manus" && (
                 <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                  Manus作成
+                  AI解析で作成
                 </span>
               )}
               {selectedDetail.outcome && (
@@ -2158,7 +2158,7 @@ export function RecordingScreen({
               className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-control border border-accent/40 bg-surface px-3 text-xs font-semibold text-accent"
             >
               <FileText className="h-4 w-4" />
-              <span>Manus解析をこの記録に取り込む</span>
+              <span>AI解析をこの記録に取り込む</span>
             </button>
           ) : null}
 
@@ -2323,7 +2323,7 @@ export function RecordingScreen({
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
-              {/* 取材採点カード（Manus作成の記録は仮点数になるため出さない） */}
+              {/* 取材採点カード（AI解析で作成した記録は仮点数になるため出さない） */}
               {selectedDetail.analysisSource !== "manus" && (
               <section className="rounded-card border border-line bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -3661,7 +3661,7 @@ export function RecordingScreen({
           className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card border border-accent/40 bg-surface px-3 text-xs font-semibold text-accent"
         >
           <FileText className="h-4 w-4" />
-          <span>Manusの解析結果を取り込む</span>
+          <span>AI解析の結果を取り込む</span>
         </button>
 
         <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
@@ -3737,7 +3737,7 @@ export function RecordingScreen({
                           )}
                           {rec.analysisSource === "manus" && (
                             <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                              Manus作成
+                              AI解析で作成
                             </span>
                           )}
                           {rec.outcome && (
