@@ -1,7 +1,116 @@
 // 光回線の研修グラフ（公式以外のデータ・公式の金額からの計算）。
 // 数字は出典ページに載っている値をそのまま使う。計算したものは notes に式を書く。
 // 新しい値に更新するときは、出典の確認日（checkedDate）も必ず書き換えること。
-import type { Block, ChapterKind, ChartItem, TrainingChart } from "./trainingLessonTypes";
+import { FIBER_LESSONS } from "./fiberLessonContent.generated";
+import type { Block, ChapterKind, ChartItem, ChartSource, Money, TrainingChart } from "./trainingLessonTypes";
+
+/* ---------- 料金の比較（各商材の料金表の確認済みの金額をそのまま読む） ---------- */
+
+interface PriceCell {
+  label: string;
+  productId: string;
+  group: number;
+  row: number;
+  col: string;
+  /** 足す金額（必須の機器代など）の列 */
+  plusCol?: string;
+  sub: string;
+}
+
+function readMoney(productId: string, group: number, row: number, col: string): Money | undefined {
+  const table = FIBER_LESSONS[productId]?.chapters.plans?.find((b) => b.type === "planTable");
+  if (!table || table.type !== "planTable") return undefined;
+  const v = table.table.groups[group]?.rows[row]?.cells[col];
+  if (!v || typeof v !== "object") return undefined;
+  return v.status === "confirmed" && typeof v.amountYen === "number" ? v : undefined;
+}
+
+function sourcesOf(productId: string, moneys: Money[]): ChartSource[] {
+  const list = FIBER_LESSONS[productId]?.sources ?? [];
+  const ids = new Set(moneys.flatMap((m) => m.sourceIds));
+  return list
+    .filter((s) => ids.has(s.id))
+    .map((s) => ({ label: s.label, url: s.url, checkedDate: s.checkedDate }));
+}
+
+/** 料金のグラフ。確認済みの金額が読めない商材は入れない（推測で埋めない） */
+function priceChart(title: string, cells: PriceCell[], highlight: string[], extraNotes: string[] = []): TrainingChart {
+  const items: ChartItem[] = [];
+  const sources: ChartSource[] = [];
+  for (const c of cells) {
+    const base = readMoney(c.productId, c.group, c.row, c.col);
+    const plus = c.plusCol ? readMoney(c.productId, c.group, c.row, c.plusCol) : undefined;
+    if (!base || (c.plusCol && !plus)) continue;
+    const value = (base.amountYen as number) + (plus ? (plus.amountYen as number) : 0);
+    items.push({ label: c.label, value, highlight: highlight.includes(c.label), sub: c.sub });
+    for (const s of sourcesOf(c.productId, plus ? [base, plus] : [base])) {
+      if (!sources.some((x) => x.url === s.url)) sources.push(s);
+    }
+  }
+  items.sort((a, b) => a.value - b.value);
+  return {
+    title,
+    origin: "official",
+    unit: "円",
+    digits: 0,
+    caption: "割引をのせる前の月額（税込）。数字が小さいほど安い。",
+    items,
+    notes: [
+      "各商材の「基本料金」の表にある確認済みの金額をそのまま並べている。キャンペーンやセット割の割引は入れていない。",
+      ...extraNotes,
+    ],
+    sources,
+  };
+}
+
+const L = {
+  bbiq: "BBIQ",
+  docomo: "ドコモ光",
+  sb: "ソフトバンク光",
+  au: "auひかり（auひかりプラス）",
+  tcom: "@T COMヒカリ・TNCヒカリ",
+  eo: "eo光",
+  flets: "フレッツ光ネクスト",
+};
+
+const HOME_1G: PriceCell[] = [
+  { label: L.bbiq, productId: "prod-4-4", group: 0, row: 0, col: "base", sub: "通常料金（13カ月目以降）・プロバイダー込み" },
+  { label: L.docomo, productId: "prod-4-7", group: 0, row: 0, col: "y2", sub: "タイプA・2年定期・プロバイダー込み" },
+  { label: L.sb, productId: "prod-4-17", group: 1, row: 0, col: "price", sub: "2年自動更新・プロバイダー込み" },
+  { label: L.au, productId: "prod-4-1", group: 0, row: 0, col: "net", plusCol: "router", sub: "ネット利用料＋必須のルーター代（BIGLOBE・2年）" },
+  { label: L.tcom, productId: "prod-4-3", group: 0, row: 0, col: "value2y", sub: "2年バリューパック・プロバイダー込み" },
+  { label: L.eo, productId: "prod-4-18", group: 0, row: 2, col: "soku", sub: "即割あり・プロバイダー込み" },
+  { label: L.flets, productId: "prod-4-16", group: 0, row: 0, col: "price", sub: "回線だけの料金。プロバイダー料金が別にかかる" },
+];
+
+const MANSION_1G: PriceCell[] = [
+  { label: L.docomo, productId: "prod-4-7", group: 0, row: 4, col: "y2", sub: "タイプA・2年定期・プロバイダー込み" },
+  { label: L.sb, productId: "prod-4-17", group: 1, row: 3, col: "price", sub: "2年自動更新・プロバイダー込み" },
+  { label: L.au, productId: "prod-4-1", group: 0, row: 2, col: "net", plusCol: "router", sub: "ネット利用料＋必須のルーター代（BIGLOBE・2年）" },
+  { label: L.tcom, productId: "prod-4-3", group: 0, row: 1, col: "value2y", sub: "2年バリューパック・プロバイダー込み" },
+];
+
+const HOME_10G: PriceCell[] = [
+  { label: L.bbiq, productId: "prod-4-4", group: 0, row: 2, col: "base", sub: "通常料金（13カ月目以降）・プロバイダー込み" },
+  { label: L.docomo, productId: "prod-4-7", group: 1, row: 0, col: "y2", sub: "タイプA・2年定期・プロバイダー込み" },
+  { label: L.sb, productId: "prod-4-17", group: 0, row: 0, col: "price", sub: "2年自動更新・プロバイダー込み" },
+  { label: L.au, productId: "prod-4-1", group: 0, row: 1, col: "net", plusCol: "router", sub: "ネット利用料＋必須のルーター代（BIGLOBE・2年）" },
+  { label: L.tcom, productId: "prod-4-12", group: 0, row: 0, col: "value2y", sub: "2年バリューパック・プロバイダー込み" },
+  { label: L.eo, productId: "prod-4-18", group: 0, row: 0, col: "soku", sub: "即割あり・プロバイダー込み" },
+];
+
+function priceCharts(highlight: string[]): TrainingChart[] {
+  return [
+    priceChart("戸建て・1ギガの月額", HOME_1G, highlight, [
+      "フレッツ光ネクストは回線だけの料金で、プロバイダー料金が別にかかるため、ほかより安く見える。",
+      "ソフトバンク光は料金表の「ファミリー・ギガスピード（東日本）」の行の金額。",
+    ]),
+    priceChart("マンション・1ギガの月額", MANSION_1G, highlight, [
+      "BBIQ・eo光・フレッツ光ネクストのマンションは、建物の契約数で料金が変わるため入れていない。",
+    ]),
+    priceChart("戸建て・10ギガの月額", HOME_10G, highlight, ["10ギガは提供エリアが一部の地域だけ。"]),
+  ];
+}
 
 /* ---------- 実測速度（みんなのネット回線速度） ---------- */
 
@@ -153,22 +262,24 @@ const BBIQ_TWO_YEARS: TrainingChart = {
 type ChartPlan = Partial<Record<ChapterKind, TrainingChart[]>>;
 
 const BBIQ_PLAN: ChartPlan = {
+  plans: priceCharts([L.bbiq]),
   initial_campaign: [BBIQ_TWO_YEARS],
   comparison: [speedChart(["BBIQ"]), satisfactionChart("kyushu", ["BBIQ（QTnet）"])],
 };
 const DOCOMO_PLAN: ChartPlan = {
+  plans: priceCharts([L.docomo]),
   comparison: [speedChart(["ドコモ光"]), satisfactionChart("kyushu", ["ドコモ光"])],
 };
-const TCOM_PLAN: ChartPlan = { comparison: [speedChart(["TNCヒカリ", "@T COMヒカリ"])] };
-const EO_PLAN: ChartPlan = { comparison: [speedChart(["eo光"]), satisfactionChart("kinki", ["eo光（オプテージ）"])] };
-const FLETS_PLAN: ChartPlan = { comparison: [speedChart(["フレッツ光ネクスト"])] };
+const TCOM_PLAN: ChartPlan = { plans: priceCharts([L.tcom]), comparison: [speedChart(["TNCヒカリ", "@T COMヒカリ"])] };
+const EO_PLAN: ChartPlan = { plans: priceCharts([L.eo]), comparison: [speedChart(["eo光"]), satisfactionChart("kinki", ["eo光（オプテージ）"])] };
+const FLETS_PLAN: ChartPlan = { plans: priceCharts([L.flets]), comparison: [speedChart(["フレッツ光ネクスト"])] };
 
 const CHARTS_BY_PRODUCT: Record<string, ChartPlan> = {
-  "overview-fiber": { comparison: [SHARE_CHART, speedChart([]), satisfactionChart("kyushu", [])] },
+  "overview-fiber": { plans: priceCharts([]), comparison: [SHARE_CHART, speedChart([]), satisfactionChart("kyushu", [])] },
   "prod-4-4": BBIQ_PLAN, // BBIQ
   "prod-4-6": BBIQ_PLAN, // BBIQ（T）取次
-  "prod-4-17": { comparison: [speedChart(["ソフトバンク光"]), satisfactionChart("kyushu", ["SoftBank 光"])] }, // SB光
-  "prod-4-1": { comparison: [speedChart(["auひかり"]), satisfactionChart("kyushu", ["auひかり"])] }, // au光
+  "prod-4-17": { plans: priceCharts([L.sb]), comparison: [speedChart(["ソフトバンク光"]), satisfactionChart("kyushu", ["SoftBank 光"])] }, // SB光
+  "prod-4-1": { plans: priceCharts([L.au]), comparison: [speedChart(["auひかり"]), satisfactionChart("kyushu", ["auひかり"])] }, // au光
   "prod-4-18": EO_PLAN, // eo光
   "prod-4-11": EO_PLAN, // eo光（トスアップ）
   "prod-4-10": DOCOMO_PLAN, // ドコモ光（T）事業者変更

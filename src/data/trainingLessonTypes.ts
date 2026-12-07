@@ -135,8 +135,8 @@ export interface ChartSource {
 }
 export interface TrainingChart {
   title: string;
-  /** third_party = 公式以外のデータ、official_calc = 公式の金額から計算 */
-  origin: "third_party" | "official_calc";
+  /** third_party = 公式以外のデータ、official_calc = 公式の金額から計算、official = 各社の公式料金を並べたもの */
+  origin: "third_party" | "official_calc" | "official";
   unit: string; // 例：Mbps、点、%、円
   /** 数字の小数の桁数（例：満足度は1） */
   digits?: number;

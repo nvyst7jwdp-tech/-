@@ -3,6 +3,7 @@ import type { TrainingChart } from "../data/trainingLessonTypes";
 const ORIGIN_LABEL: Record<TrainingChart["origin"], string> = {
   third_party: "公式以外のデータ",
   official_calc: "公式の金額から計算",
+  official: "各社の公式料金",
 };
 
 function fmt(n: number, digits: number): string {
