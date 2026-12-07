@@ -95,14 +95,14 @@ export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "
   const main = size === "lg" ? "h-20 w-20 sm:h-24 sm:w-24" : "h-14 w-14 sm:h-16 sm:w-16";
   return (
     <div aria-hidden="true" className={`relative mx-auto shrink-0 ${box}`}>
-      <div className="absolute inset-0 rounded-full bg-[#B0431D]/10" />
+      <div className="sd-breathe absolute inset-0 rounded-full bg-[#B0431D]/10" />
       <div className="absolute inset-[14%] rounded-full bg-[#B0431D]/15" />
       <div className="absolute inset-0 flex items-center justify-center">
-        <Icon className={`${main} text-[#B0431D]`} strokeWidth={1.6} />
+        <Icon className={`sd-draw ${main} text-[#B0431D]`} strokeWidth={1.6} />
       </div>
-      <Sparkles className="absolute right-[4%] top-[6%] h-6 w-6 text-[#5B3A29]/60" strokeWidth={1.8} />
-      <span className="absolute bottom-[10%] left-[6%] h-3 w-3 rounded-full bg-[#5B3A29]/40" />
-      <span className="absolute bottom-[2%] right-[18%] h-2 w-2 rounded-full bg-[#B0431D]/50" />
+      <Sparkles className="sd-twinkle absolute right-[4%] top-[6%] h-6 w-6 text-[#5B3A29]/60" strokeWidth={1.8} />
+      <span className="sd-twinkle-late absolute bottom-[10%] left-[6%] h-3 w-3 rounded-full bg-[#5B3A29]/40" />
+      <span className="sd-twinkle absolute bottom-[2%] right-[18%] h-2 w-2 rounded-full bg-[#B0431D]/50" />
     </div>
   );
 }

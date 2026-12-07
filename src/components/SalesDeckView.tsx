@@ -16,6 +16,36 @@ function yen(n: number): string {
   return `${n.toLocaleString("ja-JP")}円`;
 }
 
+/** 順番に出す項目の遅れ（ミリ秒） */
+function delay(i: number, base = 120, step = 90) {
+  return { animationDelay: `${base + i * step}ms` };
+}
+
+/** 金額を 0 から数え上げて見せる（動きを減らす設定では最初から最終値） */
+function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? value : 0,
+  );
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setShown(value);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const dur = 700;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      setShown(Math.round(value * eased));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{yen(shown)}</>;
+}
+
 /** 確認済みの金額だけ数字にする */
 function amount(m: Money): number | null {
   return m.status === "confirmed" && typeof m.amountYen === "number" ? m.amountYen : null;
@@ -53,7 +83,7 @@ function Notes({ notes }: { notes: string[] }) {
         <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
         条件・注意（{notes.length}件）
       </summary>
-      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">
+      <ul className="sd-notes mt-2 space-y-1.5 text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">
         {notes.map((n) => (
           <li key={n}>※ {n}</li>
         ))}
@@ -208,8 +238,8 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
             <h1 className={`text-2xl font-bold leading-tight ${BROWN} sm:text-4xl`}>{slide.title}</h1>
             <p className="mt-3 text-base leading-relaxed text-ink sm:text-lg">{slide.catch}</p>
             <ul className="mt-5 space-y-2">
-              {slide.points.map((p) => (
-                <li key={p} className="flex items-center gap-3 text-base font-bold text-ink">
+              {slide.points.map((p, i) => (
+                <li key={p} className="sd-item flex items-center gap-3 text-base font-bold text-ink" style={delay(i, 350, 120)}>
                   <Badge icon={pickIcon(p)} />
                   <span className="min-w-0">{p}</span>
                 </li>
@@ -223,10 +253,11 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
         <>
           <SlideTitle>{slide.title}</SlideTitle>
           <ul className="grid gap-3 md:grid-cols-3">
-            {slide.items.map((t) => (
+            {slide.items.map((t, i) => (
               <li
                 key={t}
-                className="flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base font-semibold leading-snug text-ink md:flex-col md:text-center"
+                style={delay(i)}
+                className="sd-item flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base font-semibold leading-snug text-ink md:flex-col md:text-center"
               >
                 <Badge icon={pickIcon(t, CircleHelp)} tone="brown" />
                 <span className="min-w-0">{t}</span>
@@ -281,8 +312,8 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
                 </tr>
               </thead>
               <tbody>
-                {slide.rows.map((r) => (
-                  <tr key={r.label} className="border-t border-line align-top">
+                {slide.rows.map((r, i) => (
+                  <tr key={r.label} className="sd-fade border-t border-line align-top" style={delay(i)}>
                     <th className="w-[30%] px-2 py-3 text-left text-xs font-semibold text-sub">{r.label}</th>
                     <td className="px-2 py-3">
                       <CellValue v={r.values[0]} />
@@ -334,7 +365,7 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
                 <div key={r.name} className="rounded-card border border-line bg-surface p-4">
                   <p className="text-base font-bold text-ink">{r.name}</p>
                   <p className={`mt-2 text-3xl font-bold tabular-nums ${ACCENT}`}>
-                    {total === null ? "—" : yen(total)}
+                    {total === null ? "—" : <CountUp value={total} />}
                     <span className="ml-1 text-sm font-semibold text-sub">/月・税込</span>
                   </p>
                   <ul className="mt-2 space-y-0.5 text-sm text-ink">
@@ -372,8 +403,8 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
         <>
           <SlideTitle>{slide.title}</SlideTitle>
           <div className="grid gap-3 md:grid-cols-2">
-            {slide.plans.map((p) => (
-              <div key={p.name} className="overflow-hidden rounded-card border border-line bg-surface">
+            {slide.plans.map((p, i) => (
+              <div key={p.name} className="sd-item overflow-hidden rounded-card border border-line bg-surface" style={delay(i, 100, 140)}>
                 <div className="bg-[#5B3A29] px-4 py-2.5 text-white">
                   <p className="text-base font-bold">{p.name}</p>
                   {p.sub && <p className="text-xs text-white/80">{p.sub}</p>}
@@ -389,7 +420,7 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
                           {it.money ? (
                             <>
                               <span className={`text-lg font-bold tabular-nums ${ACCENT}`}>
-                                {n === null ? "—" : yen(n)}
+                                {n === null ? "—" : <CountUp value={n} />}
                                 {it.money.minimum && "〜"}
                               </span>
                               {suffix && <span className="block text-[11px] text-sub">{suffix}</span>}
@@ -429,7 +460,7 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
                   {r.steps.map((s, i) => {
                     const Icon = pickIcon(s, ChevronRight);
                     return (
-                      <li key={s} className="relative flex items-center gap-3 pb-4 text-base text-ink last:pb-0">
+                      <li key={s} className="sd-item flex items-center gap-3 pb-4 text-base text-ink last:pb-0" style={delay(i, 150, 160)}>
                         {i < r.steps.length - 1 && (
                           <span aria-hidden="true" className="absolute bottom-0 left-[21px] top-11 w-0.5 bg-[#B0431D]/30" />
                         )}
@@ -456,8 +487,8 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
         <>
           <SlideTitle>{slide.title}</SlideTitle>
           <dl className="space-y-3">
-            {slide.items.map((f) => (
-              <div key={f.q} className="rounded-card border border-line bg-surface p-4">
+            {slide.items.map((f, i) => (
+              <div key={f.q} className="sd-item rounded-card border border-line bg-surface p-4" style={delay(i)}>
                 <dt className="text-sm font-bold text-ink">
                   <span className={ACCENT}>Q. </span>
                   {f.q}
@@ -478,7 +509,7 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
           <SlideTitle>{slide.title}</SlideTitle>
           <ol className="space-y-3">
             {slide.steps.map((s, i) => (
-              <li key={s} className="flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base font-semibold text-ink">
+              <li key={s} className="sd-item flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base font-semibold text-ink" style={delay(i, 120, 130)}>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-sm font-bold text-white">
                   {i + 1}
                 </span>
@@ -495,12 +526,19 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
 /** 全画面の商談モード。← → キー・スワイプ・下のボタンでめくる。Esc で閉じる */
 export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () => void }) {
   const [idx, setIdx] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
   const slides = useMemo(() => expandSlides(deck.slides), [deck]);
   const coverIcon = useMemo(() => deckIcon(deck.productIds, deck.productName), [deck]);
   const total = slides.length;
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const touchX = useRef<number | null>(null);
-  const go = useCallback((n: number) => setIdx((cur) => Math.min(total - 1, Math.max(0, cur + n))), [total]);
+  const go = useCallback(
+    (n: number) => {
+      setDir(n < 0 ? -1 : 1);
+      setIdx((cur) => Math.min(total - 1, Math.max(0, cur + n)));
+    },
+    [total],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -562,7 +600,9 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
         }}
       >
         <div className="mx-auto max-w-4xl">
-          <SlideBody slide={slide} sources={deck.sources} coverIcon={coverIcon} />
+          <div key={idx} className={dir < 0 ? "sd-in-prev" : "sd-in-next"}>
+            <SlideBody slide={slide} sources={deck.sources} coverIcon={coverIcon} />
+          </div>
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
@@ -577,7 +617,7 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
         </button>
         <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
           {slides.map((s, i) => (
-            <span key={i} className={`h-2 w-2 rounded-full ${i === idx ? "bg-[#B0431D]" : "bg-line-strong"}`} title={s.kind} />
+            <span key={i} className={`sd-dot h-2 rounded-full ${i === idx ? "w-5 bg-[#B0431D]" : "w-2 bg-line-strong"}`} title={s.kind} />
           ))}
         </div>
         <button
