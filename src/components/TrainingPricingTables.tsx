@@ -31,16 +31,16 @@ function MoneyCell({ m, note }: { m: Money | undefined; note?: string }) {
   );
 }
 
-const TH = "px-1.5 py-2 text-left align-bottom font-semibold sm:px-2.5";
+const TH = "whitespace-nowrap px-1.5 py-2 text-left align-bottom font-semibold sm:px-2.5";
 const TD = "px-1.5 py-2 align-top sm:px-2.5";
-const TH_NUM = "px-1.5 py-2 text-right align-bottom font-semibold sm:px-2.5";
+const TH_NUM = "whitespace-nowrap px-1.5 py-2 text-right align-bottom font-semibold sm:px-2.5";
 const TD_NUM = "px-1.5 py-2 text-right align-top sm:px-2.5";
 
 function TableFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <h4 className="text-xs font-semibold text-[#5B3A29]">{title}</h4>
-      <div className="overflow-x-auto rounded-control border border-line">{children}</div>
+      <div className="max-w-full min-w-0 overflow-x-auto rounded-control border border-line">{children}</div>
     </div>
   );
 }
@@ -75,7 +75,7 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
           <tbody>
             {extras.plans.map((p, i) => (
               <tr key={p.name} className={i % 2 === 1 ? "bg-surface-2/60" : ""}>
-                <td className={`${TD} font-semibold`}>{p.name}</td>
+                <td className={`${TD} min-w-[6.5rem] font-semibold`}>{p.name}</td>
                 <td className={TD_NUM}>
                   <MoneyCell m={p.monthly} />
                 </td>
@@ -85,7 +85,7 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
                 <td className={TD_NUM}>
                   <MoneyCell m={p.construction} />
                 </td>
-                <td className={TD}>{p.perk?.trim() || DASH}</td>
+                <td className={`${TD} min-w-[9rem]`}>{p.perk?.trim() || DASH}</td>
               </tr>
             ))}
           </tbody>
@@ -114,12 +114,29 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
               campaignRows.map((r, i) => {
                 const c = r.campaign!;
                 const after = "text" in r.afterCampaign ? r.afterCampaign : null;
+                // 適用後が確認済みの金額なら「ファミリーの月額 4,730円（通常 5,478円）」の形で出す
+                const afterYen = after ? null : confirmedYen(r.afterCampaign as Money);
+                const normalYen = confirmedYen(r.normal);
                 return (
                   <tr key={`${r.item}-${c.name}`} className={i % 2 === 1 ? "bg-surface-2/60" : ""}>
-                    <td className={`${TD} font-semibold`}>{c.name}</td>
-                    <td className={TD}>{after && after.status === "confirmed" ? after.text : DASH}</td>
-                    <td className={TD}>{c.period ?? DASH}</td>
-                    <td className={TD}>{c.conditions && c.conditions.length > 0 ? c.conditions.join("／") : DASH}</td>
+                    <td className={`${TD} whitespace-nowrap font-semibold`}>{c.name}</td>
+                    <td className={`${TD} min-w-[8rem]`}>
+                      {after && after.status === "confirmed" ? (
+                        after.text
+                      ) : afterYen !== null ? (
+                        <>
+                          {r.item}{" "}
+                          <span className="whitespace-nowrap font-semibold tabular-nums text-[#B0431D]">{yen(afterYen)}</span>
+                          {normalYen !== null && (
+                            <span className="block whitespace-nowrap text-[11px] text-sub">通常 {yen(normalYen)}</span>
+                          )}
+                        </>
+                      ) : (
+                        DASH
+                      )}
+                    </td>
+                    <td className={`${TD} min-w-[5rem]`}>{c.period ?? DASH}</td>
+                    <td className={`${TD} min-w-[11rem]`}>{c.conditions && c.conditions.length > 0 ? c.conditions.join("／") : DASH}</td>
                     <td className={`${TD} whitespace-nowrap`}>{c.endDate ?? DASH}</td>
                   </tr>
                 );
