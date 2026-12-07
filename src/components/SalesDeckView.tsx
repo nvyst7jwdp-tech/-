@@ -289,6 +289,52 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
           <SourceLine ids={slide.sourceIds} sources={sources} />
         </>
       );
+    case "priceList":
+      return (
+        <>
+          <SlideTitle>{slide.title}</SlideTitle>
+          <div className="grid gap-3 md:grid-cols-2">
+            {slide.plans.map((p) => (
+              <div key={p.name} className="rounded-card border border-line bg-surface p-4">
+                <p className="text-base font-bold text-ink">{p.name}</p>
+                {p.sub && <p className="mt-0.5 text-xs text-sub">{p.sub}</p>}
+                <ul className="mt-2 space-y-1.5 text-sm text-ink">
+                  {p.items.map((it) => {
+                    const n = it.money ? amount(it.money) : null;
+                    const suffix = it.money ? [it.money.unit ? `/${it.money.unit}` : "", it.money.tax === "不明" ? "" : it.money.tax].filter(Boolean).join("・") : "";
+                    return (
+                      <li key={it.label} className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0">{it.label}</span>
+                        <span className="shrink-0 text-right">
+                          {it.money ? (
+                            <>
+                              <span className={`text-lg font-bold tabular-nums ${ACCENT}`}>
+                                {n === null ? "—" : yen(n)}
+                                {it.money.minimum && "〜"}
+                              </span>
+                              {suffix && <span className="ml-1 text-[11px] text-sub">{suffix}</span>}
+                            </>
+                          ) : (
+                            <span className={`font-bold ${ACCENT}`}>{it.text}</span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {slide.notes.length > 0 && (
+            <ul className="mt-3 space-y-1 text-xs text-sub [overflow-wrap:anywhere]">
+              {slide.notes.map((n) => (
+                <li key={n}>※ {n}</li>
+              ))}
+            </ul>
+          )}
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </>
+      );
     case "simulation":
       return (
         <>
