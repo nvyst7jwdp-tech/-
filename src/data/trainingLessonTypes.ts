@@ -5,8 +5,10 @@
 export interface Money {
   amountYen: number | null;
   tax: "税込" | "税抜" | "非課税" | "不明";
-  unit?: "月" | "回" | "一括";
+  unit?: "月" | "年" | "回" | "一括";
   status: "confirmed" | "official_check";
+  /** 最低の金額（画面では「4,780円〜」）。使った量などで上がる料金に付ける */
+  minimum?: boolean;
   note?: string; // 例：「2年定期」「13ヵ月目以降」「割引適用後」
   sourceIds: string[]; // Source.id
   checkedDate: string; // YYYY-MM-DD
@@ -70,6 +72,10 @@ export interface PlanPriceRow {
  */
 export interface LessonExtras {
   plans: PlanPriceRow[];
+  /** 基本料金の表の列名を商材に合わせて変える（例：月額→「年会費」、工事費→「設置サービス」）。データの無い列は出さない */
+  labels?: Partial<Record<"monthly" | "initial" | "construction" | "perk", string>>;
+  /** 導入後の概算の表を出すか（既定 true）。年会費など「初月の支払い」が当てはまらない商材は false */
+  estimate?: boolean;
   costCompare?: CostCompareRow[]; // キャンペーン表・導入後の概算表に使う
   sources: Source[]; // 表の下の出典リンク
 }
