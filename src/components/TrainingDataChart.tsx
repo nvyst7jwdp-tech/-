@@ -15,8 +15,16 @@ function fmtDate(ymd: string): string {
   return m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ymd;
 }
 
+/** 強調した項目との差の文字（例：「この商材より＋330円」）。同じなら「この商材と同じ」 */
+function diffText(value: number, base: number, unit: string, digits: number): string {
+  const d = Math.round((value - base) * 10 ** digits) / 10 ** digits;
+  if (d === 0) return "この商材と同じ";
+  return `この商材より${d > 0 ? "＋" : "−"}${fmt(Math.abs(d), digits)}${unit}`;
+}
+
 /** ドーナツの色。朱と焦茶の2色と、その薄い色だけを使う（パレット外の色は使わない） */
-const DONUT_COLORS = ["#5B3A29", "#B0431D", "rgba(176,67,29,0.5)", "rgba(91,58,41,0.28)", "rgba(91,58,41,0.55)"];
+// 薄い色は白に混ぜた色を直接指定する（透明だと下の輪の色が透けて暗く見えるため）
+const DONUT_COLORS = ["#5B3A29", "#B0431D", "#D8A18E", "#D6CEC9", "#AD9D94"];
 
 /**
  * ドーナツ型の円グラフ（全体の中の割合）。円周を100とした円の線の長さで各部分を描く。
@@ -49,6 +57,26 @@ function DonutBody({ chart }: { chart: TrainingChart }) {
             strokeDashoffset={25 - p.start}
           />
         ))}
+        {parts
+          .filter((p) => p.len >= 8)
+          .map((p, i) => {
+            const mid = ((p.start + p.len / 2) / 100) * 2 * Math.PI - Math.PI / 2;
+            const x = 21 + 15.9155 * Math.cos(mid);
+            const y = 21 + 15.9155 * Math.sin(mid) + 1.1;
+            const dark = p.color === DONUT_COLORS[0] || p.color === DONUT_COLORS[1];
+            return (
+              <text
+                key={`pct-${i}`}
+                x={x}
+                y={y}
+                textAnchor="middle"
+                fill={dark ? "#FFFFFF" : "#5B3A29"}
+                style={{ fontSize: "3px", fontWeight: 700 }}
+              >
+                {fmt(p.it.value, 0)}%
+              </text>
+            );
+          })}
         {chart.centerLabel && (
           <text x="21" y="22.5" textAnchor="middle" className="fill-current text-ink" style={{ fontSize: "4px", fontWeight: 700 }}>
             {chart.centerLabel}
@@ -80,6 +108,7 @@ function DonutBody({ chart }: { chart: TrainingChart }) {
 export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
   const digits = chart.digits ?? 0;
   const max = Math.max(...chart.items.map((i) => i.value), 0);
+  const base = chart.showDiff ? chart.items.find((i) => i.highlight) : undefined;
   const links = chart.sources.filter((s) => /^https?:\/\//.test(s.url));
 
   return (
@@ -101,7 +130,7 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
       {chart.kind === "donut" ? (
         <DonutBody chart={chart} />
       ) : (
-        <ul className="space-y-2" aria-label={chart.title}>
+        <ul className="space-y-3" aria-label={chart.title}>
           {chart.items.map((it) => {
             const pct = max > 0 ? Math.max(2, Math.round((it.value / max) * 100)) : 0;
             return (
@@ -113,18 +142,29 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
                   </span>
                   <span
                     className={`shrink-0 whitespace-nowrap tabular-nums ${
-                      it.highlight ? "font-bold text-[#B0431D]" : "font-semibold text-ink"
+                      it.highlight ? "text-base font-bold text-[#B0431D]" : "text-sm font-semibold text-ink"
                     }`}
                   >
                     {fmt(it.value, digits)}
                     {chart.unit}
                   </span>
                 </div>
-                <div className="h-3 w-full rounded-full bg-surface-2" aria-hidden="true">
-                  <div
-                    className={`h-3 rounded-full ${it.highlight ? "bg-[#B0431D]" : "bg-[#5B3A29]/35"}`}
-                    style={{ width: `${pct}%` }}
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="h-5 min-w-0 flex-1 rounded-[4px] bg-surface-2" aria-hidden="true">
+                    <div
+                      className={`h-5 rounded-[4px] ${it.highlight ? "bg-[#B0431D]" : "bg-[#5B3A29]/35"}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  {base && !it.highlight && (
+                    <span
+                      className={`shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums ${
+                        it.value < base.value ? "text-[#B0431D]" : it.value > base.value ? "text-ink" : "text-sub"
+                      }`}
+                    >
+                      {diffText(it.value, base.value, chart.unit, digits)}
+                    </span>
+                  )}
                 </div>
                 {it.sub && <p className="mt-0.5 text-[11px] text-sub">{it.sub}</p>}
               </li>

@@ -53,6 +53,7 @@ function priceChart(title: string, cells: PriceCell[], highlight: string[], extr
     origin: "official",
     unit: "円",
     digits: 0,
+    showDiff: true,
     caption: "割引をのせる前の月額（税込）。数字が小さいほど安い。",
     items,
     notes: [

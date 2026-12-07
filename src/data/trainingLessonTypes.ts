@@ -140,6 +140,8 @@ export interface TrainingChart {
   unit: string; // 例：Mbps、点、%、円
   /** bar = 横棒（比較に使う。既定）、donut = ドーナツ型の円グラフ（全体の中の割合だけに使う） */
   kind?: "bar" | "donut";
+  /** 強調した項目との差（例：「この商材より＋330円」）を各棒のそばに出す（料金の比較用） */
+  showDiff?: boolean;
   /** ドーナツの真ん中に出す文字（例：「4,167万契約」） */
   centerLabel?: string;
   /** 数字の小数の桁数（例：満足度は1） */

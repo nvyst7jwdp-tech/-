@@ -73,8 +73,8 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
             </tr>
           </thead>
           <tbody>
-            {extras.plans.map((p) => (
-              <tr key={p.name} className="border-t border-line">
+            {extras.plans.map((p, i) => (
+              <tr key={p.name} className={i % 2 === 1 ? "bg-surface-2/60" : ""}>
                 <td className={`${TD} font-semibold`}>{p.name}</td>
                 <td className={TD_NUM}>
                   <MoneyCell m={p.monthly} />
@@ -111,11 +111,11 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
                 </td>
               </tr>
             ) : (
-              campaignRows.map((r) => {
+              campaignRows.map((r, i) => {
                 const c = r.campaign!;
                 const after = "text" in r.afterCampaign ? r.afterCampaign : null;
                 return (
-                  <tr key={`${r.item}-${c.name}`} className="border-t border-line">
+                  <tr key={`${r.item}-${c.name}`} className={i % 2 === 1 ? "bg-surface-2/60" : ""}>
                     <td className={`${TD} font-semibold`}>{c.name}</td>
                     <td className={TD}>{after && after.status === "confirmed" ? after.text : DASH}</td>
                     <td className={TD}>{c.period ?? DASH}</td>
