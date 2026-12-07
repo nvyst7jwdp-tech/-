@@ -47,6 +47,8 @@ const MAX_INPUT_BYTES = 250_000;
 const SAVE_TIMEOUT_MS = 15_000;
 const SAVE_TIMEOUT_MESSAGE = "保存が15秒以内に終わりませんでした（通信が切れている可能性があります）。";
 const DRAFT_KEY_PREFIX = "gurupo-manus-analysis-import-v1:";
+// 前回の下書きを残したまま、新しい入力だけを退避しておくキー
+const PENDING_KEY_PREFIX = "gurupo-manus-analysis-import-pending-v1:";
 const FIELD_TITLES: Record<keyof EditableFields, string> = {
   summaryPoints: "要点",
   productProposals: "商材提案",
@@ -160,9 +162,9 @@ function parseEditable(fields: EditableFields): ImportAnalysis {
   });
 }
 
-function loadDraft(uid: string): LocalDraft | null {
+function loadDraft(uid: string, prefix: string = DRAFT_KEY_PREFIX): LocalDraft | null {
   try {
-    const raw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${uid}`);
+    const raw = window.localStorage.getItem(`${prefix}${uid}`);
     if (!raw) return null;
     const value: unknown = JSON.parse(raw);
     if (!isRecord(value) || typeof value.storeName !== "string" || typeof value.pasteText !== "string") return null;
@@ -344,7 +346,12 @@ export function ManusAnalysisImportFlow({
   const [pasteText, setPasteText] = useState("");
   const [fields, setFields] = useState<EditableFields | null>(null);
   const [savedDraft, setSavedDraft] = useState<LocalDraft | null>(() => loadDraft(profile.uid));
+  const [pendingDraft, setPendingDraft] = useState<LocalDraft | null>(() => loadDraft(profile.uid, PENDING_KEY_PREFIX));
   const [showCancel, setShowCancel] = useState(false);
+  const [rawOpen, setRawOpen] = useState({ productProposals: false, feedback: false });
+  // 項目ごとの内容がどの貼り付け内容から作られたか（再確認時に修正を残す判定用）
+  const parsedFromText = useRef<string | null>(null);
+  const parsedBaseline = useRef<string | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [savedRecordId, setSavedRecordId] = useState("");
@@ -400,8 +407,6 @@ export function ManusAnalysisImportFlow({
   }, [allStores, queryText]);
 
   const persistDraft = (patch: Partial<LocalDraft>) => {
-    // 前回の下書きが残っている間は、戻す／捨てるを選ぶまで上書きしない
-    if (savedDraft) return;
     const current: LocalDraft = {
       storeId: selectedStore?.id ?? "",
       storeName: selectedStore?.name ?? "",
@@ -410,8 +415,10 @@ export function ManusAnalysisImportFlow({
       fields,
       ...patch,
     };
+    // 前回の下書きが残っている間は消さず、新しい入力は別キーへ退避する
+    const prefix = savedDraft ? PENDING_KEY_PREFIX : DRAFT_KEY_PREFIX;
     try {
-      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${profile.uid}`, JSON.stringify(current));
+      window.localStorage.setItem(`${prefix}${profile.uid}`, JSON.stringify(current));
     } catch {
       setError("端末に下書きを保存できませんでした。貼り付け内容をコピーしてから続けてください。");
     }
@@ -450,25 +457,46 @@ export function ManusAnalysisImportFlow({
     persistDraft({ storeId: selectedStore.id, storeName: selectedStore.name, targetId });
   };
 
+  const applyDraft = (draft: LocalDraft, store: StoreOption) => {
+    setSelectedStore(store);
+    setTargetId(draft.targetId);
+    setPasteText(draft.pasteText);
+    setFields(draft.fields);
+    parsedFromText.current = draft.fields ? draft.pasteText : null;
+    parsedBaseline.current = null;
+    setStep(draft.fields ? "review" : "paste");
+    setError("");
+  };
+
   const restoreDraft = () => {
     if (!savedDraft) return;
     const store = allStores.find((item) => item.id === savedDraft.storeId) ?? {
       id: savedDraft.storeId, name: savedDraft.storeName, address: "", appointmentDate: "", appointmentTime: "",
     };
-    setSelectedStore(store);
-    setTargetId(savedDraft.targetId);
-    setPasteText(savedDraft.pasteText);
-    setFields(savedDraft.fields);
-    setStep(savedDraft.fields ? "review" : "paste");
+    applyDraft(savedDraft, store);
     setSavedDraft(null);
-    setError("");
+  };
+
+  const restorePending = () => {
+    if (!pendingDraft) return;
+    const store = allStores.find((item) => item.id === pendingDraft.storeId) ?? {
+      id: pendingDraft.storeId, name: pendingDraft.storeName, address: "", appointmentDate: "", appointmentTime: "",
+    };
+    applyDraft(pendingDraft, store);
+    setPendingDraft(null);
   };
 
   const discardDraft = () => {
-    try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* localStorage unavailable */ }
+    try {
+      window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`);
+      window.localStorage.removeItem(`${PENDING_KEY_PREFIX}${profile.uid}`);
+    } catch { /* localStorage unavailable */ }
     setSavedDraft(null);
+    setPendingDraft(null);
     setPasteText("");
     setFields(null);
+    parsedFromText.current = null;
+    parsedBaseline.current = null;
     setError("");
   };
 
@@ -486,15 +514,27 @@ export function ManusAnalysisImportFlow({
       setError("JSONとして読み取れません。括弧やカンマを確認してください。貼り付け内容は残っています。");
       return;
     }
+    // 同じ貼り付け内容なら、項目ごとに直した内容をそのまま残す
+    if (fields && parsedFromText.current === pasteText) {
+      setStep("review");
+      setError("");
+      return;
+    }
+    const edited = fields !== null && (parsedBaseline.current === null || parsedBaseline.current !== JSON.stringify(fields));
+    if (edited && !window.confirm("貼り付け内容を変えたため、項目ごとに直した内容は新しい貼り付け内容で置き換わります。よろしいですか？")) {
+      return;
+    }
     try {
       const analysis = parseAnalysis(parsed);
       const next = editableFromAnalysis(analysis);
+      parsedFromText.current = pasteText;
+      parsedBaseline.current = JSON.stringify(next);
       setFields(next);
       setStep("review");
       setError("");
       persistDraft({ fields: next });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Manus用の5項目の形式を確認してください。");
+      setError(err instanceof Error ? err.message : "AI解析用の5項目の形式を確認してください。");
     }
   };
 
@@ -530,7 +570,10 @@ export function ManusAnalysisImportFlow({
         window.clearTimeout(timer);
       }
       setSavedRecordId(result.id);
-      try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* ignore */ }
+      try {
+        window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`);
+        window.localStorage.removeItem(`${PENDING_KEY_PREFIX}${profile.uid}`);
+      } catch { /* ignore */ }
       setSavedDraft(null);
       setStep("done");
       onSaved(result.id);
@@ -551,7 +594,10 @@ export function ManusAnalysisImportFlow({
   };
 
   const cancelFlow = () => {
-    try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* ignore */ }
+    try {
+      window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`);
+      window.localStorage.removeItem(`${PENDING_KEY_PREFIX}${profile.uid}`);
+    } catch { /* ignore */ }
     onCancel();
   };
 
@@ -582,8 +628,10 @@ export function ManusAnalysisImportFlow({
   const draftBanner = savedDraft ? (
     <section className="space-y-2 rounded-card border border-main/40 bg-main-soft p-3.5">
       <p className="text-sm font-semibold text-ink">前回の下書きがあります</p>
-      <p className="text-xs font-medium text-sub">{savedDraft.storeName || "店舗未設定"} の入力内容を端末に保存しています。戻す／捨てるを選ぶまで、新しい入力は端末に保存されません。</p>
+      <p className="text-xs font-medium text-sub">{savedDraft.storeName || "店舗未設定"} の入力内容を端末に保存しています。戻す／捨てるを選ぶまで、新しい入力は前回の下書きとは別に端末へ退避します。</p>
+      {pendingDraft ? <p className="text-xs font-medium text-sub">退避した新しい入力（{pendingDraft.storeName || "店舗未設定"}）もあります。</p> : null}
       <div className="grid grid-cols-2 gap-2"><button type="button" onClick={restoreDraft} className="min-h-[48px] rounded-control bg-main px-3 text-xs font-semibold text-white">戻す</button><button type="button" onClick={discardDraft} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-accent">捨てる</button></div>
+      {pendingDraft ? <button type="button" onClick={restorePending} className="min-h-[48px] w-full rounded-control border border-main bg-surface px-3 text-xs font-semibold text-main-text">退避した新しい入力を戻す</button> : null}
     </section>
   ) : null;
 
@@ -601,25 +649,29 @@ export function ManusAnalysisImportFlow({
     if (patch.nextAdvices) merged.nextAdvice = patch.nextAdvices.find((item) => item.trim()) ?? "";
     setEditableField("feedback", JSON.stringify(merged, null, 2));
   };
-  const renderRawJson = (key: "productProposals" | "feedback") => (
-    <details className="rounded-control border border-line bg-surface-2">
-      <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集（上級者向け）</summary>
+  const renderRawJson = (key: "productProposals" | "feedback", broken: boolean) => (
+    <details
+      open={rawOpen[key] || broken}
+      onToggle={(event) => { const open = event.currentTarget.open; setRawOpen((current) => (current[key] === open ? current : { ...current, [key]: open })); }}
+      className="rounded-control border border-line bg-surface-2"
+    >
+      <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集{broken ? "" : "（上級者向け）"}</summary>
       <div className="space-y-2 p-3 pt-0">
         <label htmlFor={`manus-field-${key}`} className="text-xs font-semibold text-sub">JSON</label>
-        <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => setEditableField(key, event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+        <textarea id={`manus-field-${key}`} value={activeFields[key]} onChange={(event) => { setRawOpen((current) => ({ ...current, [key]: true })); setEditableField(key, event.target.value); }} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
       </div>
     </details>
+  );
+  const brokenNotice = (
+    <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
   );
   const renderProposalInputs = () => {
     const items = parseProposalsField(activeFields.productProposals);
     if (!items) {
       return (
-        <div className="space-y-2">
-          <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
-          <details open className="rounded-control border border-line bg-surface-2">
-            <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集</summary>
-            <div className="p-3 pt-0"><textarea aria-label="商材提案のJSON" value={activeFields.productProposals} onChange={(event) => setEditableField("productProposals", event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
-          </details>
+        <div className="space-y-3">
+          {brokenNotice}
+          {renderRawJson("productProposals", true)}
         </div>
       );
     }
@@ -655,7 +707,7 @@ export function ManusAnalysisImportFlow({
           </div>
         ))}
         <button type="button" onClick={() => updateProposals((list) => [...list, { productName: "", evidence: "", storeBenefit: "", missingInfo: "" }])} className="min-h-[48px] w-full rounded-control border border-main bg-surface px-3 text-xs font-semibold text-main-text">提案を追加</button>
-        {renderRawJson("productProposals")}
+        {renderRawJson("productProposals", false)}
       </div>
     );
   };
@@ -663,12 +715,9 @@ export function ManusAnalysisImportFlow({
     const feedback = parseFeedbackField(activeFields.feedback);
     if (!feedback) {
       return (
-        <div className="space-y-2">
-          <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">JSONの形式が崩れているため、項目ごとの入力を表示できません。下のJSON編集で直してください。</p>
-          <details open className="rounded-control border border-line bg-surface-2">
-            <summary className="flex min-h-[48px] cursor-pointer items-center px-3 text-xs font-semibold text-ink">JSONで直接編集</summary>
-            <div className="p-3 pt-0"><textarea aria-label="フィードバックのJSON" value={activeFields.feedback} onChange={(event) => setEditableField("feedback", event.target.value)} rows={8} className="min-h-[160px] w-full rounded-control border border-line bg-surface p-3 font-mono text-xs leading-relaxed text-ink focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
-          </details>
+        <div className="space-y-3">
+          {brokenNotice}
+          {renderRawJson("feedback", true)}
         </div>
       );
     }
@@ -686,7 +735,7 @@ export function ManusAnalysisImportFlow({
             <textarea id={`manus-feedback-${name}`} value={values.join("\n")} onChange={(event) => updateFeedback({ [name]: linesOf(event.target.value) })} rows={4} className={`${inputClass} min-h-[100px]`} />
           </div>
         ))}
-        {renderRawJson("feedback")}
+        {renderRawJson("feedback", false)}
       </div>
     );
   };
@@ -784,7 +833,7 @@ export function ManusAnalysisImportFlow({
         <>
           {draftBanner}
           <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
-            <label htmlFor="manus-json" className="text-sm font-semibold text-ink">Manusの解析結果（JSON）</label>
+            <label htmlFor="manus-json" className="text-sm font-semibold text-ink">AI解析の結果（JSON）</label>
             <p className="text-xs font-medium text-sub">要点・商材提案・outPoints・フィードバック・タスクの5項目を含むJSONを貼り付けてください。</p>
             <textarea id="manus-json" value={pasteText} onChange={(event) => setInputText(event.target.value)} rows={10} placeholder={'{"summaryPoints":[],"productProposals":[],"outPoints":[],"feedback":{"goodPoints":[],"improvements":[],"nextAdvice":""},"tasks":[]}'} className="min-h-[220px] w-full rounded-control border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
             <p className="text-xs font-medium text-sub">入力内容はこの端末に下書き保存します（上限250KB）。保存が成功すると下書きを削除します。</p>
@@ -834,7 +883,7 @@ export function ManusAnalysisImportFlow({
         <section className="space-y-4 rounded-card border border-line bg-surface p-5 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success-text"><Check className="h-6 w-6" /></span>
           <div><p className="text-xs font-semibold text-main-text">取り込み完了</p><h1 className="mt-1 text-xl font-bold text-ink">取材記録に保存しました</h1><p className="mt-2 text-sm font-medium text-sub">{selectedStore?.name}／{selectedRecord?.title ?? "新しい記録"}</p></div>
-          <span className="inline-flex min-h-[28px] items-center rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent">Manus作成</span>
+          <span className="inline-flex min-h-[28px] items-center rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent">AI解析で作成</span>
           <p className="text-xs font-medium text-sub">5項目を保存し、端末の下書きを削除しました。点数カード・再解析ボタンは表示しません。</p>
           <button type="button" onClick={onFinish} className="min-h-[48px] w-full rounded-control bg-main px-4 text-sm font-semibold text-white">取材一覧へ戻る</button>
         </section>
