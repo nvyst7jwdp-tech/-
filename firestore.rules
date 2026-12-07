@@ -1,56 +1,98 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
+    function isSignedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function bootstrapPath() { return /databases/$(database)/documents/meta/bootstrap; }
+    function userDocExists() { return isSignedIn() && exists(userPath(request.auth.uid)); }
+    function myProfile() { return get(userPath(request.auth.uid)).data; }
+    function isActiveApproved() { return userDocExists() && myProfile().approved == true && myProfile().active == true; }
+    function isLeader() { return isActiveApproved() && myProfile().role in ['manager', 'admin']; }
+    function isAdmin() { return isActiveApproved() && myProfile().role == 'admin'; }
+    function firstAdminUid() { return get(bootstrapPath()).data.firstAdminUid; }
+    // 参加承認・権限変更ができるのは、最初の管理者（りくさん）だけ
+    function isFirstAdmin() { return isAdmin() && exists(bootstrapPath()) && firstAdminUid() == request.auth.uid; }
+    function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // 新規ユーザーが作るときに書いてよい項目
+    function allowedNewUserKeys() {
+      return request.resource.data.keys().hasOnly(
+        ['uid', 'name', 'email', 'role', 'approved', 'active', 'loginMethod', 'createdAt', 'inviteCode']);
     }
-    function userDocExists() {
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+    // 作成ドキュメントに inviteCode があるか（空文字・null も含む）
+    function hasInviteCode() {
+      return request.resource.data.keys().hasAny(['inviteCode']);
     }
-    function myProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    // 同じ処理で、その招待が存在し usedCount がちょうど +1 されていること（getAfter で確認）
+    function inviteUsedCountIncrementedByOne() {
+      return request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.size() > 0
+        && exists(invitePath(request.resource.data.inviteCode))
+        && getAfter(invitePath(request.resource.data.inviteCode)).data.usedCount
+             == get(invitePath(request.resource.data.inviteCode)).data.usedCount + 1;
     }
-    function isActiveApproved() {
-      return userDocExists() && myProfile().approved == true && myProfile().active == true;
-    }
-    function isLeader() {
-      return isActiveApproved() && myProfile().role in ['manager', 'admin'];
-    }
-    function isAdmin() {
-      return isActiveApproved() && myProfile().role == 'admin';
+    // 本人が自分のドキュメントで更新してよい項目（画面が実際に書くものだけ）
+    function allowedSelfUpdateKeys() {
+      return changedKeys().hasOnly(['botMeetEnabled', 'botMeetLink']);
     }
 
     match /users/{userId} {
-      // 未作成ドキュメントの自己確認や本人読取は常に許可、一覧取得は承認済みユーザーのみ
       allow get: if isSignedIn() && (request.auth.uid == userId || isActiveApproved());
       allow list: if isActiveApproved();
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update: if isAdmin() || (
-        isSignedIn() && request.auth.uid == userId &&
-        request.resource.data.role == resource.data.role &&
-        request.resource.data.active == resource.data.active &&
-        (
-          request.resource.data.approved == resource.data.approved ||
-          (resource.data.approved == false && request.resource.data.approved == true)
-        )
-      );
+
+      allow create: if isSignedIn() && request.auth.uid == userId
+        && allowedNewUserKeys()
+        && request.resource.data.uid == userId
+        && request.resource.data.active == true
+        // 招待コード付きで作るときは、同じ処理でその招待の usedCount がちょうど +1 されていること。
+        // 存在しないコードでは作れない。招待なし（未承認メンバー）は従来どおり可。
+        && (!hasInviteCode() || inviteUsedCountIncrementedByOne())
+        && (
+          // 通常：未承認のメンバーとしてだけ作れる（招待なしも可）
+          (request.resource.data.role == 'member' && request.resource.data.approved == false)
+          // 最初の1人だけ：同じトランザクションで bootstrap を自分の uid で作る場合
+          || (request.resource.data.role == 'admin' && request.resource.data.approved == true
+              && !exists(bootstrapPath())
+              && getAfter(bootstrapPath()).data.firstAdminUid == userId)
+        );
+
+      allow update: if
+        // りくさん：承認・権限・停止を含めてすべて
+        isFirstAdmin()
+        // ほかの管理者：approved / role には触れない。りくさん本人の行は変えられない
+        || (isAdmin() && userId != firstAdminUid()
+            && !changedKeys().hasAny(['approved', 'role', 'uid', 'inviteCode']))
+        // 本人：許可リストの項目だけ（botMeetEnabled / botMeetLink）。権限に関わる項目は含めない
+        || (isSignedIn() && request.auth.uid == userId
+            && allowedSelfUpdateKeys());
+
+      allow delete: if isFirstAdmin();
     }
 
     match /invites/{inviteCode} {
-      // 招待コード単体の確認は未認証でも可能（一覧取得は管理者のみ）
       allow get: if true;
       allow list: if isAdmin();
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (
-        isSignedIn() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount']) &&
-        request.resource.data.usedCount == resource.data.usedCount + 1
-      );
+      allow create: if isAdmin();
+      allow delete: if isAdmin();
+      allow update: if
+        // 管理者：取り消し（revoked）などの管理。usedCount は触らない
+        (isAdmin() && !changedKeys().hasAny(['usedCount', 'code']))
+        // 新規登録の同じトランザクションの中でだけ +1 できる（使い切りの嫌がらせを防ぐ）
+        || (isSignedIn()
+            && changedKeys().hasOnly(['usedCount'])
+            && request.resource.data.usedCount == resource.data.usedCount + 1
+            && resource.data.revoked == false
+            && (resource.data.maxUses == null || resource.data.usedCount < resource.data.maxUses)
+            && !exists(userPath(request.auth.uid))
+            && getAfter(userPath(request.auth.uid)).data.inviteCode == inviteCode);
     }
 
     match /meta/bootstrap {
       allow get: if isSignedIn();
-      allow create: if isSignedIn() && !exists(/databases/$(database)/documents/meta/bootstrap);
+      // 最初の1人が、自分の uid でだけ作れる（同じトランザクションで自分の users ドキュメントも作る）
+      allow create: if isSignedIn() && !exists(bootstrapPath())
+        && request.resource.data.firstAdminUid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.role == 'admin';
       allow update, delete: if false;
     }
 
