@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LessonExtras, Money, PlanPriceRow } from "../data/trainingLessonTypes";
 
 const DASH = "—";
@@ -12,15 +13,30 @@ function yen(n: number): string {
   return `${n.toLocaleString("ja-JP")}円`;
 }
 
-function cell(m: Money | undefined): string {
+/** マスの下に出す補足（例：「/月・税込」）。単位も税区分も分からなければ空。#41 の MoneyCompareView と同じ形 */
+function moneyNote(m: Pick<Money, "unit" | "tax">): string {
+  return [m.unit ? `/${m.unit}` : "", m.tax === "不明" ? "" : m.tax].filter(Boolean).join("・");
+}
+
+/** 金額のマス。確認済みの数字だけ「6,380円」＋下に小さく「/月・税込」。それ以外は「—」 */
+function MoneyCell({ m, note }: { m: Money | undefined; note?: string }) {
   const n = confirmedYen(m);
-  return n === null ? DASH : yen(n);
+  if (n === null || !m) return <span className="text-sub">{DASH}</span>;
+  const sub = note ?? moneyNote(m);
+  return (
+    <>
+      <span className="whitespace-nowrap font-semibold tabular-nums text-[#B0431D]">{yen(n)}</span>
+      {sub && <span className="block whitespace-nowrap text-[11px] font-normal text-sub">{sub}</span>}
+    </>
+  );
 }
 
 const TH = "px-1.5 py-2 text-left align-bottom font-semibold sm:px-2.5";
 const TD = "px-1.5 py-2 align-top sm:px-2.5";
+const TH_NUM = "px-1.5 py-2 text-right align-bottom font-semibold sm:px-2.5";
+const TD_NUM = "px-1.5 py-2 text-right align-top sm:px-2.5";
 
-function TableFrame({ title, children }: { title: string; children: React.ReactNode }) {
+function TableFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <h4 className="text-xs font-semibold text-[#5B3A29]">{title}</h4>
@@ -30,13 +46,13 @@ function TableFrame({ title, children }: { title: string; children: React.ReactN
 }
 
 /** 初月の支払いの概算 = 初期費用 + 工事費 + 月額。3つとも確認済みの数字のときだけ（税区分が同じとき）。 */
-function firstMonth(p: PlanPriceRow): { total: number; basis: string } | null {
+function firstMonth(p: PlanPriceRow): { total: number; basis: string; tax: Money["tax"] } | null {
   const parts = [p.initial, p.construction, p.monthly];
   if (parts.some((m) => confirmedYen(m) === null)) return null;
   const moneys = parts as Money[];
   if (moneys.some((m) => m.tax !== moneys[0].tax)) return null;
   const [i, c, m] = moneys.map((x) => x.amountYen as number);
-  return { total: i + c + m, basis: `初期費用 ${yen(i)} ＋ 工事費 ${yen(c)} ＋ 月額 ${yen(m)}` };
+  return { total: i + c + m, basis: `初期費用 ${yen(i)} ＋ 工事費 ${yen(c)} ＋ 月額 ${yen(m)}`, tax: moneys[0].tax };
 }
 
 export function PricingTables({ extras }: { extras: LessonExtras }) {
@@ -50,9 +66,9 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
           <thead>
             <tr className="bg-surface-2">
               <th className={TH}>プラン</th>
-              <th className={TH}>月額</th>
-              <th className={TH}>初期費用</th>
-              <th className={TH}>工事費</th>
+              <th className={TH_NUM}>月額</th>
+              <th className={TH_NUM}>初期費用</th>
+              <th className={TH_NUM}>工事費</th>
               <th className={TH}>特典</th>
             </tr>
           </thead>
@@ -60,9 +76,15 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
             {extras.plans.map((p) => (
               <tr key={p.name} className="border-t border-line">
                 <td className={`${TD} font-semibold`}>{p.name}</td>
-                <td className={`${TD} whitespace-nowrap tabular-nums`}>{cell(p.monthly)}</td>
-                <td className={`${TD} whitespace-nowrap tabular-nums`}>{cell(p.initial)}</td>
-                <td className={`${TD} whitespace-nowrap tabular-nums`}>{cell(p.construction)}</td>
+                <td className={TD_NUM}>
+                  <MoneyCell m={p.monthly} />
+                </td>
+                <td className={TD_NUM}>
+                  <MoneyCell m={p.initial} />
+                </td>
+                <td className={TD_NUM}>
+                  <MoneyCell m={p.construction} />
+                </td>
                 <td className={TD}>{p.perk?.trim() || DASH}</td>
               </tr>
             ))}
@@ -112,7 +134,7 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
           <thead>
             <tr className="bg-surface-2">
               <th className={TH}>項目</th>
-              <th className={TH}>金額</th>
+              <th className={TH_NUM}>金額</th>
             </tr>
           </thead>
           <tbody>
@@ -124,12 +146,24 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
                     {p.name}：初月の支払いの概算
                     {fm && <span className="mt-0.5 block text-[11px] text-sub">{fm.basis}</span>}
                   </td>
-                  <td className={`${TD} whitespace-nowrap tabular-nums`}>{fm ? yen(fm.total) : DASH}</td>
+                  <td className={TD_NUM}>
+                    {fm ? (
+                      <>
+                        <span className="whitespace-nowrap font-semibold tabular-nums text-[#B0431D]">{yen(fm.total)}</span>
+                        {fm.tax !== "不明" && (
+                          <span className="block whitespace-nowrap text-[11px] font-normal text-sub">{fm.tax}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-sub">{DASH}</span>
+                    )}
+                  </td>
                 </tr>
               );
             })}
             {afterRows.map((r) => {
-              const n = "text" in r.afterCampaign ? null : confirmedYen(r.afterCampaign);
+              const m = "text" in r.afterCampaign ? undefined : r.afterCampaign;
+              const n = confirmedYen(m);
               return (
                 <tr key={`after-${r.item}`} className="border-t border-line align-top">
                   <td className={TD}>
@@ -138,7 +172,9 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
                       <span className="mt-0.5 block text-[11px] text-sub">「キャンペーン適用後」の確認済みの金額</span>
                     )}
                   </td>
-                  <td className={`${TD} whitespace-nowrap tabular-nums`}>{n !== null ? yen(n) : DASH}</td>
+                  <td className={TD_NUM}>
+                    <MoneyCell m={m} />
+                  </td>
                 </tr>
               );
             })}
