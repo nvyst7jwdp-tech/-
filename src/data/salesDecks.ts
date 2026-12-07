@@ -14,6 +14,17 @@ import {
   SOFTBANK_AIR_DECK,
   SOFTBANK_HIKARI_DECK,
 } from "./salesDecksFiber";
+import {
+  DOCOMO_SMTB_BANK_DECK,
+  HOKEN_MAMMOTH_DECK,
+  IEKATU_DECK,
+  LENOVO_PRO_DECK,
+  LIVIN_MATCH_DECK,
+  PREMIUM_WATER_DECK,
+  RE_GUIDE_DECK,
+  SOFTBANK_BIZ_MOBILE_DECK,
+  ZUBAT_DECK,
+} from "./salesDecksOther";
 import { USEN_HIKARI_PLUS_DECK, USEN_MUSIC_DECK, USEN_PAY_DECK, U_POWER_DECK, U_SPOT_BIZ_DECK } from "./salesDecksUsen";
 
 export type { SalesDeck, SalesSlide } from "./salesDeckKit";
@@ -44,6 +55,15 @@ const ALL_DECKS: SalesDeck[] = [
   ENEPAL_DECK,
   DOCOMO_DENKI_DECK,
   ARCANA_DECK,
+  HOKEN_MAMMOTH_DECK,
+  IEKATU_DECK,
+  LIVIN_MATCH_DECK,
+  ZUBAT_DECK,
+  RE_GUIDE_DECK,
+  SOFTBANK_BIZ_MOBILE_DECK,
+  LENOVO_PRO_DECK,
+  PREMIUM_WATER_DECK,
+  DOCOMO_SMTB_BANK_DECK,
 ];
 
 const BY_PRODUCT = new Map<string, SalesDeck>(ALL_DECKS.flatMap((d) => d.productIds.map((id) => [id, d] as const)));
