@@ -16,6 +16,8 @@ import type {
   TrainingLesson,
 } from "./trainingLessonTypes";
 
+import { getLessonExtras } from "./trainingLessonExtras";
+
 export const FIBER_GENRE = "光回線・インターネット";
 
 /** 章の枠（順番どおり）。章の数・並びはここと buildTrainingLesson で変えられる */
@@ -66,6 +68,7 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
         ]
       : [];
 
+  const extras = getLessonExtras(m.productId);
   switch (kind) {
     case "overview":
       return [
@@ -85,11 +88,13 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
         ...list("導入事例・活用イメージ", m.caseStudies, undefined, undefined, true),
       ];
     case "plans":
-      // 今は既存の箇条書きのまま。全プランの表（planTable）は後でデータが用意できてから入れる
+      // 構造化した料金データ（lessonExtras）がある商材だけ3表を出す。無ければ「料金の表は準備中です」
       return [
         { type: "image", slideNo: 2 },
         ...list("料金体系・キャンペーン・特典詳細", m.pricingAndCampaigns),
-        { type: "pending", label: "全プランの料金表" },
+        extras
+          ? { type: "pricingTables", extras }
+          : { type: "pending", label: "料金の表" },
       ];
     case "initial_campaign":
       return [

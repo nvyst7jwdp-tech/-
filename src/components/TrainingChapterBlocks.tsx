@@ -12,6 +12,7 @@ import type {
 } from "../data/trainingLessonTypes";
 import { BeforeAfterVisual, CompareAnglesView, DifferentiationChart, FlowStepsView } from "./TrainingCharts";
 import { FaqList, FitLists, ReferenceList } from "./TrainingPractice";
+import { PricingTables } from "./TrainingPricingTables";
 import { TrainingVisualSlide } from "./TrainingVisualSlide";
 
 type VisualSlides = Parameters<typeof TrainingVisualSlide>[0]["slides"];
@@ -472,6 +473,8 @@ export function ChapterBlock({
       return <PlanTableView table={block.table} />;
     case "costCompare":
       return <CostCompareView rows={block.rows} />;
+    case "pricingTables":
+      return <PricingTables extras={block.extras} />;
     case "bundle":
       return <BundleView bundle={block.bundle} />;
     case "image":
