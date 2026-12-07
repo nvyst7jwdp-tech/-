@@ -441,6 +441,51 @@ function BulletList({
 }
 
 /** 章の中の部品を描く。material を参照する部品は実践チェック欄と同じ描画を使う */
+/** この研修のゴール（研修資料の型：何を学ぶか・なぜ学ぶか・研修後にできること） */
+function GoalCard({ what, why, how }: { what: string; why: string[]; how: string[] }) {
+  return (
+    <div className="rounded-card border border-line bg-surface-2/50 p-4">
+      <h4 className="text-xs font-semibold text-[#5B3A29]">この研修のゴール</h4>
+      <dl className="mt-2 space-y-2.5 text-sm leading-relaxed text-ink">
+        <div>
+          <dt className="text-xs font-semibold text-[#B0431D]">何を学ぶか</dt>
+          <dd className="mt-0.5">{what}</dd>
+        </div>
+        {why.length > 0 && (
+          <div>
+            <dt className="text-xs font-semibold text-[#B0431D]">なぜ学ぶか（お店のこんな悩みを解決するため）</dt>
+            <dd className="mt-0.5">
+              <ul className="space-y-1">
+                {why.map((w) => (
+                  <li key={w} className="flex gap-1.5">
+                    <span aria-hidden="true" className="text-sub">・</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{w}</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+        {how.length > 0 && (
+          <div>
+            <dt className="text-xs font-semibold text-[#B0431D]">研修のあとにできること</dt>
+            <dd className="mt-0.5">
+              <ul className="space-y-1">
+                {how.map((h) => (
+                  <li key={h} className="flex gap-1.5">
+                    <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#B0431D]" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{h}</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
+}
+
 export function ChapterBlock({
   block,
   material,
@@ -506,6 +551,8 @@ export function ChapterBlock({
           <p className="mt-1.5 text-sm leading-relaxed text-ink">{renderEmphasis(material.overview)}</p>
         </div>
       );
+    case "goal":
+      return <GoalCard what={block.what} why={block.why} how={block.how} />;
     case "genreSummary":
       return (
         <div className="rounded-card border border-main-soft border-l-4 border-l-main bg-main-soft/50 p-4">
@@ -538,7 +585,7 @@ export function ChapterBlock({
     case "faq":
       return <FaqList material={material} />;
     case "quiz":
-      // クイズは実践チェック欄のクイズタブだけで出す（spec §11 案A）。章の中には出さない（入口の行は章9の頭）
+      // クイズは実践チェック欄のクイズタブだけで出す（spec §11 案A）。章の中には出さない（入口の行は「まとめ・振り返り」の章の頭）
       return null;
     case "references":
       return <ReferenceList material={material} sources={sources} />;

@@ -28,7 +28,8 @@ export type ChapterKind =
   | "comparison" // 6 他との違い
   | "flow" // 7 申込の流れ
   | "objections" // 8 断り文句と返し方・注意点
-  | "quiz_sources"; // 9 クイズと出典
+  | "summary" // まとめ・振り返り（研修資料の型：本題のあとに要点とクイズ・実践チェック）
+  | "quiz_sources"; // クイズと出典
 
 /** 基本料金の全プラン表 */
 export interface PlanTable {
@@ -156,6 +157,7 @@ export interface TrainingChart {
 export type Block =
   | { type: "text"; body: string }
   | { type: "bullets"; title?: string; items: string[]; tone?: "default" | "warning"; previewCount?: number; caseStyle?: boolean }
+  | { type: "goal"; what: string; why: string[]; how: string[] } // この研修のゴール（何を・なぜ・研修後にできること）
   | { type: "keypoint"; items: string[] } // 要点ボックス（1章に1つ・3行まで）。文字の ==語== はマーカーになる
   | { type: "talk"; speaker?: string; body: string }
   | { type: "planTable"; table: PlanTable }
@@ -184,6 +186,8 @@ export interface Chapter {
   kind: ChapterKind;
   title: string; // 画面の見出し
   shortLabel: string; // 章の帯・目次用の短い名前
+  /** この章で伝えること（1章1メッセージ）。見出しの下に1行で出す */
+  lead?: string;
   blocks: Block[];
 }
 
