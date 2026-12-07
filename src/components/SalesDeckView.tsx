@@ -1,8 +1,10 @@
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, CircleHelp, Lightbulb, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { SalesDeck, SalesSlide } from "../data/salesDecks";
 import type { Money, Source } from "../data/trainingLessonTypes";
+import { Badge, Illust, deckIcon, pickIcon } from "./salesDeckIllust";
+import type { LucideIcon } from "lucide-react";
 
 // 商談モード：お店の前で iPad・スマホで1枚ずつ見せる営業資料。
 // iPad/iPhone Safari で fixed 要素が浮くため、transform は使わない。
@@ -40,6 +42,61 @@ function SourceLine({ ids, sources }: { ids: string[]; sources: Source[] }) {
 
 function SlideTitle({ children }: { children: ReactNode }) {
   return <h2 className={`mb-4 text-xl font-bold leading-snug ${BROWN} sm:text-2xl`}>{children}</h2>;
+}
+
+/** 条件・注意は畳んでおく（必要なときにタップで開く） */
+function Notes({ notes }: { notes: string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <details className="mt-4 rounded-card border border-line bg-surface px-4 py-3">
+      <summary className="flex min-h-[32px] cursor-pointer items-center gap-2 text-sm font-semibold text-sub">
+        <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
+        条件・注意（{notes.length}件）
+      </summary>
+      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">
+        {notes.map((n) => (
+          <li key={n}>※ {n}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** 「8,380円（税込）」のような値を、本体と小さな補足に分ける */
+function CellValue({ v }: { v: string }) {
+  const m = v.match(/^(.+?)（(.+)）$/);
+  if (!m) return <>{v}</>;
+  return (
+    <>
+      <span className="whitespace-nowrap">{m[1]}</span>
+      <span className="block text-[11px] font-normal text-sub">{m[2]}</span>
+    </>
+  );
+}
+
+function NextIcon({ text }: { text: string }) {
+  const Icon = pickIcon(text, ChevronRight);
+  return <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-[#5B3A29]/70" strokeWidth={1.8} />;
+}
+
+/** 「できること」は1つずつ大きく見せるため、表示用に1枚ずつへ分ける */
+type ViewSlide =
+  | SalesSlide
+  | { kind: "point"; title: string; no: number; total: number; head: string; body: string; sourceIds: string[] };
+
+function expandSlides(slides: SalesSlide[]): ViewSlide[] {
+  return slides.flatMap((s): ViewSlide[] => {
+    if (s.kind !== "solution" || s.items.length < 2) return [s];
+    return s.items.map((it, i) => ({
+      kind: "point",
+      title: s.title,
+      no: i + 1,
+      total: s.items.length,
+      head: it.head,
+      body: it.body,
+      sourceIds: it.sourceIds,
+    }));
+  });
 }
 
 /** 今の料金と比べる（入力した金額と、確認済みの金額だけで計算） */
@@ -141,32 +198,37 @@ function Simulation({ slide }: { slide: Extract<SalesSlide, { kind: "simulation"
   );
 }
 
-function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] }) {
+function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: Source[]; coverIcon: LucideIcon }) {
   switch (slide.kind) {
     case "cover":
       return (
-        <div className="flex min-h-[50vh] flex-col justify-center">
-          <h1 className={`text-3xl font-bold leading-tight ${BROWN} sm:text-4xl`}>{slide.title}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-ink sm:text-xl">{slide.catch}</p>
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {slide.points.map((p) => (
-              <li key={p} className="rounded-full border border-[#B0431D] px-3 py-1.5 text-sm font-semibold text-[#B0431D]">
-                {p}
-              </li>
-            ))}
-          </ul>
+        <div className="flex min-h-[60vh] flex-col justify-center gap-6 md:flex-row-reverse md:items-center md:gap-10">
+          <Illust icon={coverIcon} />
+          <div className="min-w-0 flex-1">
+            <h1 className={`text-2xl font-bold leading-tight ${BROWN} sm:text-4xl`}>{slide.title}</h1>
+            <p className="mt-3 text-base leading-relaxed text-ink sm:text-lg">{slide.catch}</p>
+            <ul className="mt-5 space-y-2">
+              {slide.points.map((p) => (
+                <li key={p} className="flex items-center gap-3 text-base font-bold text-ink">
+                  <Badge icon={pickIcon(p)} />
+                  <span className="min-w-0">{p}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       );
     case "problems":
       return (
         <>
           <SlideTitle>{slide.title}</SlideTitle>
-          <ul className="space-y-3">
+          <ul className="grid gap-3 md:grid-cols-3">
             {slide.items.map((t) => (
-              <li key={t} className="flex gap-3 rounded-card border border-line bg-surface p-4 text-base leading-relaxed text-ink">
-                <span aria-hidden="true" className={`font-bold ${ACCENT}`}>
-                  ✓
-                </span>
+              <li
+                key={t}
+                className="flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base font-semibold leading-snug text-ink md:flex-col md:text-center"
+              >
+                <Badge icon={pickIcon(t, CircleHelp)} tone="brown" />
                 <span className="min-w-0">{t}</span>
               </li>
             ))}
@@ -189,6 +251,22 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
           <SourceLine ids={[...new Set(slide.items.flatMap((i) => i.sourceIds))]} sources={sources} />
         </>
       );
+    case "point":
+      return (
+        <div className="flex min-h-[55vh] flex-col justify-center">
+          <p className={`text-sm font-bold ${ACCENT}`}>
+            {slide.title}　{slide.no} / {slide.total}
+          </p>
+          <div className="mt-4 flex flex-col items-center gap-5 text-center md:flex-row md:gap-10 md:text-left">
+            <Illust icon={pickIcon(`${slide.head} ${slide.body}`, Lightbulb)} size="md" />
+            <div className="min-w-0 flex-1">
+              <h2 className={`text-2xl font-bold leading-snug ${BROWN} sm:text-3xl`}>{slide.head}</h2>
+              <p className="mt-3 text-base leading-relaxed text-ink sm:text-lg">{slide.body}</p>
+            </div>
+          </div>
+          <SourceLine ids={slide.sourceIds} sources={sources} />
+        </div>
+      );
     case "compare":
       return (
         <>
@@ -199,21 +277,25 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
                 <tr className="bg-surface-2">
                   <th className="px-2 py-2 text-left font-semibold" />
                   <th className="px-2 py-2 text-left font-semibold">{slide.columns[0]}</th>
-                  <th className="bg-[#B0431D] px-2 py-2 text-left font-semibold text-white">{slide.columns[1]}</th>
+                  <th className="min-w-[6rem] bg-[#B0431D] px-2 py-2 text-left font-semibold text-white">{slide.columns[1]}</th>
                 </tr>
               </thead>
               <tbody>
                 {slide.rows.map((r) => (
                   <tr key={r.label} className="border-t border-line align-top">
-                    <th className="min-w-[6rem] px-2 py-2 text-left text-xs font-semibold text-sub">{r.label}</th>
-                    <td className="min-w-[7rem] px-2 py-2">{r.values[0]}</td>
-                    <td className={`min-w-[8rem] bg-[#B0431D]/5 px-2 py-2 font-semibold ${ACCENT}`}>{r.values[1]}</td>
+                    <th className="w-[30%] px-2 py-3 text-left text-xs font-semibold text-sub">{r.label}</th>
+                    <td className="px-2 py-3">
+                      <CellValue v={r.values[0]} />
+                    </td>
+                    <td className={`bg-[#B0431D]/5 px-2 py-3 text-base font-bold ${ACCENT}`}>
+                      <CellValue v={r.values[1]} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {slide.note && <p className="mt-3 text-xs text-sub">※ {slide.note}</p>}
+          <Notes notes={slide.note ? [slide.note] : []} />
           <SourceLine ids={slide.sourceIds} sources={sources} />
         </>
       );
@@ -281,11 +363,7 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
               })}
             </ul>
           </div>
-          <ul className="mt-3 space-y-1 text-xs text-sub">
-            {slide.notes.map((n) => (
-              <li key={n}>※ {n}</li>
-            ))}
-          </ul>
+          <Notes notes={slide.notes} />
           <SourceLine ids={slide.sourceIds} sources={sources} />
         </>
       );
@@ -295,27 +373,29 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
           <SlideTitle>{slide.title}</SlideTitle>
           <div className="grid gap-3 md:grid-cols-2">
             {slide.plans.map((p) => (
-              <div key={p.name} className="rounded-card border border-line bg-surface p-4">
-                <p className="text-base font-bold text-ink">{p.name}</p>
-                {p.sub && <p className="mt-0.5 text-xs text-sub">{p.sub}</p>}
-                <ul className="mt-2 space-y-1.5 text-sm text-ink">
+              <div key={p.name} className="overflow-hidden rounded-card border border-line bg-surface">
+                <div className="bg-[#5B3A29] px-4 py-2.5 text-white">
+                  <p className="text-base font-bold">{p.name}</p>
+                  {p.sub && <p className="text-xs text-white/80">{p.sub}</p>}
+                </div>
+                <ul className="divide-y divide-line text-sm text-ink">
                   {p.items.map((it) => {
                     const n = it.money ? amount(it.money) : null;
                     const suffix = it.money ? [it.money.unit ? `/${it.money.unit}` : "", it.money.tax === "不明" ? "" : it.money.tax].filter(Boolean).join("・") : "";
                     return (
-                      <li key={it.label} className="flex items-baseline justify-between gap-3">
+                      <li key={it.label} className="flex items-center justify-between gap-3 px-4 py-3">
                         <span className="min-w-0">{it.label}</span>
-                        <span className="shrink-0 text-right">
+                        <span className={it.money ? "shrink-0 text-right" : "min-w-0 max-w-[60%] text-right"}>
                           {it.money ? (
                             <>
                               <span className={`text-lg font-bold tabular-nums ${ACCENT}`}>
                                 {n === null ? "—" : yen(n)}
                                 {it.money.minimum && "〜"}
                               </span>
-                              {suffix && <span className="ml-1 text-[11px] text-sub">{suffix}</span>}
+                              {suffix && <span className="block text-[11px] text-sub">{suffix}</span>}
                             </>
                           ) : (
-                            <span className={`font-bold ${ACCENT}`}>{it.text}</span>
+                            <span className={`text-base font-bold ${ACCENT}`}>{it.text}</span>
                           )}
                         </span>
                       </li>
@@ -325,13 +405,7 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
               </div>
             ))}
           </div>
-          {slide.notes.length > 0 && (
-            <ul className="mt-3 space-y-1 text-xs text-sub [overflow-wrap:anywhere]">
-              {slide.notes.map((n) => (
-                <li key={n}>※ {n}</li>
-              ))}
-            </ul>
-          )}
+          <Notes notes={slide.notes} />
           <SourceLine ids={slide.sourceIds} sources={sources} />
         </>
       );
@@ -351,24 +425,29 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
             {slide.routes.map((r) => (
               <div key={r.name} className="rounded-card border border-line bg-surface p-4">
                 <p className="text-base font-bold text-ink">{r.name}</p>
-                <ol className="mt-3 space-y-2">
-                  {r.steps.map((s, i) => (
-                    <li key={s} className="flex items-center gap-3 text-sm text-ink">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-xs font-bold text-white">
-                        {i + 1}
-                      </span>
-                      {s}
-                    </li>
-                  ))}
+                <ol className="mt-3">
+                  {r.steps.map((s, i) => {
+                    const Icon = pickIcon(s, ChevronRight);
+                    return (
+                      <li key={s} className="relative flex items-center gap-3 pb-4 text-base text-ink last:pb-0">
+                        {i < r.steps.length - 1 && (
+                          <span aria-hidden="true" className="absolute bottom-0 left-[21px] top-11 w-0.5 bg-[#B0431D]/30" />
+                        )}
+                        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-white">
+                          <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+                          <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-[#5B3A29] text-[10px] font-bold">
+                            {i + 1}
+                          </span>
+                        </span>
+                        <span className="min-w-0 font-semibold">{s}</span>
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
             ))}
           </div>
-          <ul className="mt-3 space-y-1 text-xs text-sub">
-            {slide.notes.map((n) => (
-              <li key={n}>※ {n}</li>
-            ))}
-          </ul>
+          <Notes notes={slide.notes} />
           <SourceLine ids={slide.sourceIds} sources={sources} />
         </>
       );
@@ -399,11 +478,12 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
           <SlideTitle>{slide.title}</SlideTitle>
           <ol className="space-y-3">
             {slide.steps.map((s, i) => (
-              <li key={s} className="flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base text-ink">
+              <li key={s} className="flex items-center gap-3 rounded-card border border-line bg-surface p-4 text-base font-semibold text-ink">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-sm font-bold text-white">
                   {i + 1}
                 </span>
-                {s}
+                <span className="min-w-0 flex-1">{s}</span>
+                <NextIcon text={s} />
               </li>
             ))}
           </ol>
@@ -415,7 +495,9 @@ function SlideBody({ slide, sources }: { slide: SalesSlide; sources: Source[] })
 /** 全画面の商談モード。← → キー・スワイプ・下のボタンでめくる。Esc で閉じる */
 export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () => void }) {
   const [idx, setIdx] = useState(0);
-  const total = deck.slides.length;
+  const slides = useMemo(() => expandSlides(deck.slides), [deck]);
+  const coverIcon = useMemo(() => deckIcon(deck.productIds, deck.productName), [deck]);
+  const total = slides.length;
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const touchX = useRef<number | null>(null);
   const go = useCallback((n: number) => setIdx((cur) => Math.min(total - 1, Math.max(0, cur + n))), [total]);
@@ -437,7 +519,7 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
     bodyRef.current?.scrollTo({ top: 0 });
   }, [idx]);
 
-  const slide = useMemo(() => deck.slides[idx], [deck, idx]);
+  const slide = slides[Math.min(idx, total - 1)];
 
   return (
     <div
@@ -480,7 +562,7 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
         }}
       >
         <div className="mx-auto max-w-4xl">
-          <SlideBody slide={slide} sources={deck.sources} />
+          <SlideBody slide={slide} sources={deck.sources} coverIcon={coverIcon} />
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
@@ -494,7 +576,7 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
           前へ
         </button>
         <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
-          {deck.slides.map((s, i) => (
+          {slides.map((s, i) => (
             <span key={i} className={`h-2 w-2 rounded-full ${i === idx ? "bg-[#B0431D]" : "bg-line-strong"}`} title={s.kind} />
           ))}
         </div>
