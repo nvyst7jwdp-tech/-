@@ -11,8 +11,11 @@ import {
 } from "lucide-react";
 import type { ProductTrainingMaterial, ReferencePlatform } from "../data/trainingMaterials";
 import { getFiberFaqs, getFiberFit, type FiberTalkFaq } from "../data/trainingLessonContentFiber";
+import { usesQuizSets, type QuizProgress } from "../lib/quizProgress";
+import type { ChapterKind } from "../data/trainingLessonTypes";
 import { renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
+import { QuizSetsPanel, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
 
 // 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
 const PLATFORM_NEUTRAL = "bg-surface-2 text-ink border-line-strong";
@@ -34,6 +37,14 @@ export interface QuizState {
   onSelect: (questionId: string, choiceIndex: number) => void;
   onSubmit: () => void;
   onReset: () => void;
+  /**
+   * 問題が 11 問以上の商材のセット方式の進捗（端末だけに保存）。10 問以下の商材では使わない。
+   * save すると保存され、全問が正解済みになった時点で「済」が付く（親が行う）。
+   */
+  sets?: {
+    progress: QuizProgress | undefined;
+    save: (next: QuizProgress) => void;
+  };
 }
 
 export function FitLists({ material }: { material: ProductTrainingMaterial }) {
@@ -53,7 +64,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
         <div>
           <h5 className="text-sm font-semibold text-success-text">
-            おすすめする人（◎ 提案対象）
+            おすすめする人（◎ 提案対象） {recommendedFor.length > 0 && `${recommendedFor.length}件`}
           </h5>
           <p className="text-xs text-success-text">
             以下の条件に当てはまる場合は積極提案
@@ -83,7 +94,7 @@ export function FitLists({ material }: { material: ProductTrainingMaterial }) {
         </div>
         <div>
           <h5 className="text-sm font-semibold text-error-text">
-            おすすめしない人（△ 提案を控える条件）
+            おすすめしない人（△ 提案を控える条件） {notRecommendedFor.length > 0 && `${notRecommendedFor.length}件`}
           </h5>
           <p className="text-xs text-error-text">
             クレーム・ミスマッチ防止のため要注意
@@ -215,10 +226,43 @@ export function FaqList({ material }: { material: ProductTrainingMaterial }) {
 }
 
 /**
+ * 理解度クイズ。問題が 11 問以上の商材は10問ずつのセット方式（QuizSetsPanel）、
+ * 10問以下の商材は今までの動き（1問ずつ、全問正解で「済」）。
+ */
+export function QuizPanel({
+  material,
+  quiz,
+  questions,
+  quizSets,
+  chapterByKind,
+  onGoChapter,
+}: {
+  material: ProductTrainingMaterial;
+  quiz: QuizState;
+  questions?: ProductTrainingMaterial["quizzes"];
+  /** セット方式の状態（レッスン画面が1つだけ持つ） */
+  quizSets?: QuizSetsApi;
+  chapterByKind?: (kind: ChapterKind) => ChapterLink | undefined;
+  onGoChapter?: (chapterId: string) => void;
+}) {
+  const count = (questions && questions.length > 0 ? questions : material.quizzes).length;
+  if (usesQuizSets(count) && quizSets) {
+    return (
+      <QuizSetsPanel
+        quizSets={quizSets}
+        chapterByKind={chapterByKind ?? (() => undefined)}
+        onGoChapter={onGoChapter ?? (() => undefined)}
+      />
+    );
+  }
+  return <SimpleQuizPanel material={material} quiz={quiz} questions={questions} />;
+}
+
+/**
  * 理解度クイズ（spec §11 案A）。実践チェック欄のクイズタブだけで、1問ずつ出す。
  * 「済」の記録の仕組み（親の onSubmit → gurupo_training_passed_ids_v1）は変えない。最後の問題で onSubmit を呼ぶ。
  */
-export function QuizPanel({
+function SimpleQuizPanel({
   material,
   quiz,
   questions,
