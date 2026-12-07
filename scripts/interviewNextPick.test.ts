@@ -5,7 +5,9 @@ import {
   clearStartedInterview,
   compareAppointments,
   isInterviewHeroSchedule,
+  getJstYmdHm,
   isLateAppointment,
+  orderInterviewsTodayFirst,
   pickCurrentAndNextInterview,
   proposedNextStorageKey,
   readProposedNextId,
@@ -290,6 +292,70 @@ await test("QA: 完了後は開始フラグが消えても、readProposedNextId 
   eq(homeAfter?.id, during.next?.id, "ホーム完了後も取材タブと同じ店");
   eq(readProposedNextId("2026-12-04", "uid-b"), null, "uid ごとに分かれる");
   eq(readProposedNextId("2026-12-05", "uid-a"), null, "翌日は出さない");
+});
+
+const T = "2026-12-07";
+const mk = (id: string, date: string, time: string): Store => ({
+  id,
+  name: id,
+  storeName: id,
+  appointmentDate: date,
+  appointmentTime: time,
+});
+const old1124 = mk("old1124", "2026-11-24", "14:00");
+const old1126 = mk("old1126", "2026-11-26", "10:00");
+const t10 = mk("t10", T, "10:00");
+const t14 = mk("t14", T, "14:00");
+const tomorrow = mk("tomorrow", "2026-12-08", "09:00");
+const later = mk("later", "2026-12-10", "09:00");
+const ids = (r: { ordered: Store[] }) => r.ordered.map((s) => s.id);
+
+await test("今日優先：12:59 は10時が今の取材、13:01 は14時が今の取材で10時は一覧に残る", () => {
+  const all = [old1124, old1126, later, t14, tomorrow, t10];
+  const a = orderInterviewsTodayFirst(all, get, { todayYmd: T, nowHm: "12:59" });
+  eq(a.current?.id, "t10");
+  eq(ids(a), ["t10", "t14", "tomorrow", "later", "old1126", "old1124"]);
+  const edge = orderInterviewsTodayFirst(all, get, { todayYmd: T, nowHm: "13:00" });
+  eq(edge.current?.id, "t10");
+  const b = orderInterviewsTodayFirst(all, get, { todayYmd: T, nowHm: "13:01" });
+  eq(b.current?.id, "t14");
+  eq(ids(b), ["t14", "t10", "tomorrow", "later", "old1126", "old1124"]);
+  assert(isLateAppointment(T, "10:00", T, "13:01"), "10時は遅れのまま");
+});
+
+await test("今日の最後の予定は時刻を過ぎても今の取材", () => {
+  const r = orderInterviewsTodayFirst([t14], get, { todayYmd: T, nowHm: "18:00" });
+  eq(r.current?.id, "t14");
+});
+
+await test("過去日だけ／今日の予定なしなら今の取材は出ない", () => {
+  const r = orderInterviewsTodayFirst([old1124, old1126], get, { todayYmd: T, nowHm: "09:00" });
+  eq(r.current, null);
+  eq(ids(r), ["old1126", "old1124"]);
+  const r2 = orderInterviewsTodayFirst([tomorrow, old1124], get, { todayYmd: T, nowHm: "09:00" });
+  eq(r2.current, null);
+  eq(ids(r2), ["tomorrow", "old1124"]);
+});
+
+await test("開始済み（今日の取材記録あり）は今の取材にしない", () => {
+  const r = orderInterviewsTodayFirst([t10, t14], get, {
+    todayYmd: T,
+    nowHm: "09:00",
+    startedIds: new Set(["t10"]),
+  });
+  eq(r.current?.id, "t14");
+  const all = orderInterviewsTodayFirst([t10], get, {
+    todayYmd: T,
+    nowHm: "09:00",
+    startedIds: new Set(["t10"]),
+  });
+  eq(all.current, null);
+});
+
+await test("日本時間で日付と時刻を出す（UTC 15:30 は翌日 00:30）", () => {
+  const r = getJstYmdHm(new Date("2026-12-06T15:30:00Z"));
+  eq(r.ymd, "2026-12-07");
+  eq(r.hm, "00:30");
 });
 
 console.log(`\n${passed} passed, ${failed} failed, ${passed + failed} total`);

@@ -43,7 +43,6 @@ import {
   deleteRecordingRecord,
   fetchScheduledInterviews,
   getLocalTodayYmd,
-  getLocalNowHm,
   reanalyzeRecording,
   analyzeTranscriptIntoRecording,
   createTranscriptRecording,
@@ -60,7 +59,9 @@ import {
   GURUPO_NEXT_PICK2,
   clearProposedNext,
   clearStartedInterview,
+  getJstYmdHm,
   isLateAppointment,
+  orderInterviewsTodayFirst,
   pickCurrentAndNextInterview,
   rememberProposedNext,
   rememberStartedInterview,
@@ -921,10 +922,6 @@ export function RecordingScreen({
   const resumeDialogRef = useRef<HTMLElement>(null);
   const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
   const isSearchingStores = searchLower.length > 0;
-  const visibleScheduled =
-    showAllScheduled || isSearchingStores
-      ? filteredScheduled
-      : filteredScheduled.slice(0, STORE_LIST_INITIAL);
   const filteredPendingCustomers = useMemo(
     () => filteredOtherCustomers.filter((s) => !interviewedStoreIdSet.has(s.id)),
     [filteredOtherCustomers, interviewedStoreIdSet]
@@ -966,7 +963,35 @@ export function RecordingScreen({
     }),
     { startedId: startedStoreId }
   );
-  const nowHmTick = getLocalNowHm(new Date(nowTick));
+  // 日付・時刻の基準は日本時間。nowTick（30秒ごと）で再判定する
+  const jstNow = getJstYmdHm(new Date(nowTick));
+  const todayYmd = jstNow.ymd;
+  const startedTodayIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const r of recordings) {
+      if (r.storeId && r.interviewDate === todayYmd) ids.add(r.storeId);
+    }
+    if (startedStoreId) ids.add(startedStoreId);
+    return ids;
+  }, [recordings, todayYmd, startedStoreId]);
+  const todayFirst = useMemo(
+    () =>
+      orderInterviewsTodayFirst(
+        filteredScheduled,
+        (s) => ({
+          id: s.id,
+          appointmentDate: s.appointmentDate,
+          appointmentTime: s.appointmentTime,
+          storeName: s.name,
+        }),
+        { todayYmd, nowHm: jstNow.hm, startedIds: startedTodayIds }
+      ),
+    [filteredScheduled, todayYmd, jstNow.hm, startedTodayIds]
+  );
+  const visibleScheduled =
+    showAllScheduled || isSearchingStores
+      ? todayFirst.ordered
+      : todayFirst.ordered.slice(0, STORE_LIST_INITIAL);
 
   const proposeNextAfter = (finishedStoreId: string) => {
     const remaining = scheduledStores.filter((s) => s.id !== finishedStoreId);
@@ -2882,7 +2907,6 @@ export function RecordingScreen({
   }
 
   // 3. 取材トップ画面（予定近い順 ＋ 顧客リスト選択 / 店舗名検索 ＋ 日程別一覧）
-  const todayYmd = getLocalTodayYmd();
 
   return (
     <div className="space-y-5">
@@ -3095,7 +3119,8 @@ export function RecordingScreen({
         </button>
       ) : null}
 
-      <section className="space-y-3 rounded-card border border-line bg-surface p-4">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-start">
+      <section className="min-w-0 space-y-3 rounded-card border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
             <CalendarClock className="h-4 w-4 text-main-text" />
@@ -3208,9 +3233,11 @@ export function RecordingScreen({
               {visibleScheduled.map((st) => {
                 const selected = st.id === chosenStoreId;
                 const isToday = st.appointmentDate === todayYmd;
-                const isCurrent = interviewPick.current?.id === st.id;
+                const isCurrent = todayFirst.current?.id === st.id;
                 const isNext = Boolean(interviewPick.started && interviewPick.next && interviewPick.next.id === st.id);
-                const late = isLateAppointment(st.appointmentDate, st.appointmentTime, todayYmd, nowHmTick);
+                const late =
+                  !startedTodayIds.has(st.id) &&
+                  isLateAppointment(st.appointmentDate, st.appointmentTime, todayYmd, jstNow.hm);
                 const doneBefore = interviewedStoreIdSet.has(st.id);
                 return (
                   <button
@@ -3235,7 +3262,7 @@ export function RecordingScreen({
                             次の取材先
                           </span>
                         )}
-                        {late && isCurrent && (
+                        {late && (
                           <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
                             遅れ
                           </span>
@@ -3643,7 +3670,7 @@ export function RecordingScreen({
         )}
       </section>
 
-      <section ref={recordListRef} className="scroll-mt-4 space-y-3">
+      <section ref={recordListRef} className="min-w-0 scroll-mt-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink">取材一覧（日程別）</h2>
           <span className="text-xs font-medium text-sub">
@@ -3861,6 +3888,7 @@ export function RecordingScreen({
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }
