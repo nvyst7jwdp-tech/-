@@ -1,6 +1,9 @@
 // 商談モード（お店に見せる営業資料）の一覧。資料の中身は salesDecks*.ts、型は salesDeckKit.ts。
 import type { SalesDeck } from "./salesDeckKit";
+import { AIRCON_DAIKIN_DECK, AIRCON_HITACHI_DECK, AIRCON_MITSUBISHI_DECK, AIRCON_TOSHIBA_DECK } from "./salesDecksAircon";
+import { SAISON_COBALT_DECK, SAISON_PLATINUM_BUSINESS_DECK, SAISON_PLATINUM_DECK } from "./salesDecksCard";
 import { DEMAE_CAN_DECK, GURUPO_DECK } from "./salesDecksDelivery";
+import { ARCANA_DECK, DOCOMO_DENKI_DECK, ENEPAL_DECK } from "./salesDecksEnergy";
 import {
   AU_HIKARI_DECK,
   BBIQ_DECK,
@@ -31,6 +34,16 @@ const ALL_DECKS: SalesDeck[] = [
   SOFTBANK_HIKARI_DECK,
   EO_HIKARI_DECK,
   COMMUFA_WIFI_DECK,
+  AIRCON_HITACHI_DECK,
+  AIRCON_MITSUBISHI_DECK,
+  AIRCON_DAIKIN_DECK,
+  AIRCON_TOSHIBA_DECK,
+  SAISON_PLATINUM_DECK,
+  SAISON_PLATINUM_BUSINESS_DECK,
+  SAISON_COBALT_DECK,
+  ENEPAL_DECK,
+  DOCOMO_DENKI_DECK,
+  ARCANA_DECK,
 ];
 
 const BY_PRODUCT = new Map<string, SalesDeck>(ALL_DECKS.flatMap((d) => d.productIds.map((id) => [id, d] as const)));
