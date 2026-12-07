@@ -376,6 +376,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         },
         {
           "type": "callout",
+          "tone": "check",
+          "body": "【2年間の月額の合計の目安：ホーム1ギガ】公式の割引適用後の表示（開通月0円、2〜12カ月目2,970円、13カ月目以降5,500円）を足すと、2,970円×11カ月＋5,500円×12カ月＝98,670円（税込）。2,970円には公式サイト・電話申込限定の月額料金割引キャンペーン1,100円が入っているため、それが使えない場合は（2,970円＋1,100円）×11カ月＋5,500円×12カ月＝110,770円。事務手数料880円、オプション、工事費の分割（同額を割引）は入れていない。お客さまの今の回線の2年分と並べて比べる。"
+        },
+        {
+          "type": "callout",
           "tone": "warning",
           "body": "公式サイト・自社窓口（BBIQ公式サイトまたはQTnetお客さまセンター）からの手続きが対象（ぐるポ経由は公式で確認）（りくさん回答・2026/12/5）。公式条件文に取次・販売パートナー経由は含まれていない。"
         },
@@ -387,7 +392,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。九電グループの電気とセットにする割引です。スマホキャリアのセット割ではありません。"
+          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割は公式で確認です。"
         },
         {
           "type": "bundle",
@@ -411,6 +416,75 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "九州電力の電気契約者とBBIQの契約者が同一姓・同一住所",
               "申し込みに九州電力の『お客さま番号』が必要",
               "一部のBBIQ提供タイプおよび電気料金プランは対象外。詳細は公式で確認"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "auスマートバリュー",
+            "targetMobiles": [
+              "au（スマホ／ケータイ／タブレット）の対象プラン"
+            ],
+            "discount": {
+              "amountYen": null,
+              "tax": "不明",
+              "unit": "月",
+              "status": "official_check",
+              "sourceIds": [
+                "s-au-smartvalue"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "割引額はauの料金プランによって違うため、au公式で確認"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "au公式の対象回線一覧にBBIQが載っている（2026/12/7確認）",
+              "「ネット＋電話」のセットが条件。BBIQ光電話の契約も必要",
+              "auの月額料金からの割引。ネット1回線につき、au回線は最大10回線まで"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "official_check",
+            "name": "UQ mobile 自宅セット割（インターネットコース）",
+            "targetMobiles": [
+              "UQ mobileの対象プラン"
+            ],
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "auスマートバリューと同じ「ネット＋電話」のサービスが対象とされる。BBIQが対象かはUQ公式で確認",
+              "UQ mobileの月額料金からの割引"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "BBIQ×QTモバイル セット割",
+            "targetMobiles": [
+              "QTモバイル（九電グループのスマホ）"
+            ],
+            "discount": {
+              "amountYen": 220,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "sourceIds": [
+                "s-bbiq-hikari",
+                "s-qtmobile"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "最大220円/月。例：データ＋通話10GBは通常1,980円、九州電力を利用で1,870円、九州電力とBBIQを利用で1,650円（QTモバイル公式）"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "セット割の申込は不要（QTモバイル公式）",
+              "QTモバイルの月額料金からの割引"
             ]
           }
         },
@@ -482,7 +556,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "九州7県にあるお店",
             "プロバイダ料金込みで、請求をひとつにまとめたいお店",
-            "新しくお店を開く、または引っ越して、これから回線を引くお店"
+            "新しくお店を開く、または引っ越して、これから回線を引くお店",
+            "スマホがauかQTモバイルで、スマホ代もいっしょに下げたいお店（auはBBIQ光電話の契約も必要）"
           ]
         },
         {
@@ -529,7 +604,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
             "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後であり、通常料金ではない。",
-            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホのセット割ではない。",
+            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）。UQ mobileは公式で確認。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
         }
@@ -620,6 +695,24 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "BBIQ つづけて割 公式",
         "url": "https://www.bbiq.jp/hikari/recommend/tsuzuketewari/",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-au-smartvalue",
+        "label": "auスマートバリュー 公式（対象回線にBBIQ）",
+        "url": "https://www.au.com/mobile/charge/charge-discount/smartvalue/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-bbiq-hikari",
+        "label": "BBIQ 光インターネット 公式（キャンペーン・割引の一覧）",
+        "url": "https://www.bbiq.jp/hikari/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-qtmobile",
+        "label": "QTモバイル 公式（BBIQセット割の料金表）",
+        "url": "https://mobile.bbiq.jp/promo00/",
+        "checkedDate": "2026-12-07"
       }
     ],
     "checklist": [
@@ -699,7 +792,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "recommendedFor": [
         "九州7県にあるお店",
         "プロバイダ料金込みで、請求をひとつにまとめたいお店",
-        "新しくお店を開く、または引っ越して、これから回線を引くお店"
+        "新しくお店を開く、または引っ越して、これから回線を引くお店",
+            "スマホがauかQTモバイルで、スマホ代もいっしょに下げたいお店（auはBBIQ光電話の契約も必要）"
       ],
       "notRecommendedFor": [
         "九州の外にあるお店",
@@ -1080,6 +1174,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         },
         {
           "type": "callout",
+          "tone": "check",
+          "body": "【2年間の月額の合計の目安：ホーム1ギガ】公式の割引適用後の表示（開通月0円、2〜12カ月目2,970円、13カ月目以降5,500円）を足すと、2,970円×11カ月＋5,500円×12カ月＝98,670円（税込）。2,970円には公式サイト・電話申込限定の月額料金割引キャンペーン1,100円が入っているため、それが使えない場合は（2,970円＋1,100円）×11カ月＋5,500円×12カ月＝110,770円。事務手数料880円、オプション、工事費の分割（同額を割引）は入れていない。お客さまの今の回線の2年分と並べて比べる。"
+        },
+        {
+          "type": "callout",
           "tone": "warning",
           "body": "公式サイト・自社窓口（BBIQ公式サイトまたはQTnetお客さまセンター）からの手続きが対象（ぐるポ経由は公式で確認）（りくさん回答・2026/12/5）。公式条件文に取次・販売パートナー経由は含まれていない。"
         },
@@ -1091,7 +1190,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。九電グループの電気とセットにする割引です。スマホキャリアのセット割ではありません。"
+          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割は公式で確認です。"
         },
         {
           "type": "bundle",
@@ -1115,6 +1214,75 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "九州電力の電気契約者とBBIQの契約者が同一姓・同一住所",
               "申し込みに九州電力の『お客さま番号』が必要",
               "一部のBBIQ提供タイプおよび電気料金プランは対象外。詳細は公式で確認"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "auスマートバリュー",
+            "targetMobiles": [
+              "au（スマホ／ケータイ／タブレット）の対象プラン"
+            ],
+            "discount": {
+              "amountYen": null,
+              "tax": "不明",
+              "unit": "月",
+              "status": "official_check",
+              "sourceIds": [
+                "s-au-smartvalue"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "割引額はauの料金プランによって違うため、au公式で確認"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "au公式の対象回線一覧にBBIQが載っている（2026/12/7確認）",
+              "「ネット＋電話」のセットが条件。BBIQ光電話の契約も必要",
+              "auの月額料金からの割引。ネット1回線につき、au回線は最大10回線まで"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "official_check",
+            "name": "UQ mobile 自宅セット割（インターネットコース）",
+            "targetMobiles": [
+              "UQ mobileの対象プラン"
+            ],
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "auスマートバリューと同じ「ネット＋電話」のサービスが対象とされる。BBIQが対象かはUQ公式で確認",
+              "UQ mobileの月額料金からの割引"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "BBIQ×QTモバイル セット割",
+            "targetMobiles": [
+              "QTモバイル（九電グループのスマホ）"
+            ],
+            "discount": {
+              "amountYen": 220,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "sourceIds": [
+                "s-bbiq-hikari",
+                "s-qtmobile"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "最大220円/月。例：データ＋通話10GBは通常1,980円、九州電力を利用で1,870円、九州電力とBBIQを利用で1,650円（QTモバイル公式）"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "セット割の申込は不要（QTモバイル公式）",
+              "QTモバイルの月額料金からの割引"
             ]
           }
         },
@@ -1244,7 +1412,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
             "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後であり、通常料金ではない。",
             "BBIQ（通常）との中身の違いは、対応表では5枚目の窓口の記載だけ。お店に話す内容（コース・料金・工事）は同じ。",
-            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホのセット割ではない。",
+            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）。UQ mobileは公式で確認。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
         }
@@ -1335,6 +1503,24 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "BBIQ つづけて割 公式",
         "url": "https://www.bbiq.jp/hikari/recommend/tsuzuketewari/",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-au-smartvalue",
+        "label": "auスマートバリュー 公式（対象回線にBBIQ）",
+        "url": "https://www.au.com/mobile/charge/charge-discount/smartvalue/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-bbiq-hikari",
+        "label": "BBIQ 光インターネット 公式（キャンペーン・割引の一覧）",
+        "url": "https://www.bbiq.jp/hikari/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-qtmobile",
+        "label": "QTモバイル 公式（BBIQセット割の料金表）",
+        "url": "https://mobile.bbiq.jp/promo00/",
+        "checkedDate": "2026-12-07"
       }
     ],
     "checklist": [
