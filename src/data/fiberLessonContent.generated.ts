@@ -24,7 +24,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "plans": [
         {
           "type": "text",
-          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です。出典はキャンペーンページと重要事項説明書（2026/12/5確認）。6ギガ・10ギガおよびマンションの通常料金は公式で確認です。"
+          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）です。マンションは加入戸数によって変動し、6ギガは5,280〜7,150円、10ギガは5,500〜7,370円（13か月目以降）です。つづけて割と九電グループまとめてあんしん割は条件付きの割引です。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかります。出典は料金ページ、キャンペーンページ、重要事項説明書（2026/12/5確認）。"
         },
         {
           "type": "planTable",
@@ -124,14 +124,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "s-bbiq-price"
                         ],
                         "checkedDate": "2026-12-05",
-                        "note": "公式の割引適用後表示（注記※3）"
+                        "note": "公式の割引適用後表示（注記※3：つづけて割550円＋九電グループまとめてあんしん割最大330円の条件付き割引を適用した後）。通常料金は7,150円（13か月目以降）。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。"
                       },
                       "base": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7150,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
+                        "status": "confirmed",
+                        "note": "通常料金7,150円（13か月目以降）。プロバイダ料込み。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：料金ページ（2026/12/5確認）",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
@@ -163,14 +163,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "s-bbiq-price"
                         ],
                         "checkedDate": "2026-12-05",
-                        "note": "公式の割引適用後表示（注記※3）"
+                        "note": "公式の割引適用後表示（注記※3：つづけて割550円＋九電グループまとめてあんしん割最大330円の条件付き割引を適用した後）。通常料金は7,370円（13か月目以降）。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。"
                       },
                       "base": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7370,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
+                        "status": "confirmed",
+                        "note": "通常料金7,370円（13か月目以降）。プロバイダ料込み。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：料金ページ（2026/12/5確認）",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
@@ -194,7 +194,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
-                        "note": "加入戸数ごとの通常料金は公式で確認。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
+                        "note": "加入戸数ごとの通常料金は公式で確認。加入戸数によって変動。ダイレクト方式は1戸料金。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
@@ -208,17 +208,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                       "area": "福岡・長崎・宮崎・熊本県御船町の一部",
                       "displayed_early": "2,970〜4,840円/月（公式の割引適用後・範囲）",
                       "displayed_13": "5,170〜7,040円/月（公式の割引適用後・範囲）",
-                      "base": {
-                        "amountYen": null,
-                        "tax": "不明",
-                        "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
-                        "sourceIds": [
-                          "s-bbiq-price"
-                        ],
-                        "checkedDate": "2026-12-05"
-                      }
+                      "base": "5,280〜7,150円"
                     }
                   },
                   {
@@ -227,17 +217,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                       "area": "福岡・長崎・宮崎・熊本県御船町の一部",
                       "displayed_early": "3,190〜5,060円/月（公式の割引適用後・範囲）",
                       "displayed_13": "5,390〜7,260円/月（公式の割引適用後・範囲）",
-                      "base": {
-                        "amountYen": null,
-                        "tax": "不明",
-                        "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
-                        "sourceIds": [
-                          "s-bbiq-price"
-                        ],
-                        "checkedDate": "2026-12-05"
-                      }
+                      "base": "5,500〜7,370円"
                     }
                   }
                 ]
@@ -248,7 +228,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "開通月0円/月は、キャンペーン表示のカードに載っている。キャンペーンなしでも開通月が0円かは公式で確認。",
               "法人向け（プラスタイプ・オフィスタイプ）は別プランで、本表・キャンペーンの対象外。",
               "つづけて割はホームタイプ・プラスタイプ対象、36カ月自動更新、更新期間外の解約は前月プランの1カ月分の基本料相当。24カ月以内の解約は期間内解約料、全撤去は11,000円。",
-              "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5確認）。"
+              "通常料金（13か月目以降、プロバイダ料込み）：ホーム1ギガ6,380円、ホーム6ギガ7,150円、ホーム10ギガ7,370円。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5確認）。"
             ]
           }
         },
@@ -396,6 +376,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         },
         {
           "type": "callout",
+          "tone": "check",
+          "body": "【2年間の月額の合計の目安：ホーム1ギガ】公式の割引適用後の表示（開通月0円、2〜12カ月目2,970円、13カ月目以降5,500円）を足すと、2,970円×11カ月＋5,500円×12カ月＝98,670円（税込）。2,970円には公式サイト・電話申込限定の月額料金割引キャンペーン1,100円が入っているため、それが使えない場合は（2,970円＋1,100円）×11カ月＋5,500円×12カ月＝110,770円。事務手数料880円、オプション、工事費の分割（同額を割引）は入れていない。お客さまの今の回線の2年分と並べて比べる。"
+        },
+        {
+          "type": "callout",
           "tone": "warning",
           "body": "公式サイト・自社窓口（BBIQ公式サイトまたはQTnetお客さまセンター）からの手続きが対象（ぐるポ経由は公式で確認）（りくさん回答・2026/12/5）。公式条件文に取次・販売パートナー経由は含まれていない。"
         },
@@ -407,7 +392,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。九電グループの電気とセットにする割引です。スマホキャリアのセット割ではありません。"
+          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割は公式で確認です。"
         },
         {
           "type": "bundle",
@@ -431,6 +416,75 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "九州電力の電気契約者とBBIQの契約者が同一姓・同一住所",
               "申し込みに九州電力の『お客さま番号』が必要",
               "一部のBBIQ提供タイプおよび電気料金プランは対象外。詳細は公式で確認"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "auスマートバリュー",
+            "targetMobiles": [
+              "au（スマホ／ケータイ／タブレット）の対象プラン"
+            ],
+            "discount": {
+              "amountYen": null,
+              "tax": "不明",
+              "unit": "月",
+              "status": "official_check",
+              "sourceIds": [
+                "s-au-smartvalue"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "割引額はauの料金プランによって違うため、au公式で確認"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "au公式の対象回線一覧にBBIQが載っている（2026/12/7確認）",
+              "「ネット＋電話」のセットが条件。BBIQ光電話の契約も必要",
+              "auの月額料金からの割引。ネット1回線につき、au回線は最大10回線まで"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "official_check",
+            "name": "UQ mobile 自宅セット割（インターネットコース）",
+            "targetMobiles": [
+              "UQ mobileの対象プラン"
+            ],
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "auスマートバリューと同じ「ネット＋電話」のサービスが対象とされる。BBIQが対象かはUQ公式で確認",
+              "UQ mobileの月額料金からの割引"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "BBIQ×QTモバイル セット割",
+            "targetMobiles": [
+              "QTモバイル（九電グループのスマホ）"
+            ],
+            "discount": {
+              "amountYen": 220,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "sourceIds": [
+                "s-bbiq-hikari",
+                "s-qtmobile"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "最大220円/月。例：データ＋通話10GBは通常1,980円、九州電力を利用で1,870円、九州電力とBBIQを利用で1,650円（QTモバイル公式）"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "セット割の申込は不要（QTモバイル公式）",
+              "QTモバイルの月額料金からの割引"
             ]
           }
         },
@@ -485,13 +539,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQ 開通までの流れ 公式（確認日 2026-12-03） https://www.bbiq.jp/hikari/start/",
             "BBIQ 販売パートナー（取次の参考）（確認日 2026-12-03） https://www.bbiq.jp/businesspartner/",
             "BBIQ キャンペーンページ（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/recommend/start/",
+            "BBIQ つづけて割 公式（確認日 2026-12-05） https://www.bbiq.jp/hikari/recommend/tsuzuketewari/",
             "BBIQ 重要事項説明書PDF（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf"
           ]
         },
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：6ギガ・10ギガおよびマンションの通常料金／ぐるポ経由が月額割引・工事費相当割の対象か／取次での手続き窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか／マンションの加入戸数ごとの料金。ホーム1ギガの通常料金は6,380円（13か月目以降）で確認済み（2026/12/5）。"
+          "body": "残っている確認事項：マンション1ギガの加入戸数ごとの通常料金／ぐるポ経由が月額割引・工事費相当割の対象か／取次での手続き窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか。ホーム1ギガの通常料金は6,380円、ホーム6ギガは7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動）で確認済み（2026/12/5）。"
         }
       ],
       "fit_and_pitch": [
@@ -501,7 +556,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "九州7県にあるお店",
             "プロバイダ料金込みで、請求をひとつにまとめたいお店",
-            "新しくお店を開く、または引っ越して、これから回線を引くお店"
+            "新しくお店を開く、または引っ越して、これから回線を引くお店",
+            "スマホがauかQTモバイルで、スマホ代もいっしょに下げたいお店（auはBBIQ光電話の契約も必要）"
           ]
         },
         {
@@ -547,8 +603,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQは九州7県が対象の地域の回線。九州の外では使えないので、まずエリアを確かめる。",
             "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
-            "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後。",
-            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホのセット割ではない。",
+            "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後であり、通常料金ではない。",
+            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）。UQ mobileは公式で確認。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
         }
@@ -633,6 +689,30 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "BBIQ 重要事項説明書PDF（通常料金の記載）",
         "url": "https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-bbiq-tsuzuketewari",
+        "label": "BBIQ つづけて割 公式",
+        "url": "https://www.bbiq.jp/hikari/recommend/tsuzuketewari/",
+        "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-au-smartvalue",
+        "label": "auスマートバリュー 公式（対象回線にBBIQ）",
+        "url": "https://www.au.com/mobile/charge/charge-discount/smartvalue/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-bbiq-hikari",
+        "label": "BBIQ 光インターネット 公式（キャンペーン・割引の一覧）",
+        "url": "https://www.bbiq.jp/hikari/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-qtmobile",
+        "label": "QTモバイル 公式（BBIQセット割の料金表）",
+        "url": "https://mobile.bbiq.jp/promo00/",
+        "checkedDate": "2026-12-07"
       }
     ],
     "checklist": [
@@ -712,7 +792,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "recommendedFor": [
         "九州7県にあるお店",
         "プロバイダ料金込みで、請求をひとつにまとめたいお店",
-        "新しくお店を開く、または引っ越して、これから回線を引くお店"
+        "新しくお店を開く、または引っ越して、これから回線を引くお店",
+            "スマホがauかQTモバイルで、スマホ代もいっしょに下げたいお店（auはBBIQ光電話の契約も必要）"
       ],
       "notRecommendedFor": [
         "九州の外にあるお店",
@@ -741,7 +822,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "plans": [
         {
           "type": "text",
-          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です。出典はキャンペーンページと重要事項説明書（2026/12/5確認）。6ギガ・10ギガおよびマンションの通常料金は公式で確認です。"
+          "body": "BBIQは九電グループQTnetの光インターネット（九州7県、公式表記で50万回線超）です。プロバイダー料金込み。公式の料金カードに出ている金額の多くは、キャンペーンや継続割引を重ねた後の表示です。ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）です。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）です。マンションは加入戸数によって変動し、6ギガは5,280〜7,150円、10ギガは5,500〜7,370円（13か月目以降）です。つづけて割と九電グループまとめてあんしん割は条件付きの割引です。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかります。出典は料金ページ、キャンペーンページ、重要事項説明書（2026/12/5確認）。"
         },
         {
           "type": "planTable",
@@ -841,14 +922,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "s-bbiq-price"
                         ],
                         "checkedDate": "2026-12-05",
-                        "note": "公式の割引適用後表示（注記※3）"
+                        "note": "公式の割引適用後表示（注記※3：つづけて割550円＋九電グループまとめてあんしん割最大330円の条件付き割引を適用した後）。通常料金は7,150円（13か月目以降）。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。"
                       },
                       "base": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7150,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
+                        "status": "confirmed",
+                        "note": "通常料金7,150円（13か月目以降）。プロバイダ料込み。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：料金ページ（2026/12/5確認）",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
@@ -880,14 +961,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "s-bbiq-price"
                         ],
                         "checkedDate": "2026-12-05",
-                        "note": "公式の割引適用後表示（注記※3）"
+                        "note": "公式の割引適用後表示（注記※3：つづけて割550円＋九電グループまとめてあんしん割最大330円の条件付き割引を適用した後）。通常料金は7,370円（13か月目以降）。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。"
                       },
                       "base": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7370,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
+                        "status": "confirmed",
+                        "note": "通常料金7,370円（13か月目以降）。プロバイダ料込み。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：料金ページ（2026/12/5確認）",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
@@ -911,7 +992,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "tax": "不明",
                         "unit": "月",
                         "status": "official_check",
-                        "note": "加入戸数ごとの通常料金は公式で確認。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
+                        "note": "加入戸数ごとの通常料金は公式で確認。加入戸数によって変動。ダイレクト方式は1戸料金。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
                         "sourceIds": [
                           "s-bbiq-price"
                         ],
@@ -925,17 +1006,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                       "area": "福岡・長崎・宮崎・熊本県御船町の一部",
                       "displayed_early": "2,970〜4,840円/月（公式の割引適用後・範囲）",
                       "displayed_13": "5,170〜7,040円/月（公式の割引適用後・範囲）",
-                      "base": {
-                        "amountYen": null,
-                        "tax": "不明",
-                        "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
-                        "sourceIds": [
-                          "s-bbiq-price"
-                        ],
-                        "checkedDate": "2026-12-05"
-                      }
+                      "base": "5,280〜7,150円"
                     }
                   },
                   {
@@ -944,17 +1015,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                       "area": "福岡・長崎・宮崎・熊本県御船町の一部",
                       "displayed_early": "3,190〜5,060円/月（公式の割引適用後・範囲）",
                       "displayed_13": "5,390〜7,260円/月（公式の割引適用後・範囲）",
-                      "base": {
-                        "amountYen": null,
-                        "tax": "不明",
-                        "unit": "月",
-                        "status": "official_check",
-                        "note": "ホーム1ギガ以外の通常料金は公式で確認",
-                        "sourceIds": [
-                          "s-bbiq-price"
-                        ],
-                        "checkedDate": "2026-12-05"
-                      }
+                      "base": "5,500〜7,370円"
                     }
                   }
                 ]
@@ -965,7 +1026,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "開通月0円/月は、キャンペーン表示のカードに載っている。キャンペーンなしでも開通月が0円かは公式で確認。",
               "法人向け（プラスタイプ・オフィスタイプ）は別プランで、本表・キャンペーンの対象外。",
               "つづけて割はホームタイプ・プラスタイプ対象、36カ月自動更新、更新期間外の解約は前月プランの1カ月分の基本料相当。24カ月以内の解約は期間内解約料、全撤去は11,000円。",
-              "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5確認）。"
+              "通常料金（13か月目以降、プロバイダ料込み）：ホーム1ギガ6,380円、ホーム6ギガ7,150円、ホーム10ギガ7,370円。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5確認）。"
             ]
           }
         },
@@ -1113,6 +1174,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         },
         {
           "type": "callout",
+          "tone": "check",
+          "body": "【2年間の月額の合計の目安：ホーム1ギガ】公式の割引適用後の表示（開通月0円、2〜12カ月目2,970円、13カ月目以降5,500円）を足すと、2,970円×11カ月＋5,500円×12カ月＝98,670円（税込）。2,970円には公式サイト・電話申込限定の月額料金割引キャンペーン1,100円が入っているため、それが使えない場合は（2,970円＋1,100円）×11カ月＋5,500円×12カ月＝110,770円。事務手数料880円、オプション、工事費の分割（同額を割引）は入れていない。お客さまの今の回線の2年分と並べて比べる。"
+        },
+        {
+          "type": "callout",
           "tone": "warning",
           "body": "公式サイト・自社窓口（BBIQ公式サイトまたはQTnetお客さまセンター）からの手続きが対象（ぐるポ経由は公式で確認）（りくさん回答・2026/12/5）。公式条件文に取次・販売パートナー経由は含まれていない。"
         },
@@ -1124,7 +1190,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。九電グループの電気とセットにする割引です。スマホキャリアのセット割ではありません。"
+          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割は公式で確認です。"
         },
         {
           "type": "bundle",
@@ -1148,6 +1214,75 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "九州電力の電気契約者とBBIQの契約者が同一姓・同一住所",
               "申し込みに九州電力の『お客さま番号』が必要",
               "一部のBBIQ提供タイプおよび電気料金プランは対象外。詳細は公式で確認"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "auスマートバリュー",
+            "targetMobiles": [
+              "au（スマホ／ケータイ／タブレット）の対象プラン"
+            ],
+            "discount": {
+              "amountYen": null,
+              "tax": "不明",
+              "unit": "月",
+              "status": "official_check",
+              "sourceIds": [
+                "s-au-smartvalue"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "割引額はauの料金プランによって違うため、au公式で確認"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "au公式の対象回線一覧にBBIQが載っている（2026/12/7確認）",
+              "「ネット＋電話」のセットが条件。BBIQ光電話の契約も必要",
+              "auの月額料金からの割引。ネット1回線につき、au回線は最大10回線まで"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "official_check",
+            "name": "UQ mobile 自宅セット割（インターネットコース）",
+            "targetMobiles": [
+              "UQ mobileの対象プラン"
+            ],
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "auスマートバリューと同じ「ネット＋電話」のサービスが対象とされる。BBIQが対象かはUQ公式で確認",
+              "UQ mobileの月額料金からの割引"
+            ]
+          }
+        },
+        {
+          "type": "bundle",
+          "bundle": {
+            "exists": "yes",
+            "name": "BBIQ×QTモバイル セット割",
+            "targetMobiles": [
+              "QTモバイル（九電グループのスマホ）"
+            ],
+            "discount": {
+              "amountYen": 220,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "sourceIds": [
+                "s-bbiq-hikari",
+                "s-qtmobile"
+              ],
+              "checkedDate": "2026-12-07",
+              "note": "最大220円/月。例：データ＋通話10GBは通常1,980円、九州電力を利用で1,870円、九州電力とBBIQを利用で1,650円（QTモバイル公式）"
+            },
+            "appliesTo": "mobile_bill",
+            "conditions": [
+              "セット割の申込は不要（QTモバイル公式）",
+              "QTモバイルの月額料金からの割引"
             ]
           }
         },
@@ -1212,13 +1347,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQ 開通までの流れ 公式（確認日 2026-12-03） https://www.bbiq.jp/hikari/start/",
             "BBIQ 販売パートナー（取次の参考）（確認日 2026-12-03） https://www.bbiq.jp/businesspartner/",
             "BBIQ キャンペーンページ（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/recommend/start/",
+            "BBIQ つづけて割 公式（確認日 2026-12-05） https://www.bbiq.jp/hikari/recommend/tsuzuketewari/",
             "BBIQ 重要事項説明書PDF（通常料金の記載）（確認日 2026-12-05） https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf"
           ]
         },
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：6ギガ・10ギガおよびマンションの通常料金／ぐるポ経由が月額割引・工事費相当割の対象か／取次での手続き窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか／マンションの加入戸数ごとの料金。ホーム1ギガの通常料金は6,380円（13か月目以降）で確認済み（2026/12/5）。"
+          "body": "残っている確認事項：マンション1ギガの加入戸数ごとの通常料金／ぐるポ経由が月額割引・工事費相当割の対象か／取次での手続き窓口の扱い／他社からの乗りかえが転用・事業者変更に当たるか。ホーム1ギガの通常料金は6,380円、ホーム6ギガは7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動）で確認済み（2026/12/5）。"
         }
       ],
       "fit_and_pitch": [
@@ -1274,9 +1410,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "BBIQは九州7県が対象の地域の回線。まずエリアを確かめる。",
             "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
-            "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。出典：https://www.bbiq.jp/hikari/recommend/start/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後。",
+            "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後であり、通常料金ではない。",
             "BBIQ（通常）との中身の違いは、対応表では5枚目の窓口の記載だけ。お店に話す内容（コース・料金・工事）は同じ。",
-            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホのセット割ではない。",
+            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）。UQ mobileは公式で確認。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
         }
@@ -1361,6 +1497,30 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "BBIQ 重要事項説明書PDF（通常料金の記載）",
         "url": "https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-bbiq-tsuzuketewari",
+        "label": "BBIQ つづけて割 公式",
+        "url": "https://www.bbiq.jp/hikari/recommend/tsuzuketewari/",
+        "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-au-smartvalue",
+        "label": "auスマートバリュー 公式（対象回線にBBIQ）",
+        "url": "https://www.au.com/mobile/charge/charge-discount/smartvalue/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-bbiq-hikari",
+        "label": "BBIQ 光インターネット 公式（キャンペーン・割引の一覧）",
+        "url": "https://www.bbiq.jp/hikari/",
+        "checkedDate": "2026-12-07"
+      },
+      {
+        "id": "s-qtmobile",
+        "label": "QTモバイル 公式（BBIQセット割の料金表）",
+        "url": "https://mobile.bbiq.jp/promo00/",
+        "checkedDate": "2026-12-07"
       }
     ],
     "checklist": [
@@ -10004,7 +10164,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "initial_campaign": [
         {
           "type": "text",
-          "body": "初期費用は契約事務手数料4,950円に、工事料が加わります。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、屋内配線なし18,260円です（税込）。初期費用の合計は配線の有無や土日割増の有無で変わるため『公式で確認』です。【キャンペーン・2026/12/3】は円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。ペア回線がある場合、dポイントはペア回線に付与されます。GMO独自の特典は公式で確認です。"
+          "body": "初期費用は契約事務手数料4,950円に、工事料が加わります。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、屋内配線なし18,260円、派遣工事なし3,300円です（税込）。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円（事務手数料4,950円＋工事料28,600円）です。屋内配線がないときは23,210円、派遣工事がないときは8,250円です。【キャンペーン・2026/12/3】は円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。ペア回線がある場合、dポイントはペア回線に付与されます。GMO独自の特典は公式で確認です。"
         },
         {
           "type": "costCompare",
@@ -10043,7 +10203,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "note": "2026/6/1以降の手続き。古い資料の22,000円と混同しない",
                 "sourceIds": [
                   "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-koji",
+                  "s-docomo-construction"
                 ],
                 "checkedDate": "2026-12-05"
               },
@@ -10073,7 +10234,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "note": "2026/6/1以降の手続き",
                 "sourceIds": [
                   "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-koji",
+                  "s-docomo-construction"
                 ],
                 "checkedDate": "2026-12-05"
               },
@@ -10096,20 +10258,21 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "初期費用の合計",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 33550,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
-                "note": "事務手数料4,950円に、工事料（2026/6/1以降の手続き：屋内配線あり28,600円、なし18,260円）と、該当する場合は土日休日の派遣工事割増3,300円が加わる。合計は配線の有無や割増の有無で変わるため公式で確認。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与する。",
+                "status": "confirmed",
+                "note": "代表例（派遣工事・屋内配線あり）：事務手数料4,950円＋工事料28,600円＝33,550円。屋内配線がないときは工事料18,260円で合計23,210円。派遣工事がないときは工事料3,300円で合計8,250円。該当する場合は土日休日の派遣工事割増3,300円が別途かかる。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与する。事務手数料4,950円は別途現金。",
                 "sourceIds": [
                   "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-koji",
+                  "s-docomo-construction"
                 ],
                 "checkedDate": "2026-12-05"
               },
               "afterCampaign": {
-                "text": "初期費用の合計は公式で確認。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を、利用開始月の7か月後から24か月に分けて付与する。",
-                "status": "official_check"
+                "text": "代表例の合計33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を、利用開始月の7か月後から24か月に分けて付与する。事務手数料4,950円は別途現金。",
+                "status": "confirmed"
               },
               "campaign": {
                 "name": "【キャンペーン・2026/12/3】ドコモ光 新規工事料特典（dポイント（期間・用途限定）を24か月に分けて付与。円での値引きではない）",
@@ -10195,11 +10358,6 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               }
             }
           ]
-        },
-        {
-          "type": "callout",
-          "tone": "info",
-          "body": "初期費用の合計：公式で確認"
         },
         {
           "type": "image",
@@ -10292,6 +10450,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "提供条件書『ドコモ光基本プラン』（最終更新2026年12月1日）（確認日 2026-12-03） https://www.docomo.ne.jp/binary/pdf/support/utilization_notice/document/docomohikari_kihon_plan.pdf",
             "ドコモ光 新規申し込み 公式（確認日 2026-12-03） https://www.docomo.ne.jp/internet/hikari/subscribe/",
             "ドコモ光 新規工事料特典 公式（確認日 2026-12-05） https://www.docomo.ne.jp/campaign_event/hikari_shinkikojiryo_free/",
+            "ドコモ光 工事費 公式（確認日 2026-12-05） https://www.docomo.ne.jp/internet/hikari/construction_costs/",
             "ドコモ光 乗り換え特典 公式（確認日 2026-12-03） https://www.docomo.ne.jp/campaign_event/hikari_norikae/",
             "ドコモ光 プロバイダ一覧 公式（確認日 2026-12-03） https://www.docomo.ne.jp/internet/hikari/provider_list/",
             "ドコモ光 1ギガ対応プロバイダ一覧（2026年9月2日版）（確認日 2026-12-03） https://www.docomo.ne.jp/binary/pdf/internet/hikari/common/docomo_hikari_provider.pdf",
@@ -10301,7 +10460,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：GMO独自特典（https://gmobb.jp/service/docomohikari/ はブラウザ要）／乗り換え特典の期間／土日割増が工事料特典の対象か／初期費用の合計は公式で確認（配線の有無等で変わる）。"
+          "body": "残っている確認事項：GMO独自特典（https://gmobb.jp/service/docomohikari/ はブラウザ要）／乗り換え特典の期間／土日割増が工事料特典の対象か。初期費用の合計は代表例33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。"
         }
       ],
       "fit_and_pitch": [
@@ -10378,7 +10537,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "talk",
           "speaker": "返しの例",
-          "body": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円です。事務手数料は4,950円です。初期費用の合計は配線の有無などで変わるので、公式で確認してください。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します（ペア回線に付与）。条件を一緒に見てみませんか。」"
+          "body": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円、派遣工事なし3,300円です。事務手数料は4,950円です。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円（事務手数料4,950円＋工事料28,600円）です。屋内配線がないときは23,210円、派遣工事がないときは8,250円です。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します（ペア回線に付与）。条件を一緒に見てみませんか。」"
         },
         {
           "type": "talk",
@@ -10396,7 +10555,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "ドコモ光とペア回線の契約期間は別。ペア満了時に光を解約すると解約金（戸建5,500円／マンション4,180円）。",
             "流れ：①電話／Web／ショップで手続き②書類を受け取る③開通工事（立ち会い）④接続設定。開始まで2週間〜1か月程度。",
-            "【キャンペーン・2026/12/3】2025/4/1〜（終了日の記載なし）工事料相当をdポイント（期間・用途限定）で24か月に分けて付与（円での値引きではない。ペア回線に付与）。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、なし18,260円。初期費用の合計は公式で確認。",
+            "【キャンペーン・2026/12/3】2025/4/1〜（終了日の記載なし）工事料相当をdポイント（期間・用途限定）で24か月に分けて付与（円での値引きではない。ペア回線に付与）。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、なし18,260円、派遣工事なし3,300円。初期費用の合計は代表例33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。",
             "【キャンペーン・2026/12/3】解約金相当を最大10万pt進呈（新規・事業者変更が対象、転用は除く）。"
           ],
           "tone": "warning"
@@ -10432,6 +10591,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "s-docomo-koji",
         "label": "ドコモ光 新規工事料特典 公式",
         "url": "https://www.docomo.ne.jp/campaign_event/hikari_shinkikojiryo_free/",
+        "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-docomo-construction",
+        "label": "ドコモ光 工事費 公式",
+        "url": "https://www.docomo.ne.jp/internet/hikari/construction_costs/",
         "checkedDate": "2026-12-05"
       },
       {
@@ -10483,7 +10648,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       },
       {
         "id": "talk-5",
-        "label": "工事料（屋内配線あり28,600円・なし18,260円）を説明でき、初期費用の合計は公式で確認、キャンペーンはdポイント（期間・用途限定）の24か月付与（円の値引きではない）と伝えられる",
+        "label": "工事料（屋内配線あり28,600円・なし18,260円・派遣工事なし3,300円）と初期費用の合計（代表例33,550円、屋内配線なし23,210円、派遣工事なし8,250円）を説明でき、キャンペーンはdポイント（期間・用途限定）の24か月付与（円の値引きではない）と伝えられる",
         "relatedChapterId": "ch-initial_campaign"
       },
       {
@@ -10556,7 +10721,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       },
       {
         "question": "「初期費用が気になる」",
-        "counterTalk": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円です。事務手数料は4,950円です。初期費用の合計は配線の有無などで変わるので、公式で確認してください。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します（ペア回線に付与）。条件を一緒に見てみませんか。」"
+        "counterTalk": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円、派遣工事なし3,300円です。事務手数料は4,950円です。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円（事務手数料4,950円＋工事料28,600円）です。屋内配線がないときは23,210円、派遣工事がないときは8,250円です。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します（ペア回線に付与）。条件を一緒に見てみませんか。」"
       },
       {
         "question": "「スマホの契約も縛られるの？」",
@@ -11081,7 +11246,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "initial_campaign": [
         {
           "type": "text",
-          "body": "初期費用は契約事務手数料4,950円に、工事料が加わります。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、屋内配線なし18,260円です（税込）。初期費用の合計は配線の有無や土日割増の有無で変わるため『公式で確認』です。【キャンペーン・2026/12/3】は円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。OCNの現金還元は公式サイト・自社窓口の手続きが対象（ぐるポ経由は公式で確認）です。"
+          "body": "初期費用は契約事務手数料4,950円に、工事料が加わります。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、屋内配線なし18,260円、派遣工事なし3,300円です（税込）。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円（事務手数料4,950円＋工事料28,600円）です。屋内配線がないときは23,210円、派遣工事がないときは8,250円です。【キャンペーン・2026/12/3】は円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。OCNの現金還元は公式サイト・自社窓口の手続きが対象（ぐるポ経由は公式で確認）です。"
         },
         {
           "type": "costCompare",
@@ -11120,7 +11285,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "note": "2026/6/1以降の手続き。古い資料の22,000円と混同しない",
                 "sourceIds": [
                   "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-koji",
+                  "s-docomo-construction"
                 ],
                 "checkedDate": "2026-12-05"
               },
@@ -11150,7 +11316,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "note": "2026/6/1以降の手続き",
                 "sourceIds": [
                   "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-koji",
+                  "s-docomo-construction"
                 ],
                 "checkedDate": "2026-12-05"
               },
@@ -11173,20 +11340,21 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "初期費用の合計",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 33550,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
-                "note": "事務手数料4,950円に、工事料（2026/6/1以降の手続き：屋内配線あり28,600円、なし18,260円）と、該当する場合は土日休日の派遣工事割増3,300円が加わる。合計は配線の有無や割増の有無で変わるため公式で確認。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与する。",
+                "status": "confirmed",
+                "note": "代表例（派遣工事・屋内配線あり）：事務手数料4,950円＋工事料28,600円＝33,550円。屋内配線がないときは工事料18,260円で合計23,210円。派遣工事がないときは工事料3,300円で合計8,250円。該当する場合は土日休日の派遣工事割増3,300円が別途かかる。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与する。事務手数料4,950円は別途現金。",
                 "sourceIds": [
                   "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-koji",
+                  "s-docomo-construction"
                 ],
                 "checkedDate": "2026-12-05"
               },
               "afterCampaign": {
-                "text": "初期費用の合計は公式で確認。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を、利用開始月の7か月後から24か月に分けて付与する。",
-                "status": "official_check"
+                "text": "代表例の合計33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。キャンペーンは円での値引きではなく、工事料相当のdポイント（期間・用途限定）を、利用開始月の7か月後から24か月に分けて付与する。事務手数料4,950円は別途現金。",
+                "status": "confirmed"
               },
               "campaign": {
                 "name": "【キャンペーン・2026/12/3】ドコモ光 新規工事料特典（dポイント（期間・用途限定）を24か月に分けて付与。円での値引きではない）",
@@ -11356,6 +11524,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "提供条件書『ドコモ光基本プラン』（最終更新2026年12月1日）（確認日 2026-12-03） https://www.docomo.ne.jp/binary/pdf/support/utilization_notice/document/docomohikari_kihon_plan.pdf",
             "ドコモ光 新規申し込み 公式（確認日 2026-12-03） https://www.docomo.ne.jp/internet/hikari/subscribe/",
             "ドコモ光 新規工事料特典 公式（確認日 2026-12-05） https://www.docomo.ne.jp/campaign_event/hikari_shinkikojiryo_free/",
+            "ドコモ光 工事費 公式（確認日 2026-12-05） https://www.docomo.ne.jp/internet/hikari/construction_costs/",
             "ドコモ光 プロバイダ一覧 公式（確認日 2026-12-03） https://www.docomo.ne.jp/internet/hikari/provider_list/",
             "OCN インターネット ドコモ光 特典 公式（確認日 2026-12-03） https://service.ocn.ne.jp/hikari/ocn-internet/docomohikari/tokuten/"
           ]
@@ -11363,7 +11532,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：ペアなしでのセット割適用可否／OCN現金還元のぐるポ経由とペアなしの対象可否／案内メール延期の現状／土日割増が工事料特典の対象か／乗り換え特典の期間／初期費用の合計は公式で確認（配線の有無等で変わる）。"
+          "body": "残っている確認事項：ペアなしでのセット割適用可否／OCN現金還元のぐるポ経由とペアなしの対象可否／案内メール延期の現状／土日割増が工事料特典の対象か／乗り換え特典の期間。初期費用の合計は代表例33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。"
         }
       ],
       "fit_and_pitch": [
@@ -11441,7 +11610,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "talk",
           "speaker": "返しの例",
-          "body": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円です。事務手数料は4,950円です。初期費用の合計は配線の有無などで変わるので、公式で確認してください。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。条件を一緒に見てみませんか。」"
+          "body": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円、派遣工事なし3,300円です。事務手数料は4,950円です。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円（事務手数料4,950円＋工事料28,600円）です。屋内配線がないときは23,210円、派遣工事がないときは8,250円です。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。条件を一緒に見てみませんか。」"
         },
         {
           "type": "talk",
@@ -11460,7 +11629,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "2年定期の更新期間外の解約金：戸建5,500円／マンション4,180円。",
             "【キャンペーン・2026/12/3】工事料相当をdポイント（期間・用途限定）で24か月に分けて付与（円での値引きではない。ペアなしはdアカウント登録で対象）。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、なし18,260円。",
             "【キャンペーン・2026/12/3】OCN 37,000円還元（ドコモの携帯の契約が条件）。公式・自社窓口の手続きが対象（ぐるポ経由は公式で確認）。",
-            "キャンペーンを伝えるときは、円の値引きや無料に聞こえる言い方をせず、「dポイント（期間・用途限定）を24か月に分けて付与する」と伝える。初期費用の合計は公式で確認。"
+            "キャンペーンを伝えるときは、円の値引きや無料に聞こえる言い方をせず、「dポイント（期間・用途限定）を24か月に分けて付与する」と伝える。初期費用の合計は代表例33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。"
           ],
           "tone": "warning"
         }
@@ -11495,6 +11664,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "s-docomo-koji",
         "label": "ドコモ光 新規工事料特典 公式",
         "url": "https://www.docomo.ne.jp/campaign_event/hikari_shinkikojiryo_free/",
+        "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-docomo-construction",
+        "label": "ドコモ光 工事費 公式",
+        "url": "https://www.docomo.ne.jp/internet/hikari/construction_costs/",
         "checkedDate": "2026-12-05"
       },
       {
@@ -11551,7 +11726,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       },
       {
         "id": "talk-6",
-        "label": "工事料（屋内配線あり28,600円・なし18,260円）を説明でき、初期費用の合計は公式で確認、キャンペーンはdポイント（期間・用途限定）の24か月付与（円の値引きではない）と伝えられる",
+        "label": "工事料（屋内配線あり28,600円・なし18,260円・派遣工事なし3,300円）と初期費用の合計（代表例33,550円、屋内配線なし23,210円、派遣工事なし8,250円）を説明でき、キャンペーンはdポイント（期間・用途限定）の24か月付与（円の値引きではない）と伝えられる",
         "relatedChapterId": "ch-initial_campaign"
       },
       {
@@ -11580,12 +11755,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "question": "ドコモ光の新規の工事料と初期費用の合計について、正しいのはどれですか。",
         "choices": [
           "事務手数料4,950円だけ",
-          "2026/6/1以降の手続きで、工事料は屋内配線あり28,600円・なし18,260円。初期費用の合計は公式で確認",
+          "2026/6/1以降の手続きで、代表例（派遣工事・屋内配線あり）の初期費用合計は33,550円（事務手数料4,950円＋工事料28,600円）。屋内配線がないときは23,210円、派遣工事がないときは8,250円",
           "工事料28,600円だけ",
           "初期費用はない"
         ],
         "answerIndex": 1,
-        "explanation": "工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、なし18,260円です。事務手数料は4,950円。初期費用の合計は配線の有無などで変わるため公式で確認です。キャンペーンは円の値引きではなく、dポイント（期間・用途限定）を24か月に分けて付与します。土日休日の派遣工事は別途3,300円です。"
+        "explanation": "工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、なし18,260円、派遣工事なし3,300円です。事務手数料は4,950円。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円、屋内配線がないときは23,210円、派遣工事がないときは8,250円です。キャンペーンは円の値引きではなく、dポイント（期間・用途限定）を24か月に分けて付与します。土日休日の派遣工事割増は別途3,300円です。"
       },
       {
         "id": "prod-4-5-q3",
@@ -11619,7 +11794,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       },
       {
         "question": "「初期費用が気になる」",
-        "counterTalk": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円です。事務手数料は4,950円です。初期費用の合計は配線の有無などで変わるので、公式で確認してください。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。条件を一緒に見てみませんか。」"
+        "counterTalk": "「工事料は、2026年6月1日以降の手続きで、屋内配線あり28,600円、なし18,260円、派遣工事なし3,300円です。事務手数料は4,950円です。初期費用の合計は、派遣工事・屋内配線ありの代表例で33,550円（事務手数料4,950円＋工事料28,600円）です。屋内配線がないときは23,210円、派遣工事がないときは8,250円です。キャンペーンは円の値引きではなく、工事料相当のdポイント（期間・用途限定）を24か月に分けて付与します。条件を一緒に見てみませんか。」"
       },
       {
         "question": "「支払い方法が分からない」",
@@ -12691,11 +12866,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "事務手数料（AIR-1・料金表画像）",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 4950,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
-                "note": "公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認",
+                "status": "confirmed",
+                "note": "公式の契約確認書はすべて4,950円。3,300円は別会社のAiR-WiFiの手数料か、SIM再発行手数料",
                 "sourceIds": [
                   "teras-wifi",
                   "teras-air1-img",
@@ -12704,8 +12879,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "checkedDate": "2026-12-05"
               },
               "afterCampaign": {
-                "text": "公式で確認",
-                "status": "official_check"
+                "text": "通常の4,950円",
+                "status": "confirmed"
               }
             },
             {
@@ -12757,7 +12932,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "支払いは本人名義のクレジットカードのみ（海外発行・デビット等は不可）。弊社規定の審査あり。",
             "契約書面を受け取った日から8日以内は初期契約解除・クーリングオフの対象（契約確認書）。",
-            "公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認"
+            "公式の契約確認書はすべて4,950円。3,300円は別会社のAiR-WiFiの手数料か、SIM再発行手数料"
           ],
           "title": "注意"
         },
@@ -12817,14 +12992,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "Go-Fi プラン紹介と特定商取引法に基づく表記の画像（端末AIR-1）（確認日 2026-12-05） https://static.wixstatic.com/media/26bb7f_2bb1624d9f8d45988c4b23cca33e8f31~mv2.jpg",
             "wifi 契約確認書（TERAS）（確認日 2026-12-03） https://www.teras.inc/wif-pdf",
             "契約確認書「Go-Fi 20GB【3980】Air2(W500M)」PDF（確認日 2026-12-03） https://www.teras.inc/_files/ugd/26bb7f_38f2415dd9c84a37b6d0cd6194bc0c4b.pdf",
-            "契約確認書「Go-Fi 100GB【5980】Air2(W500M)」PDF（確認日 2026-12-03） https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf"
+            "契約確認書「Go-Fi 100GB【5980】Air2(W500M)」PDF（確認日 2026-12-03） https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf",
+            "Go-Fi 約款PDF（確認日 2026-12-05） http://wificenter.jp/kiyaku/Go-Fi_kiyaku.pdf"
           ]
         },
         {
           "type": "bullets",
           "items": [
             "AIR-1：2026/12/5確認。Air2：2026/12/3取得の契約確認書PDFで確認。",
-            "公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認。問い合わせ電話、発送時期：公式資料で異なるため公式で確認。",
+            "公式の契約確認書はすべて4,950円。3,300円は別会社のAiR-WiFiの手数料か、SIM再発行手数料。問い合わせ電話、発送時期：公式資料で異なるため公式で確認。",
             "扱うプラン（AIR-1／Air2）：両方掲載。"
           ],
           "title": "確認日・公式で確認が残る点"
@@ -12882,7 +13058,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "光回線は工事で光ファイバーを引く。Go-Fiは工事不要のモバイルWi-Fiルーター。",
             "【通常】AIR-1（公式料金表）：Go-Fi20 3,718円／Go-Fi100 6,578円/月（3年割適用・3年契約）。解除料3,630円／6,490円。ユニバーサルサービス料などは別途。",
             "【通常】Air2（契約確認書）：20GB 4,381円／100GB 6,581円/月（1〜36ヶ月目）。解除料1,760円／3,960円。3年以内の解約は端末の分割残額も。",
-            "AIR-1の事務手数料：公式ページの画像でPC版4,950円／スマホ版3,300円と食い違う。他機種の契約確認書は4,950円。公式で確認"
+            "Go-Fi AIR-1（3年契約）の事務手数料は4,950円。公式の契約確認書はすべて4,950円。3,300円は別会社のAiR-WiFiの手数料か、SIM再発行手数料"
           ]
         }
       ],
@@ -12966,6 +13142,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "契約確認書「Go-Fi 100GB【5980】Air2(W500M)」PDF",
         "url": "https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf",
         "checkedDate": "2026-12-03"
+      },
+      {
+        "id": "gofi-kiyaku",
+        "label": "Go-Fi 約款PDF",
+        "url": "http://wificenter.jp/kiyaku/Go-Fi_kiyaku.pdf",
+        "checkedDate": "2026-12-05"
       }
     ],
     "checklist": [
@@ -13736,12 +13918,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "table": {
             "columns": [
               {
-                "key": "region",
-                "label": "エリア"
-              },
-              {
                 "key": "plan",
                 "label": "プラン"
+              },
+              {
+                "key": "area",
+                "label": "提供エリア"
               },
               {
                 "key": "speed",
@@ -13759,7 +13941,6 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "rows": [
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンション・スーパーハイスピードタイプ 隼（ひかり配線方式）プラン2",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13772,12 +13953,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンション・スーパーハイスピードタイプ 隼（ひかり配線方式）プラン1",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13789,12 +13970,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンション・スーパーハイスピードタイプ 隼（ひかり配線方式）ミニ",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13807,12 +13988,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンションタイプ（LAN方式）プラン2",
                       "speed": "100Mbps",
                       "price": {
@@ -13825,12 +14006,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンションタイプ（LAN方式）プラン1",
                       "speed": "100Mbps",
                       "price": {
@@ -13842,12 +14023,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "マンションタイプ（LAN方式）ミニ",
                       "speed": "100Mbps",
                       "price": {
@@ -13860,12 +14041,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-price"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "マンション・ギガラインタイプ 16契約以上見込める場合（プラン2）",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13877,12 +14058,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-mn"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "マンション・ギガラインタイプ 8契約以上見込める場合（プラン1）",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13894,12 +14075,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-mn"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "マンション・ギガラインタイプ 4契約以上見込める場合（ミニ）",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13911,7 +14092,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-mn"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   }
                 ]
@@ -13921,7 +14103,6 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "rows": [
                   {
                     "cells": {
-                      "region": "西日本",
                       "plan": "ファミリー・スーパーハイスピードタイプ 隼",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13933,12 +14114,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "w-next"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "西日本"
                     }
                   },
                   {
                     "cells": {
-                      "region": "東日本",
                       "plan": "ファミリー・ギガラインタイプ",
                       "speed": "概ね1Gbps",
                       "price": {
@@ -13950,7 +14131,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                           "e-next"
                         ],
                         "checkedDate": "2026-12-05"
-                      }
+                      },
+                      "area": "東日本"
                     }
                   }
                 ]
