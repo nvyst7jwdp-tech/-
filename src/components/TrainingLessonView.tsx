@@ -15,6 +15,8 @@ import {
 import { getSalesDeck } from "../data/salesDecks";
 import { ChapterHero, Reveal } from "./TrainingReveal";
 import { SalesDeckView } from "./SalesDeckView";
+import { ModalPortal } from "./ModalPortal";
+import { Burst, DoneStamp } from "./TrainingFun";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
 import type { ChapterKind, TrainingLesson } from "../data/trainingLessonTypes";
@@ -106,53 +108,70 @@ function PracticeBody(p: PanelProps) {
       </div>
 
       {p.tab === "checklist" && (
-        <ul className="space-y-2">
-          {p.lesson.practice.checklist.map((item) => {
-            const on = p.checked.includes(item.id);
-            const related = item.relatedChapterId === p.activeChapterId;
-            return (
-              <li
-                key={item.id}
-                data-related={related ? "true" : undefined}
-                className={`rounded-control border p-2.5 ${
-                  related ? "border-main bg-main-soft" : "border-line bg-surface"
-                }`}
-              >
-                <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5">
-                  {/* 四角は自前で描く。チェック済みは bg-success border-success（位置は inset と flex。transform は使わない） */}
-                  <span className="relative mt-0.5 flex h-6 w-6 shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={() => p.onToggle(item.id)}
-                      className="peer h-6 w-6 cursor-pointer appearance-none rounded-[7px] border-2 border-line-strong bg-surface checked:border-success checked:bg-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                    />
+        <div key="checklist" className="tr-pane space-y-3">
+          {/* できた数は上に固定（下の項目をチェックしても見える） */}
+          <div className="sticky top-0 z-10 -mx-1 bg-surface px-1 pb-1">
+            <ChecklistHeader done={p.lesson.practice.checklist.filter((it) => p.checked.includes(it.id)).length} total={p.lesson.practice.checklist.length} />
+          </div>
+          <ul className="space-y-2">
+            {p.lesson.practice.checklist.map((item, idx) => {
+              const on = p.checked.includes(item.id);
+              const related = item.relatedChapterId === p.activeChapterId;
+              return (
+                <li
+                  key={item.id}
+                  data-related={related ? "true" : undefined}
+                  style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}
+                  className={`sd-item rounded-card border-2 transition-colors ${
+                    on
+                      ? "border-success/50 bg-success-soft"
+                      : related
+                        ? "border-[#B0431D]/50 bg-main-soft"
+                        : "border-line bg-surface"
+                  }`}
+                >
+                  <div className="flex items-center">
+                  <label className="flex min-h-[60px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-3 pr-2">
+                    <input type="checkbox" checked={on} onChange={() => p.onToggle(item.id)} className="peer sr-only" />
+                    {/* 丸いチェック。押すと線を描くように ✓ が出る（SVG の線。transform は使わない） */}
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 hidden items-center justify-center text-on-main peer-checked:flex"
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+                        on ? "border-success bg-success text-white" : "border-line-strong bg-surface text-sub"
+                      }`}
                     >
-                      <Check className="h-4 w-4" strokeWidth={3} />
+                      {on ? (
+                        <svg key="on" viewBox="0 0 24 24" className="gurupo-check h-5 w-5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      ) : (
+                        <span className="text-xs font-bold">{idx + 1}</span>
+                      )}
                     </span>
-                  </span>
-                  <span className={`text-sm leading-snug ${on ? "text-sub" : "text-ink"}`}>
-                    {item.label}
-                  </span>
-                </label>
-                {item.relatedChapterId && (
-                  <button
-                    type="button"
-                    onClick={() => p.onGoChapter(item.relatedChapterId as string)}
-                    className="mt-1 ml-8 inline-flex min-h-[32px] items-center rounded-badge px-2 text-xs font-semibold text-main-text underline"
-                  >
-                    章{p.chapterNo(item.relatedChapterId)}へ
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    <span className={`min-w-0 flex-1 text-[15px] leading-snug ${on ? "font-semibold text-success-text" : "text-ink"}`}>
+                      {item.label}
+                    </span>
+                  </label>
+                  {item.relatedChapterId && (
+                    <button
+                      type="button"
+                      onClick={() => p.onGoChapter(item.relatedChapterId as string)}
+                      aria-label={`章${p.chapterNo(item.relatedChapterId)}を読む`}
+                      className="mr-2 inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-full border border-[#B0431D]/30 bg-surface px-2.5 text-xs font-semibold text-main-text hover:bg-main-soft"
+                    >
+                      章{p.chapterNo(item.relatedChapterId)}
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
       {p.tab === "quiz" && (
+        <div key="quiz" className="tr-pane">
         <QuizPanel
           material={p.material}
           quiz={p.quiz}
@@ -161,7 +180,39 @@ function PracticeBody(p: PanelProps) {
           chapterByKind={p.chapterByKind}
           onGoChapter={p.onGoChapter}
         />
+        </div>
       )}
+    </div>
+  );
+}
+
+/** チェックリストの上：できた数・バー・全部できたら花火と「完了」スタンプ */
+function ChecklistHeader({ done, total }: { done: number; total: number }) {
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  const all = total > 0 && done === total;
+  return (
+    <div className={`relative overflow-hidden rounded-card p-3.5 ${all ? "bg-success-soft" : "bg-[#5B3A29] text-white"}`}>
+      <div className="flex items-center gap-3">
+        {all ? (
+          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+            <Burst />
+            <DoneStamp label="完了" size={56} />
+          </div>
+        ) : (
+          <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full bg-white/15 leading-none">
+            <span key={done} className="tr-pop text-xl font-bold">{done}</span>
+            <span className="mt-0.5 text-[10px] text-white/75">/ {total}</span>
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className={`text-sm font-bold ${all ? "text-success-text" : ""}`}>
+            {all ? "全部できました！おつかれさまです" : done === 0 ? "商談の前に、できたことにチェック" : `あと ${total - done} つで完了`}
+          </p>
+          <div className={`mt-2 h-2.5 overflow-hidden rounded-full ${all ? "bg-success/20" : "bg-white/20"}`} aria-hidden="true">
+            <div className={`tr-bar h-full rounded-full ${all ? "bg-success" : "bg-white"}`} style={{ width: `${Math.max(pct, 3)}%` }} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -594,7 +645,7 @@ export function TrainingLessonView({
 
         {/* 中：章を縦に積んだスライド */}
         <div className="min-w-0 space-y-2">
-          <div className="hidden items-center justify-between gap-2 lg:flex">
+          <div className="hidden flex-wrap items-center justify-between gap-2 lg:flex">
             <p className="text-xs text-sub">
               {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
             </p>
@@ -741,21 +792,23 @@ export function TrainingLessonView({
         </button>
       )}
 
-      {/* スマホ：下からの引き出し。bottom-0・高さ 68dvh。動きは opacity だけ（index.css に transform を足さない） */}
+      {/* スマホ：下からの引き出し。body 直下に出す（下部ナビより前に出すため）。高さ 90dvh で操作ボタンが指の届く位置に来る。
+          動きは opacity と left だけ（index.css に transform を足さない） */}
       {practiceOpen && (
+        <ModalPortal>
         <div className="md:hidden">
           <button
             type="button"
             aria-label="実践チェックを閉じる"
             onClick={() => setPracticeOpen(false)}
-            className="gurupo-screen-enter fixed inset-0 z-40 bg-[rgba(42,31,23,0.42)]"
+            className="tr-backdrop fixed inset-0 z-40 bg-[rgba(42,31,23,0.42)]"
           />
           <section
             id="practice-sheet"
             role="dialog"
             aria-modal="true"
             aria-label="実践チェック"
-            className="gurupo-screen-enter fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[68dvh] max-h-[min(75dvh,calc(100dvh-120px))] w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
+            className="tr-sheet fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[90dvh] max-h-[calc(100dvh-max(env(safe-area-inset-top),16px)-8px)] w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
           >
             <div className="mx-auto mt-[9px] h-[5px] w-11 shrink-0 rounded-[3px] bg-line-strong opacity-60" />
             <div className="flex shrink-0 items-center justify-between px-4 py-2">
@@ -771,11 +824,12 @@ export function TrainingLessonView({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
               <PracticeBody {...panelProps} />
             </div>
           </section>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -408,6 +408,17 @@ html.gurupo-app-lock #root {
   position: relative;
   animation: sdItemIn 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
+/* 実践チェックの引き出し：背景と本体はふわっと（opacity）、中身は少し右から（left）。transform は使わない */
+.tr-backdrop {
+  animation: gurupoFadeIn 200ms ease-out backwards;
+}
+.tr-sheet {
+  animation: gurupoFadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.tr-pane {
+  position: relative;
+  animation: sdItemIn 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
 /* 下のページの点：今のページは横長に伸びる */
 .sd-dot {
   transition: width var(--dur-m) var(--ease-standard), background-color var(--dur-m) var(--ease-standard);
@@ -433,6 +444,9 @@ details[open] > .sd-notes {
   .sd-twinkle,
   .sd-twinkle-late,
   .tr-reveal[data-shown],
+  .tr-backdrop,
+  .tr-sheet,
+  .tr-pane,
   .tr-pop,
   .tr-shake,
   .tr-tick,
