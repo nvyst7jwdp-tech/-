@@ -72,7 +72,7 @@
     ],
     "answerIndex": 0,
     "explanation": "「来店確認つき」投稿により、冷やかし・エア口コミを防止し信頼性が高まります。",
-    "level": 2
+    "level": 1
   },
   {
     "id": "prod-2-1-q06",
@@ -117,7 +117,7 @@
     ],
     "answerIndex": 0,
     "explanation": "求人PRやイベント告知にもそのまま転用できます。",
-    "level": 2
+    "level": 1
   },
   {
     "id": "prod-2-1-q09",
@@ -402,7 +402,7 @@
     ],
     "answerIndex": 3,
     "explanation": "お店アカウントは月額3,300円（税込）・初期費用11,000円（税込）で、どちらも税込です。",
-    "level": 2
+    "level": 1
   },
   {
     "id": "prod-2-1-q28",
