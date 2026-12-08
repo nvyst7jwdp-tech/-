@@ -90,12 +90,14 @@ export function deckIcon(productIds: string[], productName: string): LucideIcon 
 }
 
 /** 大きな絵：うすい丸の上に主役のアイコン、まわりに小さな飾り */
-export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "lg" | "md" }) {
+export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "lg" | "md" | "sm" }) {
   // 画面の高さに合わせて大きくする（スマホは画面の約3割、iPad はもっと大きく）
   const box =
     size === "lg"
       ? "h-[min(30vh,62vw)] w-[min(30vh,62vw)] md:h-[min(46vh,26rem)] md:w-[min(46vh,26rem)]"
-      : "h-[min(26vh,56vw)] w-[min(26vh,56vw)] md:h-[min(42vh,22rem)] md:w-[min(42vh,22rem)]";
+      : size === "md"
+        ? "h-[min(26vh,56vw)] w-[min(26vh,56vw)] md:h-[min(42vh,22rem)] md:w-[min(42vh,22rem)]"
+        : "h-[min(20vh,44vw)] w-[min(20vh,44vw)] md:h-[min(28vh,16rem)] md:w-[min(28vh,16rem)]";
   return (
     <div aria-hidden="true" className={`relative mx-auto shrink-0 ${box}`}>
       <div className="sd-breathe absolute inset-0 rounded-full bg-[#B0431D]/10" />

@@ -71,7 +71,7 @@ function SourceLine({ ids, sources }: { ids: string[]; sources: Source[] }) {
 }
 
 function SlideTitle({ children }: { children: ReactNode }) {
-  return <h2 className={`mb-3 text-2xl font-bold leading-snug ${BROWN} md:mb-5 md:text-4xl`}>{children}</h2>;
+  return <h2 className={`mb-3 text-2xl font-bold leading-snug ${BROWN} md:mb-5 md:text-4xl lg:text-5xl`}>{children}</h2>;
 }
 
 /** 条件・注意は畳んでおく（必要なときにタップで開く） */
@@ -107,6 +107,52 @@ function CellValue({ v }: { v: string }) {
 function NextIcon({ text }: { text: string }) {
   const Icon = pickIcon(text, ChevronRight);
   return <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-[#5B3A29]/70 md:h-10 md:w-10" strokeWidth={1.8} />;
+}
+
+/** 表紙に出す「ひと目でわかる数字」と「できること」の見出し（資料の中の確認済みデータだけから作る） */
+type CoverSummary = {
+  stats: { plan: string; label: string; value: string; sub: string; isText: boolean }[];
+  benefits: string[];
+  statSourceIds: string[];
+};
+
+function moneySub(m: Money): string {
+  return [m.unit ? `/${m.unit}` : "", m.tax === "不明" ? "" : m.tax].filter(Boolean).join("・");
+}
+
+function coverSummary(slides: SalesSlide[]): CoverSummary {
+  const stats: CoverSummary["stats"] = [];
+  const texts: CoverSummary["stats"] = [];
+  let statSourceIds: string[] = [];
+  for (const sl of slides) {
+    if (stats.length >= 3) break;
+    // 料金のページだけを使う（エアコンのラインアップのような「お見積り」のページは数字にしない）
+    if (sl.kind === "priceList" && /料金|費用|手数料|年会費|プラン/.test(sl.title) && !/お見積り/.test(sl.title)) {
+      for (const p of sl.plans) {
+        for (const it of p.items) {
+          // 見出しは項目名。プラン名は小さく上に添える（項目名が「月額」だけならプラン名を見出しに）
+          const plain = /^(月額|料金|年会費)$/.test(it.label) || p.items.length === 1;
+          const plan = plain ? "" : p.name;
+          const label = plain ? p.name : it.label;
+          const n = it.money ? amount(it.money) : null;
+          if (it.money && n !== null)
+            stats.push({ plan, label, value: `${yen(n)}${it.money.minimum ? "〜" : ""}`, sub: moneySub(it.money), isText: false });
+          else if (it.text && it.text.length <= 14) texts.push({ plan, label, value: it.text, sub: "", isText: true });
+        }
+      }
+      statSourceIds = sl.sourceIds;
+    } else if (sl.kind === "price") {
+      for (const r of sl.rows) {
+        const nums = r.parts.map((x) => amount(x.money));
+        if (nums.every((x) => x !== null))
+          stats.push({ plan: "", label: r.name, value: yen((nums as number[]).reduce((a, b) => a + b, 0)), sub: "/月・税込", isText: false });
+      }
+      statSourceIds = sl.sourceIds;
+    }
+  }
+  const benefits = slides.flatMap((sl) => (sl.kind === "solution" ? sl.items.map((it) => it.head) : [])).slice(0, 3);
+  // 金額が1つもなければ「ひと目でわかる料金」は出さない
+  return { stats: stats.length > 0 ? [...stats, ...texts].slice(0, 3) : [], benefits, statSourceIds };
 }
 
 /** 「できること」は1つずつ大きく見せるため、表示用に1枚ずつへ分ける */
@@ -228,24 +274,83 @@ function Simulation({ slide }: { slide: Extract<SalesSlide, { kind: "simulation"
   );
 }
 
-function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: Source[]; coverIcon: LucideIcon }) {
+function SlideBody({
+  slide,
+  sources,
+  coverIcon,
+  summary,
+}: {
+  slide: ViewSlide;
+  sources: Source[];
+  coverIcon: LucideIcon;
+  summary: CoverSummary;
+}) {
   switch (slide.kind) {
     case "cover":
       return (
-        <div className="flex flex-1 flex-col justify-center gap-5 md:flex-row-reverse md:items-center md:gap-12">
-          <Illust icon={coverIcon} />
-          <div className="min-w-0 flex-1">
-            <h1 className={`text-[1.75rem] font-bold leading-tight ${BROWN} md:text-5xl`}>{slide.title}</h1>
-            <p className="mt-3 text-lg leading-relaxed text-ink md:mt-5 md:text-2xl">{slide.catch}</p>
-            <ul className="mt-5 space-y-3 md:mt-8 md:space-y-4">
-              {slide.points.map((p, i) => (
-                <li key={p} className="sd-item flex items-center gap-3 text-lg font-bold text-ink md:gap-4 md:text-2xl" style={delay(i, 350, 120)}>
-                  <Badge icon={pickIcon(p)} />
-                  <span className="min-w-0">{p}</span>
-                </li>
-              ))}
-            </ul>
+        <div className="flex flex-1 flex-col justify-center gap-4 md:gap-6">
+          <div className="flex flex-col gap-4 md:flex-row-reverse md:items-center md:gap-12">
+            <Illust icon={coverIcon} size="sm" />
+            <div className="min-w-0 flex-1">
+              <h1 className={`text-[1.75rem] font-bold leading-tight ${BROWN} md:text-4xl lg:text-[2.75rem]`}>{slide.title}</h1>
+              <p className="mt-3 text-base leading-relaxed text-ink md:mt-4 md:text-xl lg:text-2xl">{slide.catch}</p>
+              <ul className="mt-4 space-y-2.5 md:mt-5 md:space-y-2.5">
+                {slide.points.map((p, i) => (
+                  <li
+                    key={p}
+                    className="sd-item flex items-center gap-3 text-base font-bold text-ink md:gap-4 md:text-xl lg:text-2xl"
+                    style={delay(i, 350, 120)}
+                  >
+                    <Badge icon={pickIcon(p)} />
+                    <span className="min-w-0">{p}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
+          {summary.stats.length > 0 && (
+            <div>
+              <p className={`mb-2 text-sm font-bold ${ACCENT} md:text-lg`}>ひと目でわかる料金</p>
+              <div className={`grid gap-2 md:gap-5 ${summary.stats.length === 3 ? "grid-cols-3" : summary.stats.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+                {summary.stats.map((st, i) => (
+                  <div
+                    key={st.plan + st.label + st.value}
+                    className="sd-item flex min-w-0 flex-col justify-center rounded-card border border-[#B0431D]/30 bg-surface px-2.5 py-2.5 md:px-5 md:py-3"
+                    style={delay(i, 700, 140)}
+                  >
+                    {st.plan && <p className="truncate text-[10px] text-sub md:text-sm">{st.plan}</p>}
+                    <p className="text-xs font-bold leading-snug text-ink md:text-lg">{st.label}</p>
+                    <p
+                      className={`mt-1 font-bold tabular-nums leading-tight ${ACCENT} ${
+                        st.isText ? "text-sm md:text-2xl" : "text-lg md:text-4xl"
+                      }`}
+                    >
+                      {st.value}
+                    </p>
+                    {st.sub && <p className="text-[10px] font-semibold text-sub md:text-sm">{st.sub}</p>}
+                  </div>
+                ))}
+              </div>
+              <SourceLine ids={summary.statSourceIds} sources={sources} />
+            </div>
+          )}
+          {summary.benefits.length > 0 && (
+            <div className="hidden md:[@media(min-height:860px)]:block">
+              <p className={`mb-2 text-lg font-bold ${ACCENT}`}>できること</p>
+              <ol className="grid grid-cols-3 gap-5">
+                {summary.benefits.map((b, i) => (
+                  <li
+                    key={b}
+                    className="sd-item flex items-center gap-4 rounded-card bg-[#5B3A29] px-5 py-3 text-lg font-bold text-white lg:text-xl"
+                    style={delay(i, 1000, 140)}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg">{i + 1}</span>
+                    <span className="min-w-0">{b}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
       );
     case "problems":
@@ -291,8 +396,8 @@ function SlideBody({ slide, sources, coverIcon }: { slide: ViewSlide; sources: S
           <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center md:flex-row md:gap-12 md:text-left">
             <Illust icon={pickIcon(`${slide.head} ${slide.body}`, Lightbulb)} size="md" />
             <div className="min-w-0 flex-1">
-              <h2 className={`text-3xl font-bold leading-snug ${BROWN} md:text-5xl`}>{slide.head}</h2>
-              <p className="mt-4 text-lg leading-relaxed text-ink md:mt-6 md:text-2xl">{slide.body}</p>
+              <h2 className={`text-3xl font-bold leading-snug ${BROWN} md:text-5xl lg:text-6xl`}>{slide.head}</h2>
+              <p className="mt-4 text-lg leading-relaxed text-ink md:mt-6 md:text-2xl lg:text-3xl">{slide.body}</p>
             </div>
           </div>
           <SourceLine ids={slide.sourceIds} sources={sources} />
@@ -548,6 +653,7 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
   const [dir, setDir] = useState<1 | -1>(1);
   const slides = useMemo(() => expandSlides(deck.slides), [deck]);
   const coverIcon = useMemo(() => deckIcon(deck.productIds, deck.productName), [deck]);
+  const summary = useMemo(() => coverSummary(deck.slides), [deck]);
   const total = slides.length;
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const touchX = useRef<number | null>(null);
@@ -620,7 +726,7 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
       >
         <div className="mx-auto flex min-h-full max-w-6xl flex-col">
           <div key={idx} className={`flex flex-1 flex-col ${dir < 0 ? "sd-in-prev" : "sd-in-next"}`}>
-            <SlideBody slide={slide} sources={deck.sources} coverIcon={coverIcon} />
+            <SlideBody slide={slide} sources={deck.sources} coverIcon={coverIcon} summary={summary} />
           </div>
         </div>
       </div>
