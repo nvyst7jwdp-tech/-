@@ -792,7 +792,7 @@ export function TrainingLessonView({
         </button>
       )}
 
-      {/* スマホ：下からの引き出し。body 直下に出す（下部ナビより前に出すため）。高さ 90dvh で操作ボタンが指の届く位置に来る。
+      {/* スマホ：下からの引き出し。body 直下に出す（下部ナビより前に出すため）。上端（時計などの安全領域の下）まで使い、上に無駄な隙間を作らない。
           動きは opacity と left だけ（index.css に transform を足さない） */}
       {practiceOpen && (
         <ModalPortal>
@@ -808,10 +808,10 @@ export function TrainingLessonView({
             role="dialog"
             aria-modal="true"
             aria-label="実践チェック"
-            className="tr-sheet fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[90dvh] max-h-[calc(100dvh-max(env(safe-area-inset-top),16px)-8px)] w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
+            className="tr-sheet fixed inset-x-0 top-[max(env(safe-area-inset-top),6px)] bottom-0 z-50 mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
           >
-            <div className="mx-auto mt-[9px] h-[5px] w-11 shrink-0 rounded-[3px] bg-line-strong opacity-60" />
-            <div className="flex shrink-0 items-center justify-between px-4 py-2">
+            <div className="mx-auto mt-1.5 h-[5px] w-11 shrink-0 rounded-[3px] bg-line-strong opacity-60" />
+            <div className="flex shrink-0 items-center justify-between px-4 pb-1.5 pt-0.5">
               <h4 className="text-[18px] font-bold text-ink">
                 実践チェック <span className="ml-1 text-xs font-semibold text-sub">{checkDone} / {checkTotal}</span>
               </h4>
