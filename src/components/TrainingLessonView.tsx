@@ -23,6 +23,7 @@ import type { ChapterKind, TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterBlock } from "./TrainingChapterBlocks";
 import { QuizPanel, type QuizState } from "./TrainingPractice";
 import { useQuizSets, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
+import { QUIZ_BANK_SIZE, useQuizBank } from "../data/quizBank";
 import { useTrainingVisualSlides } from "./TrainingVisualSlide";
 
 // チェックリストの記録は端末の localStorage にユーザーごとに保存する（サーバー保存はしない）
@@ -56,6 +57,10 @@ function scrollToEl(el: HTMLElement | null) {
 
 interface PanelProps {
   lesson: TrainingLesson;
+  /** クイズの問題（問題集を読み込んだらそれ） */
+  questions: ProductTrainingMaterial["quizzes"];
+  /** 問題集を読み込み中 */
+  quizLoading: boolean;
   material: ProductTrainingMaterial;
   quiz: QuizState;
   tab: PanelTab;
@@ -170,12 +175,17 @@ function PracticeBody(p: PanelProps) {
           </ul>
         </div>
       )}
-      {p.tab === "quiz" && (
+      {p.tab === "quiz" && p.quizLoading && (
+        <p className="py-8 text-center text-sm font-semibold text-sub" role="status">
+          クイズを読み込んでいます…
+        </p>
+      )}
+      {p.tab === "quiz" && !p.quizLoading && (
         <div key="quiz" className="tr-pane">
         <QuizPanel
           material={p.material}
           quiz={p.quiz}
-          questions={p.lesson.quizzes}
+          questions={p.questions}
           quizSets={p.quizSets}
           chapterByKind={p.chapterByKind}
           onGoChapter={p.onGoChapter}
@@ -273,9 +283,12 @@ export function TrainingLessonView({
   };
 
   // セット方式のクイズ（問題が 11 問以上の商材だけ使う）。右の欄と引き出しで同じ状態を見せる
+  // 問題集（90問）がある商材はそれを使う（開いたときに読み込む）。ない商材は今までの問題
+  const bank = useQuizBank(material.productId);
+  const quizLoading = bank === null;
   const quizQuestions = useMemo(
-    () => (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes),
-    [lesson, material]
+    () => bank ?? (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes),
+    [bank, lesson, material]
   );
   const quizSets = useQuizSets(quizQuestions, quiz.sets);
 
@@ -386,7 +399,7 @@ export function TrainingLessonView({
   }, [practiceOpen]);
 
   // 「まとめ・振り返り」の章の入口の行から、実践チェック欄（スマホは引き出し）のクイズタブを開く
-  const quizCount = (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes).length;
+  const quizCount = bank === null ? QUIZ_BANK_SIZE : quizQuestions.length;
   // 閉じていても欄を開き、クイズタブを選ぶ（タブの見た目は tab の値から決まる）。幅の判定は不要：
   // 右の欄は md 以上、引き出しは md 未満と、CSS が出し分ける
   const openQuiz = useCallback(() => {
@@ -433,6 +446,8 @@ export function TrainingLessonView({
 
   const panelProps: PanelProps = {
     lesson,
+    questions: quizQuestions,
+    quizLoading,
     material,
     quiz,
     tab,
