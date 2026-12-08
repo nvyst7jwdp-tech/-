@@ -90,17 +90,22 @@ export function deckIcon(productIds: string[], productName: string): LucideIcon 
 }
 
 /** 大きな絵：うすい丸の上に主役のアイコン、まわりに小さな飾り */
-export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "lg" | "md" }) {
-  const box = size === "lg" ? "h-40 w-40 sm:h-52 sm:w-52" : "h-28 w-28 sm:h-36 sm:w-36";
-  const main = size === "lg" ? "h-20 w-20 sm:h-24 sm:w-24" : "h-14 w-14 sm:h-16 sm:w-16";
+export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "lg" | "md" | "sm" }) {
+  // 画面の高さに合わせて大きくする（スマホは画面の約3割、iPad はもっと大きく）
+  const box =
+    size === "lg"
+      ? "h-[min(30vh,62vw)] w-[min(30vh,62vw)] md:h-[min(46vh,26rem)] md:w-[min(46vh,26rem)]"
+      : size === "md"
+        ? "h-[min(26vh,56vw)] w-[min(26vh,56vw)] md:h-[min(42vh,22rem)] md:w-[min(42vh,22rem)]"
+        : "h-[min(20vh,44vw)] w-[min(20vh,44vw)] md:h-[min(28vh,16rem)] md:w-[min(28vh,16rem)]";
   return (
     <div aria-hidden="true" className={`relative mx-auto shrink-0 ${box}`}>
       <div className="sd-breathe absolute inset-0 rounded-full bg-[#B0431D]/10" />
       <div className="absolute inset-[14%] rounded-full bg-[#B0431D]/15" />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <Icon className={`sd-draw ${main} text-[#B0431D]`} strokeWidth={1.6} />
+      <div className="absolute inset-[27%]">
+        <Icon className="sd-draw h-full w-full text-[#B0431D]" strokeWidth={1.6} />
       </div>
-      <Sparkles className="sd-twinkle absolute right-[4%] top-[6%] h-6 w-6 text-[#5B3A29]/60" strokeWidth={1.8} />
+      <Sparkles className="sd-twinkle absolute right-[3%] top-[5%] h-[14%] w-[14%] text-[#5B3A29]/60" strokeWidth={1.8} />
       <span className="sd-twinkle-late absolute bottom-[10%] left-[6%] h-3 w-3 rounded-full bg-[#5B3A29]/40" />
       <span className="sd-twinkle absolute bottom-[2%] right-[18%] h-2 w-2 rounded-full bg-[#B0431D]/50" />
     </div>
@@ -108,11 +113,14 @@ export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "
 }
 
 /** 小さな丸つきアイコン（リストの頭に付ける） */
-export function Badge({ icon: Icon, tone = "accent" }: { icon: LucideIcon; tone?: "accent" | "brown" }) {
+export function Badge({ icon: Icon, tone = "accent", big = false }: { icon: LucideIcon; tone?: "accent" | "brown"; big?: boolean }) {
   const cls = tone === "accent" ? "bg-[#B0431D]/10 text-[#B0431D]" : "bg-[#5B3A29]/10 text-[#5B3A29]";
   return (
-    <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${cls}`}>
-      <Icon className="h-6 w-6" strokeWidth={1.8} />
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full ${big ? "h-14 w-14 md:h-28 md:w-28" : "h-12 w-12 md:h-16 md:w-16"} ${cls}`}
+    >
+      <Icon className={big ? "h-8 w-8 md:h-14 md:w-14" : "h-7 w-7 md:h-9 md:w-9"} strokeWidth={1.8} />
     </span>
   );
 }
