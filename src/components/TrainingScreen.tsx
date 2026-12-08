@@ -1,13 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Award,
-  BookOpen,
-  CheckCircle2,
-  ChevronRight,
-  Layers,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Award, ChevronRight, Dices, Layers, Search, Shuffle, Sparkles } from "lucide-react";
 import {
   PRODUCT_GENRES,
   type ProductGenre,
@@ -29,6 +21,7 @@ import {
 } from "../lib/quizProgress";
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
+import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
 
 // 旧版は端末に1つだけ保存していた（共用端末で他の人の記録が混ざる）。
 // 今はユーザーごとのキーに保存し、旧記録は最初にログインした人に引き継ぐ。
@@ -64,6 +57,15 @@ export function TrainingScreen({ uid }: { uid: string }) {
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
   const [passedIds, setPassedIds] = useState<string[]>(() => loadPassedIds(uid));
+  // 「おまかせで選ぶ」のルーレット。id が null のあいだは「今日のおすすめ」を表示
+  const [spin, setSpin] = useState<{ spinning: boolean; id: string | null; tick: number; landed: boolean }>({
+    spinning: false,
+    id: null,
+    tick: 0,
+    landed: false,
+  });
+  const spinTimers = useRef<number[]>([]);
+  useEffect(() => () => spinTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
   useEffect(() => {
     try {
@@ -177,129 +179,247 @@ export function TrainingScreen({ uid }: { uid: string }) {
     );
   }
 
+  const rank = rankOf(passedCount, TRAINING_MATERIALS.length);
+  // おまかせの候補：まだ「済」になっていない商材（ジャンルまとめは除く）
+  const pool = TRAINING_MATERIALS.filter((m) => !m.isGenreOverview && !isPassedMaterial(m));
+  const todayPick = pool.length > 0 ? pool[dayHash() % pool.length] : undefined;
+  const pick = (spin.id ? TRAINING_MATERIALS_BY_ID[spin.id] : undefined) ?? todayPick;
+
+  const startSpin = () => {
+    if (pool.length === 0 || spin.spinning) return;
+    const randomId = (avoid?: string) => {
+      const c = pool.length > 1 ? pool.filter((m) => m.productId !== avoid) : pool;
+      return c[Math.floor(Math.random() * c.length)].productId;
+    };
+    if (prefersReducedMotion()) {
+      setSpin((s) => ({ spinning: false, id: randomId(s.id ?? todayPick?.productId), tick: s.tick + 1, landed: true }));
+      return;
+    }
+    // だんだん遅くなって止まる（名前が切り替わるたびに色が光る）
+    const delays = [60, 60, 70, 70, 80, 90, 105, 125, 150, 185, 230, 290, 370];
+    let at = 0;
+    let prev = spin.id ?? todayPick?.productId;
+    setSpin((s) => ({ ...s, spinning: true, landed: false }));
+    delays.forEach((d, k) => {
+      at += d;
+      const t = window.setTimeout(() => {
+        const id = randomId(prev);
+        prev = id;
+        const last = k === delays.length - 1;
+        setSpin((s) => ({ spinning: !last, id, tick: s.tick + 1, landed: last }));
+      }, at);
+      spinTimers.current.push(t);
+    });
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-4 pb-20">
-      {/* ヘッダー＆進捗 */}
-      <div className="rounded-card border border-line bg-surface p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-control bg-main text-white">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-ink">
-                商材別 営業研修（全{TRAINING_MATERIALS.length}項目＝ジャンルまとめ{GENRE_OVERVIEW_COUNT}＋商材{PRODUCT_ITEM_COUNT}）
-              </h2>
-              <p className="text-xs text-sub">
-                項目を選ぶと、章ごとに「↓」で読み進められます。実践チェックは横の欄で確認
-              </p>
+      {/* ヘッダー：達成リング・称号・次の称号まで */}
+      <div className="relative overflow-hidden rounded-card bg-[#5B3A29] p-4 text-white shadow-card md:p-6">
+        <div aria-hidden="true" className="sd-breathe pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-[#B0431D]/45" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-24 h-36 w-36 rounded-full bg-[#B0431D]/25" />
+        <div className="relative flex items-center gap-4 md:gap-6">
+          <div className="relative">
+            <ProgressRing value={passedCount} total={TRAINING_MATERIALS.length} size={104} stroke={10} />
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+              <span className="text-2xl font-bold">
+                <CountUp value={passedCount} />
+              </span>
+              <span className="mt-1 text-xs text-white/75">/ {TRAINING_MATERIALS.length} 済</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-control border border-success/40 bg-success-soft px-3 py-1.5 text-xs font-semibold text-success-text">
-            <Award className="h-4 w-4 text-success" />
-            <span>
-              クイズ全問正解：{passedCount} / {TRAINING_MATERIALS.length} 項目
-            </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1 text-xs font-semibold text-white/80">
+              <Award className="h-3.5 w-3.5" aria-hidden="true" />
+              あなたの称号
+            </p>
+            <p key={rank.name} className="tr-pop text-2xl font-bold leading-tight md:text-3xl">
+              {rank.name}
+            </p>
+            {rank.next ? (
+              <>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+                  <div
+                    className="tr-bar h-full rounded-full bg-white"
+                    style={{
+                      width: `${Math.max(4, Math.round(((passedCount - rank.next.from) / Math.max(1, rank.next.to - rank.next.from)) * 100))}%`,
+                    }}
+                  />
+                </div>
+                <p className="mt-1 text-xs text-white/85">
+                  あと <span className="text-sm font-bold text-white">{rank.next.need}</span> 項目で「{rank.next.name}」
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-xs text-white/85">全項目のクイズに全問正解しました。おみごと！</p>
+            )}
           </div>
         </div>
+        <p className="relative mt-3 text-xs text-white/75">
+          商材別 営業研修：全{TRAINING_MATERIALS.length}項目（ジャンルまとめ{GENRE_OVERVIEW_COUNT}＋商材{PRODUCT_ITEM_COUNT}）。クイズに全問正解すると「済」のはんこが押されます。
+        </p>
+      </div>
 
-        {/* 検索＆ジャンル絞り込み */}
-        <div className="mt-3 space-y-2.5">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-sub" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="商材名・全般・キーワードで検索（例：ぐるポ、ドコモSMTB、デリバリー全般）"
-              className="w-full rounded-control border border-line bg-surface-2 py-2 pr-3 pl-9 text-sm text-ink focus:border-main focus:bg-surface focus:outline-none"
-            />
-          </div>
-          <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
-            <button
-              type="button"
-              onClick={() => setSelectedGenre("すべて")}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                selectedGenre === "すべて"
-                  ? "bg-main text-white"
-                  : "bg-surface-2 text-sub hover:bg-line"
-              }`}
+      {/* 今日のおすすめ・おまかせで選ぶ */}
+      <div className="rounded-card border-2 border-[#B0431D]/30 bg-surface p-4 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-sm font-bold text-[#5B3A29]">
+            <Dices className="h-4 w-4 text-[#B0431D]" aria-hidden="true" />
+            {spin.spinning ? "えらんでいます…" : spin.landed ? "これに決まり！" : "今日のおすすめ"}
+          </p>
+          {pool.length > 0 && <span className="text-xs text-sub">まだ済んでいない商材 {pool.length}件から</span>}
+        </div>
+        {pick ? (
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+            <div
+              key={spin.tick}
+              className={`relative flex min-h-[64px] min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-control border border-line px-3 py-2 ${
+                spin.tick > 0 ? "tr-tick" : ""
+              } ${spin.landed ? "bg-main-soft" : "bg-surface-2/60"}`}
+              aria-live={spin.spinning ? "off" : "polite"}
             >
-              すべて ({TRAINING_MATERIALS.length})
-            </button>
-            {PRODUCT_GENRES.map((genre) => {
-              const count = TRAINING_MATERIALS.filter((p) => p.genre === genre).length;
-              return (
-                <button
-                  key={genre}
-                  type="button"
-                  onClick={() => setSelectedGenre(genre)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    selectedGenre === genre
-                      ? "bg-main text-white"
-                      : "bg-surface-2 text-sub hover:bg-line"
-                  }`}
-                >
-                  {genre} ({count})
-                </button>
-              );
-            })}
+              {spin.landed && <Burst className="-left-6 top-1/2 -mt-[72px]" />}
+              <GenreBubble genre={pick.genre} />
+              <div className="min-w-0">
+                <p className="truncate text-xs text-sub">{pick.genre}</p>
+                <p className="truncate text-base font-bold text-ink md:text-lg">{pick.productName}</p>
+              </div>
+            </div>
+            <div className="flex gap-2 sm:w-64 sm:flex-col">
+              <button
+                type="button"
+                disabled={spin.spinning}
+                onClick={() => handleSelectMaterial(pick.productId)}
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-[#B0431D] px-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                これを学ぶ
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={spin.spinning || pool.length < 2}
+                onClick={startSpin}
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-control border border-[#5B3A29]/30 bg-surface px-3 text-sm font-semibold text-[#5B3A29] hover:bg-surface-2 disabled:opacity-50"
+              >
+                <Shuffle className="h-4 w-4" aria-hidden="true" />
+                おまかせで選ぶ
+              </button>
+            </div>
           </div>
+        ) : (
+          <p className="mt-2 text-sm font-semibold text-success-text">全部の商材が「済」です。気になる商材をおさらいしましょう。</p>
+        )}
+      </div>
+
+      {/* 検索＆ジャンル絞り込み */}
+      <div className="space-y-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-sub" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="商材名・キーワードで検索（例：ぐるポ、ドコモ光）"
+            className="w-full rounded-control border border-line bg-surface py-2.5 pr-3 pl-9 text-sm text-ink focus:border-main focus:outline-none"
+          />
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
+          {(["すべて", ...PRODUCT_GENRES] as const).map((genre) => {
+            const items = genre === "すべて" ? TRAINING_MATERIALS : TRAINING_MATERIALS.filter((p) => p.genre === genre);
+            const done = items.filter(isPassedMaterial).length;
+            const on = selectedGenre === genre;
+            const Icon = genre === "すべて" ? Layers : GENRE_ICON[genre];
+            return (
+              <button
+                key={genre}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setSelectedGenre(genre)}
+                className={`relative flex min-h-[44px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full border px-3 text-xs font-semibold transition ${
+                  on ? "border-[#5B3A29] bg-[#5B3A29] text-white" : "border-line bg-surface text-ink hover:bg-surface-2"
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${on ? "text-white" : "text-[#B0431D]"}`} aria-hidden="true" />
+                {genre}
+                <span className={on ? "text-white/80" : "text-sub"}>
+                  {done}/{items.length}
+                </span>
+                {/* 下端の細いバー：そのジャンルの済の割合 */}
+                <span
+                  aria-hidden="true"
+                  className={`tr-bar absolute bottom-0 left-0 h-[3px] ${on ? "bg-white/70" : "bg-[#B0431D]/60"}`}
+                  style={{ width: `${items.length ? Math.round((done / items.length) * 100) : 0}%` }}
+                />
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* 一覧（レッスンは選ぶと別画面） */}
-          <div className="rounded-card border border-line bg-surface p-3 shadow-xs">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-xs font-medium text-sub">
-                研修項目を選択（{filteredMaterials.length}件）
-              </span>
-              <Layers className="h-4 w-4 text-sub" />
-            </div>
-            <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
-              {filteredMaterials.map((item) => {
-                const isPassed = isPassedMaterial(item);
-                return (
-                  <button
-                    key={item.productId}
-                    type="button"
-                    onClick={() => handleSelectMaterial(item.productId)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-control border p-2.5 text-left transition ${
-                      item.isGenreOverview
-                        ? "border-warning/40 bg-warning-soft/60 hover:border-warning"
-                        : "border-line bg-surface-2/60 hover:border-line hover:bg-surface"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1">
-                        {item.isGenreOverview && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-warning px-1.5 py-0.5 text-xs font-semibold text-white">
-                            <Sparkles className="h-2.5 w-2.5" />
-                            ジャンルまとめ
-                          </span>
-                        )}
-                        <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-xs font-semibold text-sub">
-                          {item.genre}
-                        </span>
-                        {isPassed && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-success-soft px-1.5 py-0.5 text-xs font-semibold text-success-text">
-                            <CheckCircle2 className="h-3 w-3" />
-                            済
-                          </span>
-                        )}
-                      </div>
-                      <p
-                        className="mt-1 truncate text-sm font-semibold text-ink"
-                      >
-                        {item.productName}
-                      </p>
-                    </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      <div>
+        <p className="mb-2 px-1 text-xs font-medium text-sub">研修項目を選択（{filteredMaterials.length}件）</p>
+        <div key={`${selectedGenre}|${searchQuery}`} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+          {filteredMaterials.map((item, idx) => {
+            const isPassed = isPassedMaterial(item);
+            return (
+              <button
+                key={item.productId}
+                type="button"
+                onClick={() => handleSelectMaterial(item.productId)}
+                style={{ animationDelay: `${Math.min(idx, 14) * 35}ms` }}
+                className={`tr-tile group flex min-h-[76px] w-full items-center gap-3 rounded-card border p-3 text-left shadow-xs transition hover:border-[#B0431D] hover:shadow-card ${
+                  item.isGenreOverview ? "border-warning/40 bg-warning-soft/60" : "border-line bg-surface"
+                }`}
+              >
+                {item.isGenreOverview ? (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-warning text-white" aria-hidden="true">
+                    <Sparkles className="h-6 w-6" />
+                  </span>
+                ) : (
+                  <GenreBubble genre={item.genre} />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs text-sub">
+                    {item.isGenreOverview ? `ジャンルまとめ・${item.genre}` : item.genre}
+                  </p>
+                  <p className="truncate text-[15px] font-bold text-ink group-hover:text-[#B0431D]">{item.productName}</p>
+                  {item.tagline && <p className="truncate text-xs text-sub">{item.tagline}</p>}
+                </div>
+                {isPassed ? (
+                  <DoneStamp />
+                ) : (
+                  <ChevronRight className="h-5 w-5 shrink-0 text-sub group-hover:text-[#B0431D]" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {filteredMaterials.length === 0 && (
+          <p className="rounded-card border border-line bg-surface p-6 text-center text-sm text-sub">
+            当てはまる研修項目がありません。キーワードを変えてみてください。
+          </p>
+        )}
+      </div>
     </div>
   );
+}
+
+/** ジャンルのアイコンを丸に入れたもの */
+function GenreBubble({ genre }: { genre: string }) {
+  const Icon = GENRE_ICON[genre as ProductGenre] ?? Sparkles;
+  return (
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#B0431D]/10 text-[#B0431D]" aria-hidden="true">
+      <Icon className="h-6 w-6" strokeWidth={1.9} />
+    </span>
+  );
+}
+
+/** 日付から決まる数（「今日のおすすめ」が1日の中では変わらないように） */
+function dayHash(): number {
+  const d = new Date();
+  const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return h;
 }

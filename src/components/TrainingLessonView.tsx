@@ -230,6 +230,7 @@ export function TrainingLessonView({
 
   // 目次・↓で選んだ章。最後のほうの短い章は上端まで来ないことがあるので、下端に着いたときの判定に使う
   const targetIdxRef = useRef<number | null>(null);
+  const [readPct, setReadPct] = useState(0);
 
   const goChapter = useCallback(
     (idx: number) => {
@@ -275,6 +276,10 @@ export function TrainingLessonView({
         targetIdxRef.current = null;
       }
       setActiveIdx(cur);
+      // 読んだ量（0〜100）：上の細いバーに使う
+      const top = scroller ? scroller.scrollTop : window.scrollY;
+      const room = scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+      setReadPct(room > 0 ? Math.min(100, Math.max(0, Math.round((top / room) * 100))) : 100);
       const curEl = document.getElementById(chapterElId(chapters[cur].id));
       setEndVisible(
         curEl ? curEl.getBoundingClientRect().bottom <= window.innerHeight - 130 : false
@@ -458,12 +463,29 @@ export function TrainingLessonView({
               aria-current={i === activeIdx ? "step" : undefined}
               onClick={() => goChapter(i)}
               className={`inline-flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-xs font-semibold ${
-                i === activeIdx ? "bg-accent text-white" : "bg-surface-2 text-sub"
+                i === activeIdx
+                  ? "bg-accent text-white"
+                  : chapterDone(i)
+                    ? "bg-[#B0431D]/10 text-[#B0431D]"
+                    : "bg-surface-2 text-sub"
               }`}
             >
-              {i + 1} {c.shortLabel}
+              {chapterDone(i) && i !== activeIdx ? "✓ " : `${i + 1} `}
+              {c.shortLabel}
             </button>
           ))}
+        </div>
+
+        {/* 読んだ量のバー（幅だけで描く） */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-line"
+          role="progressbar"
+          aria-label="読んだ量"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={readPct}
+        >
+          <div className="h-full bg-[#B0431D]" style={{ width: `${readPct}%` }} />
         </div>
       </div>
 
@@ -576,6 +598,12 @@ export function TrainingLessonView({
             <p className="text-xs text-sub">
               {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
             </p>
+            <div className="flex min-w-[160px] flex-1 items-center gap-2" aria-hidden="true">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
+                <div className="h-full rounded-full bg-[#B0431D]" style={{ width: `${readPct}%` }} />
+              </div>
+              <span className="w-16 shrink-0 text-xs font-semibold text-sub">読了 {readPct}%</span>
+            </div>
             {salesButton}
           </div>
           {chapters.map((c, i) => {

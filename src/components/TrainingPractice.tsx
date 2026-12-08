@@ -16,6 +16,7 @@ import type { ChapterKind } from "../data/trainingLessonTypes";
 import { renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
 import { QuizSetsPanel, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
+import { AnswerFlash, Burst, DoneStamp, StreakBadge, trailingStreak } from "./TrainingFun";
 
 // 媒体の種類は色ではなく文字（バッジ内の媒体名）で分ける。公式サイトだけ主色、ほかは同じ中立色。
 const PLATFORM_NEUTRAL = "bg-surface-2 text-ink border-line-strong";
@@ -288,11 +289,17 @@ function SimpleQuizPanel({
     return (
       <div className="space-y-3">
         <div
-          className={`rounded-card border p-4 ${
+          className={`relative overflow-hidden rounded-card border p-4 ${
             allCorrect ? "border-success/40 bg-success-soft text-success-text" : "border-warning/40 bg-warning-soft text-warning-text"
           }`}
         >
-          <p className="text-base font-bold">
+          {allCorrect && (
+            <div className="relative mb-2 flex h-24 items-center justify-center">
+              <Burst big />
+              <DoneStamp label="合格" size={80} />
+            </div>
+          )}
+          <p className="tr-pop text-base font-bold">
             {allCorrect ? "◎ 全問正解" : "△ もう一度"}：{quiz.correctCount} / {total} 問正解
           </p>
           <p className="mt-1 text-xs">
@@ -320,6 +327,9 @@ function SimpleQuizPanel({
   const isCorrect = selected === q.answerIndex;
   const last = i === total - 1;
   const progress = Math.round(((i + (shown ? 1 : 0)) / total) * 100);
+  const streak = trailingStreak(
+    quizzes.slice(0, i + 1).filter((x) => revealed[x.id]).map((x) => quiz.answers[x.id] === x.answerIndex)
+  );
 
   return (
     <div className="space-y-3">
@@ -337,13 +347,18 @@ function SimpleQuizPanel({
           aria-valuenow={i + (shown ? 1 : 0)}
           aria-label="クイズの進み具合"
         >
-          <div className="h-full rounded-full bg-main" style={{ width: `${progress}%` }} />
+          <div className="tr-bar h-full rounded-full bg-main" style={{ width: `${progress}%` }} />
         </div>
       </div>
+      {streak >= 2 && (
+        <div className="flex justify-end">
+          <StreakBadge streak={streak} />
+        </div>
+      )}
       <div className="rounded-card border border-line bg-surface-2/50 p-4">
         <span className="rounded-badge bg-line px-2 py-0.5 text-xs font-semibold text-sub">{q.aspect}</span>
         <p className="mb-3 mt-2 text-sm font-semibold text-ink">{q.question}</p>
-        <div className="space-y-2">
+        <div key={`${q.id}-${shown ? "a" : "q"}`} className={`space-y-2 ${shown && !isCorrect ? "tr-shake" : ""}`}>
           {q.choices.map((choice, cIdx) => {
             const chosen = selected === cIdx;
             let style = "border-line bg-surface text-ink hover:border-main/40";
@@ -380,9 +395,10 @@ function SimpleQuizPanel({
             );
           })}
         </div>
+        {shown && <AnswerFlash key={q.id} correct={isCorrect} />}
         {shown && (
           <div
-            className={`mt-3 rounded-control p-3 text-sm ${
+            className={`mt-1 rounded-control p-3 text-sm ${
               isCorrect
                 ? "border border-success/40 bg-success-soft text-success-text"
                 : "border border-warning/40 bg-warning-soft text-warning-text"
