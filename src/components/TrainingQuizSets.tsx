@@ -303,6 +303,8 @@ export function QuizSetsPanel({
               </div>
             )}
           </div>
+          {/* 操作ボタンは欄の下端に固定（長い問題でもスクロールせずに押せる） */}
+          <div className="sticky bottom-0 z-10 -mx-1 bg-surface px-1 pb-1 pt-2">
           {!shown ? (
             <button
               type="button"
@@ -317,6 +319,7 @@ export function QuizSetsPanel({
               {last ? "結果を見る" : `次の問題へ（問${session.pos + 2}/${session.queue.length}）`}
             </button>
           )}
+          </div>
           <button type="button" onClick={quizSets.quit} className={btnSub}>
             ここまでで一覧に戻る（答えた分は保存されます）
           </button>

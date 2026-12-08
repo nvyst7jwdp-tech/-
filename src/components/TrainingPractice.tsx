@@ -408,6 +408,8 @@ function SimpleQuizPanel({
           </div>
         )}
       </div>
+      {/* 操作ボタンは欄の下端に固定（長い問題でもスクロールせずに押せる） */}
+      <div className="sticky bottom-0 z-10 -mx-1 bg-surface px-1 pb-1 pt-2">
       {!shown ? (
         <button
           type="button"
@@ -434,6 +436,7 @@ function SimpleQuizPanel({
           次の問題へ（問{i + 2}/{total}）
         </button>
       )}
+      </div>
     </div>
   );
 }
