@@ -76,6 +76,29 @@ interface PanelProps {
 }
 
 /** 実践チェック欄の中身（PCの右の欄とスマホの引き出しで共通） */
+/** クイズの読み込み中：進み具合のバーとセットのボタンの形だけを薄く先に出す */
+function QuizSkeleton() {
+  return (
+    <div className="tr-skeleton-wrap space-y-3 py-1" role="status" aria-busy="true">
+      <span className="sr-only">クイズを読み込んでいます</span>
+      <div aria-hidden="true" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="tr-skeleton h-4 w-28 rounded" />
+          <div className="tr-skeleton h-4 w-8 rounded" />
+        </div>
+        <div className="tr-skeleton h-2 w-full rounded-full" />
+        <div className="tr-skeleton h-3 w-11/12 rounded" />
+        <div className="tr-skeleton h-3 w-2/3 rounded" />
+        <div className="grid grid-cols-4 gap-2 pt-1">
+          {Array.from({ length: 9 }, (_, i) => (
+            <div key={i} className="tr-skeleton h-11 rounded-control" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PracticeBody(p: PanelProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
   // 選ばれたタブが横にはみ出して見えないときは、そのタブまで横スクロールする
@@ -175,11 +198,7 @@ function PracticeBody(p: PanelProps) {
           </ul>
         </div>
       )}
-      {p.tab === "quiz" && p.quizLoading && (
-        <p className="py-8 text-center text-sm font-semibold text-sub" role="status">
-          クイズを読み込んでいます…
-        </p>
-      )}
+      {p.tab === "quiz" && p.quizLoading && <QuizSkeleton />}
       {p.tab === "quiz" && !p.quizLoading && (
         <div key="quiz" className="tr-pane">
         <QuizPanel
@@ -232,11 +251,14 @@ export function TrainingLessonView({
   material,
   quiz,
   onBack,
+  onNotify,
 }: {
   uid: string;
   material: ProductTrainingMaterial;
   quiz: QuizState;
   onBack: () => void;
+  /** 区切りの保存（実践チェックをすべて完了など）を知らせる */
+  onNotify?: (message: string) => void;
 }) {
   const lesson = useMemo(() => buildTrainingLesson(material), [material]);
   const visualSlides = useTrainingVisualSlides(material.productId);
@@ -262,6 +284,10 @@ export function TrainingLessonView({
   const checkDone = lesson.practice.checklist.filter((i) => checked.includes(i.id)).length;
 
   const toggleCheck = (itemId: string) => {
+    // 最後の1つにチェックを付けたときだけ知らせる（外したときは出さない）
+    if (checkTotal > 0 && !checked.includes(itemId) && checkDone === checkTotal - 1) {
+      onNotify?.("実践チェックをすべて完了しました（保存済み）");
+    }
     setAllChecks((prev) => {
       const cur = prev[material.productId] ?? [];
       const next = cur.includes(itemId) ? cur.filter((x) => x !== itemId) : [...cur, itemId];
@@ -823,7 +849,7 @@ export function TrainingLessonView({
             role="dialog"
             aria-modal="true"
             aria-label="実践チェック"
-            className="tr-sheet fixed inset-x-0 top-[max(env(safe-area-inset-top),6px)] bottom-0 z-50 mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
+            className="tr-sheet tr-scope fixed inset-x-0 top-[max(env(safe-area-inset-top),6px)] bottom-0 z-50 mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
           >
             <div className="mx-auto mt-1.5 h-[5px] w-11 shrink-0 rounded-[3px] bg-line-strong opacity-60" />
             <div className="flex shrink-0 items-center justify-between px-4 pb-1.5 pt-0.5">
