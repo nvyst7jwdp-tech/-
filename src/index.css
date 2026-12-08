@@ -301,6 +301,113 @@ html.gurupo-app-lock #root {
 .tr-reveal[data-shown] {
   animation: sdItemIn 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
+/* ===== 研修タブの楽しい動き（TrainingFun.tsx）=====
+   ここも opacity・色・幅・left・SVGの線だけ。fill-mode は backwards（終了後は元の状態＝見えない火花に戻る）。 */
+@keyframes trSpark {
+  0% {
+    stroke-dashoffset: 10;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -44;
+    opacity: 0;
+  }
+}
+/* 火花：短い線が中心から外へ飛ぶ（線の点線の位置をずらすだけ） */
+.tr-spark {
+  stroke-dasharray: 10 60;
+  stroke-dashoffset: -44;
+  opacity: 0;
+  animation: trSpark 760ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+@keyframes trBurstRing {
+  0% {
+    stroke-dashoffset: 120;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.tr-burst-ring {
+  stroke-dasharray: 120;
+  opacity: 0;
+  animation: trBurstRing 620ms ease-out backwards;
+}
+/* 文字がぱっと出る（拡大はしない。不透明度だけ） */
+@keyframes trPop {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.tr-pop {
+  animation: trPop 520ms ease-out backwards;
+}
+/* まちがえた時：左右に小さく揺れる（left だけ） */
+@keyframes trShake {
+  0%,
+  100% {
+    left: 0;
+  }
+  20% {
+    left: -7px;
+  }
+  40% {
+    left: 6px;
+  }
+  60% {
+    left: -4px;
+  }
+  80% {
+    left: 2px;
+  }
+}
+.tr-shake {
+  position: relative;
+  animation: trShake 440ms ease-in-out backwards;
+}
+/* 達成リング・進み具合のバー：線の長さと幅だけを動かす */
+.tr-ring {
+  transition: stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+}
+.tr-bar {
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 済スタンプ：丸を描いてから文字 */
+.tr-stamp-ring {
+  stroke-dasharray: 110;
+  animation: sdDraw 700ms cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+.tr-stamp-text {
+  animation: gurupoFadeIn 300ms ease-out 450ms backwards;
+}
+/* ルーレット：名前が切り替わるたびに色が光る */
+@keyframes trTick {
+  from {
+    background-color: rgba(176, 67, 29, 0.18);
+  }
+}
+.tr-tick {
+  animation: trTick 220ms ease-out backwards;
+}
+/* 一覧のカード：順番にふわっと */
+.tr-tile {
+  position: relative;
+  animation: sdItemIn 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
 /* 下のページの点：今のページは横長に伸びる */
 .sd-dot {
   transition: width var(--dur-m) var(--ease-standard), background-color var(--dur-m) var(--ease-standard);
@@ -326,12 +433,31 @@ details[open] > .sd-notes {
   .sd-twinkle,
   .sd-twinkle-late,
   .tr-reveal[data-shown],
+  .tr-pop,
+  .tr-shake,
+  .tr-tick,
+  .tr-tile,
+  .tr-stamp-text,
   details[open] > .sd-notes {
     animation: none !important;
     transition: none !important;
   }
   .tr-reveal:not([data-shown]) {
     opacity: 1;
+  }
+  /* 花火は出さない（結果は文字で分かる）。リング・スタンプは最初から描いた状態 */
+  .tr-spark,
+  .tr-burst-ring {
+    animation: none !important;
+    display: none;
+  }
+  .tr-stamp-ring {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  .tr-ring,
+  .tr-bar {
+    transition: none !important;
   }
   .sd-draw path,
   .sd-draw circle,

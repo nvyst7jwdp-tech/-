@@ -19,6 +19,7 @@ import {
   type SetStatus,
 } from "../lib/quizProgress";
 import { renderEmphasis } from "./TrainingEmphasis";
+import { AnswerFlash, Burst, DoneStamp, StreakBadge, trailingStreak } from "./TrainingFun";
 
 /** 出題中の1回ぶん。set＝セットを最初から（または続きから）、retry-set＝そのセットの間違えた問題だけ、retry-all＝全体の間違えた問題を10問ずつ */
 type QuizSession = {
@@ -134,7 +135,7 @@ function ProgressHeader({ correct, total }: { correct: number; total: number }) 
         aria-valuenow={correct}
         aria-label="正解済みの問題数"
       >
-        <div className="h-full rounded-full bg-main" style={{ width: `${percent}%` }} />
+        <div className="tr-bar h-full rounded-full bg-main" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
@@ -210,6 +211,12 @@ export function QuizSetsPanel({
             ? `セット${session.setNo}の解き直し`
             : "間違えた問題の解き直し";
       const link = q.chapterKind ? chapterByKind(q.chapterKind) : undefined;
+      const streak = trailingStreak(
+        session.queue
+          .slice(0, session.pos + 1)
+          .map((id) => session.results[id])
+          .filter((v): v is boolean => v !== undefined)
+      );
       return (
         <div className="space-y-3">
           {header}
@@ -225,13 +232,18 @@ export function QuizSetsPanel({
               aria-valuenow={session.pos + (shown ? 1 : 0)}
               aria-label="この回の進み具合"
             >
-              <div className="h-full rounded-full bg-accent" style={{ width: `${runProgress}%` }} />
+              <div className="tr-bar h-full rounded-full bg-accent" style={{ width: `${runProgress}%` }} />
             </div>
           </div>
+          {streak >= 2 && (
+            <div className="flex justify-end">
+              <StreakBadge streak={streak} />
+            </div>
+          )}
           <div className="rounded-card border border-line bg-surface-2/50 p-4">
             <span className="rounded-badge bg-line px-2 py-0.5 text-xs font-semibold text-sub">{q.aspect}</span>
             <p className="mb-3 mt-2 text-sm font-semibold text-ink">{renderEmphasis(q.question)}</p>
-            <div className="space-y-2">
+            <div key={`${q.id}-${shown ? "a" : "q"}`} className={`space-y-2 ${shown && !isCorrect ? "tr-shake" : ""}`}>
               {q.choices.map((choice, cIdx) => {
                 const chosen = selected === cIdx;
                 let style = "border-line bg-surface text-ink hover:border-main/40";
@@ -268,9 +280,10 @@ export function QuizSetsPanel({
                 );
               })}
             </div>
+            {shown && <AnswerFlash key={q.id} correct={isCorrect} />}
             {shown && (
               <div
-                className={`mt-3 rounded-control p-3 text-sm ${
+                className={`mt-1 rounded-control p-3 text-sm ${
                   isCorrect
                     ? "border border-success/40 bg-success-soft text-success-text"
                     : "border border-warning/40 bg-warning-soft text-warning-text"
@@ -329,12 +342,20 @@ export function QuizSetsPanel({
       score = `${n} / ${session.queue.length} 問正解`;
     }
     const nextSet = session.kind === "set" && session.setNo !== null && session.setNo < quizSetCount(total) ? session.setNo + 1 : null;
+    const answered = Object.values(session.results);
+    const perfect = answered.length > 0 && answered.every(Boolean);
     return (
       <div className="space-y-3">
         {header}
-        <div className="rounded-card border border-line bg-surface-2/50 p-4">
+        <div className="relative overflow-hidden rounded-card border border-line bg-surface-2/50 p-4">
+          {(complete || perfect) && (
+            <div className="relative mb-2 flex h-24 items-center justify-center">
+              <Burst big />
+              <DoneStamp label={complete ? "合格" : "満点"} size={80} />
+            </div>
+          )}
           <p className="text-xs font-semibold text-sub">{heading}</p>
-          <p className="mt-1 text-base font-bold text-ink">{score}</p>
+          <p className="tr-pop mt-1 text-base font-bold text-ink">{score}</p>
           {complete && (
             <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-success-text">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
