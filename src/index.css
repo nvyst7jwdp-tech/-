@@ -419,6 +419,94 @@ html.gurupo-app-lock #root {
   position: relative;
   animation: sdItemIn 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
+/* ===== 研修タブの使い勝手の動き（0.2〜0.3秒）=====
+   ここも opacity・色・left だけ（transform は使わない）。fill-mode は backwards。 */
+/* 一覧 → 商材：少し右からふわっと。商材 → 一覧：少し左からふわっと */
+@keyframes trViewIn {
+  from {
+    opacity: 0;
+    left: 14px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+@keyframes trViewBack {
+  from {
+    opacity: 0;
+    left: -14px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+.tr-view-in {
+  position: relative;
+  animation: trViewIn 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.tr-view-back {
+  position: relative;
+  animation: trViewBack 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* クイズの読み込み中：形だけの骨組みが、ゆっくり明るさ（不透明度）を変える */
+@keyframes trSkeleton {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.tr-skeleton {
+  background-color: var(--color-surface-2, #f1e9df);
+  animation: trSkeleton 1.2s ease-in-out infinite;
+}
+.tr-skeleton-wrap {
+  animation: gurupoFadeIn 200ms ease-out backwards;
+}
+/* 「もっと見る」：開くと残りの行がふわっと、閉じるときは短く消える */
+@keyframes trExpandIn {
+  from {
+    opacity: 0;
+    left: 8px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+@keyframes trExpandOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.tr-expand-in {
+  position: relative;
+  animation: trExpandIn 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* 閉じる直前の一瞬だけ（すぐ hidden になる。中に position: fixed は無いので forwards でよい） */
+.tr-expand-out {
+  animation: trExpandOut 180ms ease-in forwards;
+}
+/* 研修タブのボタン：押したときに背景が少し濃くなる（内側の影で色を重ねるだけ。大きさは変えない） */
+@layer base {
+  .tr-scope button {
+    transition:
+      background-color 180ms var(--ease-standard),
+      box-shadow 180ms var(--ease-standard),
+      opacity 180ms var(--ease-standard);
+  }
+  .tr-scope button:not(:disabled):active {
+    box-shadow: inset 0 0 0 999px rgba(91, 58, 41, 0.1);
+  }
+}
+
 /* 下のページの点：今のページは横長に伸びる */
 .sd-dot {
   transition: width var(--dur-m) var(--ease-standard), background-color var(--dur-m) var(--ease-standard);
@@ -452,6 +540,12 @@ details[open] > .sd-notes {
   .tr-tick,
   .tr-tile,
   .tr-stamp-text,
+  .tr-view-in,
+  .tr-view-back,
+  .tr-skeleton,
+  .tr-skeleton-wrap,
+  .tr-expand-in,
+  .tr-expand-out,
   details[open] > .sd-notes {
     animation: none !important;
     transition: none !important;

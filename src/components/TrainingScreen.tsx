@@ -17,7 +17,10 @@ const quizIdsFor = (m: ProductTrainingMaterial) => (hasQuizBank(m.productId) ? q
 import {
   allCorrect,
   cleanProgress,
+  isAnsweredId,
   isQuizPassed,
+  questionsOfSet,
+  setStatus,
   loadQuizProgress,
   saveQuizProgress,
   usesQuizSets,
@@ -25,6 +28,7 @@ import {
 } from "../lib/quizProgress";
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
+import { Toast, useToast } from "./Toast";
 import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
 
 // 旧版は端末に1つだけ保存していた（共用端末で他の人の記録が混ざる）。
@@ -69,6 +73,18 @@ export function TrainingScreen({ uid }: { uid: string }) {
     landed: false,
   });
   const spinTimers = useRef<number[]>([]);
+  // 一覧と商材の画面切り替えの向き（開く＝右から、戻る＝左から）
+  const [viewDir, setViewDir] = useState<"in" | "back" | null>(null);
+  const openMaterial = (id: string) => {
+    setViewDir("in");
+    setSelectedMaterialId(id);
+  };
+  const backToList = () => {
+    setViewDir("back");
+    setSelectedMaterialId(null);
+  };
+  // 区切りの保存だけを知らせる通知（1問ごとには出さない）
+  const [toast, notify] = useToast(2600);
   useEffect(() => () => spinTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
   useEffect(() => {
@@ -95,8 +111,23 @@ export function TrainingScreen({ uid }: { uid: string }) {
     saveQuizProgress(uid, map);
     // 全問が正解済みになったら「済」（記録は今までと同じ passedIds）
     const qs = quizIdsFor(mat);
-    if (usesQuizSets(qs.length) && allCorrect(cleanProgress(next, qs), qs)) {
+    const before = cleanProgress(progressMap[productId], qs);
+    const after = cleanProgress(next, qs);
+    if (usesQuizSets(qs.length) && allCorrect(after, qs)) {
       setPassedIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+    }
+    // 通知：全問正解 ＞ セットを全問正解 ＞ セットを最後まで解いた、の順に1つだけ
+    if (usesQuizSets(qs.length) && next.lastSet > 0) {
+      const setQs = questionsOfSet(qs, next.lastSet);
+      const answeredAll = (p: QuizProgress) => setQs.length > 0 && setQs.every((q) => isAnsweredId(p, q.id));
+      if (allCorrect(after, qs) && !allCorrect(before, qs)) {
+        notify(`${qs.length}問すべて正解！「済」が付きました`);
+      } else if (setStatus(after, setQs) === "done" && setStatus(before, setQs) !== "done") {
+        notify(`セット${next.lastSet}を全問正解しました（保存済み）`);
+      } else if (answeredAll(after) && !answeredAll(before)) {
+        const ok = setQs.filter((q) => after.correctIds.includes(q.id)).length;
+        notify(`セット${next.lastSet}の結果を保存しました（${setQs.length}問中${ok}問正解）`);
+      }
     }
   };
 
@@ -131,7 +162,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
     : undefined;
 
   const handleSelectMaterial = (id: string) => {
-    setSelectedMaterialId(id);
+    openMaterial(id);
     setQuizAnswers({});
     setQuizSubmitted(false);
   };
@@ -173,13 +204,16 @@ export function TrainingScreen({ uid }: { uid: string }) {
 
   if (material) {
     return (
-      <TrainingLessonView
-        key={material.productId}
-        uid={uid}
-        material={material}
-        quiz={quiz}
-        onBack={() => setSelectedMaterialId(null)}
-      />
+      <div key={material.productId} className={`tr-scope ${viewDir ? "tr-view-in" : ""}`}>
+        <TrainingLessonView
+          uid={uid}
+          material={material}
+          quiz={quiz}
+          onBack={backToList}
+          onNotify={notify}
+        />
+        <Toast message={toast} />
+      </div>
     );
   }
 
@@ -217,7 +251,8 @@ export function TrainingScreen({ uid }: { uid: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-20">
+    <div key="list" className={`tr-scope mx-auto max-w-6xl space-y-4 pb-20 ${viewDir === "back" ? "tr-view-back" : ""}`}>
+      <Toast message={toast} />
       {/* ヘッダー：達成リング・称号・次の称号まで */}
       <div className="relative overflow-hidden rounded-card bg-[#5B3A29] p-4 text-white shadow-card md:p-6">
         <div aria-hidden="true" className="sd-breathe pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-[#B0431D]/45" />
