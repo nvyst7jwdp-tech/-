@@ -23,7 +23,10 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** 画面に入ったら一度だけ true になる（動きを減らす設定・IntersectionObserver がない環境では最初から true） */
+/**
+ * 画面に入ったら一度だけ true になる（動きを減らす設定・IntersectionObserver がない環境では最初から true）。
+ * 章ジャンプなどで一気に通り過ぎた枠も、画面より上にあれば表示済みにする（中身が見えないままにならないように）。
+ */
 function useShown<T extends Element>() {
   const ref = useRef<T | null>(null);
   const [shown, setShown] = useState(() => prefersReducedMotion() || typeof IntersectionObserver === "undefined");
@@ -31,17 +34,38 @@ function useShown<T extends Element>() {
     if (shown) return;
     const el = ref.current;
     if (!el) return;
+    let done = false;
+    let raf = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      setShown(true);
+    };
+    // 枠の上端が画面の下端（少し手前）より上にあれば表示する。通り過ぎた枠もこれで表示される。
+    const check = () => {
+      raf = 0;
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.95) finish();
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(check);
+    };
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setShown(true);
-          io.disconnect();
-        }
+        if (entries.some((e) => e.isIntersecting)) finish();
+        else check();
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
+      { rootMargin: "0px 0px -5% 0px", threshold: 0 },
     );
     io.observe(el);
-    return () => io.disconnect();
+    // 中の箱がスクロールする場合も拾うため capture で受ける
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
   }, [shown]);
   return { ref, shown };
 }
