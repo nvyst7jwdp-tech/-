@@ -10,6 +10,10 @@ import {
   type ProductTrainingMaterial,
 } from "../data/trainingMaterials";
 import { quizzesFor } from "../data/trainingLessons";
+import { hasQuizBank, quizBankIds } from "../data/quizBank";
+
+/** 「済」の判定に使う問題 ID。問題集（90問）がある商材は、読み込まずに ID だけで判定する */
+const quizIdsFor = (m: ProductTrainingMaterial) => (hasQuizBank(m.productId) ? quizBankIds(m.productId) : quizzesFor(m));
 import {
   allCorrect,
   cleanProgress,
@@ -90,7 +94,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
     setProgressState({ uid, map });
     saveQuizProgress(uid, map);
     // 全問が正解済みになったら「済」（記録は今までと同じ passedIds）
-    const qs = quizzesFor(mat);
+    const qs = quizIdsFor(mat);
     if (usesQuizSets(qs.length) && allCorrect(cleanProgress(next, qs), qs)) {
       setPassedIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
     }
@@ -98,7 +102,7 @@ export function TrainingScreen({ uid }: { uid: string }) {
 
   // 「済」か。11 問以上の商材は、古い「済」の記録を消さずに、今の進捗で全問が正解済みのときだけ済として数える
   const isPassedMaterial = (m: ProductTrainingMaterial) =>
-    isQuizPassed(passedIds, m.productId, quizzesFor(m), progressMap[m.productId]);
+    isQuizPassed(passedIds, m.productId, quizIdsFor(m), progressMap[m.productId]);
 
   const passedCount = TRAINING_MATERIALS.filter(isPassedMaterial).length;
 

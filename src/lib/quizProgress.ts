@@ -1,5 +1,8 @@
 import type { TrainingQuizQuestion } from "../data/trainingTypes";
 
+/** 進捗の判定に要るのは問題 ID だけ（問題集を読み込む前でも「済」を判定できるように） */
+export type QuizIdLike = Pick<TrainingQuizQuestion, "id">;
+
 /**
  * 研修クイズの進捗（セット分割・正解済み／未正解の判定・「済」の条件）。画面に依存しない関数だけを置く。
  * 保存は端末の localStorage だけ（サーバー保存はしない）。他の端末とは同期されない。
@@ -29,7 +32,7 @@ export const usesQuizSets = (questionCount: number) => questionCount > QUIZ_SET_
 export const quizSetCount = (questionCount: number) => Math.ceil(questionCount / QUIZ_SET_SIZE);
 
 /** セット番号（1 始まり）の問題。範囲外は空 */
-export function questionsOfSet(questions: TrainingQuizQuestion[], setNo: number): TrainingQuizQuestion[] {
+export function questionsOfSet<T extends QuizIdLike>(questions: T[], setNo: number): T[] {
   if (!Number.isInteger(setNo) || setNo < 1) return [];
   return questions.slice((setNo - 1) * QUIZ_SET_SIZE, setNo * QUIZ_SET_SIZE);
 }
@@ -81,7 +84,7 @@ export function saveQuizProgress(uid: string, map: QuizProgressMap): void {
  * 今の問題データに合わせて整える。データから消えた問題 ID は無視する（エラーにしない）。
  * 重複は除く。正解済みと未正解の両方にある ID は、正解済みを優先する。
  */
-export function cleanProgress(p: QuizProgress | undefined, questions: TrainingQuizQuestion[]): QuizProgress {
+export function cleanProgress(p: QuizProgress | undefined, questions: QuizIdLike[]): QuizProgress {
   if (!p) return emptyProgress();
   const valid = new Set(questions.map((q) => q.id));
   const correct = Array.from(new Set(p.correctIds.filter((id) => valid.has(id))));
@@ -114,21 +117,21 @@ export const isCorrectId = (p: QuizProgress, id: string) => p.correctIds.include
 export const isWrongId = (p: QuizProgress, id: string) => p.wrongIds.includes(id);
 export const isAnsweredId = (p: QuizProgress, id: string) => isCorrectId(p, id) || isWrongId(p, id);
 
-export const correctCountOf = (p: QuizProgress, questions: TrainingQuizQuestion[]) =>
+export const correctCountOf = (p: QuizProgress, questions: QuizIdLike[]) =>
   questions.filter((q) => isCorrectId(p, q.id)).length;
 
 /** 全問が「正解済み」か（問題が 0 件なら false） */
-export const allCorrect = (p: QuizProgress, questions: TrainingQuizQuestion[]) =>
+export const allCorrect = (p: QuizProgress, questions: QuizIdLike[]) =>
   questions.length > 0 && questions.every((q) => isCorrectId(p, q.id));
 
 /** 間違えた（最後に答えた結果が不正解の）問題。問題データの並びのまま */
-export const wrongQuestions = (p: QuizProgress, questions: TrainingQuizQuestion[]) =>
+export const wrongQuestions = <T extends QuizIdLike>(p: QuizProgress, questions: T[]): T[] =>
   questions.filter((q) => isWrongId(p, q.id));
 
 export type SetStatus = "idle" | "active" | "done";
 
 /** セットの状態：未挑戦（1問も答えていない）／挑戦中／10問すべて正解済み */
-export function setStatus(p: QuizProgress, setQuestions: TrainingQuizQuestion[]): SetStatus {
+export function setStatus(p: QuizProgress, setQuestions: QuizIdLike[]): SetStatus {
   if (setQuestions.length > 0 && setQuestions.every((q) => isCorrectId(p, q.id))) return "done";
   return setQuestions.some((q) => isAnsweredId(p, q.id)) ? "active" : "idle";
 }
@@ -140,7 +143,7 @@ export function setStatus(p: QuizProgress, setQuestions: TrainingQuizQuestion[])
  */
 export function resumePoint(
   p: QuizProgress,
-  questions: TrainingQuizQuestion[]
+  questions: QuizIdLike[]
 ): { setNo: number; indexInSet: number } | null {
   if (p.correctIds.length + p.wrongIds.length === 0) return null;
   const total = quizSetCount(questions.length);
@@ -164,7 +167,7 @@ export function resumePoint(
 export function isQuizPassed(
   passedIds: string[],
   productId: string,
-  questions: TrainingQuizQuestion[],
+  questions: QuizIdLike[],
   progress: QuizProgress | undefined
 ): boolean {
   if (!passedIds.includes(productId)) return false;
