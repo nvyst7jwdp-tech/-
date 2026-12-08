@@ -1,0 +1,101 @@
+// 研修スライドの見た目を分かりやすくする部品：章の見出し（大きなアイコンつき）と、スクロールで順に出てくる枠。
+// 動きは opacity と left だけ（transform は使わない。index.css の「動きの共通ルール」どおり）。
+import { BookOpen, ClipboardCheck, Gift, Layers, Library, MessagesSquare, Receipt, Scale, Store, Trophy } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { ChapterKind } from "../data/trainingLessonTypes";
+
+const CHAPTER_ICON: Record<ChapterKind, LucideIcon> = {
+  overview: BookOpen,
+  fit_and_pitch: Store,
+  plans: Receipt,
+  initial_campaign: Gift,
+  bundle_discount: Layers,
+  comparison: Scale,
+  flow: ClipboardCheck,
+  objections: MessagesSquare,
+  summary: Trophy,
+  quiz_sources: Library,
+};
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** 画面に入ったら一度だけ true になる（動きを減らす設定・IntersectionObserver がない環境では最初から true） */
+function useShown<T extends Element>() {
+  const ref = useRef<T | null>(null);
+  const [shown, setShown] = useState(() => prefersReducedMotion() || typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (shown) return;
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown]);
+  return { ref, shown };
+}
+
+/** スクロールで画面に入ったときに、少し右からすっと出る枠 */
+export function Reveal({ children, delayMs = 0, className = "" }: { children: ReactNode; delayMs?: number; className?: string }) {
+  const { ref, shown } = useShown<HTMLDivElement>();
+  const style: CSSProperties | undefined = shown && delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined;
+  return (
+    <div ref={ref} className={`tr-reveal ${className}`} data-shown={shown ? "true" : undefined} style={style}>
+      {children}
+    </div>
+  );
+}
+
+/** 章の頭：章番号・大きなアイコン・見出し・「この章で」 */
+export function ChapterHero({
+  kind,
+  no,
+  shortLabel,
+  title,
+  lead,
+}: {
+  kind: ChapterKind;
+  no: number;
+  shortLabel: string;
+  title: string;
+  lead?: string;
+}) {
+  const Icon = CHAPTER_ICON[kind] ?? BookOpen;
+  const { ref, shown } = useShown<HTMLDivElement>();
+  return (
+    <div ref={ref} className="tr-reveal mb-4 flex items-center gap-4 md:mb-5 md:gap-5" data-shown={shown ? "true" : undefined}>
+      <div aria-hidden="true" className="relative h-16 w-16 shrink-0 md:h-24 md:w-24">
+        <div className={`absolute inset-0 rounded-full bg-[#B0431D]/10 ${shown ? "sd-breathe" : ""}`} />
+        <div className="absolute inset-[12%] rounded-full bg-[#B0431D]/15" />
+        <div className="absolute inset-[28%]">
+          <Icon className={`h-full w-full text-[#B0431D] ${shown ? "sd-draw" : ""}`} strokeWidth={1.7} />
+        </div>
+        <span className="absolute -left-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface bg-[#5B3A29] text-xs font-bold text-white md:h-8 md:w-8 md:text-sm">
+          {no}
+        </span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-[#B0431D] md:text-sm">
+          第{no}章　{shortLabel}
+        </p>
+        <h4 className="text-xl font-bold leading-snug text-[#5B3A29] md:text-3xl">{title}</h4>
+        {lead && (
+          <p className="mt-1.5 inline-flex max-w-full rounded-full bg-[#B0431D]/10 px-3 py-1 text-sm font-semibold text-[#B0431D] md:text-base">
+            この章で：{lead}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

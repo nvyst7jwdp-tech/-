@@ -1,7 +1,8 @@
-import { AlertTriangle, CheckCircle2, Clock, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Info, MessageCircle } from "lucide-react";
 import { Fragment } from "react";
 import { KeyPointBox, renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
+import { pickIcon } from "./salesDeckIllust";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import type {
   Block,
@@ -387,13 +388,26 @@ function BulletList({
   const warn = tone === "warning";
   const preview = typeof previewCount === "number" && previewCount > 0 ? previewCount : undefined;
   const caseBox = "rounded-r-control border-l-4 border-main bg-main-soft/60 px-3 py-2 font-medium [overflow-wrap:anywhere]";
+  const dot = (it: string) => {
+    const Icon = warn ? AlertTriangle : pickIcon(it, CheckCircle2);
+    return (
+      <span
+        aria-hidden="true"
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full md:h-8 md:w-8 ${
+          warn ? "bg-error/10 text-error-text" : "bg-[#B0431D]/10 text-[#B0431D]"
+        }`}
+      >
+        <Icon className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={2} />
+      </span>
+    );
+  };
   const renderRow = (it: string) =>
     caseStyle ? (
       <div className={caseBox}>{renderEmphasis(it)}</div>
     ) : (
-    <div className="flex items-start gap-2">
-      <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`} />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{renderEmphasis(it)}</span>
+    <div className="flex items-start gap-2.5">
+      {dot(it)}
+      <span className="min-w-0 pt-0.5 [overflow-wrap:anywhere]">{renderEmphasis(it)}</span>
     </div>
     );
   return (
@@ -403,34 +417,32 @@ function BulletList({
       }`}
     >
       {title && (
-        <h4 className={`mb-2 text-xs font-semibold ${warn ? "text-error-text" : "text-ink"}`}>
+        <h4 className={`mb-3 text-sm font-bold md:text-base ${warn ? "text-error-text" : "text-[#5B3A29]"}`}>
           {title}
           {preview !== undefined && `（全${items.length}件）`}
         </h4>
       )}
       {preview !== undefined ? (
-        <div className="text-sm leading-relaxed text-ink">
+        <div className="text-[15px] leading-relaxed text-ink md:text-base">
           <ExpandableList
             items={items}
             previewCount={preview}
             idPrefix="bullets"
-            listClassName="space-y-1.5"
+            listClassName="space-y-2.5"
             renderItem={(it) => renderRow(it)}
           />
         </div>
       ) : (
-      <ul className="space-y-1.5 text-sm leading-relaxed text-ink">
+      <ul className="space-y-2.5 text-[15px] leading-relaxed text-ink md:text-base">
         {items.map((it, i) =>
           caseStyle ? (
             <li key={i} className={caseBox}>
               {renderEmphasis(it)}
             </li>
           ) : (
-          <li key={i} className="flex items-start gap-2">
-            <span
-              className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${warn ? "bg-error" : "bg-main"}`}
-            />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{renderEmphasis(it)}</span>
+          <li key={i} className="flex items-start gap-2.5">
+            {dot(it)}
+            <span className="min-w-0 pt-0.5 [overflow-wrap:anywhere]">{renderEmphasis(it)}</span>
           </li>
           )
         )}
@@ -444,44 +456,45 @@ function BulletList({
 /** この研修のゴール（研修資料の型：何を学ぶか・なぜ学ぶか・研修後にできること） */
 function GoalCard({ what, why, how }: { what: string; why: string[]; how: string[] }) {
   return (
-    <div className="rounded-card border border-line bg-surface-2/50 p-4">
-      <h4 className="text-xs font-semibold text-[#5B3A29]">この研修のゴール</h4>
-      <dl className="mt-2 space-y-2.5 text-sm leading-relaxed text-ink">
+    <div className="space-y-4">
+      {/* 何を学ぶか：一言で大きく */}
+      <div className="rounded-card border-l-4 border-[#B0431D] bg-[#B0431D]/5 px-4 py-3 md:px-6 md:py-4">
+        <p className="text-xs font-semibold text-[#B0431D] md:text-sm">何を学ぶか</p>
+        <p className="mt-1 text-lg font-bold leading-snug text-[#5B3A29] md:text-2xl">{renderEmphasis(what)}</p>
+      </div>
+      {why.length > 0 && (
         <div>
-          <dt className="text-xs font-semibold text-[#B0431D]">何を学ぶか</dt>
-          <dd className="mt-0.5">{what}</dd>
+          <p className="mb-2 text-sm font-bold text-[#5B3A29] md:text-base">お店のこんな悩みを解決します</p>
+          <ul className="grid gap-2 @lg:grid-cols-2 md:gap-3">
+            {why.map((w) => {
+              const Icon = pickIcon(w, HelpCircle);
+              return (
+                <li key={w} className="flex items-center gap-3 rounded-card border border-line bg-surface px-3 py-3 md:px-4">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#5B3A29]/10 text-[#5B3A29] md:h-12 md:w-12">
+                    <Icon className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0 text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] md:text-base">{w}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-        {why.length > 0 && (
-          <div>
-            <dt className="text-xs font-semibold text-[#B0431D]">なぜ学ぶか（お店のこんな悩みを解決するため）</dt>
-            <dd className="mt-0.5">
-              <ul className="space-y-1">
-                {why.map((w) => (
-                  <li key={w} className="flex gap-1.5">
-                    <span aria-hidden="true" className="text-sub">・</span>
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{w}</span>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )}
-        {how.length > 0 && (
-          <div>
-            <dt className="text-xs font-semibold text-[#B0431D]">研修のあとにできること</dt>
-            <dd className="mt-0.5">
-              <ul className="space-y-1">
-                {how.map((h) => (
-                  <li key={h} className="flex gap-1.5">
-                    <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#B0431D]" />
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{h}</span>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )}
-      </dl>
+      )}
+      {how.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-bold text-[#5B3A29] md:text-base">研修のあとにできること</p>
+          <ol className="grid gap-2 @lg:grid-cols-2 md:gap-3">
+            {how.map((h, i) => (
+              <li key={h} className="flex items-center gap-3 rounded-card bg-surface-2/70 px-3 py-2.5 md:px-4 md:py-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-sm font-bold text-white">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 text-[15px] leading-snug text-ink [overflow-wrap:anywhere] md:text-base">{renderEmphasis(h)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </div>
   );
 }
@@ -499,7 +512,7 @@ export function ChapterBlock({
 }) {
   switch (block.type) {
     case "text":
-      return <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>;
+      return <p className="text-[15px] leading-relaxed text-ink md:text-base">{renderEmphasis(block.body)}</p>;
     case "bullets":
       return (
         <BulletList title={block.title} items={block.items} tone={block.tone} previewCount={block.previewCount}
@@ -508,9 +521,14 @@ export function ChapterBlock({
       );
     case "talk":
       return (
-        <div className="rounded-control border border-main-soft bg-main-soft/40 p-3">
-          {block.speaker && <div className="mb-1 text-xs font-semibold text-main-text">{block.speaker}</div>}
-          <p className="text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>
+        <div className="flex items-start gap-3 rounded-card border border-main-soft bg-main-soft/40 p-3 md:p-4">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-white">
+            <MessageCircle className="h-5 w-5" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            {block.speaker && <div className="mb-1 text-xs font-semibold text-main-text md:text-sm">{block.speaker}</div>}
+            <p className="text-[15px] leading-relaxed text-ink md:text-base">{renderEmphasis(block.body)}</p>
+          </div>
         </div>
       );
     case "keypoint":
@@ -531,8 +549,8 @@ export function ChapterBlock({
     case "callout": {
       const { box, Icon } = CALLOUT_STYLE[block.tone];
       return (
-        <div className={`flex items-start gap-2 rounded-control border p-3 text-sm leading-relaxed ${box}`}>
-          <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className={`flex items-start gap-2.5 rounded-control border p-3 text-[15px] leading-relaxed md:p-4 md:text-base ${box}`}>
+          <Icon className="mt-0.5 h-5 w-5 shrink-0" />
           <span className="min-w-0 [overflow-wrap:anywhere]">{renderEmphasis(block.body)}</span>
         </div>
       );
@@ -547,8 +565,8 @@ export function ChapterBlock({
     case "overview":
       return (
         <div className="rounded-card border border-main-soft bg-main-soft/50 p-4">
-          <h4 className="text-xs font-semibold text-main-text">サービス概要・全体像</h4>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink">{renderEmphasis(material.overview)}</p>
+          <h4 className="text-sm font-bold text-main-text md:text-base">サービス概要・全体像</h4>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-ink md:text-base">{renderEmphasis(material.overview)}</p>
         </div>
       );
     case "goal":
@@ -556,8 +574,8 @@ export function ChapterBlock({
     case "genreSummary":
       return (
         <div className="rounded-card border border-main-soft border-l-4 border-l-main bg-main-soft/50 p-4">
-          <h4 className="text-xs font-semibold text-main-text">このジャンルで解決できる課題（まとめ）</h4>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink">{renderEmphasis(block.body)}</p>
+          <h4 className="text-sm font-bold text-main-text md:text-base">このジャンルで解決できる課題（まとめ）</h4>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-ink md:text-base">{renderEmphasis(block.body)}</p>
         </div>
       );
     case "fit":

@@ -290,6 +290,17 @@ html.gurupo-app-lock #root {
 .sd-twinkle-late {
   animation: sdTwinkle 2.4s ease-in-out 1.2s infinite;
 }
+/* 研修スライド：スクロールで画面に入ったら、少し右からすっと出る（opacity と left だけ）。
+   入る前は opacity: 0 だけ。動きを減らす設定では最初から表示（下の media query と、JS 側でも最初から data-shown）。 */
+.tr-reveal {
+  position: relative;
+}
+.tr-reveal:not([data-shown]) {
+  opacity: 0;
+}
+.tr-reveal[data-shown] {
+  animation: sdItemIn 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
 /* 下のページの点：今のページは横長に伸びる */
 .sd-dot {
   transition: width var(--dur-m) var(--ease-standard), background-color var(--dur-m) var(--ease-standard);
@@ -314,9 +325,13 @@ details[open] > .sd-notes {
   .sd-breathe,
   .sd-twinkle,
   .sd-twinkle-late,
+  .tr-reveal[data-shown],
   details[open] > .sd-notes {
     animation: none !important;
     transition: none !important;
+  }
+  .tr-reveal:not([data-shown]) {
+    opacity: 1;
   }
   .sd-draw path,
   .sd-draw circle,

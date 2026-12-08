@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { getSalesDeck } from "../data/salesDecks";
+import { ChapterHero, Reveal } from "./TrainingReveal";
 import { SalesDeckView } from "./SalesDeckView";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
@@ -585,22 +586,14 @@ export function TrainingLessonView({
                   id={chapterElId(c.id)}
                   className="relative scroll-mt-36 rounded-card border border-line bg-surface p-4 pb-[60px] shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
                 >
-                  <div className="text-xs font-semibold text-main-text">
-                    {i + 1} {c.shortLabel}
-                  </div>
-                  <h4 className={`${c.lead ? "mb-1" : "mb-3"} text-lg font-bold text-ink`}>{c.title}</h4>
-                  {/* この章で伝えること（1章1メッセージ） */}
-                  {c.lead && <p className="mb-3 text-sm font-semibold text-[#5B3A29]">この章で：{c.lead}</p>}
+                  {/* 章の頭：大きなアイコン・見出し・この章で伝えること（1章1メッセージ） */}
+                  <ChapterHero kind={c.kind} no={i + 1} shortLabel={c.shortLabel} title={c.title} lead={c.lead} />
                   {/* 章の中身の幅で並びを切り替えるための @container（section には付けない） */}
                   <div className="@container space-y-3">
-                    {c.blocks.map((b, bi) => (
-                      <ChapterBlock
-                        key={bi}
-                        block={b}
-                        material={material}
-                        visualSlides={visualSlides}
-                        sources={lesson.sources}
-                      />
+                    {c.blocks.filter((b) => b.type !== "quiz").map((b, bi) => (
+                      <Reveal key={bi} delayMs={Math.min(bi, 3) * 90}>
+                        <ChapterBlock block={b} material={material} visualSlides={visualSlides} sources={lesson.sources} />
+                      </Reveal>
                     ))}
                     {/* まとめ・振り返り：要点のあとにクイズの入口（クイズは実践チェック欄のクイズタブだけ。spec §11 案A） */}
                     {c.kind === "summary" && quizCount > 0 && (
