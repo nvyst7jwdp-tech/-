@@ -1422,7 +1422,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：光回線 おすすめ", summary: "初心者向け回線解説ショート動画", url: "https://www.tiktok.com/search?q=%E5%85%89%E5%9B%9E%E7%B7%9A" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新の工事費実質無料条件・キャッシュバック金額"],
+    needsConfirmation: ["最新の工事費割引の条件・キャッシュバック金額"],
   },
   {
     productId: "prod-4-4",
@@ -2299,7 +2299,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       "@T COMヒカリおよびTNCヒカリの最大概ね10Gbps超高速新規プラン。動画配信、オンラインゲーム、クラウド業務、多人数同時接続のオフィスや大型店舗でも余裕の帯域を確保。10G対応エリア判定と10G対応ルーター/LAN環境の案内がカギ。",
     keyPoints: [
       "従来の1Gの10倍となる最大概ね10Gbpsの超高速スペック",
-      "公式10G向けキャンペーン（月額割引・キャッシュバック等）が充実",
+      "公式10G向けキャンペーン（TLCポイント・基本工事費の23回割引など）がある",
       "10G提供エリア限定＆10G対応ルーター・LANケーブル（CAT6A以上）が必要",
     ],
     metrics: [
@@ -2388,7 +2388,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "YouTube", title: "YouTube検索：10ギガ 光回線 ルーター", summary: "10G回線の実測と対応ルーター解説", url: "https://www.youtube.com/results?search_query=10%E3%82%AE%E3%82%AC+%E5%85%89%E5%9B%9E%E7%B7%9A" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["10G対応ルーターレンタル料金・割引期間終了後の月額"],
+    needsConfirmation: ["10ギガでも同じセット割（auスマートバリュー・UQモバイル自宅セット割・LIBMO×光セット割）が使えるか"],
   },
   {
     productId: "prod-4-13",
@@ -2835,11 +2835,11 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     cautions: ["10ギガ・2.5ギガを活かすには、対応するパソコン・ルーター・LANケーブル（カテゴリ6A以上）が必要", "回線工事費（2026/6/1以降の手続き）は立ち会いあり47,520円（1,980円×24回）／立ち会いなし5,280円。更新月以外の解約は解除料がかかる"],
     tagline: "ソフトバンク・ワイモバイルのおうち割対象！1G/10G対応の全国光コラボ",
     overview:
-      "SoftBank 光（ソフトバンク光）。NTTのフレッツ光網を使った光コラボレーション（1ギガ・10ギガ対応）で、ソフトバンク・ワイモバイルの「おうち割 光セット」で毎月のスマホ代が家族分まで割引されるのが最大の強み。他社違約金満額還元キャンペーンも人気。",
+      "SoftBank 光（ソフトバンク光）。NTTのフレッツ光網を使った光コラボレーション（1ギガ・10ギガ対応）で、ソフトバンク・ワイモバイルの「おうち割 光セット」で毎月のスマホ代が家族分まで割引されるのが最大の強み。他社の違約金・撤去費用の還元キャンペーンの有無・条件は、最新を公式で確認。",
     keyPoints: [
       "ソフトバンク／ワイモバイルの「おうち割 光セット」で家族のスマホ代も割引",
       "1ギガ・10ギガ対応で、IPv6高速ハイブリッド（光BBユニット）により快適通信",
-      "他社からの乗換時、違約金・撤去費用の還元キャンペーンが充実",
+      "他社からの乗換時の違約金・撤去費用の還元キャンペーンは、最新の条件を公式で確認",
     ],
     metrics: [
       { label: "SB/ワイモバ割引力", score: 96, note: "家族複数台で非常に大きな節約効果", color: "emerald" },
