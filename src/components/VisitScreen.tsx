@@ -71,7 +71,14 @@ function getMonthGridDates(anchorStr: string): { date: string; inMonth: boolean 
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
-export function VisitScreen({ profile }: { profile: UserProfile }) {
+export function VisitScreen({
+  profile,
+  onOpenTraining,
+}: {
+  profile: UserProfile;
+  /** 店舗詳細のカンペから「詳しく学ぶ」：研修タブでその商材を開く */
+  onOpenTraining?: (productId: string) => void;
+}) {
   const isLeader = profile.role === "manager" || profile.role === "admin";
   const todayStr = fmtDate(new Date());
   const tomorrowStr = addDays(todayStr, 1);
@@ -835,6 +842,7 @@ export function VisitScreen({ profile }: { profile: UserProfile }) {
           salesRepName={profile.name}
           salesRepUid={profile.uid}
           onClose={() => setDetailEvent(null)}
+          onLearnMore={onOpenTraining}
         />
       )}
     </div>

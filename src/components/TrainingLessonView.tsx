@@ -8,6 +8,7 @@ import {
   Clipboard,
   HelpCircle,
   List,
+  ClipboardList,
   ListChecks,
   Presentation,
   X,
@@ -15,6 +16,7 @@ import {
 import { getSalesDeck } from "../data/salesDecks";
 import { ChapterHero, Reveal } from "./TrainingReveal";
 import { SalesDeckView } from "./SalesDeckView";
+import { TrainingCheatSheet } from "./TrainingCheatSheet";
 import { ModalPortal } from "./ModalPortal";
 import { Burst, DoneStamp } from "./TrainingFun";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
@@ -508,6 +510,20 @@ export function TrainingLessonView({
 
   // 商談モード（お店に見せる営業資料）。データがある商材だけボタンを出す
   const salesDeck = useMemo(() => getSalesDeck(material.productId), [material.productId]);
+  // 1枚カンペ（現場用）を開くボタン。勉強側に足すのはこのボタンだけ
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetButton = (
+    <button
+      type="button"
+      onClick={() => setSheetOpen(true)}
+      aria-label="カンペ"
+      className="inline-flex min-h-[36px] min-w-[36px] justify-center shrink-0 items-center gap-1 rounded-full border border-[#5B3A29] bg-surface px-3 text-xs font-semibold text-[#5B3A29] hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+    >
+      <ClipboardList className="h-4 w-4" aria-hidden="true" />
+      {/* 幅の狭いスマホではアイコンだけ（見出しの行が折り返さないように） */}
+      <span className="max-[389px]:sr-only">カンペ</span>
+    </button>
+  );
   const salesButton = salesDeck ? (
     <button
       type="button"
@@ -523,7 +539,7 @@ export function TrainingLessonView({
     <button
       type="button"
       onClick={onBack}
-      className="inline-flex min-h-[40px] items-center gap-0.5 rounded-control px-1 text-sm font-semibold text-main-text"
+      className="gurupo-nowrap inline-flex min-h-[40px] shrink-0 items-center gap-0.5 rounded-control px-1 text-sm font-semibold text-main-text"
     >
       <ChevronLeft className="h-4 w-4" />
       研修一覧
@@ -533,11 +549,20 @@ export function TrainingLessonView({
   return (
     <div className="gurupo-lesson-wide mx-auto max-w-6xl pb-24 lg:max-w-[1440px]">
       {salesOpen && salesDeck && <SalesDeckView deck={salesDeck} onClose={() => setSalesOpen(false)} />}
+      {sheetOpen && (
+        <TrainingCheatSheet
+          productId={material.productId}
+          uid={uid}
+          onClose={() => setSheetOpen(false)}
+          onLearnMore={() => setSheetOpen(false)}
+        />
+      )}
       {/* 上：見出しと章の帯（スマホ・タブレット。PCは左の目次） */}
       <div className="sticky top-0 z-20 -mx-3 border-b border-line bg-canvas px-3 pb-2 lg:hidden">
         <div className="flex items-center justify-between gap-2">
           {backButton}
           <div className="flex items-center gap-2">
+            {sheetButton}
             {salesButton}
             <span className="gurupo-nowrap text-xs font-semibold text-sub">
               章 {activeIdx + 1} / {total}
@@ -696,6 +721,7 @@ export function TrainingLessonView({
               </div>
               <span className="w-16 shrink-0 text-xs font-semibold text-sub">読了 {readPct}%</span>
             </div>
+            {sheetButton}
             {salesButton}
           </div>
           {chapters.map((c, i) => {

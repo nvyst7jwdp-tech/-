@@ -14,6 +14,7 @@ import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 import type { HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
+import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 
 type DetailTab = "status" | "sales" | "photos" | "reviews";
 
@@ -24,6 +25,7 @@ export function ScheduleStoreDetailModal({
   salesRepName,
   salesRepUid,
   onClose,
+  onLearnMore,
 }: {
   storeName: string;
   address?: string;
@@ -32,6 +34,8 @@ export function ScheduleStoreDetailModal({
   /** コピー時に「対応中」を記録するログイン中ユーザーのuid */
   salesRepUid?: string;
   onClose: () => void;
+  /** 提案中の商材のカンペから「詳しく学ぶ」：研修タブでその商材を開く */
+  onLearnMore?: (productId: string) => void;
 }) {
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "";
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "";
@@ -211,6 +215,14 @@ export function ScheduleStoreDetailModal({
             ))}
           </div>
 
+          {activeTab === "status" && storeRecord?.id && (
+            <StoreTrainingShortcuts
+              storeId={storeRecord.id}
+              uid={salesRepUid ?? ""}
+              contractProducts={storeRecord.contractProducts}
+              onLearnMore={onLearnMore}
+            />
+          )}
           {activeTab === "status" && (
             <div className="space-y-2 rounded-card border border-line bg-surface p-3.5 text-xs">
               <div className="flex justify-between">

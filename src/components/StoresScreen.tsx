@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  ClipboardList,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
@@ -64,6 +65,7 @@ import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/con
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
 import { Toast, useToast } from "./Toast";
+import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 
 function formatTravelTimeLabel(minutes?: number, meters?: number): string {
   if (typeof minutes === "number" && Number.isFinite(minutes)) {
@@ -79,9 +81,12 @@ export function StoresScreen({
   onNavigateTab,
   fixedSection,
   onOpenStoreRecords,
+  onOpenTraining,
 }: {
   profile: UserProfile;
   onNavigateTab: (tab: AppTab) => void;
+  /** 店舗詳細のカンペから「詳しく学ぶ」：研修タブでその商材を開く */
+  onOpenTraining?: (productId: string) => void;
   fixedSection?: "customers" | "prospects";
   /** 「訪問記録」：その店舗の取材記録を開く（取材タブを店舗で絞り込んで表示） */
   onOpenStoreRecords?: (store: { id: string; name: string }) => void;
@@ -98,6 +103,8 @@ export function StoresScreen({
 
   // 「顧客（登録済み）」と「店舗（周辺検索の未登録候補）」を明確に分離
   const [sectionTab, setSectionTab] = useState<"customers" | "prospects">(fixedSection ?? "customers");
+  // 「提案中の商材」を開いている店舗（押したときだけ取材記録を読む）
+  const [trainingStoreId, setTrainingStoreId] = useState<string | null>(null);
   useEffect(() => {
     if (fixedSection) setSectionTab(fixedSection);
   }, [fixedSection]);
@@ -1173,6 +1180,23 @@ export function StoresScreen({
                         </span>
                       ))}
                     </div>
+                  )}
+                  <button
+                    type="button"
+                    aria-expanded={trainingStoreId === store.id}
+                    onClick={() => setTrainingStoreId((cur) => (cur === store.id ? null : store.id))}
+                    className="mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-control border border-[#5B3A29] bg-surface px-3 text-[12px] font-bold text-[#5B3A29] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                    {trainingStoreId === store.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}
+                  </button>
+                  {trainingStoreId === store.id && (
+                    <StoreTrainingShortcuts
+                      storeId={store.id}
+                      uid={profile.uid}
+                      contractProducts={store.contractProducts}
+                      onLearnMore={onOpenTraining}
+                    />
                   )}
                   {renderMemoPanel(store.id)}
                   <div
