@@ -10,7 +10,7 @@
 - 認証とデータ: Firebase Authentication（Google またはメール）、Cloud Firestore。以前ぐるポの中で録った取材音声の一部が、録った端末の IndexedDB に残る（再生だけ）。
 - ホスト: Vercel（チーム `gurupo`、プロジェクト `gurupo-eigyouportal`）。
 - AI: Gemini は無料枠（店舗検索・営業情報で使う）。取材の録音は iPhone のボイスメモ、解析はその文字起こしを claude.ai に貼る手作業。
-- サーバレス関数（`api/`）: `bot-interview-notify.js`（以前の Meet ボット取材の中継。画面からは呼ばない）、`search-store-candidates.js`、`store-rich-details.js`。共通処理は `api/_lib/`。
+- サーバレス関数（`api/`）: `search-store-candidates.js`、`store-rich-details.js`。共通処理は `api/_lib/`。
 - 環境変数の値はレビューに書かない。名前の確認だけに留める。
 
 ## データ構造（要点）
