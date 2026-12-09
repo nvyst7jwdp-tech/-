@@ -175,6 +175,43 @@ html.gurupo-app-lock #root {
   animation: gurupoSlidePrev 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* 要点から文字起こしへ飛んだとき：飛んだ先の会話をやわらかい色から元の色へ戻す（背景色だけ。transform は使わない）。
+   色の変化で「どこに飛んだか」を示すだけで、位置や大きさは動かさない。 */
+@keyframes gurupoQuoteFlash {
+  from {
+    background-color: var(--color-warning-soft, #fbe7c6);
+  }
+  /* to は書かない：その要素のもとの背景色へ戻る */
+}
+.gurupo-quote-flash {
+  animation: gurupoQuoteFlash 1600ms ease-out;
+}
+
+/* 棒グラフが左から伸びる（幅だけ。transform は使わない）。幅は要素の style で指定し、そこまで伸ばす。 */
+@keyframes gurupoBarGrow {
+  from {
+    width: 0;
+  }
+}
+.gurupo-bar-grow {
+  animation: gurupoBarGrow 300ms var(--ease-standard) backwards;
+}
+
+/* アコーディオン：行の高さを 0fr→1fr に（grid-template-rows だけ。transform は使わない）。
+   中身は .gurupo-accordion-inner で包み、overflow を隠す。開閉は data-open で切り替える。 */
+.gurupo-accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 250ms var(--ease-standard);
+}
+.gurupo-accordion-body[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.gurupo-accordion-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* 上から開く（アコーディオン・ドロップダウン）：上端から下へ見える範囲を広げる（clip-path と opacity だけ）。
    位置の指定を変えないので、absolute のドロップダウンにも付けられる。終了後は何も残らない（backwards）。 */
 @keyframes gurupoDropReveal {
@@ -572,6 +609,9 @@ details[open] > .sd-notes {
   .gurupo-slide-prev,
   .gurupo-drop-reveal,
   .gurupo-shake,
+  .gurupo-quote-flash,
+  .gurupo-bar-grow,
+  .gurupo-accordion-body,
   .gurupo-toast[data-visible="true"],
   .gurupo-fade-in-late,
   .gurupo-step-dot[data-cur="true"],
