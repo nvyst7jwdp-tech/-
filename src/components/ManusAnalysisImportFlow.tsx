@@ -4,6 +4,8 @@ import {
   Check,
   ChevronRight,
   ClipboardPaste,
+  Copy,
+  ExternalLink,
   Loader2,
   Search,
   X,
@@ -17,6 +19,7 @@ import type {
 } from "../services/recordingService";
 import { createRecordingDocId, getLocalTodayYmd, saveManusAnalysisImport } from "../services/recordingService";
 import type { StoreRecord } from "../services/storesService";
+import { buildClaudeAnalysisPrompt, extractJsonText } from "../lib/claudeAnalysisPrompt";
 
 type Step = "store" | "paste" | "review" | "done";
 type EditableFields = {
@@ -41,6 +44,7 @@ type LocalDraft = {
   targetId: string | null;
   pasteText: string;
   fields: EditableFields | null;
+  transcriptText?: string;
 };
 
 const MAX_INPUT_BYTES = 250_000;
@@ -171,6 +175,7 @@ function loadDraft(uid: string): LocalDraft | null {
       storeName: value.storeName,
       targetId: typeof value.targetId === "string" ? value.targetId : null,
       pasteText: value.pasteText,
+      transcriptText: typeof value.transcriptText === "string" ? value.transcriptText : "",
       fields: isRecord(value.fields) && typeof value.fields.summaryPoints === "string"
         ? value.fields as unknown as EditableFields
         : null,
@@ -342,6 +347,8 @@ export function ManusAnalysisImportFlow({
   const [targetId, setTargetId] = useState<string | null>(initialRecordId ?? null);
   const [queryText, setQueryText] = useState("");
   const [pasteText, setPasteText] = useState("");
+  const [transcriptText, setTranscriptText] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
   const [fields, setFields] = useState<EditableFields | null>(null);
   const [savedDraft, setSavedDraft] = useState<LocalDraft | null>(() => loadDraft(profile.uid));
   const [showCancel, setShowCancel] = useState(false);
@@ -361,6 +368,48 @@ export function ManusAnalysisImportFlow({
   );
   const matchingOwnRecords = selectedStore ? storeRecords(selectedStore) : [];
   const selectedRecord = matchingOwnRecords.find((record) => record.id === targetId) ?? null;
+  // 取り込み先の記録に、アプリで作った文字起こしがすでにあるか
+  const recordTranscript = (selectedRecord?.transcript ?? "").trim();
+  const transcriptForPrompt = recordTranscript || transcriptText.trim();
+
+  const copyPromptForClaude = async () => {
+    if (!transcriptForPrompt) {
+      setError("先に文字起こしを貼り付けてください。");
+      return;
+    }
+    if (new TextEncoder().encode(transcriptForPrompt).length > MAX_INPUT_BYTES) {
+      setError("文字起こしが上限（250KB）を超えています。2回に分けて解析してください。");
+      return;
+    }
+    const text = buildClaudeAnalysisPrompt({
+      storeName: selectedStore?.name ?? "",
+      speakerName: profile.name,
+      transcript: transcriptForPrompt,
+    });
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      // 古い端末向け：見えない入力欄に入れてコピーする
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "absolute";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      try { copied = document.execCommand("copy"); } catch { copied = false; }
+      document.body.removeChild(area);
+    }
+    if (copied) {
+      setError("");
+      setCopyMessage("コピーしました。claude.ai に貼り付けて送ってください。");
+    } else {
+      setCopyMessage("");
+      setError("コピーできませんでした。もう一度押してください。");
+    }
+  };
 
   const allStores = useMemo(() => {
     const map = new Map<string, StoreOption>();
@@ -408,6 +457,7 @@ export function ManusAnalysisImportFlow({
       targetId,
       pasteText,
       fields,
+      transcriptText,
       ...patch,
     };
     try {
@@ -421,6 +471,12 @@ export function ManusAnalysisImportFlow({
     setPasteText(value);
     setError("");
     persistDraft({ pasteText: value });
+  };
+  const setTranscriptInput = (value: string) => {
+    setTranscriptText(value);
+    setCopyMessage("");
+    setError("");
+    persistDraft({ transcriptText: value });
   };
   const setEditableField = (key: keyof EditableFields, value: string) => {
     setFields((current) => {
@@ -458,6 +514,7 @@ export function ManusAnalysisImportFlow({
     setSelectedStore(store);
     setTargetId(savedDraft.targetId);
     setPasteText(savedDraft.pasteText);
+    setTranscriptText(savedDraft.transcriptText ?? "");
     setFields(savedDraft.fields);
     setStep(savedDraft.fields ? "review" : "paste");
     setSavedDraft(null);
@@ -468,6 +525,7 @@ export function ManusAnalysisImportFlow({
     try { window.localStorage.removeItem(`${DRAFT_KEY_PREFIX}${profile.uid}`); } catch { /* localStorage unavailable */ }
     setSavedDraft(null);
     setPasteText("");
+    setTranscriptText("");
     setFields(null);
     setError("");
   };
@@ -482,8 +540,8 @@ export function ManusAnalysisImportFlow({
       return;
     }
     let parsed: unknown;
-    try { parsed = JSON.parse(pasteText); } catch {
-      setError("JSONとして読み取れません。括弧やカンマを確認してください。貼り付け内容は残っています。");
+    try { parsed = JSON.parse(extractJsonText(pasteText)); } catch {
+      setError("解析結果として読み取れません。Claudeの答えを最後までコピーできているか確認してください。貼り付け内容は残っています。");
       return;
     }
     try {
@@ -494,7 +552,7 @@ export function ManusAnalysisImportFlow({
       setError("");
       persistDraft({ fields: next });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Manus用の5項目の形式を確認してください。");
+      setError(err instanceof Error ? err.message : "5項目の形式を確認してください。");
     }
   };
 
@@ -523,6 +581,8 @@ export function ManusAnalysisImportFlow({
             existingRecordId: selectedRecord?.id,
             newRecordId: selectedRecord ? undefined : newRecordIdRef.current,
             analysis,
+            // 記録にまだ文字起こしがないときだけ、貼った文字起こしを残す
+            transcript: recordTranscript ? undefined : transcriptText,
           }),
           timeout,
         ]);
@@ -783,10 +843,40 @@ export function ManusAnalysisImportFlow({
       {stepTwo ? (
         <>
           {draftBanner}
+          <section className="divide-y divide-line rounded-card border border-line bg-surface shadow-sm">
+            <div className="space-y-2 p-3.5">
+              <h2 className="text-sm font-semibold text-ink">Claudeに解析してもらう</h2>
+              <p className="text-xs font-medium text-sub">文字起こしをClaude用の文章にしてコピーします。claude.ai に貼って送り、返ってきた答えを下の欄に貼ってください。</p>
+            </div>
+            <div className="space-y-2 p-3.5">
+              <p className="text-xs font-semibold text-ink">1. 文字起こし</p>
+              {recordTranscript ? (
+                <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">この記録の文字起こし（{recordTranscript.length.toLocaleString("ja-JP")}文字）を使います。</p>
+              ) : (
+                <>
+                  <label htmlFor="claude-transcript" className="sr-only">文字起こし</label>
+                  <textarea id="claude-transcript" value={transcriptText} onChange={(event) => setTranscriptInput(event.target.value)} rows={6} placeholder="ボイスメモの「文字起こしを表示」からコピーして貼り付け" className="min-h-[140px] w-full rounded-control border border-line bg-canvas p-3 text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+                  <p className="text-xs font-medium text-sub">貼った文字起こしは、解析結果と一緒に記録へ保存します。</p>
+                </>
+              )}
+            </div>
+            <div className="space-y-2 p-3.5">
+              <p className="text-xs font-semibold text-ink">2. コピーしてClaudeへ</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button type="button" onClick={() => void copyPromptForClaude()} disabled={!transcriptForPrompt} className="flex min-h-[48px] items-center justify-center gap-2 rounded-control bg-main px-3 text-sm font-semibold text-white disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]">
+                  <Copy className="h-4 w-4" />Claude用にコピー
+                </button>
+                <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2">
+                  <ExternalLink className="h-4 w-4" />claude.ai を開く
+                </a>
+              </div>
+              {copyMessage ? <p role="status" className="text-xs font-medium text-success-text">{copyMessage}</p> : null}
+            </div>
+          </section>
           <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
-            <label htmlFor="manus-json" className="text-sm font-semibold text-ink">Manusの解析結果（JSON）</label>
-            <p className="text-xs font-medium text-sub">要点・商材提案・outPoints・フィードバック・タスクの5項目を含むJSONを貼り付けてください。</p>
-            <textarea id="manus-json" value={pasteText} onChange={(event) => setInputText(event.target.value)} rows={10} placeholder={'{"summaryPoints":[],"productProposals":[],"outPoints":[],"feedback":{"goodPoints":[],"improvements":[],"nextAdvice":""},"tasks":[]}'} className="min-h-[220px] w-full rounded-control border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
+            <label htmlFor="manus-json" className="text-sm font-semibold text-ink">3. Claudeの答えを貼り付け</label>
+            <p className="text-xs font-medium text-sub">Claudeの答えをそのまま全部コピーして貼ってください。前後の説明が付いていても読み取ります（Manusなど、ほかで作った同じ形の結果も貼れます）。</p>
+            <textarea id="manus-json" value={pasteText} onChange={(event) => setInputText(event.target.value)} rows={10} placeholder="Claudeの答えをここに貼り付け" className="min-h-[220px] w-full rounded-control border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
             <p className="text-xs font-medium text-sub">入力内容はこの端末に下書き保存します（上限250KB）。保存が成功すると下書きを削除します。</p>
           </section>
           {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
@@ -834,7 +924,7 @@ export function ManusAnalysisImportFlow({
         <section className="space-y-4 rounded-card border border-line bg-surface p-5 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success-text"><Check className="h-6 w-6" /></span>
           <div><p className="text-xs font-semibold text-main-text">取り込み完了</p><h1 className="mt-1 text-xl font-bold text-ink">取材記録に保存しました</h1><p className="mt-2 text-sm font-medium text-sub">{selectedStore?.name}／{selectedRecord?.title ?? "新しい記録"}</p></div>
-          <span className="inline-flex min-h-[28px] items-center rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent">Manus作成</span>
+          <span className="inline-flex min-h-[28px] items-center rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent">外部解析</span>
           <p className="text-xs font-medium text-sub">5項目を保存し、端末の下書きを削除しました。点数カード・再解析ボタンは表示しません。</p>
           <button type="button" onClick={onFinish} className="min-h-[48px] w-full rounded-control bg-main px-4 text-sm font-semibold text-white">取材一覧へ戻る</button>
         </section>
