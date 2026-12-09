@@ -504,7 +504,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   return (
     <div>
       <div className="mx-auto mb-3 max-w-6xl">
-        <div role="tablist" aria-label="研修の使い方" className="grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
+        <div role="tablist" aria-label="研修の使い方" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1">
           {(
             [
               ["field", "現場", "要点をすぐ確認"],
@@ -519,12 +519,12 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
                 role="tab"
                 aria-selected={on}
                 onClick={() => changeMode(key)}
-                className={`flex min-h-[48px] flex-col items-center justify-center rounded-[10px] px-2 leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  on ? "bg-[#5B3A29] text-white shadow-xs" : "text-ink hover:bg-surface"
+                className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-2 leading-tight transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  on ? "bg-surface text-[#5B3A29] shadow-[0_1px_3px_rgba(42,31,23,0.12)]" : "text-sub"
                 }`}
               >
                 <span className="text-[15px] font-bold">{label}</span>
-                <span className={`text-[11px] font-semibold ${on ? "text-white/80" : "text-sub"}`}>{sub}</span>
+                <span className="text-[11px] font-medium text-sub">{sub}</span>
               </button>
             );
           })}
