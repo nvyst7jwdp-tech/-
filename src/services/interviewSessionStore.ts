@@ -26,6 +26,8 @@ export interface ResumableInterviewDraft {
   proposedProducts: string[];
   contractProducts: string[];
   savedAt: string;
+  /** 取材を始めた時刻（経過時間の表示用） */
+  startedAt?: string;
 }
 
 /** 取材を終えて保存した記録。画面はこれを見て、Claude の取り込み画面を開く */
@@ -52,6 +54,8 @@ export interface InterviewSessionState {
   errorMsg: string;
   statusMsg: string;
   toastMsg: string;
+  /** 取材を始めた時刻（ISO）。経過時間の表示に使う。進行中でなければ空 */
+  startedAt: string;
   /** 取材を保存し終えた記録（Claude の取り込みへ進む用）。画面が受け取ったら消す */
   finishedRecord: FinishedInterviewRecord | null;
 }
@@ -83,6 +87,7 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
       followUpTime: parsed.followUpTime ?? "",
       // 以前の下書き（アプリ内録音・外部録音・Meet のボット録音）も、ボイスメモの取材として再開する
       savedAt: parsed.savedAt ?? new Date().toISOString(),
+      startedAt: typeof parsed.startedAt === "string" ? parsed.startedAt : undefined,
     };
   } catch {
     return null;
@@ -107,6 +112,7 @@ let state: InterviewSessionState = {
   errorMsg: "",
   statusMsg: "",
   toastMsg: "",
+  startedAt: initialDraft?.startedAt ?? "",
   finishedRecord: null,
 };
 
@@ -135,6 +141,7 @@ function persistSessionToStorage() {
           proposedProducts: state.proposedProducts,
           contractProducts: state.contractProducts,
           savedAt: new Date().toISOString(),
+          startedAt: state.startedAt,
         })
       );
     }
@@ -188,6 +195,8 @@ export function confirmResumeInterview(): void {
     proposedProducts: draft.proposedProducts,
     contractProducts: draft.contractProducts,
     errorMsg: "",
+    // 以前の下書きに開始時刻が無ければ、再開した時刻から数える
+    startedAt: draft.startedAt || new Date().toISOString(),
   });
 }
 
@@ -239,6 +248,7 @@ export function beginInterviewSessionState(store: ScheduledInterviewStore | null
     contractProducts: [],
     errorMsg: "",
     statusMsg: "",
+    startedAt: new Date().toISOString(),
     finishedRecord: null,
   });
   return true;

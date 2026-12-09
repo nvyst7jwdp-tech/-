@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckSquare,
+  Check,
   Sparkles,
   ListChecks,
   ThumbsUp,
@@ -369,6 +370,15 @@ function formatDateTimeJa(iso: string): string {
   });
 }
 
+/** 経過時間を「m:ss」（1時間以上は「h:mm:ss」）で表す */
+function formatElapsed(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
 function formatDateSectionJa(ymd: string): string {
   if (!ymd) return "日付未設定";
   const parts = ymd.split("-").map(Number);
@@ -427,6 +437,13 @@ export function RecordingScreen({
   const [transcriptTagFilter, setTranscriptTagFilter] = useState<"すべて" | TranscriptTag>("すべて");
   const [activeSummaryIdx, setActiveSummaryIdx] = useState<number | null>(null);
   const turnRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  /** 要点から飛んだ先の会話を一時的に色付けする（gurupo-quote-flash）。seq で同じ行でも付け直す */
+  const [flashTurn, setFlashTurn] = useState<{ idx: number; seq: number } | null>(null);
+  useEffect(() => {
+    if (!flashTurn) return;
+    const t = window.setTimeout(() => setFlashTurn(null), 1700);
+    return () => window.clearTimeout(t);
+  }, [flashTurn]);
 
   const [scheduledStores, setScheduledStores] = useState<ScheduledInterviewStore[]>([]);
   const [customerStores, setCustomerStores] = useState<StoreRecord[]>([]);
@@ -444,6 +461,8 @@ export function RecordingScreen({
   const [startNoticeText, setStartNoticeText] = useState(startNotice ?? "");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
+  /** 店舗選びの切り替え：取材予定／登録店舗／Web・SNS・マップ */
+  const [storeSourceTab, setStoreSourceTab] = useState<"scheduled" | "customers" | "external">("scheduled");
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
     history: true,
   });
@@ -472,6 +491,34 @@ export function RecordingScreen({
     const t = window.setInterval(() => setNowTick(Date.now()), 30_000);
     return () => window.clearInterval(t);
   }, []);
+
+  // 取材の経過時間（進行中の画面を見ている間だけ1秒ごと）
+  const [clockTick, setClockTick] = useState(() => Date.now());
+  const showingFlow = session.isSessionActive && sessionViewMode === "flow";
+  useEffect(() => {
+    if (!showingFlow) return;
+    setClockTick(Date.now());
+    const t = window.setInterval(() => setClockTick(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [showingFlow]);
+
+  // ステップを進んだか戻ったかで、切り替えの向きを決める（gurupo-slide-next / prev）
+  const stepMotionRef = useRef<{ step: InterviewStep; dir: "next" | "prev" | "" }>({
+    step: session.activeStep,
+    dir: "",
+  });
+  if (stepMotionRef.current.step !== session.activeStep) {
+    stepMotionRef.current = {
+      step: session.activeStep,
+      dir: session.activeStep > stepMotionRef.current.step ? "next" : "prev",
+    };
+  }
+  const stepMotionClass =
+    stepMotionRef.current.dir === "next"
+      ? "gurupo-slide-next"
+      : stepMotionRef.current.dir === "prev"
+      ? "gurupo-slide-prev"
+      : "";
 
   const reloadAppts = async () => {
     setLoadingAppts(true);
@@ -628,6 +675,20 @@ export function RecordingScreen({
     showAllInterviewed || isSearchingStores
       ? filteredInterviewedCustomers
       : filteredInterviewedCustomers.slice(0, STORE_LIST_INITIAL);
+
+  // 店舗リストを読み終えたら、最初に見せる切り替えを決める（一度だけ）。
+  // 取材予定が無い、または選択済みの店が取材予定に無いときは「登録店舗」を開く。
+  const storeTabDecidedRef = useRef(false);
+  useEffect(() => {
+    if (loadingAppts || storeTabDecidedRef.current) return;
+    storeTabDecidedRef.current = true;
+    const chosenInScheduled = chosenStoreId
+      ? scheduledStores.some((st) => st.id === chosenStoreId)
+      : false;
+    if (scheduledStores.length === 0 || (chosenStoreId && !chosenInScheduled)) {
+      if (customerStores.length > 0) setStoreSourceTab("customers");
+    }
+  }, [loadingAppts, chosenStoreId, scheduledStores, customerStores]);
 
   const startedStoreId =
     (session.isSessionActive && session.sessionStore?.id) ||
@@ -875,54 +936,74 @@ export function RecordingScreen({
   if (session.isSessionActive && sessionViewMode === "flow") {
     const st = session.sessionStore;
     const step = session.activeStep;
+    const startedMs = session.startedAt ? Date.parse(session.startedAt) : NaN;
+    const elapsedText = Number.isFinite(startedMs)
+      ? formatElapsed(Math.max(0, clockTick - startedMs))
+      : "--:--";
 
     return (
       <div className="space-y-4">
-        {sessionTopBanner}
-
-
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-medium text-main-text">取材進行中（状態保持ON）</p>
-            <h1 className="text-lg font-bold text-ink">
-              {st ? st.name : "取材セッション"}
-            </h1>
+        {/* 取材中のバー：店名と経過時間（録音はボイスメモで行うので、録音中の印は出さない） */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3 rounded-card bg-accent px-4 py-3 text-on-accent shadow-card">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium opacity-80">取材中</p>
+              <h1 className="truncate text-base font-semibold">
+                {st ? st.name : "取材セッション"}
+              </h1>
+            </div>
+            <div
+              className="flex shrink-0 items-center gap-1.5 rounded-control bg-white/10 px-2.5 py-1.5"
+              aria-label={`経過時間 ${elapsedText}`}
+            >
+              <Clock className="h-4 w-4 opacity-80" />
+              <span className="font-mono text-base font-semibold tabular-nums">{elapsedText}</span>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => cancelInterviewSessionState()}
-            data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
-            className="min-h-[44px] rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-sub"
-          >
-            中断して戻る
-          </button>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => cancelInterviewSessionState()}
+              data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
+              className="min-h-[44px] rounded-control border border-line bg-surface px-3 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            >
+              中断して戻る
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-1 rounded-card border border-line bg-surface-2 p-1.5">
+        {sessionTopBanner}
+
+        {/* 5ステップ：今のステップは塗り、終わったステップはチェック */}
+        <ol className="grid grid-cols-5 gap-1 rounded-card border border-line bg-surface p-1.5 shadow-sm">
           {INTERVIEW_STEPS.map((s) => {
             const active = step === s.id;
             const done = step > s.id;
             return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => goToInterviewStep(s.id as InterviewStep)}
-                className={`flex min-h-[44px] flex-col items-center justify-center rounded-control px-1 py-1 text-center transition-colors ${
-                  active
-                    ? "bg-accent text-white"
-                    : done
-                    ? "bg-success-soft text-success-text"
-                    : "text-sub"
-                }`}
-              >
-                <span className="text-xs font-medium">{s.id}</span>
-                <span className="mt-0.5 line-clamp-1 text-xs font-medium leading-tight">
-                  {s.label}
-                </span>
-              </button>
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => goToInterviewStep(s.id as InterviewStep)}
+                  aria-current={active ? "step" : undefined}
+                  className={`flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-center transition-none [-webkit-tap-highlight-color:transparent] ${
+                    active ? "bg-accent text-on-accent" : done ? "text-success-text active:bg-surface-2" : "text-sub active:bg-surface-2"
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
+                      active ? "bg-white/20" : done ? "bg-success text-white" : "border border-line"
+                    }`}
+                  >
+                    {done ? <Check className="h-3 w-3" strokeWidth={3} /> : s.id}
+                  </span>
+                  <span className={`line-clamp-1 text-[11px] leading-tight ${active ? "font-semibold" : "font-medium"}`}>
+                    {s.label}
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ol>
 
         {displayError && (
           <div className="flex items-start gap-2 rounded-card border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">
@@ -932,6 +1013,8 @@ export function RecordingScreen({
         )}
 
 
+        {/* ステップの中身：進んだら右から、戻ったら左から（left と opacity だけ） */}
+        <div key={step} className={stepMotionClass}>
         {step === 1 && (
           <section className="space-y-3 rounded-card border border-line bg-surface p-4">
             <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -967,13 +1050,33 @@ export function RecordingScreen({
             <p className="text-xs font-medium text-sub">
               記事掲載用の写真を撮影しながらチェックしてください。ボイスメモの録音は止めずに続けてください。
             </p>
-            <div className="space-y-2">
+            {(() => {
+              const photoDone = PHOTO_CHECKLIST.filter((_, i) => Boolean(session.checkedPhotos[i])).length;
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-medium text-sub">
+                    <span>撮影の進み具合</span>
+                    <span className="tabular-nums">
+                      {photoDone} / {PHOTO_CHECKLIST.length}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+                    <div
+                      className="h-full rounded-full bg-success motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out"
+                      style={{ width: `${Math.round((photoDone / Math.max(1, PHOTO_CHECKLIST.length)) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+            <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
               {PHOTO_CHECKLIST.map((item, idx) => {
                 const checked = Boolean(session.checkedPhotos[idx]);
                 return (
                   <button
                     key={idx}
                     type="button"
+                    aria-pressed={checked}
                     onClick={() =>
                       updateSessionFields({
                         checkedPhotos: {
@@ -982,10 +1085,8 @@ export function RecordingScreen({
                         },
                       })
                     }
-                    className={`flex min-h-[42px] w-full items-start gap-2.5 rounded-control border-2 px-3 py-2 text-left text-xs font-semibold ${
-                      checked
-                        ? "border-success/40 bg-success-soft text-success-text"
-                        : "border-line bg-surface text-ink"
+                    className={`flex min-h-[44px] w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${
+                      checked ? "bg-surface-2/60 font-medium text-sub" : "font-medium text-ink"
                     }`}
                   >
                     <CheckSquare
@@ -993,7 +1094,7 @@ export function RecordingScreen({
                         checked ? "text-success" : "text-sub"
                       }`}
                     />
-                    <span>{item}</span>
+                    <span className={checked ? "line-through decoration-line-strong" : ""}>{item}</span>
                   </button>
                 );
               })}
@@ -1057,7 +1158,7 @@ export function RecordingScreen({
 
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
                 <div
-                  className="h-full rounded-full bg-success transition-all"
+                  className="h-full rounded-full bg-success motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out"
                   style={{
                     width: `${Math.round(
                       (checkedQuestionCount / Math.max(1, TOTAL_INTERVIEW_QUESTIONS)) * 100
@@ -1066,23 +1167,21 @@ export function RecordingScreen({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
                 {INTERVIEW_QUESTION_CATEGORIES.map((cat) => {
                   const isOpen = Boolean(openQuestionCats[cat.id]);
                   const catDone = cat.questions.filter((q) =>
                     Boolean(session.checkedQuestions[q.id])
                   ).length;
                   return (
-                    <div
-                      key={cat.id}
-                      className="overflow-hidden rounded-control border-2 border-line bg-surface"
-                    >
+                    <div key={cat.id}>
                       <button
                         type="button"
+                        aria-expanded={isOpen}
                         onClick={() =>
                           setOpenQuestionCats((prev) => ({ ...prev, [cat.id]: !prev[cat.id] }))
                         }
-                        className="flex min-h-[42px] w-full items-center justify-between gap-2 bg-surface px-3 py-2 text-left"
+                        className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                       >
                         <span className="text-xs font-semibold text-ink">{cat.title}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -1096,8 +1195,9 @@ export function RecordingScreen({
                           )}
                         </div>
                       </button>
-                      {isOpen && (
-                        <div className="space-y-1.5 border-t border-line p-2">
+                      <div className="gurupo-accordion-body" data-open={isOpen ? "true" : "false"}>
+                        <div className="gurupo-accordion-inner" inert={!isOpen}>
+                        <div className="divide-y divide-line border-t border-line">
                           {cat.questions.map((q) => {
                             const checked = Boolean(session.checkedQuestions[q.id]);
                             return (
@@ -1112,15 +1212,14 @@ export function RecordingScreen({
                                     },
                                   })
                                 }
-                                className={`flex min-h-[42px] w-full items-start gap-2 rounded-control border-2 px-2.5 py-2 text-left text-xs font-semibold ${
-                                  checked
-                                    ? "border-success/40 bg-success-soft text-success-text"
-                                    : "border-line bg-surface text-ink"
+                                aria-pressed={checked}
+                                className={`flex min-h-[44px] w-full items-start gap-2 px-3 py-2.5 text-left text-xs font-medium transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${
+                                  checked ? "bg-surface-2/60 text-sub" : "text-ink"
                                 }`}
                               >
                                 <span
-                                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white ${
-                                    checked ? "bg-success" : "bg-accent"
+                                  className={`mt-0.5 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${
+                                    checked ? "bg-success text-white" : "border border-line text-sub"
                                   }`}
                                 >
                                   Q{q.id}
@@ -1130,7 +1229,8 @@ export function RecordingScreen({
                             );
                           })}
                         </div>
-                      )}
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -1339,6 +1439,7 @@ export function RecordingScreen({
             </div>
           </section>
         )}
+        </div>
       </div>
     );
   }
@@ -1536,21 +1637,26 @@ export function RecordingScreen({
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
               {/* 取材採点カード（Manus作成の記録は仮点数になるため出さない） */}
               {selectedDetail.analysisSource !== "manus" && (
-              <section className="rounded-card border border-line bg-surface p-4">
+              <section className="rounded-card border border-line bg-surface p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-medium text-sub">取材パフォーマンス採点</p>
                     {SCORE_SCHEME_BADGE[getScoreScheme(score)] && (
-                      <p className="mt-0.5 inline-block rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-sub">
+                      <p className="mt-0.5 inline-block rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-sub">
                         {SCORE_SCHEME_BADGE[getScoreScheme(score)]}
                       </p>
                     )}
-                    <p className="text-2xl font-bold tabular-nums text-ink">
-                      {score.totalScore}
-                      <span className="ml-1 text-xs font-medium text-sub">
-                        / {score.maxScore}点（達成率 {scorePercent(score)}%）
-                      </span>
+                    <p className="mt-1 flex items-baseline gap-1 tabular-nums text-ink">
+                      <span className="text-4xl font-bold leading-none">{score.totalScore}</span>
+                      <span className="text-sm font-medium text-sub">/ {score.maxScore}点</span>
                     </p>
+                    <div className="mt-2 h-2 w-40 max-w-full overflow-hidden rounded-full bg-surface-2">
+                      <div
+                        className="gurupo-bar-grow h-full rounded-full bg-main"
+                        style={{ width: `${scorePercent(score)}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">達成率 {scorePercent(score)}%</p>
                   </div>
                   <span
                     className={`flex h-12 w-12 items-center justify-center rounded-card border text-lg font-bold ${
@@ -1569,19 +1675,22 @@ export function RecordingScreen({
                 {score.summaryComment && (
                   <p className="mt-2 text-xs font-medium text-sub">{score.summaryComment}</p>
                 )}
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {score.breakdown.map((b) => (
-                    <div key={b.label} className="rounded-control border border-line bg-surface p-2.5">
-                      <div className="flex items-center justify-between text-xs font-medium">
+                <div className="mt-3 grid grid-cols-1 gap-x-6 border-t border-line sm:grid-cols-2">
+                  {score.breakdown.map((b, bi) => (
+                    <div key={b.label} className="border-b border-line py-2.5 last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
+                      <div className="flex items-center justify-between gap-2 text-xs font-medium">
                         <span className="text-ink">{b.label}</span>
-                        <span className="tabular-nums text-main-text">
-                          {b.score}/{b.max}
+                        <span className="shrink-0 tabular-nums text-sub">
+                          <span className="font-semibold text-ink">{b.score}</span>/{b.max}
                         </span>
                       </div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
                         <div
-                          className="h-full rounded-full bg-main"
-                          style={{ width: `${Math.round((b.score / Math.max(1, b.max)) * 100)}%` }}
+                          className="gurupo-bar-grow h-full rounded-full bg-main"
+                          style={{
+                            width: `${Math.round((b.score / Math.max(1, b.max)) * 100)}%`,
+                            animationDelay: `${Math.min(bi * 40, 300)}ms`,
+                          }}
                         />
                       </div>
                       {b.comment && (
@@ -1597,20 +1706,27 @@ export function RecordingScreen({
               <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">
                 <div className="space-y-4 md:col-span-7">
                   {/* 横切り替えタブ：要点 / 商材提案 / タスク / アウト / フィードバック */}
-                  <div className="flex gap-1 overflow-x-auto rounded-card border border-line bg-surface-2 p-1">
+                  <div role="tablist" aria-label="解析結果" className="gurupo-hscroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
                     {analysisTabs.map((t) => (
                       <button
                         key={t.id}
                         type="button"
+                        role="tab"
+                        aria-selected={detailTab === t.id}
                         onClick={() => setDetailTab(t.id)}
-                        className={`min-h-[38px] shrink-0 flex-1 rounded-control px-2.5 text-xs font-semibold transition-colors ${
-                          detailTab === t.id ? "bg-accent text-white" : "text-sub"
+                        className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                          detailTab === t.id
+                            ? "border-accent bg-accent font-semibold text-on-accent"
+                            : "border-line bg-surface font-medium text-sub active:bg-surface-2"
                         }`}
                       >
                         {t.label}
                       </button>
                     ))}
                   </div>
+
+                  {/* タブの中身：切り替えたらふわっと出す（opacity だけ） */}
+                  <div key={detailTab} className="gurupo-screen-enter space-y-4">
 
                   {detailTab === "summary" && (
                     <section className="rounded-card border border-line bg-surface p-4">
@@ -1619,7 +1735,7 @@ export function RecordingScreen({
                         <span>要点（{selectedDetail.summaryPoints.length}件）</span>
                       </h3>
                       {selectedDetail.summaryPoints.length > 0 ? (
-                        <ul className="mt-3 space-y-2.5">
+                        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-control border border-line">
                           {selectedDetail.summaryPoints.map((pt, idx) => {
                             const isLinked = activeSummaryIdx === idx;
                             return (
@@ -1645,13 +1761,15 @@ export function RecordingScreen({
                                           behavior: "smooth",
                                           block: "center",
                                         });
+                                        // 飛んだ先の会話を一時的に色付けする（gurupo-quote-flash）
+                                        setFlashTurn({ idx: targetIdx, seq: Date.now() });
                                       }, 60);
                                     }
                                   }}
-                                  className={`flex w-full items-start gap-2.5 rounded-control border-2 px-3 py-2.5 text-left text-xs font-semibold leading-relaxed transition ${
+                                  className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control px-3 py-2.5 text-left text-xs font-medium leading-relaxed transition-none [-webkit-tap-highlight-color:transparent] ${
                                     isLinked
-                                      ? "border-appo bg-appo-soft text-appo-text"
-                                      : "border-line bg-surface text-ink hover:border-appo/50"
+                                      ? "bg-appo-soft text-appo-text"
+                                      : "text-ink active:bg-surface-2"
                                   }`}
                                 >
                                   <span
@@ -1920,6 +2038,7 @@ export function RecordingScreen({
                       </div>
                     </section>
                   )}
+                  </div>
                 </div>
 
                 {/* 右カラム（縦画面では下部）：話者分離・ハイライト付き文字起こし */}
@@ -1959,19 +2078,20 @@ export function RecordingScreen({
                           activeSummaryIdx !== null && turn.summaryIndex === activeSummaryIdx;
                         const quote = turn.evidenceQuote?.trim();
                         const quoteIdx = quote ? turn.text.indexOf(quote) : -1;
+                        const isFlash = flashTurn?.idx === idx;
                         return (
                           <div
-                            key={idx}
+                            key={isFlash ? `${idx}-${flashTurn.seq}` : idx}
                             ref={(el) => {
                               turnRefs.current[idx] = el;
                             }}
-                            className={`rounded-card border p-3.5 text-xs transition ${
+                            className={`rounded-card border p-3.5 text-xs ${
                               isSummaryMatch
-                                ? "border-appo bg-appo-soft/80 ring-2 ring-appo/40"
+                                ? "border-appo/50 bg-appo-soft/80"
                                 : isStaff
-                                ? "border-line border-l-4 border-l-line-strong bg-surface"
-                                : "border-warning/40 border-l-4 border-l-main bg-main-soft"
-                            }`}
+                                ? "border-line bg-surface"
+                                : "border-line bg-main-soft/60"
+                            }${isFlash ? " gurupo-quote-flash" : ""}`}
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
@@ -2189,16 +2309,19 @@ export function RecordingScreen({
         </button>
       ) : null}
 
-      <section className="space-y-3 rounded-card border border-line bg-surface p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-            <CalendarClock className="h-4 w-4 text-main-text" />
-            <span>取材する店舗を選択</span>
-          </h2>
+      <section className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold text-ink">
+              <CalendarClock className="h-4 w-4 text-main-text" />
+              <span>新しい取材を始める</span>
+            </h2>
+            <p className="mt-0.5 text-xs font-medium text-sub">店舗を選んで「取材開始」を押すと、ボイスメモの録音も始まります。</p>
+          </div>
           <button
             type="button"
             onClick={() => void reloadAppts()}
-            className="text-xs font-semibold text-main-text"
+            className="min-h-[44px] shrink-0 rounded-control px-2 text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
           >
             更新
           </button>
@@ -2211,8 +2334,39 @@ export function RecordingScreen({
             value={storeSearch}
             onChange={(e) => setStoreSearch(e.target.value)}
             placeholder="店舗名・住所で検索..."
-            className="min-h-[40px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-xs font-semibold text-ink focus:border-main focus:outline-none"
+            className="min-h-[44px] w-full rounded-control border border-line-strong bg-surface pl-9 pr-3 text-sm font-medium text-ink focus:border-main focus:outline-none"
           />
+        </div>
+
+        {/* どこから選ぶか：取材予定／登録店舗／Web・SNS・マップ */}
+        <div role="tablist" aria-label="店舗の探し方" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
+          {([
+            { id: "scheduled", label: "取材予定", count: filteredScheduled.length },
+            {
+              id: "customers",
+              label: "登録店舗",
+              count: filteredPendingCustomers.length + filteredInterviewedCustomers.length,
+            },
+            { id: "external", label: "Web検索", count: storeSearch.trim().length >= 2 ? externalCandidates.length : null },
+          ] as const).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={storeSourceTab === t.id}
+              onClick={() => setStoreSourceTab(t.id)}
+              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-[10px] px-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                storeSourceTab === t.id
+                  ? "bg-surface font-semibold text-ink shadow-sm"
+                  : "font-medium text-sub active:bg-surface"
+              }`}
+            >
+              <span className="whitespace-nowrap">{t.label}</span>
+              {t.count !== null && (
+                <span className="tabular-nums text-[11px] text-sub">{t.count}</span>
+              )}
+            </button>
+          ))}
         </div>
 
         {loadingAppts ? (
@@ -2254,6 +2408,8 @@ export function RecordingScreen({
                   同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
                 </p>
               )}
+              {storeSourceTab === "scheduled" && (
+              <>
               {nextAfterDone && (
                 <button
                   type="button"
@@ -2299,6 +2455,8 @@ export function RecordingScreen({
                   取材予定が近い店舗（{filteredScheduled.length}件）
                 </p>
               )}
+              {visibleScheduled.length > 0 && (
+              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
               {visibleScheduled.map((st) => {
                 const selected = st.id === chosenStoreId;
                 const isToday = st.appointmentDate === todayYmd;
@@ -2311,10 +2469,11 @@ export function RecordingScreen({
                     key={st.id}
                     type="button"
                     onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
+                    aria-pressed={selected}
+                    className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
                       selected
-                        ? "border-main bg-main-soft"
-                        : "border-line bg-surface"
+                        ? "bg-main-soft ring-1 ring-inset ring-main"
+                        : "bg-surface active:bg-surface-2"
                     }`}
                   >
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -2363,6 +2522,8 @@ export function RecordingScreen({
                   </button>
                 );
               })}
+              </div>
+              )}
               {!isSearchingStores && filteredScheduled.length > STORE_LIST_INITIAL && (
                 <button
                   type="button"
@@ -2375,11 +2536,28 @@ export function RecordingScreen({
                 </button>
               )}
 
+              {filteredScheduled.length === 0 && (
+                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
+                  {isSearchingStores ? "取材予定に該当する店舗はありません。" : "取材予定の店舗はありません。「登録店舗」から選べます。"}
+                </p>
+              )}
+              </>
+              )}
+
+              {storeSourceTab === "customers" && (
+              <>
+              {filteredPendingCustomers.length === 0 && filteredInterviewedCustomers.length === 0 && (
+                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
+                  該当する登録店舗はありません。
+                </p>
+              )}
               {filteredPendingCustomers.length > 0 && (
                 <p className="pt-1 text-xs font-medium text-sub">
                   顧客リストから選択（{filteredPendingCustomers.length}件）
                 </p>
               )}
+              {visiblePendingCustomers.length > 0 && (
+              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
               {visiblePendingCustomers.map((st) => {
                 const selected = st.id === chosenStoreId;
                 return (
@@ -2387,10 +2565,11 @@ export function RecordingScreen({
                     key={st.id}
                     type="button"
                     onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
+                    aria-pressed={selected}
+                    className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
                       selected
-                        ? "border-main bg-main-soft"
-                        : "border-line bg-surface"
+                        ? "bg-main-soft ring-1 ring-inset ring-main"
+                        : "bg-surface active:bg-surface-2"
                     }`}
                   >
                     <StoreNameLine name={st.name} />
@@ -2402,6 +2581,8 @@ export function RecordingScreen({
                   </button>
                 );
               })}
+              </div>
+              )}
               {!isSearchingStores && filteredPendingCustomers.length > STORE_LIST_INITIAL && (
                 <button
                   type="button"
@@ -2419,6 +2600,8 @@ export function RecordingScreen({
                   取材済みの店舗（{filteredInterviewedCustomers.length}件）
                 </p>
               )}
+              {visibleInterviewedCustomers.length > 0 && (
+              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
               {visibleInterviewedCustomers.map((st) => {
                 const selected = st.id === chosenStoreId;
                 return (
@@ -2426,10 +2609,11 @@ export function RecordingScreen({
                     key={st.id}
                     type="button"
                     onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
+                    aria-pressed={selected}
+                    className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
                       selected
-                        ? "border-main bg-main-soft"
-                        : "border-line bg-surface"
+                        ? "bg-main-soft ring-1 ring-inset ring-main"
+                        : "bg-surface active:bg-surface-2"
                     }`}
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -2446,6 +2630,8 @@ export function RecordingScreen({
                   </button>
                 );
               })}
+              </div>
+              )}
               {!isSearchingStores && filteredInterviewedCustomers.length > STORE_LIST_INITIAL && (
                 <button
                   type="button"
@@ -2458,8 +2644,16 @@ export function RecordingScreen({
                 </button>
               )}
 
-              {storeSearch.trim().length >= 2 && (
-                <div className="space-y-2 pt-2">
+              </>
+              )}
+
+              {storeSourceTab === "external" && storeSearch.trim().length < 2 && (
+                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
+                  上の検索欄に店舗名を2文字以上入れると、Web・SNS・マップから候補を探します。
+                </p>
+              )}
+              {storeSourceTab === "external" && storeSearch.trim().length >= 2 && (
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="flex items-center gap-1 text-xs font-medium text-appo-text">
                       <Globe className="h-3.5 w-3.5" />
@@ -2473,6 +2667,8 @@ export function RecordingScreen({
                     )}
                   </div>
 
+                  {externalCandidates.length > 0 && (
+                  <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
                   {externalCandidates.map((cand) => {
                     const isPicked = chosenExternalCandidate?.id === cand.id;
                     const badgeClass =
@@ -2489,10 +2685,11 @@ export function RecordingScreen({
                           setChosenExternalCandidate(cand);
                           setChosenStoreId("");
                         }}
-                        className={`w-full rounded-control border-2 p-3 text-left transition-colors ${
+                        aria-pressed={isPicked}
+                        className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
                           isPicked
-                            ? "border-main bg-main-soft"
-                            : "border-line bg-surface"
+                            ? "bg-main-soft ring-1 ring-inset ring-main"
+                            : "bg-surface active:bg-surface-2"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -2513,6 +2710,8 @@ export function RecordingScreen({
                       </button>
                     );
                   })}
+                  </div>
+                  )}
 
                   <button
                     type="button"
@@ -2699,15 +2898,19 @@ export function RecordingScreen({
             {storeFilter ? "この店舗の取材記録はまだありません。" : "該当する取材記録はありません。"}
           </div>
         ) : (
-          <div className="space-y-4">
-            {groupedByDate.map(([ymd, items]) => (
-              <div key={ymd} className="space-y-2">
-                <p className="text-xs font-medium text-sub">
-                  {formatDateSectionJa(ymd)}（{items.length}件）
+          <div className="space-y-6">
+            {groupedByDate.map(([ymd, items], gi) => (
+              <div key={ymd} className="space-y-2.5">
+                <p className="flex items-baseline gap-2 text-xs font-semibold text-ink">
+                  <span>{formatDateSectionJa(ymd)}</span>
+                  <span className="font-medium tabular-nums text-sub">{items.length}件</span>
                 </p>
-                {items.map((rec) => {
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((rec, ri) => {
                   const doneCount = rec.tasks.filter((t) => t.done).length;
                   const isUploadingTemp = rec.status === "uploading";
+                  const listScore =
+                    rec.analysisSource !== "manus" && rec.scoreCard ? rec.scoreCard : null;
                   return (
                     <button
                       key={rec.id}
@@ -2719,11 +2922,35 @@ export function RecordingScreen({
                           setSelectedDetailId(rec.id);
                         }
                       }}
-                      className="w-full rounded-card border border-line bg-surface p-3.5 text-left transition-opacity duration-100 active:opacity-80 disabled:opacity-90"
+                      style={gi === 0 ? { animationDelay: `${Math.min(ri * 40, 300)}ms` } : undefined}
+                      className={`${gi === 0 ? "gurupo-card-stagger " : ""}flex h-full w-full flex-col rounded-card border border-line bg-surface p-3.5 text-left shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] disabled:opacity-90`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold text-ink">{rec.title}</p>
-                        <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-ink">{rec.title}</p>
+                          <p className="mt-0.5 text-xs font-medium text-sub">
+                            {formatDateTimeJa(rec.recordedAt)}・担当：{rec.ownerName}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {rec.outcome && (
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                                OUTCOME_BADGE_STYLES[rec.outcome]
+                              }`}
+                            >
+                              {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
+                            </span>
+                          )}
+                          {listScore && (
+                            <span className="text-xs font-medium tabular-nums text-sub">
+                              <span className="text-base font-semibold text-ink">{listScore.totalScore}</span>
+                              /{listScore.maxScore}点
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-1">
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                               rec.recordingType === "interview"
@@ -2748,25 +2975,11 @@ export function RecordingScreen({
                               外部解析
                             </span>
                           )}
-                          {rec.outcome && (
-                            <span
-                              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                                OUTCOME_BADGE_STYLES[rec.outcome]
-                              }`}
-                            >
-                              {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
-                            </span>
-                          )}
                           {(rec.status === "processing" || rec.status === "error") && (
                             <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
                               未解析
                             </span>
                           )}
-                        </div>
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-sub">
-                        <span>{formatDateTimeJa(rec.recordedAt)}</span>
-                        <span>・担当：{rec.ownerName}</span>
                         {rec.outcome === "再対応" && rec.followUpDate && (
                           <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-text">
                             再対応：{rec.followUpDate}
@@ -2792,6 +3005,7 @@ export function RecordingScreen({
                     </button>
                   );
                 })}
+                </div>
               </div>
             ))}
           </div>
