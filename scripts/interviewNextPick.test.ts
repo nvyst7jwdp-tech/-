@@ -7,7 +7,7 @@ import {
   isInterviewHeroSchedule,
   isLateAppointment,
   pickCurrentAndNextInterview,
-  pickNearestInterview,
+  pickUpcomingInterview,
   appointmentTimeMs,
   proposedNextStorageKey,
   readProposedNextId,
@@ -295,46 +295,47 @@ await test("QA: 完了後は開始フラグが消えても、readProposedNextId 
 });
 
 
-await test("取材タブ：今の時刻にいちばん近い予定が今の取材（過ぎた古い予定より近い先の予定）", () => {
+await test("取材タブ：昔の予定は出さず、これからの予定でいちばん早いものが先頭", () => {
   const now = appointmentTimeMs("2026-12-10", "15:00")!;
   const items: PickableInterview[] = [
     { id: "old", appointmentDate: "2026-11-24", appointmentTime: "14:00" },
-    { id: "soon", appointmentDate: "2026-12-10", appointmentTime: "16:30" },
     { id: "later", appointmentDate: "2026-12-12", appointmentTime: "10:00" },
+    { id: "soon", appointmentDate: "2026-12-10", appointmentTime: "16:30" },
     { id: "nodate", appointmentDate: "", appointmentTime: "" },
   ];
-  const r = pickNearestInterview(items, (x) => x, { nowMs: now });
-  eq(r.current?.id, "soon");
-  eq(r.next, null);
-  eq(r.ordered.map((x) => x.id), ["soon", "later", "old", "nodate"]);
+  const r = pickUpcomingInterview(items, (x) => x, { nowMs: now });
+  eq(r.hero?.id, "soon");
+  eq(r.started, false);
 });
-await test("取材タブ：少し遅れた予定は、先の遠い予定より近ければ今の取材", () => {
-  const now = appointmentTimeMs("2026-12-10", "14:20")!;
+await test("取材タブ：開始を押さなくても、予定時刻から20分までは先頭、20分を過ぎたら次の予定", () => {
   const items: PickableInterview[] = [
     { id: "late", appointmentDate: "2026-12-10", appointmentTime: "14:00" },
-    { id: "far", appointmentDate: "2026-12-10", appointmentTime: "17:00" },
+    { id: "next", appointmentDate: "2026-12-10", appointmentTime: "17:00" },
   ];
-  eq(pickNearestInterview(items, (x) => x, { nowMs: now }).current?.id, "late");
+  const at = (hm: string) => pickUpcomingInterview(items, (x) => x, { nowMs: appointmentTimeMs("2026-12-10", hm)! }).hero?.id;
+  eq(at("14:19"), "late");
+  eq(at("14:20"), "late");
+  eq(at("14:21"), "next");
 });
-await test("取材タブ：同じ差なら先の予定を優先", () => {
-  const now = appointmentTimeMs("2026-12-10", "15:00")!;
-  const items: PickableInterview[] = [
-    { id: "before", appointmentDate: "2026-12-10", appointmentTime: "14:00" },
-    { id: "after", appointmentDate: "2026-12-10", appointmentTime: "16:00" },
-  ];
-  eq(pickNearestInterview(items, (x) => x, { nowMs: now }).current?.id, "after");
-});
-await test("取材タブ：開始したら、残りでいちばん近いものが次の取材先", () => {
+await test("取材タブ：開始した店は除き、残りでいちばん早い予定が次の取材先", () => {
   const now = appointmentTimeMs("2026-12-10", "15:00")!;
   const items: PickableInterview[] = [
     { id: "a", appointmentDate: "2026-12-10", appointmentTime: "15:00" },
     { id: "b", appointmentDate: "2026-12-10", appointmentTime: "17:00" },
     { id: "c", appointmentDate: "2026-11-01", appointmentTime: "10:00" },
   ];
-  const r = pickNearestInterview(items, (x) => x, { nowMs: now, startedId: "a" });
-  eq([r.current?.id, r.next?.id, r.started], ["a", "b", true]);
-  const done = pickNearestInterview(items.filter((x) => x.id !== "a"), (x) => x, { nowMs: now, startedId: "a" });
-  eq([done.current?.id, done.next?.id], ["b", "b"]);
+  const r = pickUpcomingInterview(items, (x) => x, { nowMs: now, startedId: "a" });
+  eq([r.hero?.id, r.started], ["b", true]);
+  const done = pickUpcomingInterview(items.filter((x) => x.id !== "a"), (x) => x, { nowMs: now, startedId: "a" });
+  eq([done.hero?.id, done.started], ["b", false]);
+});
+await test("取材タブ：これからの予定が無ければ先頭は空", () => {
+  const now = appointmentTimeMs("2026-12-10", "15:00")!;
+  const items: PickableInterview[] = [
+    { id: "old", appointmentDate: "2026-11-24", appointmentTime: "14:00" },
+    { id: "nodate", appointmentDate: "", appointmentTime: "" },
+  ];
+  eq(pickUpcomingInterview(items, (x) => x, { nowMs: now }).hero, null);
 });
 
 console.log(`\n${passed} passed, ${failed} failed, ${passed + failed} total`);

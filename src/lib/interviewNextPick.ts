@@ -190,36 +190,30 @@ export function appointmentTimeMs(date: string, time: string): number | null {
   return new Date(y, m - 1, d, hh, mm).getTime();
 }
 
+/** 予定時刻を過ぎても、この時間までは「今の取材」として先頭に残す（取材開始を押していなくても）。 */
+export const INTERVIEW_GRACE_MS = 20 * 60 * 1000;
+
 /**
- * 取材タブ用（gurupo-next-pick3）：今の時刻にいちばん近い予定を「今の取材」にする。
- * 近さは前後どちらでも時刻の差で比べ、同じ差なら先の予定を優先。日時の無い予定は最後。
- * 取材を開始した店（startedId）があれば、それを今の取材にし、残りでいちばん近いものを「次の取材先」にする。
- * 開始した店がもう一覧に無い（完了後）ときは、残りでいちばん近いものを次の取材先として返す。
+ * 取材タブ用（gurupo-next-pick5）：先頭に出す取材予定を決める。
+ * 予定時刻から20分を過ぎた予定は、取材開始を押していなくても飛ばし、次に早い予定を先頭にする。
+ * 取材を開始した店（startedId）は除き、残りでいちばん早いものを「次の取材先」にする。
+ * 日時の無い予定は先頭には出さない（ordered の末尾にだけ並べる）。
  */
-export function pickNearestInterview<T>(
+export function pickUpcomingInterview<T>(
   items: T[],
   get: (item: T) => PickableInterview,
-  opts: { nowMs: number; startedId?: string | null }
-): { current: T | null; next: T | null; started: boolean; ordered: T[] } {
-  const rank = (item: T): [number, number] => {
-    const p = get(item);
-    const ms = appointmentTimeMs(p.appointmentDate, p.appointmentTime);
-    if (ms === null) return [Number.POSITIVE_INFINITY, 1];
-    return [Math.abs(ms - opts.nowMs), ms >= opts.nowMs ? 0 : 1];
-  };
-  const ordered = [...items].sort((a, b) => {
-    const [da, fa] = rank(a);
-    const [db, fb] = rank(b);
-    if (da !== db) return da - db;
-    if (fa !== fb) return fa - fb;
-    return compareAppointments(get(a), get(b));
-  });
-  if (ordered.length === 0) return { current: null, next: null, started: false, ordered };
+  opts: { nowMs: number; startedId?: string | null; graceMs?: number }
+): { hero: T | null; started: boolean; ordered: T[] } {
   const startedId = opts.startedId || "";
-  if (startedId) {
-    const current = ordered.find((item) => get(item).id === startedId) ?? null;
-    const next = ordered.find((item) => get(item).id !== startedId) ?? null;
-    return { current: current ?? next, next, started: true, ordered };
-  }
-  return { current: ordered[0], next: null, started: false, ordered };
+  const grace = opts.graceMs ?? INTERVIEW_GRACE_MS;
+  const ordered = [...items].sort((a, b) => compareAppointments(get(a), get(b)));
+  const hero =
+    ordered.find((item) => {
+      const p = get(item);
+      if (startedId && p.id === startedId) return false;
+      const ms = appointmentTimeMs(p.appointmentDate, p.appointmentTime);
+      return ms !== null && ms >= opts.nowMs - grace;
+    }) ?? null;
+  const started = Boolean(startedId) && items.some((item) => get(item).id === startedId);
+  return { hero, started, ordered };
 }
