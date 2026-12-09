@@ -488,6 +488,23 @@ export function RecordingScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dedupedStoreList, scheduledIdSet, searchLower]
   );
+  // 取材予定の下に出す登録店舗の候補。まだ取材していない店を先に、取材済みは最近の順で後ろに
+  const customerCandidates = useMemo(() => {
+    const lastDate = (st: ScheduledInterviewStore) =>
+      customerStores.find((c) => c.id === st.id)?.lastInterviewDate || st.appointmentDate || "";
+    const pending = filteredOtherCustomers.filter((st) => !interviewedStoreIdSet.has(st.id));
+    const done = filteredOtherCustomers
+      .filter((st) => interviewedStoreIdSet.has(st.id))
+      .sort((a, b) => {
+        const da = lastDate(a);
+        const db = lastDate(b);
+        if (da !== db) return db.localeCompare(da);
+        return a.name.localeCompare(b.name, "ja");
+      });
+    return [...pending, ...done];
+  }, [filteredOtherCustomers, interviewedStoreIdSet, customerStores]);
+  const CANDIDATE_INITIAL = 6;
+  const [showAllCandidates, setShowAllCandidates] = useState(false);
   const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
   const resumeDialogRef = useRef<HTMLElement>(null);
   const isSearchingStores = searchLower.length > 0;
@@ -2369,7 +2386,7 @@ export function RecordingScreen({
               ) : (
                 <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-5 text-center">
                   <p className="text-xs font-medium text-sub">
-                    これからの取材予定はありません。ほかの店舗は上の検索で探してください。
+                    これからの取材予定はありません。下の登録店舗から選ぶか、上の検索で探してください。
                   </p>
                   <button
                     type="button"
@@ -2385,6 +2402,31 @@ export function RecordingScreen({
                   </button>
                 </div>
               )
+            )}
+
+            {storeSourceTab === "scheduled" && !loadingAppts && customerCandidates.length > 0 && (
+              /* 登録店舗の候補。押すと「取材を始めますか？」 */
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-sub">登録店舗から選ぶ（{customerCandidates.length}件）</p>
+                <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                  <div className="-mb-px grid md:-mr-px md:grid-cols-2 xl:grid-cols-3">
+                    {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st) => (
+                      <div key={st.id} className="border-b border-line md:border-r">
+                        {renderStoreRow(st, false)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {customerCandidates.length > CANDIDATE_INITIAL && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCandidates((v) => !v)}
+                    className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                  >
+                    {showAllCandidates ? "閉じる" : `もっと見る（残り${customerCandidates.length - CANDIDATE_INITIAL}件）`}
+                  </button>
+                )}
+              </div>
             )}
 
           </>
