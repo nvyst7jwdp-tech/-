@@ -360,7 +360,8 @@ export function ManusAnalysisImportFlow({
 
   const todayYmd = getLocalTodayYmd();
   const ownRecords = useMemo(
-    () => recordings.filter((record) => record.ownerUid === profile.uid && record.status !== "uploading" && record.status !== "processing"),
+    // 以前の音声解析で「解析中」「失敗」のまま残った記録も、取り込み先に選べるようにする（gurupo-voicememo）
+    () => recordings.filter((record) => record.ownerUid === profile.uid && record.status !== "uploading"),
     [recordings, profile.uid]
   );
   const storeRecords = (store: StoreOption) => ownRecords.filter((record) =>
@@ -925,7 +926,7 @@ export function ManusAnalysisImportFlow({
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success-text"><Check className="h-6 w-6" /></span>
           <div><p className="text-xs font-semibold text-main-text">取り込み完了</p><h1 className="mt-1 text-xl font-bold text-ink">取材記録に保存しました</h1><p className="mt-2 text-sm font-medium text-sub">{selectedStore?.name}／{selectedRecord?.title ?? "新しい記録"}</p></div>
           <span className="inline-flex min-h-[28px] items-center rounded-full border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent">外部解析</span>
-          <p className="text-xs font-medium text-sub">5項目を保存し、端末の下書きを削除しました。点数カード・再解析ボタンは表示しません。</p>
+          <p className="text-xs font-medium text-sub">5項目を保存し、端末の下書きを削除しました。点数カードは表示しません。</p>
           <button type="button" onClick={onFinish} className="min-h-[48px] w-full rounded-control bg-main px-4 text-sm font-semibold text-white">取材一覧へ戻る</button>
         </section>
       ) : null}

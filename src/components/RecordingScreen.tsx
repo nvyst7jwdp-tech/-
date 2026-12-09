@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
 import { dedupeStoresForDisplay, isUnnamedStore } from "../lib/storeDedup";
-import { AnalysisProgressNote } from "./AnalysisProgressNote";
 import { ManusAnalysisImportFlow } from "./ManusAnalysisImportFlow";
 import {
   Mic,
@@ -27,8 +26,6 @@ import {
   MessageSquareText,
   FileText,
   Play,
-  Upload,
-  RefreshCw,
   Search,
   AlertOctagon,
   Package,
@@ -44,9 +41,6 @@ import {
   fetchScheduledInterviews,
   getLocalTodayYmd,
   getLocalNowHm,
-  reanalyzeRecording,
-  analyzeTranscriptIntoRecording,
-  createTranscriptRecording,
   subscribeRecordings,
   updateRecordingTasks,
   type InterviewOutcome,
@@ -67,48 +61,17 @@ import {
   readProposedNextId,
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
-import { getLocalAudio, hasLocalAudio } from "../lib/localAudioCache";
+import { getLocalAudio } from "../lib/localAudioCache";
 import {
-  GURUPO_TRANSCRIPT,
   GURUPO_TRANSCRIPTFIX,
   GURUPO_TRANSCRIPTFIX2,
   GURUPO_TRANSCRIPTFIX3,
-  isTranscriptAttachAlreadyDone,
-  markTranscriptAttachDone,
-  TRANSCRIPT_FILE_GARBLED_MESSAGE,
-  TRANSCRIPT_FILE_REJECT_MESSAGE,
-  checkTranscriptText,
-  countTranscriptChars,
-  decodeTranscriptFileBytes,
-  endReanalyze,
-  isTranscriptTextFile,
-  tryBeginReanalyze,
 } from "../lib/transcriptImport";
 import {
-  BOT_NOTIFY_FAILED_MESSAGE,
-  MEET_OPEN_FAILED_MESSAGE,
-  notifyBotInterviewAbortedOnce,
-  GURUPO_BOTMEET,
-  MEET_LINK_INVALID_MESSAGE,
-  isBotMeetReady,
-  isValidMeetLink,
-  newBotSessionId,
-  notifyBotInterview,
-  openMeetLinkSync,
-  loadBotMeetSettingsFromAccount,
-  readBotMeetSettings,
-  saveBotMeetSettingsToAccount,
-  type BotMeetSettings,
-} from "../lib/botMeet";
-import { auth } from "../lib/firebase";
-import {
-  ANALYSIS_STUCK_MINUTES,
   SCORE_SCHEME_BADGE,
   getScoreScheme,
-  isAnalysisStuck,
   scorePercent,
 } from "../lib/analysisQuality";
-import { getAnalysisProgress } from "../services/analysisProgress";
 import {
   PRODUCT_GENRES,
   PRODUCT_MASTER,
@@ -128,25 +91,18 @@ import {
   BLOCKED_START_ACTIVE_MESSAGE,
   BLOCKED_START_RESUME_MESSAGE,
   cancelInterviewSessionState,
+  clearFinishedRecord,
   confirmResumeInterview,
   discardResumeInterview,
   finishInterviewNonBlocking,
-  finishInterviewWithImportedFile,
   getInterviewSessionState,
   goToInterviewStep,
-  hasUnfinishedInterview,
-  setBotNotice,
-  importExternalSessionAudio,
   showAppToast,
-  stopSessionRecording,
   subscribeInterviewSession,
-  switchToInAppRecording,
   updateSessionFields,
   type InterviewStep,
 } from "../services/interviewSessionStore";
 import {
-  EXTERNAL_AUDIO_ACCEPT,
-  EXTREC_MARKER,
   GURUPO_RECORD_SHORTCUT_NAME,
   SCGUIDE_MARKER,
   copyRecordShortcutName,
@@ -308,225 +264,56 @@ function ShortcutSetupGuide({ variant }: { variant: "session" | "list" }) {
       </div>
       {variant === "session" ? (
         <p className="text-xs font-medium text-sub">
-          録音はぐるポの中で自動的に始まります。ボイスメモで録った音声は、あとから「録音を取り込む」で選べます。
+          ショートカットを作っておくと、取材を開始すると同時にボイスメモの録音が始まります。
         </p>
       ) : null}
     </div>
   );
 }
 
-function TranscriptImportDialog({
-  title,
-  storeName,
-  submitLabel,
-  text,
-  onTextChange,
-  fileName,
-  error,
-  importing,
-  fileRef,
-  onPickFile,
-  onClose,
-  onSubmit,
-}: {
-  title: string;
-  storeName: string;
-  submitLabel: string;
-  text: string;
-  onTextChange: (v: string) => void;
-  fileName: string;
-  error: string;
-  importing: boolean;
-  fileRef: React.RefObject<HTMLInputElement | null>;
-  onPickFile: (file: File | undefined) => void;
-  onClose: () => void;
-  onSubmit: () => void;
-}) {
-  return (
-      <ModalPortal>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="gurupo-transcript-title"
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 px-3 pb-3 pt-10 sm:items-center"
-        onClick={() => {
-          if (!importing) onClose();
-        }}
-      >
-        <div
-          className="gurupo-toast-pop max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-card bg-surface p-4 shadow-raised"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <p id="gurupo-transcript-title" className="text-sm font-semibold text-ink">
-            {title}
-          </p>
-          <div className="rounded-control border-2 border-accent bg-accent-soft p-3">
-            <p className="text-xs font-medium text-sub">取り込む店舗</p>
-            <StoreNameLine name={storeName} />
-          </div>
-          <p className="text-xs font-medium text-sub">
-            ボットが作った文字起こしを下に貼り付けるか、テキストファイル（.txt）を選んでください。話者は行の先頭に【取材担当】【オーナー】のように書くと、話者ごとに整理されます。
-          </p>
-          <textarea
-            value={text}
-            onChange={(e) => onTextChange(e.target.value)}
-            disabled={importing}
-            rows={8}
-            placeholder={"【取材担当】本日はよろしくお願いします。\n【オーナー】よろしくお願いします。"}
-            className="min-h-[160px] w-full rounded-control border-2 border-line-strong bg-surface p-3 text-xs font-medium leading-relaxed text-ink focus:border-main focus:outline-none"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".txt,.md,text/plain,text/markdown"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                onPickFile(file);
-              }}
-            />
-            <button
-              type="button"
-              disabled={importing}
-              onClick={() => fileRef.current?.click()}
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-ink active:opacity-80 disabled:opacity-60"
-            >
-              <Upload className="h-4 w-4" />
-              <span>テキストファイルを選ぶ</span>
-            </button>
-            <span className="text-xs font-medium text-sub">
-              {countTranscriptChars(text).toLocaleString("ja-JP")}文字
-            </span>
-          </div>
-          {fileName ? (
-            <p className="truncate text-xs font-medium text-success-text">読み込み済み：{fileName}</p>
-          ) : null}
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-control border border-error/40 bg-error-soft px-3 py-2 text-xs font-semibold text-error-text"
-            >
-              {error}
-            </p>
-          ) : null}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={importing}
-              onClick={onClose}
-              className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub disabled:opacity-60"
-            >
-              閉じる
-            </button>
-            <button
-              type="button"
-              disabled={importing}
-              onClick={onSubmit}
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80 disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-            >
-              {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              <span>{importing ? "取り込んでいます..." : submitLabel}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-      </ModalPortal>
+/**
+ * ボイスメモの録音を始める（ショートカット「ぐるポ取材録音」を開く）。
+ * 押した流れの中で同期に呼ぶこと。取材開始と同時に呼ぶ（gurupo-vmstart）。
+ */
+function startVoiceMemoRecording(): void {
+  const opened = openGurupoRecordShortcut();
+  showAppToast(
+    opened
+      ? "ボイスメモの録音を始めます。録音が始まったら、ぐるポに戻って取材を続けてください。"
+      : "この端末ではボイスメモを開けません。iPhone のボイスメモで録音してください。"
   );
 }
 
-function ExternalRecorderGuide({
-  profile,
-  importedFileName,
-  uploading,
-  isRecording,
-  finishOnPick,
-  onAfterFinish,
-}: {
-  profile: UserProfile;
-  importedFileName: string;
-  uploading: boolean;
-  isRecording: boolean;
-  finishOnPick?: boolean;
-  onAfterFinish?: () => void;
-}) {
-  const fileRef = React.useRef<HTMLInputElement>(null);
+/** 取材中の録音の案内。録音はボイスメモだけで行う（gurupo-voicememo） */
+function VoiceMemoGuide({ step }: { step: InterviewStep }) {
   const apple = isAppleMobileDevice();
-
-  const onPicked = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    if (finishOnPick) {
-      void finishInterviewWithImportedFile(profile, file).then((finished) => {
-        if (!finished) return;
-        onAfterFinish?.();
-      });
-    } else {
-      void importExternalSessionAudio(profile, file);
-    }
-  };
-
+  // 最初のステップだけ少し詳しく出す
+  const first = step === 1;
   return (
     <section
-      data-gurupo-extrec={EXTREC_MARKER}
-      className="space-y-2.5 rounded-card border-2 border-main bg-main-soft p-3.5"
+      data-gurupo-voicememo="gurupo-voicememo"
+      className="space-y-2 rounded-card border border-line bg-surface p-3.5 shadow-sm"
     >
-      <p className="text-sm font-semibold text-ink">ボイスメモで録音した場合（任意）</p>
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+        <Mic className="h-4 w-4 text-main-text" />
+        <span>録音はボイスメモで</span>
+      </p>
       <p className="text-xs font-medium text-sub">
-        ぐるポの中の録音が止まっているときは、この下の「ぐるポの中で録音を始める」で再開できます。ボイスメモなど別のアプリで録音したときは、「録音を取り込む」から音声ファイルを選んでください。
+        {first
+          ? "取材の開始と同時にボイスメモの録音を始めています。ステップ5（今後について）が終わるまで止めないでください。録音が始まっていなければ、下のボタンで始めてください。"
+          : "ボイスメモの録音は、ステップ5（今後について）が終わるまで続けてください。"}
       </p>
       {apple ? (
         <button
           type="button"
-          onClick={() => {
-            const opened = openGurupoRecordShortcut();
-            showAppToast(
-              opened
-                ? "ボイスメモを開きます（任意）。録った音声は、戻ってから「録音を取り込む」で選べます。"
-                : "ショートカットを開けませんでした。ボイスメモで録音してください。"
-            );
-          }}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          onClick={startVoiceMemoRecording}
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-main-soft"
         >
-          <Mic className="h-4 w-4" />
-          <span>ボイスメモを開く（任意）</span>
-        </button>
-      ) : (
-        <p className="text-xs font-medium text-sub">
-          この端末では、本体の録音アプリで録音し、終わったら下のボタンから取り込んでください。
-        </p>
-      )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept={EXTERNAL_AUDIO_ACCEPT}
-        className="sr-only"
-        onChange={onPicked}
-      />
-      <button
-        type="button"
-        disabled={uploading}
-        onClick={() => fileRef.current?.click()}
-        className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-main bg-surface text-xs font-semibold text-main-text active:opacity-80 disabled:opacity-60"
-      >
-        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-        <span>{finishOnPick ? "録音を取り込んで完了" : "録音を取り込む"}</span>
-      </button>
-      {importedFileName ? (
-        <p className="truncate text-xs font-medium text-success-text">取り込み済み：{importedFileName}</p>
-      ) : null}
-      {!isRecording && !importedFileName ? (
-        <button
-          type="button"
-          onClick={() => switchToInAppRecording(profile)}
-          className="min-h-[44px] w-full rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub active:opacity-80"
-        >
-          ぐるポの中で録音を始める
+          <Mic className="h-4 w-4 text-main-text" />
+          <span>録音が始まっていないときはこちら</span>
         </button>
       ) : null}
-      {apple ? <ShortcutSetupGuide variant="session" /> : null}
+      {apple && first ? <ShortcutSetupGuide variant="session" /> : null}
     </section>
   );
 }
@@ -612,8 +399,6 @@ export function RecordingScreen({
   onClearStoreFilter,
   startNotice,
   onStartNoticeShown,
-  openDetailId,
-  onOpenDetailHandled,
 }: {
   profile: UserProfile;
   /** ホームの「取材を始める」から来たとき、この店舗を選択済みにする（開始前の確認モーダルは従来どおり出る） */
@@ -624,9 +409,6 @@ export function RecordingScreen({
   /** ホームの「取材を始める」で店舗を特定できなかったときの案内（ここで表示して消す） */
   startNotice?: string;
   onStartNoticeShown?: () => void;
-  /** 完了バナーの「結果を見る」から来たとき、この録音の詳細を開く（開いたら onOpenDetailHandled で消す） */
-  openDetailId?: string | null;
-  onOpenDetailHandled?: () => void;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
@@ -635,6 +417,12 @@ export function RecordingScreen({
   const [manusImportOpen, setManusImportOpen] = useState(false);
   const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
   const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
+  /** Claude の取り込み画面を開く（店舗と取り込み先の記録が分かっていれば選択済みにする） */
+  const openClaudeImport = (store: { id: string; name: string } | null, recordId?: string) => {
+    setManusImportStore(store && store.name ? store : null);
+    setManusImportRecordId(store && store.name ? recordId : undefined);
+    setManusImportOpen(true);
+  };
   const [detailTab, setDetailTab] = useState<DetailAnalysisTab>("summary");
   const [transcriptTagFilter, setTranscriptTagFilter] = useState<"すべて" | TranscriptTag>("すべて");
   const [activeSummaryIdx, setActiveSummaryIdx] = useState<number | null>(null);
@@ -652,11 +440,9 @@ export function RecordingScreen({
   const [localStatus, setLocalStatus] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [reanalyzingIds, setReanalyzingIds] = useState<Set<string>>(() => new Set());
   const [localAudioUrl, setLocalAudioUrl] = useState<string>("");
   const [startNoticeText, setStartNoticeText] = useState(startNotice ?? "");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
-  const finishImportRef = useRef<HTMLInputElement>(null);
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
     history: true,
@@ -680,94 +466,12 @@ export function RecordingScreen({
     };
   }, [selectedDetailId]);
 
-  // 「解析中のまま止まっている」録音の判定用（表示だけ。Firestore の status は書き換えない）
+  // 「いまの取材・次の取材」の判定に使う時刻（30秒ごと）
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNowTick(Date.now()), 30_000);
     return () => window.clearInterval(t);
   }, []);
-  const [localAudioIds, setLocalAudioIds] = useState<Set<string>>(() => new Set());
-  const pendingIdsKey = recordings
-    .filter((r) => r.status === "processing" || r.status === "error")
-    .map((r) => r.id)
-    .join(",");
-  useEffect(() => {
-    let cancelled = false;
-    const ids = pendingIdsKey ? pendingIdsKey.split(",") : [];
-    void Promise.all(ids.map(async (id) => ((await hasLocalAudio(id)) ? id : ""))).then((found) => {
-      if (!cancelled) setLocalAudioIds(new Set(found.filter(Boolean)));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [pendingIdsKey]);
-  // 完了バナーと振動は AppShell（useAnalysisDone）が出す。ここでは「結果を見る」で渡された録音の詳細を開き、採点の位置へ移るだけ。
-  const pendingScrollRef = useRef(false);
-  useEffect(() => {
-    if (!openDetailId || loadingList) return;
-    const target = recordings.find((r) => r.id === openDetailId);
-    onOpenDetailHandled?.();
-    if (!target) return;
-    pendingScrollRef.current = true;
-    setSelectedDetailId(target.id);
-  }, [openDetailId, loadingList, recordings, onOpenDetailHandled]);
-  useEffect(() => {
-    if (!selectedDetailId || !pendingScrollRef.current) return;
-    pendingScrollRef.current = false;
-    let tries = 0;
-    const timer = window.setInterval(() => {
-      tries += 1;
-      const el = document.getElementById("analysis-result-anchor");
-      if (el || tries >= 15) {
-        window.clearInterval(timer);
-        const reduce =
-          typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-      }
-    }, 100);
-    return () => window.clearInterval(timer);
-  }, [selectedDetailId]);
-  const isStuck = (rec: RecordingRecord) =>
-    isAnalysisStuck(rec, getAnalysisProgress(rec.id) !== undefined, nowTick);
-  // 再解析できるか（firestore.rules と同じ：本人またはマネージャー・管理者）と、音声が手元にあるか
-  const retryInfo = (rec: RecordingRecord): { allowed: boolean; reason: string } => {
-    if (rec.analysisSource === "manus") {
-      return { allowed: false, reason: "Claudeなど外部で解析した記録は再解析できません。" };
-    }
-    const permitted =
-      profile.role === "manager" || profile.role === "admin" || rec.ownerUid === profile.uid;
-    if (!permitted) {
-      return { allowed: false, reason: "再解析できるのは、録音した本人かマネージャー・管理者です。" };
-    }
-    // 文字起こしから作った記録は、保存してある原文で再解析できる（gurupo-transcript）
-    if (rec.source === "transcript" || rec.source === "bot") {
-      if (rec.sourceTranscript || (rec.source === "transcript" && rec.transcript)) {
-        return { allowed: true, reason: "" };
-      }
-      if (rec.source === "bot") {
-        return {
-          allowed: false,
-          reason: "ボットの文字起こしを待っています。「文字起こしを貼り付けて解析」から入れてください。",
-        };
-      }
-      return {
-        allowed: false,
-        reason: "取り込んだ文字起こしが残っていないため再解析できません。もう一度「文字起こしを取り込む」から入れてください。",
-      };
-    }
-    const hasAudio =
-      Boolean(rec.audioUrl) ||
-      localAudioIds.has(rec.id) ||
-      (selectedDetailId === rec.id && Boolean(localAudioUrl));
-    if (!hasAudio) {
-      return {
-        allowed: false,
-        reason:
-          "この端末には音声が残っていません。録音した端末でこの画面を開いて「再解析」を押すか、録り直してください。",
-      };
-    }
-    return { allowed: true, reason: "" };
-  };
 
   const reloadAppts = async () => {
     setLoadingAppts(true);
@@ -819,6 +523,17 @@ export function RecordingScreen({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile]);
+
+  // ボイスメモの取材を保存し終えたら、その記録を取り込み先にして Claude の取り込みへ進む（gurupo-voicememo）
+  const finishedRecord = session.finishedRecord;
+  useEffect(() => {
+    if (!finishedRecord) return;
+    clearFinishedRecord();
+    setSelectedDetailId(null);
+    setManusImportStore({ id: finishedRecord.storeId, name: finishedRecord.storeName });
+    setManusImportRecordId(finishedRecord.recordId);
+    setManusImportOpen(true);
+  }, [finishedRecord]);
 
   const scheduledIdSet = useMemo(
     () => new Set(scheduledStores.map((s) => s.id)),
@@ -880,44 +595,6 @@ export function RecordingScreen({
   const STORE_LIST_INITIAL = 6;
   const [showAllScheduled, setShowAllScheduled] = useState(false);
   const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
-  // 文字起こしの取り込み（gurupo-transcript）
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
-  const [transcriptStore, setTranscriptStore] = useState<ScheduledInterviewStore | null>(null);
-  const [transcriptText, setTranscriptText] = useState("");
-  const [transcriptFileName, setTranscriptFileName] = useState("");
-  const [transcriptError, setTranscriptError] = useState("");
-  const [transcriptImporting, setTranscriptImporting] = useState(false);
-  // ボット録音（Google Meet）の設定。この端末のこのアカウントだけに保存（gurupo-transcriptfix2）
-  const [botSettings, setBotSettings] = useState<BotMeetSettings>(() => readBotMeetSettings(profile.uid));
-  const [botSettingsOpen, setBotSettingsOpen] = useState(false);
-  const [botLinkDraft, setBotLinkDraft] = useState(() => readBotMeetSettings(profile.uid).meetLink);
-  const [botLinkError, setBotLinkError] = useState("");
-  useEffect(() => {
-    let cancelled = false;
-    // まず端末キャッシュ（このアカウント分のみ）を表示し、アカウントの値が取れたら置き換える
-    const cached = readBotMeetSettings(profile.uid);
-    setBotSettings(cached);
-    setBotLinkDraft(cached.meetLink);
-    void loadBotMeetSettingsFromAccount(profile.uid).then((next) => {
-      if (cancelled) return;
-      setBotSettings(next);
-      setBotLinkDraft(next.meetLink);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [profile.uid]);
-  /** アカウントへ保存。失敗したら端末に退避し、日本語で知らせる（次回読み込み時に再試行） */
-  const persistBotSettings = (next: BotMeetSettings): Promise<boolean> =>
-    saveBotMeetSettingsToAccount(next, profile.uid).then((ok) => {
-      if (!ok) {
-        showAppToast("アカウントへの保存に失敗しました。この端末には保存したので、次回の読み込み時にもう一度保存します。");
-      }
-      return ok;
-    });
-  // 記録の詳細で「文字起こしを貼り付けて解析」（同じ記録に入れる）
-  const [attachTargetId, setAttachTargetId] = useState<string | null>(null);
-  const transcriptFileRef = useRef<HTMLInputElement>(null);
   const resumeDialogRef = useRef<HTMLElement>(null);
   const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
   const isSearchingStores = searchLower.length > 0;
@@ -1067,207 +744,12 @@ export function RecordingScreen({
     }
   };
 
-  const handleReanalyze = async (rec: RecordingRecord) => {
-    // 同じ記録の2回目は無視し、別の記録は始められる（gurupo-transcriptfix2）
-    if (!tryBeginReanalyze(reanalyzeLockRef.current, rec.id)) return;
-    setReanalyzingIds((prev) => {
-      const next = new Set(prev);
-      next.add(rec.id);
-      return next;
-    });
-    setLocalError("");
-    setLocalStatus("");
-    showAppToast(rec.source === "transcript" ? "文字起こしの再解析を開始しました" : "音声の再解析を開始しました");
-    try {
-      await reanalyzeRecording(rec);
-      setLocalStatus("再解析が完了しました。");
-    } catch (err) {
-      setLocalStatus("");
-      setLocalError(err instanceof Error ? err.message : "再解析に失敗しました。");
-    } finally {
-      endReanalyze(reanalyzeLockRef.current, rec.id);
-      setReanalyzingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(rec.id);
-        return next;
-      });
-    }
-  };
 
-  // 文字起こしの取り込み中フラグ。await の前に同期で立て、続けて押した2回目は無視する（gurupo-transcript）
-  const transcriptImportLockRef = useRef(false);
-  // 取り込み済みのボット記録ID。成功後にもう一度送って新しい記録ができるのを防ぐ（gurupo-transcriptfix3）
-  const transcriptAttachDoneRef = useRef<Set<string>>(new Set());
-  // 再解析の記録ごとの実行中フラグ（gurupo-transcriptfix2）
-  const reanalyzeLockRef = useRef<Set<string>>(new Set());
-
-  const handleTranscriptFile = async (file: File | undefined) => {
-    if (!file) return;
-    if (!isTranscriptTextFile(file)) {
-      setTranscriptError(TRANSCRIPT_FILE_REJECT_MESSAGE);
-      return;
-    }
-    try {
-      // UTF-8 で読み、文字化けしたら Shift_JIS で読み直す（gurupo-transcriptfix）
-      const decoded = decodeTranscriptFileBytes(await file.arrayBuffer());
-      setTranscriptText(decoded.text);
-      setTranscriptFileName(file.name);
-      setTranscriptError(decoded.garbled ? TRANSCRIPT_FILE_GARBLED_MESSAGE : "");
-    } catch {
-      setTranscriptError("テキストファイルを読めませんでした。中身をコピーして貼り付けてください。");
-    }
-  };
-
-  const handleTranscriptImport = async () => {
-    if (transcriptImportLockRef.current) return;
-    const attachId = attachTargetId;
-    // 同じボット記録への取り込みが済んでいるときは、ダイアログを閉じて新しい記録を作らない（gurupo-transcriptfix3）
-    if (isTranscriptAttachAlreadyDone(transcriptAttachDoneRef.current, attachId)) {
-      setTranscriptOpen(false);
-      setAttachTargetId(null);
-      return;
-    }
-    const checked = checkTranscriptText(transcriptText);
-    if (!checked.ok) {
-      setTranscriptError(checked.message);
-      return;
-    }
-    const store = transcriptStore;
-    transcriptImportLockRef.current = true;
-    setTranscriptImporting(true);
-    setTranscriptError("");
-    try {
-      if (attachId) {
-        // 文字起こし待ちの記録に、同じ記録のまま解析をかける（gurupo-botmeet）
-        const target = recordings.find((r) => r.id === attachId) ?? null;
-        await analyzeTranscriptIntoRecording({
-          recordingId: attachId,
-          transcriptText: checked.text,
-          title: target?.title ?? "取材（全体）",
-          storeName: target?.storeName,
-          speakerName: target?.ownerName || profile.name,
-          recordingType: target?.recordingType ?? "full",
-        });
-        markTranscriptAttachDone(transcriptAttachDoneRef.current, attachId);
-        setAttachTargetId(null);
-        setTranscriptOpen(false);
-        setTranscriptText("");
-        setTranscriptFileName("");
-        setLocalStatus("文字起こしを入れました。この記録のまま解析を始めています。");
-        showAppToast("文字起こしを入れました。解析を開始しています。");
-        return;
-      }
-      await createTranscriptRecording({
-        profile,
-        transcriptText: checked.text,
-        storeId: store?.id || undefined,
-        storeName: store?.name || undefined,
-      });
-      setTranscriptOpen(false);
-      setTranscriptText("");
-      setTranscriptFileName("");
-      if (store?.id) proposeNextAfter(store.id);
-      setLocalStatus(
-        store
-          ? `「${store.name}」の文字起こしを取り込みました。解析を始めています。`
-          : "文字起こしを取り込みました。解析を始めています。"
-      );
-      showAppToast("文字起こしを取り込みました。解析を開始しています。");
-    } catch (err) {
-      setTranscriptError(
-        err instanceof Error ? err.message : "文字起こしの取り込みに失敗しました。"
-      );
-    } finally {
-      transcriptImportLockRef.current = false;
-      setTranscriptImporting(false);
-    }
-  };
-
-  const getBotIdToken = async (): Promise<string | null> => {
-    try {
-      const user = auth?.currentUser;
-      if (!user) return null;
-      return await user.getIdToken();
-    } catch {
-      return null;
-    }
-  };
-
-  const appointmentAtOf = (store: ScheduledInterviewStore | null): string =>
-    store ? `${store.appointmentDate || ""} ${store.appointmentTime || ""}`.trim() : "";
-
-  /**
-   * 取材を始める（gurupo-botmeet）。
-   * ボット録音がオンなら、ボタンを押した流れの中で同期的に Meet を開き、ぐるポの中の録音は始めない。
-   * ボットへの合図はあとから送り、失敗しても取材は止めない。
-   */
+  /** 取材を始め、同じ流れの中でボイスメモの録音を始める（gurupo-vmstart） */
   const startInterviewWithMode = (store: ScheduledInterviewStore | null): boolean => {
-    const settings = readBotMeetSettings(profile.uid);
-    if (!settings.enabled) {
-      return beginInterviewSessionState(profile, store);
-    }
-    if (!isValidMeetLink(settings.meetLink)) {
-      setBotSettingsOpen(true);
-      setBotLinkError(MEET_LINK_INVALID_MESSAGE);
-      setLocalError("ボット録音がオンですが、Meetのリンクが正しくありません。設定を確認してください。");
-      return false;
-    }
-    if (hasUnfinishedInterview()) {
-      // 進行中・再開待ちの取材があるときは始めない（Meet も開かない）
-      beginInterviewSessionState(profile, store);
-      return false;
-    }
-    // await より前に、押した流れの中で同期に Meet を開く（window.open。gurupo-transcriptfix2）
-    const meetOpened = openMeetLinkSync(settings.meetLink);
-    const botSessionId = newBotSessionId();
-    if (!beginInterviewSessionState(profile, store, {
-      bot: true,
-      botSessionId,
-      meetLink: settings.meetLink,
-      meetOpenFailed: !meetOpened,
-    })) return false;
-    if (!meetOpened) setBotNotice(MEET_OPEN_FAILED_MESSAGE);
-    void notifyBotInterview(
-      {
-        event: "interview_started",
-        sessionId: botSessionId,
-        storeName: store?.name ?? "",
-        appointmentAt: appointmentAtOf(store),
-        interviewer: profile.name,
-        meetLink: settings.meetLink,
-      },
-      getBotIdToken
-    ).then((ok) => {
-      if (!ok) setBotNotice(BOT_NOTIFY_FAILED_MESSAGE);
-    });
+    if (!beginInterviewSessionState(store)) return false;
+    startVoiceMemoRecording();
     return true;
-  };
-
-  /** ボット録音の完了後、ボットに「終わった」の合図を送る（失敗しても保存は止めない） */
-  const notifyBotFinished = (
-    botSessionId: string,
-    store: ScheduledInterviewStore | null,
-    outcome: string
-  ) => {
-    if (!botSessionId) return;
-    const settings = readBotMeetSettings(profile.uid);
-    void notifyBotInterview(
-      {
-        event: "interview_finished",
-        sessionId: botSessionId,
-        storeName: store?.name ?? "",
-        appointmentAt: appointmentAtOf(store),
-        interviewer: profile.name,
-        meetLink: settings.meetLink,
-        outcome,
-      },
-      getBotIdToken
-    ).then((ok) => {
-      if (!ok) {
-        setLocalStatus("");
-        setLocalError("ボットへの通知に失敗しました。取材記録は「文字起こし待ち」として保存されています。");
-      }
-    });
   };
 
   const handleDelete = async (recId: string) => {
@@ -1284,49 +766,16 @@ export function RecordingScreen({
     }
   };
 
-  const mergedRecordings = useMemo(() => {
-    const pendingAsRecords: RecordingRecord[] = session.pendingUploads.map((p) => ({
-      id: p.tempId,
-      title: p.title,
-      ownerUid: profile.uid,
-      ownerName: p.ownerName,
-      recordedAt: p.recordedAt,
-      interviewDate: p.interviewDate,
-      durationSec: p.durationSec,
-      audioUrl: "",
-      storagePath: "",
-      mimeType: "",
-      recordingType: p.tempId.includes("-interview-") ? "interview" : "full",
-      status: "uploading",
-      storeId: p.storeId,
-      storeName: p.storeName,
-      outcome: p.outcome,
-      followUpDate: p.followUpDate,
-      followUpTime: p.followUpTime,
-      transcript: "",
-      transcriptTurns: [],
-      summaryPoints: [],
-      selectedProducts: [],
-      contractProducts: [],
-      productProposals: [],
-      bundleSuggestions: [],
-      scoreCard: null,
-      tasks: [],
-      outPoints: [],
-      feedback: null,
-    }));
-    return [...pendingAsRecords, ...recordings];
-  }, [session.pendingUploads, recordings, profile.uid]);
 
   const filteredRecordings = useMemo(() => {
     const byStore = storeFilter
-      ? mergedRecordings.filter((r) =>
+      ? recordings.filter((r) =>
           r.storeId ? r.storeId === storeFilter.id : r.storeName === storeFilter.name
         )
-      : mergedRecordings;
+      : recordings;
     if (outcomeFilter === "すべて") return byStore;
     return byStore.filter((r) => r.outcome === outcomeFilter);
-  }, [mergedRecordings, outcomeFilter, storeFilter]);
+  }, [recordings, outcomeFilter, storeFilter]);
 
   // 店舗で絞り込んで来たときは、一覧の読み込みが終わってから記録リストまでスクロールする
   useEffect(() => {
@@ -1394,70 +843,7 @@ export function RecordingScreen({
 
   const sessionTopBanner = session.isSessionActive ? (
     <div className="space-y-2.5">
-      {session.isRecording && (
-        <div className="flex items-center justify-between rounded-card border border-success bg-success px-4 py-2.5 text-white shadow-raised">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 animate-pulse rounded-full bg-success-soft" />
-            <Mic className="h-4 w-4" />
-            <span className="text-xs font-semibold">
-              {session.recordingSegment === "interview"
-                ? "録音中（インタビュー）"
-                : "録音中（ぐるポの説明〜終了）"}
-            </span>
-            <span className="rounded-badge bg-success/70 px-2 py-0.5 text-xs font-semibold tabular-nums">
-              {formatDuration(session.elapsedSec)}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={stopSessionRecording}
-            className="min-h-[44px] rounded-control bg-surface px-3 py-1 text-xs font-semibold text-success-text active:opacity-80"
-          >
-            録音停止
-          </button>
-        </div>
-      )}
-      {session.isRecording ? (
-        <p
-          data-gurupo-inapprec="gurupo-inapprec"
-          className="rounded-card border border-line bg-surface px-3.5 py-2 text-xs font-medium text-sub"
-        >
-          ぐるポの中で録音しています。画面をロックしないでください（画面を伏せて置くのはOK）。ロックしたり他のアプリに移ると、iPhoneの仕様で録音が止まることがあります。止まった場合も、それまでの音声は保存されます。
-        </p>
-      ) : null}
-      {session.recordingMode === "bot" ? (
-        <div
-          data-gurupo-botmeet={GURUPO_BOTMEET}
-          data-gurupo-transcriptfix2={GURUPO_TRANSCRIPTFIX2}
-          className="space-y-2 rounded-card border-2 border-accent bg-accent-soft px-3.5 py-2.5"
-        >
-          <p className="text-xs font-semibold text-accent-text">ボットがMeetで録音しています</p>
-          <p className="text-xs font-medium text-sub">Meetに参加したらぐるポに戻ってください</p>
-          {session.botNotice ? (
-            <p role="status" className="text-xs font-semibold text-warning-text">
-              {session.botNotice}
-            </p>
-          ) : null}
-          {isValidMeetLink(session.botMeetLink) && (session.botMeetOpenFailed || Boolean(session.botNotice)) ? (
-            <a
-              href={session.botMeetLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-[44px] items-center justify-center rounded-control bg-accent px-3 text-xs font-semibold text-white active:opacity-80"
-            >
-              Google Meetを開く
-            </a>
-          ) : null}
-        </div>
-      ) : null}
-      {!session.isRecording && session.recordingMode !== "bot" ? (
-        <ExternalRecorderGuide
-          profile={profile}
-          importedFileName={session.importedFileName}
-          uploading={session.uploadingAudio}
-          isRecording={session.isRecording}
-        />
-      ) : null}
+      <VoiceMemoGuide step={session.activeStep} />
       <div className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1">
         <button
           type="button"
@@ -1479,7 +865,7 @@ export function RecordingScreen({
             sessionViewMode === "list" ? "bg-main text-white" : "text-sub"
           }`}
         >
-          取材一覧を見る（{mergedRecordings.length}）
+          取材一覧を見る（{recordings.length}）
         </button>
       </div>
     </div>
@@ -1494,12 +880,6 @@ export function RecordingScreen({
       <div className="space-y-4">
         {sessionTopBanner}
 
-        {session.uploadingAudio && !session.isRecording && (
-          <div className="flex items-center gap-2 rounded-card border border-warning/40 bg-warning-soft px-3.5 py-2.5 text-xs font-semibold text-warning-text">
-            <Loader2 className="h-4 w-4 animate-spin text-warning-text" />
-            <span>音声を保存・文字起こし中...（そのまま続けられます）</span>
-          </div>
-        )}
 
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -1510,24 +890,7 @@ export function RecordingScreen({
           </div>
           <button
             type="button"
-            onClick={() => {
-              const botSessionId = session.recordingMode === "bot" ? session.botSessionId : "";
-              const store = session.sessionStore;
-              const meetLink = session.botMeetLink || readBotMeetSettings(profile.uid).meetLink;
-              cancelInterviewSessionState();
-              if (botSessionId) {
-                void notifyBotInterviewAbortedOnce(
-                  {
-                    sessionId: botSessionId,
-                    storeName: store?.name ?? "",
-                    appointmentAt: appointmentAtOf(store),
-                    interviewer: profile.name,
-                    meetLink,
-                  },
-                  getBotIdToken
-                );
-              }
-            }}
+            onClick={() => cancelInterviewSessionState()}
             data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
             className="min-h-[44px] rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-sub"
           >
@@ -1543,7 +906,7 @@ export function RecordingScreen({
               <button
                 key={s.id}
                 type="button"
-                onClick={() => goToInterviewStep(profile, s.id as InterviewStep)}
+                onClick={() => goToInterviewStep(s.id as InterviewStep)}
                 className={`flex min-h-[44px] flex-col items-center justify-center rounded-control px-1 py-1 text-center transition-colors ${
                   active
                     ? "bg-accent text-white"
@@ -1568,18 +931,6 @@ export function RecordingScreen({
           </div>
         )}
 
-        {session.recordingMode === "inapp" && session.wasInterrupted && !session.isRecording && (
-          <div className="flex items-center justify-between gap-2 rounded-card border border-warning bg-warning-soft p-3 text-xs font-semibold text-warning-text">
-            <span>録音が止まっています。それまでの音声は保存されています。「続きを録音」で続きから録音できます。</span>
-            <button
-              type="button"
-              onClick={() => switchToInAppRecording(profile, session.recordingSegment === "closing" ? "closing" : "interview")}
-              className="min-h-[44px] shrink-0 rounded-control bg-success px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              続きを録音
-            </button>
-          </div>
-        )}
 
         {step === 1 && (
           <section className="space-y-3 rounded-card border border-line bg-surface p-4">
@@ -1598,7 +949,7 @@ export function RecordingScreen({
             </div>
             <button
               type="button"
-              onClick={() => goToInterviewStep(profile, 2)}
+              onClick={() => goToInterviewStep(2)}
               className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-card bg-accent text-sm font-bold text-white active:opacity-80"
             >
               <span>次へ（2. 撮影）</span>
@@ -1614,7 +965,7 @@ export function RecordingScreen({
               <span>2. 撮影チェックリスト</span>
             </h2>
             <p className="text-xs font-medium text-sub">
-              記事掲載用の写真を撮影しながらチェックしてください。次のステップでインタビュー録音が自動開始されます。
+              記事掲載用の写真を撮影しながらチェックしてください。ボイスメモの録音は止めずに続けてください。
             </p>
             <div className="space-y-2">
               {PHOTO_CHECKLIST.map((item, idx) => {
@@ -1650,17 +1001,17 @@ export function RecordingScreen({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 1)}
+                onClick={() => goToInterviewStep(1)}
                 className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 3)}
+                onClick={() => goToInterviewStep(3)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
-                <span>{session.recordingMode === "inapp" && !session.isRecording ? "次へ（録音開始）" : "次へ（インタビュー）"}</span>
+                <span>次へ（インタビュー）</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -1674,23 +1025,9 @@ export function RecordingScreen({
                 <MessageSquareText className="h-5 w-5 text-main-text" />
                 <span>3. インタビュー</span>
               </h2>
-              {!session.isRecording && session.recordingMode !== "bot" && (
-                <button
-                  type="button"
-                  onClick={() => switchToInAppRecording(profile, "interview")}
-                  className="flex min-h-[44px] items-center gap-1 rounded-control bg-success px-3 py-1.5 text-xs font-semibold text-white"
-                >
-                  <Mic className="h-3.5 w-3.5" />
-                  <span>録音を開始</span>
-                </button>
-              )}
             </div>
             <p className="text-xs font-medium text-sub">
-              {session.recordingMode === "bot"
-                ? "録音はボットがMeetで行っています。ステップと質問リストは今までどおり使えます。"
-                : session.recordingMode === "inapp" || session.isRecording
-                ? "録音はぐるポの説明〜ステップ5（今後について）終了まで1本の音声として継続します。"
-                : "録音はボイスメモなどのアプリで行ってください。この画面での録音を使う場合は「録音を開始」を押します。"}
+              録音はボイスメモで行います。ステップ5（今後について）が終わるまで止めないでください。
             </p>
 
             <div className="space-y-2.5">
@@ -1803,14 +1140,14 @@ export function RecordingScreen({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 2)}
+                onClick={() => goToInterviewStep(2)}
                 className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 4)}
+                onClick={() => goToInterviewStep(4)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-accent text-xs font-semibold text-white active:opacity-80"
               >
                 <span>次へ（4. ぐるポの説明）</span>
@@ -1827,7 +1164,7 @@ export function RecordingScreen({
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-medium text-sub">
-              録音が継続中です（ステップ5の取材完了まで録音を続けます）。説明資料に沿ってご案内ください。
+              ボイスメモの録音は止めずに、説明資料に沿ってご案内ください。
             </p>
 
             <div className="space-y-2.5">
@@ -1847,14 +1184,14 @@ export function RecordingScreen({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 3)}
+                onClick={() => goToInterviewStep(3)}
                 className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold"
               >
                 前へ
               </button>
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 5)}
+                onClick={() => goToInterviewStep(5)}
                 className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 <span>次へ（5. 今後について）</span>
@@ -1871,7 +1208,7 @@ export function RecordingScreen({
               <span>5. 今後について（取材完了）</span>
             </h2>
             <p className="text-xs font-medium text-sub">
-              ここで結果を選択して「保存」を押すと録音が停止し、全体の音声＋文字起こし・採点を保存します。
+              結果を選んで「取材を完了して保存」を押すと、結果を保存して店舗タブに反映します。ボイスメモの録音を止めたら、その文字起こしを貼って解析します。
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -1977,40 +1314,10 @@ export function RecordingScreen({
             </div>
             )}
 
-            {session.recordingMode === "external" && !session.isRecording && !session.importedFileName ? (
-              <>
-                <input
-                  ref={finishImportRef}
-                  type="file"
-                  accept={EXTERNAL_AUDIO_ACCEPT}
-                  className="sr-only"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    void finishInterviewWithImportedFile(profile, file).then((finished) => {
-        if (!finished) return;
-                      const finishedId = session.sessionStore?.id || startedStoreId;
-                      if (finishedId) proposeNextAfter(finishedId);
-                      void reloadAppts();
-                    });
-                  }}
-                />
-                <button
-                  type="button"
-                  disabled={session.uploadingAudio}
-                  onClick={() => finishImportRef.current?.click()}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
-                >
-                  <Upload className="h-4 w-4" />
-                  <span>録音を取り込んで完了</span>
-                </button>
-              </>
-            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => goToInterviewStep(profile, 4)}
+                onClick={() => goToInterviewStep(4)}
                 className="min-h-[46px] rounded-control border-2 border-line bg-surface text-xs font-semibold"
               >
                 前へ
@@ -2020,27 +1327,14 @@ export function RecordingScreen({
                 disabled={session.finishInProgress}
                 onClick={() => {
                   const finishedId = session.sessionStore?.id || startedStoreId;
-                  // 完了でセッションが閉じる前に、ボット録音かどうかを覚えておく（gurupo-botmeet）
-                  const botFinish =
-                    session.recordingMode === "bot"
-                      ? { sessionId: session.botSessionId, store: session.sessionStore, outcome: session.outcome }
-                      : null;
                   // 二重タップの2回目は無視する（録音が2件できるのを防ぐ。gurupo-inapprec2）
                   if (!finishInterviewNonBlocking(profile)) return;
-                  if (botFinish) notifyBotFinished(botFinish.sessionId, botFinish.store, botFinish.outcome);
                   if (finishedId) proposeNextAfter(finishedId);
                   void reloadAppts();
                 }}
                 className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
               >
-                <span>
-                  {session.importedFileName ||
-                  session.recordingMode === "inapp" ||
-                  session.recordingMode === "bot" ||
-                  session.isRecording
-                    ? "取材を完了して保存"
-                    : "結果だけ保存"}
-                </span>
+                <span>取材を完了して保存</span>
               </button>
             </div>
           </section>
@@ -2068,8 +1362,6 @@ export function RecordingScreen({
             type="button"
             onClick={() => {
               setSelectedDetailId(null);
-              // 詳細で開いた「文字起こしを貼り付けて解析」の対象を残さない（gurupo-botmeet）
-              setAttachTargetId(null);
             }}
             className="flex min-h-[40px] items-center gap-1 rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-ink active:opacity-80"
           >
@@ -2107,7 +1399,7 @@ export function RecordingScreen({
               )}
               {selectedDetail.source === "bot" && (
                 <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                  {selectedDetail.transcriptPending ? "文字起こし待ち" : "ボット録音"}
+                  {selectedDetail.transcriptPending ? "未解析" : "以前のMeet録音"}
                 </span>
               )}
               {selectedDetail.analysisSource === "manus" && (
@@ -2181,123 +1473,42 @@ export function RecordingScreen({
           {selectedDetail.source === "bot" && selectedDetail.transcriptPending ? (
             <div className="mt-3 space-y-2 rounded-control border-2 border-accent bg-accent-soft p-3">
               <p className="text-xs font-semibold text-accent-text">
-                ボットの文字起こしを待っています。
+                まだ解析していない記録です（以前のMeet録音）。
               </p>
               <p className="text-xs font-medium text-sub">
-                ボットが作った文字起こしを貼り付けると、この記録のまま解析します（新しい記録は作りません）。
+                文字起こしがあれば貼って、Claudeで解析してこの記録に取り込めます（新しい記録は作りません）。
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setTranscriptText("");
-                  setTranscriptFileName("");
-                  setTranscriptError("");
-                  setAttachTargetId(selectedDetail.id);
-                }}
+                onClick={() =>
+                  openClaudeImport(
+                    { id: selectedDetail.storeId ?? "", name: selectedDetail.storeName ?? "" },
+                    selectedDetail.id
+                  )
+                }
                 className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 <FileText className="h-4 w-4" />
-                <span>文字起こしを貼り付けて解析</span>
+                <span>文字起こしを貼ってClaudeで解析</span>
               </button>
             </div>
           ) : null}
         </section>
 
-        {selectedDetail.status === "processing" && (() => {
-          const stuck = isStuck(selectedDetail);
-          const retry = retryInfo(selectedDetail);
-          return (
-            <div
-              className={`rounded-card border p-3.5 text-xs font-semibold ${
-                stuck
-                  ? "border-error/40 bg-error-soft text-error-text"
-                  : "border-warning/40 bg-warning-soft text-warning-text"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-start gap-2">
-                  {stuck ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-error-text" />
-                  ) : (
-                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-warning-text" />
-                  )}
-                  {stuck ? (
-                    <span>
-                      解析が{ANALYSIS_STUCK_MINUTES}分以上進んでいません（アプリを閉じたか、通信が切れた可能性があります）。「再解析」でやり直せます。
-                    </span>
-                  ) : (
-                    <AnalysisProgressNote
-                      recordingId={selectedDetail.id}
-                      recordedAt={selectedDetail.recordedAt}
-                      analysisStartedAt={selectedDetail.analysisStartedAt}
-                    />
-                  )}
-                </div>
-                {retry.allowed && (
-                  <button
-                    type="button"
-                    disabled={reanalyzingIds.has(selectedDetail.id)}
-                    onClick={() => void handleReanalyze(selectedDetail)}
-                    className={`flex shrink-0 items-center gap-1 rounded-control px-2.5 py-1 text-xs font-semibold ${
-                      stuck
-                        ? "bg-error text-white"
-                        : "border border-warning bg-surface text-warning-text"
-                    }`}
-                  >
-                    <RefreshCw className={`h-3 w-3 ${reanalyzingIds.has(selectedDetail.id) ? "animate-spin" : ""}`} />
-                    <span>再解析</span>
-                  </button>
-                )}
-              </div>
-              {stuck && !retry.allowed && (
-                <p className="mt-2 text-xs font-medium text-error-text">{retry.reason}</p>
-              )}
-            </div>
-          );
-        })()}
-
-        {selectedDetail.analysisError && (() => {
-          const retry = retryInfo(selectedDetail);
-          const isWarning = selectedDetail.status === "completed";
-          return (
-            <div
-              className={`flex flex-col gap-2.5 rounded-card border p-3.5 text-xs font-semibold sm:flex-row sm:items-start sm:justify-between ${
-                isWarning
-                  ? "border-warning/40 bg-warning-soft text-warning-text"
-                  : "border-error/40 bg-error-soft text-error-text"
-              }`}
-            >
-              <div className="flex items-start gap-2">
-                {isWarning ? (
-                  <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning text-[11px] font-semibold text-white">!</span>
-                ) : (
-                  <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-error text-[11px] font-semibold text-white">×</span>
-                )}
-                <span className="break-all">
-                  {isWarning ? "AI解析の注意：" : "AI解析エラー："}
-                  {selectedDetail.analysisError}
-                </span>
-              </div>
-              {retry.allowed ? (
-                <button
-                  type="button"
-                  disabled={reanalyzingIds.has(selectedDetail.id)}
-                  onClick={() => void handleReanalyze(selectedDetail)}
-                  className={`flex shrink-0 items-center gap-1 rounded-control px-3 py-1.5 text-xs font-semibold text-white ${
-                    isWarning ? "bg-warning text-white" : "bg-error text-white"
-                  }`}
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${reanalyzingIds.has(selectedDetail.id) ? "animate-spin" : ""}`} />
-                  <span>再解析</span>
-                </button>
-              ) : (
-                <span className={`shrink-0 text-xs font-medium sm:max-w-[45%] ${isWarning ? "text-warning-text" : "text-error-text"}`}>
-                  {retry.reason}
-                </span>
-              )}
-            </div>
-          );
-        })()}
+        {selectedDetail.status === "processing" || selectedDetail.status === "error" ? (
+          <div className="flex items-start gap-2 rounded-card border border-line bg-surface p-3.5 text-xs font-medium text-sub shadow-sm">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
+            <span>
+              この記録は解析が終わっていません。ぐるポでの音声解析は終了したので、ボイスメモなどの文字起こしを貼って「Claudeで解析してこの記録に取り込む」から入れてください。
+              {selectedDetail.analysisError ? `（以前のエラー：${selectedDetail.analysisError}）` : ""}
+            </span>
+          </div>
+        ) : selectedDetail.analysisError ? (
+          <div className="flex items-start gap-2 rounded-card border border-warning/40 bg-warning-soft p-3.5 text-xs font-semibold text-warning-text">
+            <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warning text-[11px] font-semibold text-white">!</span>
+            <span className="break-all">AI解析の注意：{selectedDetail.analysisError}</span>
+          </div>
+        ) : null}
 
         {selectedDetail.status === "completed" && (() => {
           const score =
@@ -2858,25 +2069,6 @@ export function RecordingScreen({
           </ModalPortal>
         )}
 
-        {attachTargetId && attachTargetId === selectedDetail.id ? (
-          <TranscriptImportDialog
-            title="文字起こしを貼り付けて解析"
-            storeName={selectedDetail.storeName || selectedDetail.title}
-            submitLabel="この記録に入れて解析する"
-            text={transcriptText}
-            onTextChange={(v) => {
-              setTranscriptText(v);
-              if (transcriptError) setTranscriptError("");
-            }}
-            fileName={transcriptFileName}
-            error={transcriptError}
-            importing={transcriptImporting}
-            fileRef={transcriptFileRef}
-            onPickFile={(file) => void handleTranscriptFile(file)}
-            onClose={() => setAttachTargetId(null)}
-            onSubmit={() => void handleTranscriptImport()}
-          />
-        ) : null}
       </div>
     );
   }
@@ -2911,90 +2103,6 @@ export function RecordingScreen({
       </div>
       <ShortcutSetupGuide variant="list" />
 
-      {/* ボット録音（Google Meet）の設定。この端末だけに保存（gurupo-botmeet） */}
-      <section
-        data-gurupo-botmeet={GURUPO_BOTMEET}
-        className="space-y-2.5 rounded-card border border-line bg-surface p-3.5"
-      >
-        <button
-          type="button"
-          onClick={() => setBotSettingsOpen((v) => !v)}
-          aria-expanded={botSettingsOpen}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
-        >
-          <span className="text-xs font-semibold text-ink">
-            ボット録音（Google Meet）：{botSettings.enabled ? (isValidMeetLink(botSettings.meetLink) ? "オン" : "オン（リンク未設定）") : "オフ"}
-          </span>
-          <span className="text-xs font-semibold text-main-text">{botSettingsOpen ? "閉じる" : "設定"}</span>
-        </button>
-        {botSettingsOpen ? (
-          <div className="space-y-2.5">
-            <label className="flex min-h-[44px] items-center gap-2.5 text-xs font-semibold text-ink">
-              <input
-                type="checkbox"
-                checked={botSettings.enabled}
-                onChange={(e) => {
-                  const next = { ...botSettings, enabled: e.target.checked };
-                  setBotSettings(next);
-                  void persistBotSettings(next);
-                }}
-                className="h-5 w-5 accent-[#B0431D]"
-              />
-              <span>取材開始でボット録音（Google Meet）を使う</span>
-            </label>
-            <div className="space-y-1">
-              <label htmlFor="gurupo-bot-meet-link" className="text-xs font-medium text-sub">
-                Meetのリンク（例：https://meet.google.com/abc-defg-hij）
-              </label>
-              <input
-                id="gurupo-bot-meet-link"
-                type="url"
-                inputMode="url"
-                autoCapitalize="off"
-                autoCorrect="off"
-                value={botLinkDraft}
-                onChange={(e) => {
-                  setBotLinkDraft(e.target.value);
-                  if (botLinkError) setBotLinkError("");
-                }}
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-medium text-ink focus:border-main focus:outline-none"
-              />
-            </div>
-            {botLinkError ? (
-              <p role="alert" className="text-xs font-semibold text-error-text">
-                {botLinkError}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                const link = botLinkDraft.trim();
-                if (link && !isValidMeetLink(link)) {
-                  setBotLinkError(MEET_LINK_INVALID_MESSAGE);
-                  return;
-                }
-                if (!link && botSettings.enabled) {
-                  setBotLinkError("ボット録音を使うには、Meetのリンクを入れてください。");
-                  return;
-                }
-                const next = { ...botSettings, meetLink: link };
-                setBotSettings(next);
-                setBotLinkError("");
-                void persistBotSettings(next).then((ok) => {
-                  if (ok) showAppToast("ボット録音の設定を保存しました");
-                });
-              }}
-              className="min-h-[44px] w-full rounded-control border-2 border-accent bg-surface text-xs font-semibold text-accent-text active:opacity-80"
-            >
-              リンクを保存
-            </button>
-            <p className="text-xs font-medium text-sub">
-              この設定は、この端末のこのアカウントだけに保存されます。オンにすると、取材開始でMeetが開き、ボットに合図を送ります。ぐるポの中の録音は使いません。
-            </p>
-          </div>
-        ) : null}
-      </section>
-
       {session.pendingResume && (
         <section
           ref={resumeDialogRef}
@@ -3012,21 +2120,7 @@ export function RecordingScreen({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => {
-                const aborted = discardResumeInterview();
-                if (aborted) {
-                  void notifyBotInterviewAbortedOnce(
-                    {
-                      sessionId: aborted.sessionId,
-                      storeName: aborted.storeName,
-                      appointmentAt: aborted.appointmentAt,
-                      interviewer: profile.name,
-                      meetLink: aborted.meetLink || readBotMeetSettings(profile.uid).meetLink,
-                    },
-                    getBotIdToken
-                  );
-                }
-              }}
+              onClick={() => discardResumeInterview()}
               className="min-h-[40px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
             >
               破棄する
@@ -3036,7 +2130,7 @@ export function RecordingScreen({
               onClick={() => {
                 const id = session.pendingResume?.sessionStore?.id;
                 if (id) rememberStartedInterview(id, getLocalTodayYmd(), profile.uid);
-                confirmResumeInterview(profile);
+                confirmResumeInterview();
               }}
               className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
@@ -3461,71 +2555,34 @@ export function RecordingScreen({
           </>
         )}
 
-        {/* 文字起こしを取り込む（gurupo-transcript）。選んだ店舗にひも付けて、音声と同じ解析をかける */}
-        <div data-gurupo-transcript={GURUPO_TRANSCRIPT} className="space-y-1.5 border-t border-line pt-3">
+        {/* 選んだ店の文字起こしを Claude で解析して取り込む（gurupo-voicememo）。以前のMeet録音で未解析の記録があればそこへ入れる */}
+        <div className="space-y-1.5 border-t border-line pt-3">
           <button
             type="button"
-            disabled={!chosenStore || transcriptImporting}
+            disabled={!chosenStore}
             onClick={() => {
               if (!chosenStore) return;
-              setTranscriptError("");
               const pendingBot = recordings.find(
                 (r) =>
                   r.source === "bot" &&
                   r.transcriptPending &&
+                  r.ownerUid === profile.uid &&
                   ((chosenStore.id && r.storeId === chosenStore.id) ||
                     (!chosenStore.id && r.storeName === chosenStore.name))
               );
-              if (pendingBot) {
-                setAttachTargetId(pendingBot.id);
-                setTranscriptStore(chosenStore);
-                setTranscriptOpen(true);
-                return;
-              }
-              setAttachTargetId(null);
-              setTranscriptStore(chosenStore);
-              setTranscriptOpen(true);
+              openClaudeImport({ id: chosenStore.id, name: chosenStore.name }, pendingBot?.id);
             }}
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-accent bg-surface px-3 text-xs font-semibold text-accent-text active:opacity-80 disabled:border-line disabled:text-sub"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 disabled:text-sub"
           >
             <FileText className="h-4 w-4" />
             <span className="truncate">
-              {chosenStore ? "文字起こしを取り込む" : "店舗を選ぶと文字起こしを取り込めます"}
+              {chosenStore ? "この店の文字起こしをClaudeで解析" : "店舗を選ぶと文字起こしを解析できます"}
             </span>
           </button>
           <p className="text-xs font-medium text-sub">
-            {chosenStore &&
-            recordings.some(
-              (r) =>
-                r.source === "bot" &&
-                r.transcriptPending &&
-                ((chosenStore.id && r.storeId === chosenStore.id) ||
-                  (!chosenStore.id && r.storeName === chosenStore.name))
-            )
-              ? "この店には「文字起こし待ち」のボット記録があります。取り込むと、その記録に入れて解析します（新しい記録は作りません）。"
-              : "ボットが取材に同席して作った文字起こしを貼り付けると、録音したときと同じように要点・商材提案・フィードバックを作ります。"}
+            ボイスメモの文字起こしを貼って、Claudeで要点・商材提案・フィードバックを作ります。
           </p>
         </div>
-
-        {transcriptOpen && transcriptStore && (
-          <TranscriptImportDialog
-            title={attachTargetId ? "文字起こしを貼り付けて解析" : "文字起こしを取り込む"}
-            storeName={transcriptStore.name}
-            submitLabel={attachTargetId ? "この記録に入れて解析する" : "取り込んで解析する"}
-            text={transcriptText}
-            onTextChange={(v) => {
-              setTranscriptText(v);
-              if (transcriptError) setTranscriptError("");
-            }}
-            fileName={transcriptFileName}
-            error={transcriptError}
-            importing={transcriptImporting}
-            fileRef={transcriptFileRef}
-            onPickFile={(file) => void handleTranscriptFile(file)}
-            onClose={() => setTranscriptOpen(false)}
-            onSubmit={() => void handleTranscriptImport()}
-          />
-        )}
 
 
         {confirmStartStore && (
@@ -3558,55 +2615,8 @@ export function RecordingScreen({
                 )}
               </div>
               <p className="text-xs font-medium text-sub">
-                {isBotMeetReady(botSettings)
-                  ? "取材の分析結果・タスクはこの店舗に紐づきます。開始するとMeetが開きます。Meetに参加したらぐるポに戻ってください。録音はボットがMeetで行います。"
-                  : botSettings.enabled
-                    ? "ボット録音はオンですが、Meetのリンクがまだ正しくありません。設定で直すか、ボットをオフにしてぐるポの中の録音で始めることができます。"
-                    : "取材の分析結果・タスクはこの店舗に紐づきます。開始すると、ぐるポの中で録音が始まります。アプリの外には移動しません。"}
+                取材の分析結果・タスクはこの店舗に紐づきます。開始すると同時にボイスメモの録音が始まります（ぐるポの中では録音しません）。
               </p>
-              {botSettings.enabled && !isBotMeetReady(botSettings) ? (
-                <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmStartStore(null);
-                      setBotSettingsOpen(true);
-                      setBotLinkError(MEET_LINK_INVALID_MESSAGE);
-                    }}
-                    className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-                  >
-                    設定で直す
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = confirmStartStore;
-                      const next = { ...botSettings, enabled: false };
-                      setBotSettings(next);
-                      void persistBotSettings(next);
-                      setConfirmStartStore(null);
-                      if (!target) return;
-                      if (!beginInterviewSessionState(profile, target)) return;
-                      setSessionViewMode("flow");
-                      if (target.id) {
-                        rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
-                        clearProposedNext(profile.uid);
-                        setNextAfterDone(null);
-                      }
-                    }}
-                    className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
-                  >
-                    ボットをオフにしてアプリ内録音で始める
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmStartStore(null)}
-                    className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
-                  >
-                    選び直す
-                  </button>
-                </div>
-              ) : (
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -3621,7 +2631,7 @@ export function RecordingScreen({
                     const target = confirmStartStore;
                     setConfirmStartStore(null);
                     // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
-                    // ボット録音がオンなら Meet を開き、ぐるポの中の録音は始めない（gurupo-botmeet）
+                    // 取材開始と同時にボイスメモの録音を始める（gurupo-vmstart）
                     if (!startInterviewWithMode(target)) return;
                     setSessionViewMode("flow");
                     if (target.id) {
@@ -3629,14 +2639,12 @@ export function RecordingScreen({
                       clearProposedNext(profile.uid);
                       setNextAfterDone(null);
                     }
-                    // 取材開始ではアプリの外へ飛ばさず、ぐるポの中で録音を始める（gurupo-inapprec）
                   }}
                   className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                 >
                   取材を開始する
                 </button>
               </div>
-              )}
             </div>
           </div>
           </ModalPortal>
@@ -3732,7 +2740,7 @@ export function RecordingScreen({
                           )}
                           {rec.source === "bot" && (
                             <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                              {rec.transcriptPending ? "文字起こし待ち" : "ボット録音"}
+                              {rec.transcriptPending ? "未解析" : "以前のMeet録音"}
                             </span>
                           )}
                           {rec.analysisSource === "manus" && (
@@ -3749,22 +2757,9 @@ export function RecordingScreen({
                               {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
                             </span>
                           )}
-                          {rec.status === "uploading" && (
-                            <span className="flex items-center gap-1 rounded-full bg-appo-soft px-2 py-0.5 text-[11px] font-semibold text-appo-text">
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>保存中</span>
-                            </span>
-                          )}
-                          {rec.status === "processing" && isStuck(rec) && (
-                            <span className="flex items-center gap-1 rounded-full bg-error-soft px-2 py-0.5 text-[11px] font-semibold text-error-text">
-                              <AlertTriangle className="h-3 w-3" />
-                              <span>止まっている可能性</span>
-                            </span>
-                          )}
-                          {rec.status === "processing" && !isStuck(rec) && (
-                            <span className="flex items-center gap-1 rounded-full bg-progress-soft px-2 py-0.5 text-[11px] font-semibold text-progress-text">
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>◐ 解析中</span>
+                          {(rec.status === "processing" || rec.status === "error") && (
+                            <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
+                              未解析
                             </span>
                           )}
                         </div>
@@ -3783,69 +2778,10 @@ export function RecordingScreen({
                           </span>
                         )}
                       </div>
-                      {rec.status === "uploading" ? (
-                        <p className="mt-2 text-xs font-semibold text-appo-text">
-                          バックグラウンドで保存しています（このまま他の操作ができます）...
+                      {rec.status === "processing" || rec.status === "error" ? (
+                        <p className="mt-2 text-xs font-medium text-sub">
+                          解析が終わっていません。文字起こしを貼ってClaudeで解析できます。
                         </p>
-                      ) : rec.status === "processing" || rec.status === "error" ? (
-                        (() => {
-                          const stuck = rec.status === "processing" && isStuck(rec);
-                          const failed = rec.status === "error" || stuck;
-                          const retry = retryInfo(rec);
-                          return (
-                            <div className="mt-2 space-y-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <p
-                                  className={`text-xs font-semibold ${
-                                    failed ? "text-error-text" : "text-warning-text"
-                                  }`}
-                                >
-                                  {rec.status === "error" ? (
-                                    "AI解析に失敗しました" + (retry.allowed ? "（再解析できます）" : "")
-                                  ) : stuck ? (
-                                    `解析が${ANALYSIS_STUCK_MINUTES}分以上進んでいません` +
-                                    (retry.allowed ? "（再解析できます）" : "")
-                                  ) : (
-                                    <AnalysisProgressNote
-                                      recordingId={rec.id}
-                                      recordedAt={rec.recordedAt}
-                                      analysisStartedAt={rec.analysisStartedAt}
-                                      compact
-                                    />
-                                  )}
-                                </p>
-                                {retry.allowed && (
-                                  <span
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-disabled={reanalyzingIds.has(rec.id)}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      void handleReanalyze(rec);
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
-                                        e.stopPropagation();
-                                        void handleReanalyze(rec);
-                                      }
-                                    }}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-main bg-main-soft px-2.5 py-1 text-[11px] font-semibold text-main-text"
-                                  >
-                                    <RefreshCw
-                                      className={`h-3 w-3 ${
-                                        reanalyzingIds.has(rec.id) ? "animate-spin" : ""
-                                      }`}
-                                    />
-                                    <span>再解析</span>
-                                  </span>
-                                )}
-                              </div>
-                              {failed && !retry.allowed && (
-                                <p className="text-xs font-medium text-error-text">{retry.reason}</p>
-                              )}
-                            </div>
-                          );
-                        })()
                       ) : (
                         rec.summaryPoints[0] && (
                           <p className="mt-2 line-clamp-2 text-xs font-medium text-sub">
