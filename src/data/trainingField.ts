@@ -119,3 +119,51 @@ export function pushRecent(uid: string, productId: string): string[] {
   }
   return next;
 }
+
+// ===== 断り文句の横断検索 =====
+export interface FaqHit extends FieldFaq {
+  productId: string;
+  productName: string;
+}
+
+/** よく使う言い方のボタン。押すと、似た言い方もまとめて探す */
+export const OBJECTION_CHIPS: { label: string; words: string[] }[] = [
+  { label: "今のままでいい", words: ["今のまま", "困っていない", "不満はない", "十分", "必要ない", "いらない"] },
+  { label: "高い", words: ["高い", "高く", "費用", "料金", "月額", "初期", "工事費", "手数料", "年会費", "端末代", "お金"] },
+  { label: "縛り・解約", words: ["縛り", "解約", "違約金", "途中で"] },
+  { label: "面倒", words: ["面倒", "手間", "時間がかか", "大変", "難し"] },
+  { label: "工事・開通", words: ["工事", "開通", "立ち会い", "間に合"] },
+  { label: "急に来られても", words: ["急に", "しつこ", "怪し"] },
+];
+
+let allFaqs: FaqHit[] | null = null;
+function faqIndex(): FaqHit[] {
+  if (!allFaqs) {
+    allFaqs = FIELD_MATERIALS.flatMap((m) => {
+      const sheet = getFieldSheet(m.productId);
+      return (sheet?.faqs ?? []).map((f) => ({ ...f, productId: m.productId, productName: m.productName }));
+    });
+  }
+  return allFaqs;
+}
+
+const norm = (s: string) => s.replace(/[「」『』\s　？?！!。、]/g, "").toLowerCase();
+
+/**
+ * 全商材の断り文句を探す。ボタンの言葉と同じなら、その仲間の言い方でも探す。
+ * 断り文句に当たったものを先に、返し方だけに当たったものを後に並べる。
+ */
+export function searchObjections(query: string): FaqHit[] {
+  const q = norm(query);
+  if (!q) return [];
+  const chip = OBJECTION_CHIPS.find((c) => norm(c.label) === q);
+  const words = chip ? chip.words.map(norm) : [q];
+  const inQuestion: FaqHit[] = [];
+  const inAnswer: FaqHit[] = [];
+  for (const f of faqIndex()) {
+    const qq = norm(f.question);
+    if (words.some((w) => qq.includes(w))) inQuestion.push(f);
+    else if (!chip && norm(f.answer).includes(q)) inAnswer.push(f);
+  }
+  return [...inQuestion, ...inAnswer];
+}
