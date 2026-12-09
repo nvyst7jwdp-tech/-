@@ -115,12 +115,15 @@ export function AppShell({
           </div>
         </main>
 
+      </div>
+
         <nav
           aria-label="下部ナビゲーション"
           className="z-30 w-full shrink-0 overflow-x-auto touch-pan-x border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
         >
-          {/* 8列×最小44px=352px。これより狭いときは横スクロール。縦のスワイプは触らないよう pan-x のみ許可（touch-none だと横スクロールできない） */}
-          <div className="relative grid min-w-[352px] grid-cols-8 gap-0">
+          {/* 下のタブの地は画面の端から端まで。並びは本文と同じ幅にそろえる（iPad・PC で画面とずれないように）。
+              8列×最小44px=352px。これより狭いときは横スクロール。縦のスワイプは触らないよう pan-x のみ許可 */}
+          <div className="relative mx-auto grid w-full min-w-[352px] max-w-md grid-cols-8 gap-0 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -172,7 +175,6 @@ export function AppShell({
             )}
           </div>
         </nav>
-      </div>
     </div>
   );
 }

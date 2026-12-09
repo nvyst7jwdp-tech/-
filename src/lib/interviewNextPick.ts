@@ -179,3 +179,47 @@ export function pickCurrentAndNextInterview<T>(
 
   return { current: sorted[0], next: null, started: false };
 }
+
+/** 予定の日時をミリ秒に（端末の時刻として読む）。日付が無ければ null。時刻が無ければその日の 23:59 とみなす。 */
+export function appointmentTimeMs(date: string, time: string): number | null {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const tm = /^(\d{1,2}):(\d{2})/.exec(time || "");
+  const hh = tm ? Number(tm[1]) : 23;
+  const mm = tm ? Number(tm[2]) : 59;
+  return new Date(y, m - 1, d, hh, mm).getTime();
+}
+
+/**
+ * 取材タブ用（gurupo-next-pick3）：今の時刻にいちばん近い予定を「今の取材」にする。
+ * 近さは前後どちらでも時刻の差で比べ、同じ差なら先の予定を優先。日時の無い予定は最後。
+ * 取材を開始した店（startedId）があれば、それを今の取材にし、残りでいちばん近いものを「次の取材先」にする。
+ * 開始した店がもう一覧に無い（完了後）ときは、残りでいちばん近いものを次の取材先として返す。
+ */
+export function pickNearestInterview<T>(
+  items: T[],
+  get: (item: T) => PickableInterview,
+  opts: { nowMs: number; startedId?: string | null }
+): { current: T | null; next: T | null; started: boolean; ordered: T[] } {
+  const rank = (item: T): [number, number] => {
+    const p = get(item);
+    const ms = appointmentTimeMs(p.appointmentDate, p.appointmentTime);
+    if (ms === null) return [Number.POSITIVE_INFINITY, 1];
+    return [Math.abs(ms - opts.nowMs), ms >= opts.nowMs ? 0 : 1];
+  };
+  const ordered = [...items].sort((a, b) => {
+    const [da, fa] = rank(a);
+    const [db, fb] = rank(b);
+    if (da !== db) return da - db;
+    if (fa !== fb) return fa - fb;
+    return compareAppointments(get(a), get(b));
+  });
+  if (ordered.length === 0) return { current: null, next: null, started: false, ordered };
+  const startedId = opts.startedId || "";
+  if (startedId) {
+    const current = ordered.find((item) => get(item).id === startedId) ?? null;
+    const next = ordered.find((item) => get(item).id !== startedId) ?? null;
+    return { current: current ?? next, next, started: true, ordered };
+  }
+  return { current: ordered[0], next: null, started: false, ordered };
+}
