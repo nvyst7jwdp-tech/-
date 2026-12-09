@@ -47,6 +47,7 @@ firestore.rules（全承認済みメンバー isActiveApproved() 閲覧可）と
 見た目を作る・直すときは次に従う（利用者の指摘から決めたもの）。
 
 - 押したときに点滅させない。押した反応は背景色がすぐ変わるだけにし、全体を半透明にしたり、色をゆっくり変えたりしない（スクロールで指が触れるたびにチラついて見えるため）。一覧の行には `transition-none` と `[-webkit-tap-highlight-color:transparent]` を付ける。
+  - 例外：主なボタン（保存・登録・削除する など塗りつぶしのボタン）だけは、押したときに少し縮めてよい。Tailwind の `motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]` を付ける（`src/index.css` には書かない）。一覧の行や小さな切り替えボタンには付けない。
 - 安っぽく見せない。
   - 1項目ずつ枠で囲まず、白いパネル（角丸・細い線・ごく薄い影）にまとめ、中は細い区切り線で並べる。
   - 色付きの枠線や左端の太い線を並べない。色はアイコンなど小さな目印にだけ控えめに使う。
@@ -56,3 +57,4 @@ firestore.rules（全承認済みメンバー isActiveApproved() 閲覧可）と
 - 押す場所は44px以上。主なボタンは画面の下半分に置く。
 - 研修タブの「現場」は開く速さを優先し、演出は入れない。
 - 動きを付けるときは、`src/index.css` に transform を足さない（上の必須コードルールのとおり）。
+- 動きは150〜300ms・ease-out 基調。400msを超える長い演出や大きく弾む動きは入れない。共通の動き（`.gurupo-slide-next` / `.gurupo-slide-prev` / `.gurupo-drop-reveal` / `.gurupo-shake` / `.gurupo-card-stagger` / `.gurupo-toast-pop`）を使い、動きを減らす設定では必ず止める。

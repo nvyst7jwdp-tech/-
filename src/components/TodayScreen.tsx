@@ -26,6 +26,7 @@ import {
   type HomeData,
 } from "../services/homeDataService";
 import { KpiTrendChart } from "./KpiTrendChart";
+import { CountUpNumber } from "./CountUpNumber";
 import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
@@ -202,6 +203,8 @@ export function TodayScreen({
     }
   };
 
+  // 実績の数字を数え直すきっかけ。日付を送ったときは、新しい数字が届いた時点で数え直す（2回数えないよう日付は含めない）
+  const kpiTrigger = selectedPeriodTab;
   const isTodaySelected = selectedDate === todayStr;
 
   // ホーム最上部の「今の予定」：取材アポと再対応だけ（手動の「訪問」は「ほかの予定」へ）。
@@ -523,32 +526,32 @@ export function TodayScreen({
                 <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 text-center">
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                      {data.dayKpi.kick}
+                      <CountUpNumber value={data.dayKpi.kick} trigger={kpiTrigger} />
                     </p>
                     <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">▶ キック</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                      {data.dayKpi.appointment}
+                      <CountUpNumber value={data.dayKpi.appointment} trigger={kpiTrigger} />
                     </p>
                     <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">◆ アポ</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                      {data.dayKpi.listingOnly}
+                      <CountUpNumber value={data.dayKpi.listingOnly} trigger={kpiTrigger} />
                     </p>
                     <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">■ 掲載</p>
                   </div>
                   <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
                     <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                      {data.dayKpi.contract}
+                      <CountUpNumber value={data.dayKpi.contract} trigger={kpiTrigger} />
                     </p>
                     <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">✓ 契約</p>
                   </div>
                 </div>
               </div>
               {periodDropdownOpen && (
-                <div className="mt-2 grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
+                <div className="gurupo-drop-reveal mt-2 grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
                   {([
                     { id: "today", label: "今日の実績" },
                     { id: "week", label: "週間" },
@@ -589,7 +592,7 @@ export function TodayScreen({
 
             {/* 週間・月間独立表示＆折れ線グラフ（週間/月間選択時のみ表示） */}
             {(selectedPeriodTab === "week" || selectedPeriodTab === "month") && (
-              <>
+              <div className="gurupo-drop-reveal space-y-3">
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-card border border-line bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-1">
@@ -601,18 +604,18 @@ export function TodayScreen({
                 <div className="mt-2 space-y-1 text-xs font-semibold tabular-nums">
                   <div className="flex justify-between">
                     <span className="text-sub">キック</span>
-                    <span className="font-semibold text-ink">{data.weekKpi.kick}件</span>
+                    <span className="font-semibold text-ink"><CountUpNumber value={data.weekKpi.kick} trigger={kpiTrigger} />件</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">アポ獲得</span>
                     <span className="font-semibold text-ink">
-                      {data.weekKpi.appointment}件
+                      <CountUpNumber value={data.weekKpi.appointment} trigger={kpiTrigger} />件
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">掲載 / 契約</span>
                     <span className="font-semibold text-ink">
-                      {data.weekKpi.listingOnly} / {data.weekKpi.contract}件
+                      <CountUpNumber value={data.weekKpi.listingOnly} trigger={kpiTrigger} /> / <CountUpNumber value={data.weekKpi.contract} trigger={kpiTrigger} />件
                     </span>
                   </div>
                 </div>
@@ -628,18 +631,18 @@ export function TodayScreen({
                 <div className="mt-2 space-y-1 text-xs font-semibold tabular-nums">
                   <div className="flex justify-between">
                     <span className="text-sub">キック</span>
-                    <span className="font-semibold text-ink">{data.monthKpi.kick}件</span>
+                    <span className="font-semibold text-ink"><CountUpNumber value={data.monthKpi.kick} trigger={kpiTrigger} />件</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">アポ獲得</span>
                     <span className="font-semibold text-ink">
-                      {data.monthKpi.appointment}件
+                      <CountUpNumber value={data.monthKpi.appointment} trigger={kpiTrigger} />件
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sub">掲載 / 契約</span>
                     <span className="font-semibold text-ink">
-                      {data.monthKpi.listingOnly} / {data.monthKpi.contract}件
+                      <CountUpNumber value={data.monthKpi.listingOnly} trigger={kpiTrigger} /> / <CountUpNumber value={data.monthKpi.contract} trigger={kpiTrigger} />件
                     </span>
                   </div>
                 </div>
@@ -654,7 +657,7 @@ export function TodayScreen({
                 setSelectedPeriodTab(g === "weekly" ? "week" : "month");
               }}
             />
-              </>
+              </div>
             )}
           </section>
 
@@ -684,7 +687,7 @@ export function TodayScreen({
           )}
 
           {/* 選択日の予定（通常予定＋店舗画面の取材アポ） */}
-          <section aria-labelledby="today-schedule-heading">
+          <section key={`schedule-${selectedDate}`} aria-labelledby="today-schedule-heading" className="gurupo-card-stagger">
             <div className="mb-2.5 flex items-center justify-between">
               <h2
                 id="today-schedule-heading"
@@ -741,7 +744,7 @@ export function TodayScreen({
           {(data.todayFollowUps.length > 0 ||
             data.kickFollowUps.length > 0 ||
             data.copyFollowUps.length > 0) && (
-            <section aria-labelledby="today-actions-heading" className="space-y-2.5">
+            <section key={`actions-${selectedDate}`} aria-labelledby="today-actions-heading" className="gurupo-card-stagger space-y-2.5" style={{ animationDelay: "40ms" }}>
               <div className="flex items-center justify-between">
                 <h2 id="today-actions-heading" className="gurupo-section-title text-base font-semibold text-ink">
                   今日のやること

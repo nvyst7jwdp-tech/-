@@ -1240,7 +1240,7 @@ export function StoresScreen({
                           ? onOpenStoreRecords({ id: store.id, name: store.name })
                           : onNavigateTab("recording")
                       }
-                      className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-on-main active:opacity-80"
+                      className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-on-main motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                     >
                       訪問記録
                     </button>
@@ -1980,7 +1980,7 @@ export function StoresScreen({
                                 interviewerName: userNameMap.get(ivUid) || profile.name,
                               });
                             }}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+                            className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                           >
                             <UserPlus className="h-3.5 w-3.5" />
                             <span>
@@ -2203,7 +2203,7 @@ export function StoresScreen({
             <button
               type="submit"
               disabled={savingEdit}
-              className="min-h-[48px] w-full rounded-card bg-main text-sm font-bold text-white"
+              className="min-h-[48px] w-full rounded-card bg-main text-sm font-bold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               {savingEdit ? "保存中..." : "保存する"}
             </button>
@@ -2238,7 +2238,7 @@ export function StoresScreen({
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => void handleConfirmDelete()}
-                className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60"
+                className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 {deletingBusy ? "削除中..." : "削除する"}
               </button>

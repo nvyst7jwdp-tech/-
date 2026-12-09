@@ -330,7 +330,7 @@ export function VisitScreen({
               setNewDate(selectedDate);
               setShowAddModal(true);
             }}
-            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80"
+            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
           >
             <Plus className="h-4 w-4" />
             <span>予定を追加</span>
@@ -695,7 +695,7 @@ export function VisitScreen({
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => void handleConfirmDeleteSchedule()}
-                className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60"
+                className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 {deletingBusy ? "削除中..." : "削除する"}
               </button>
@@ -761,7 +761,7 @@ export function VisitScreen({
             <button
               type="submit"
               disabled={savingNew}
-              className="min-h-[46px] w-full rounded-card bg-main text-sm font-bold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+              className="min-h-[46px] w-full rounded-card bg-main text-sm font-bold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               {savingNew ? "保存中..." : "予定を保存"}
             </button>
@@ -820,7 +820,7 @@ export function VisitScreen({
             <button
               type="submit"
               disabled={savingEditEv}
-              className="min-h-[46px] w-full rounded-card bg-main text-sm font-bold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+              className="min-h-[46px] w-full rounded-card bg-main text-sm font-bold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               {savingEditEv ? "保存中..." : "変更を保存"}
             </button>
