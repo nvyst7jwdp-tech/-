@@ -1835,9 +1835,12 @@ export async function saveManusAnalysisImport(params: {
     feedback: RecordingFeedback;
     tasks: string[];
   };
+  /** 外で文字起こしした全文（ボイスメモなど）。空なら保存しない。 */
+  transcript?: string;
 }): Promise<{ id: string }> {
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, store, existingRecordId, newRecordId, analysis } = params;
+  const transcript = (params.transcript ?? "").trim();
   const tasks: RecordingTaskItem[] = analysis.tasks.map((text, index) => ({
     id: `manus-task-${Date.now()}-${index}`,
     text,
@@ -1851,6 +1854,7 @@ export async function saveManusAnalysisImport(params: {
     tasks,
     scoreCard: null,
     analysisSource: "manus" as const,
+    ...(transcript ? { transcript } : {}),
   };
 
   if (existingRecordId) {
