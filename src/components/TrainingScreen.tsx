@@ -29,6 +29,8 @@ import {
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
 import { Toast, useToast } from "./Toast";
+import { TrainingField } from "./TrainingField";
+import { loadTrainingMode, saveTrainingMode, type TrainingMode } from "../data/trainingField";
 import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
 
 // 旧版は端末に1つだけ保存していた（共用端末で他の人の記録が混ざる）。
@@ -57,7 +59,8 @@ const GENRE_OVERVIEW_COUNT = TRAINING_MATERIALS.filter((m) => m.isGenreOverview)
 const PRODUCT_ITEM_COUNT = TRAINING_MATERIALS.length - GENRE_OVERVIEW_COUNT;
 
 
-export function TrainingScreen({ uid }: { uid: string }) {
+/** 勉強側（今までの研修タブ）。openRequest が変わると、その商材のレッスンを開く */
+function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: string; n: number } | null }) {
   const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
   // null のときは一覧（項目の選択）。選ぶとレッスン画面になり、「＜ 研修一覧」で戻る
@@ -83,6 +86,17 @@ export function TrainingScreen({ uid }: { uid: string }) {
     setViewDir("back");
     setSelectedMaterialId(null);
   };
+  // 現場のカンペや店舗の「詳しく学ぶ」から来たとき、その商材を開く
+  const handledRequest = useRef(0);
+  useEffect(() => {
+    if (!openRequest || openRequest.n === handledRequest.current) return;
+    handledRequest.current = openRequest.n;
+    if (!TRAINING_MATERIALS_BY_ID[openRequest.id]) return;
+    setViewDir("in");
+    setSelectedMaterialId(openRequest.id);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+  }, [openRequest]);
   // 区切りの保存だけを知らせる通知（1問ごとには出さない）
   const [toast, notify] = useToast(2600);
   useEffect(() => () => spinTimers.current.forEach((t) => window.clearTimeout(t)), []);
@@ -461,4 +475,66 @@ function dayHash(): number {
   let h = 0;
   for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
   return h;
+}
+
+/**
+ * 研修タブ：「現場」（すぐ使う）と「勉強」（腰を据えて覚える）の切り替え。
+ * 前回開いていた方を人ごとに端末に保存し、次もそちらで開く。
+ * openRequest（店舗タブなどからの「詳しく学ぶ」）が来たら、勉強側でその商材を開く。
+ */
+export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?: { id: string; n: number } | null }) {
+  const [mode, setMode] = useState<TrainingMode>(() => loadTrainingMode(uid));
+  const [studyRequest, setStudyRequest] = useState<{ id: string; n: number } | null>(null);
+  const changeMode = (next: TrainingMode) => {
+    setMode(next);
+    saveTrainingMode(uid, next);
+  };
+  const learnMore = (id: string) => {
+    changeMode("study");
+    setStudyRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+  };
+  // 外から来た「詳しく学ぶ」
+  const handledOuter = useRef(0);
+  useEffect(() => {
+    if (!openRequest || openRequest.n === handledOuter.current) return;
+    handledOuter.current = openRequest.n;
+    learnMore(openRequest.id);
+  }, [openRequest]);
+
+  return (
+    <div>
+      <div className="mx-auto mb-3 max-w-6xl">
+        <div role="tablist" aria-label="研修の使い方" className="grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
+          {(
+            [
+              ["field", "現場", "要点をすぐ確認"],
+              ["study", "勉強", "じっくり覚える"],
+            ] as const
+          ).map(([key, label, sub]) => {
+            const on = mode === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => changeMode(key)}
+                className={`flex min-h-[48px] flex-col items-center justify-center rounded-[10px] px-2 leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  on ? "bg-[#5B3A29] text-white shadow-xs" : "text-ink hover:bg-surface"
+                }`}
+              >
+                <span className="text-[15px] font-bold">{label}</span>
+                <span className={`text-[11px] font-semibold ${on ? "text-white/80" : "text-sub"}`}>{sub}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {mode === "field" ? (
+        <TrainingField uid={uid} onLearnMore={learnMore} />
+      ) : (
+        <TrainingStudy uid={uid} openRequest={studyRequest} />
+      )}
+    </div>
+  );
 }

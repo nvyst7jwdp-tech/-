@@ -1,0 +1,124 @@
+import { useMemo, useState } from "react";
+import { ChevronRight, Clock, Search, X } from "lucide-react";
+import { PRODUCT_GENRES } from "../data/productMaster";
+import { FIELD_MATERIALS, loadRecent } from "../data/trainingField";
+import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
+import { TrainingCheatSheet } from "./TrainingCheatSheet";
+
+/**
+ * 研修タブ「現場」：検索 → 最近見た商材 → 商材一覧。選ぶと1枚カンペを開く。
+ * 開く速さを優先し、演出は付けない。
+ */
+export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: (productId: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  // カンペを閉じたときに読み直す（カンペを開くと先頭に入る）
+  const [recentTick, setRecentTick] = useState(0);
+  const recent = useMemo(() => loadRecent(uid), [uid, recentTick]);
+
+  const q = query.trim().toLowerCase();
+  const hits = useMemo(
+    () =>
+      q
+        ? FIELD_MATERIALS.filter(
+            (m) => m.productName.toLowerCase().includes(q) || m.genre.toLowerCase().includes(q)
+          )
+        : [],
+    [q]
+  );
+
+  const row = (productId: string, sub?: string) => {
+    const m = TRAINING_MATERIALS_BY_ID[productId];
+    if (!m) return null;
+    return (
+      <li key={productId}>
+        <button
+          type="button"
+          onClick={() => setOpenId(productId)}
+          className="flex min-h-[52px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-left hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-bold text-ink">{m.productName}</span>
+            {sub && <span className="block truncate text-[11px] font-semibold text-sub">{sub}</span>}
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-sub" aria-hidden="true" />
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4 pb-20">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-sub" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="商材名・ジャンルで探す"
+          aria-label="商材を探す"
+          className="h-12 w-full rounded-control border border-line bg-surface pl-10 pr-11 text-[15px] text-ink focus:border-main focus:outline-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="検索を消す"
+            className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-full text-sub"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {q ? (
+        <section aria-label="検索結果">
+          <h3 className="mb-1.5 text-[13px] font-bold text-[#5B3A29]">商材（{hits.length}件）</h3>
+          {hits.length > 0 ? (
+            <ul className="space-y-1.5">{hits.map((m) => row(m.productId, m.genre))}</ul>
+          ) : (
+            <p className="rounded-control bg-surface-2 px-3 py-3 text-sm text-sub">見つかりませんでした</p>
+          )}
+        </section>
+      ) : (
+        <>
+          {recent.length > 0 && (
+            <section aria-labelledby="field-recent">
+              <h3 id="field-recent" className="mb-1.5 flex items-center gap-1 text-[13px] font-bold text-[#5B3A29]">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                最近見た商材
+              </h3>
+              <ul className="space-y-1.5">{recent.map((id) => row(id, TRAINING_MATERIALS_BY_ID[id]?.genre))}</ul>
+            </section>
+          )}
+          {PRODUCT_GENRES.map((genre) => {
+            const items = FIELD_MATERIALS.filter((m) => m.genre === genre);
+            if (items.length === 0) return null;
+            return (
+              <section key={genre} aria-label={genre}>
+                <h3 className="mb-1.5 text-[13px] font-bold text-[#5B3A29]">{genre}</h3>
+                <ul className="space-y-1.5">{items.map((m) => row(m.productId))}</ul>
+              </section>
+            );
+          })}
+        </>
+      )}
+
+      {openId && (
+        <TrainingCheatSheet
+          productId={openId}
+          uid={uid}
+          onClose={() => {
+            setOpenId(null);
+            setRecentTick((t) => t + 1);
+          }}
+          onLearnMore={() => {
+            const id = openId;
+            setOpenId(null);
+            onLearnMore(id);
+          }}
+        />
+      )}
+    </div>
+  );
+}

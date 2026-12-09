@@ -74,6 +74,8 @@ export default function App() {
   const [recordingStartNotice, setRecordingStartNotice] = useState("");
   const [recordingOpenDetailId, setRecordingOpenDetailId] = useState<string | null>(null);
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
+  // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
+  const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number } | null>(null);
 
   const reloadProfile = async (uid: string) => {
     const p = await fetchUserProfile(uid);
@@ -162,6 +164,12 @@ export default function App() {
   if (activeTab !== "training") trainingScreenLazy.resetIfFailed();
   const TrainingScreen = trainingScreenLazy.get();
 
+  // 店舗詳細のカンペ「詳しく学ぶ」：研修タブを開き、その商材の10章へ
+  const openTraining = (productId: string) => {
+    setTrainingRequest((prev) => ({ id: productId, n: (prev?.n ?? 0) + 1 }));
+    setActiveTab("training");
+  };
+
   const openStoreRecords = (store: { id: string; name: string }) => {
     setRecordingPresetStoreId(undefined);
     setRecordingStoreFilter(store);
@@ -207,6 +215,7 @@ export default function App() {
           onNavigateTab={setActiveTab}
           fixedSection="customers"
           onOpenStoreRecords={openStoreRecords}
+          onOpenTraining={openTraining}
         />
       ) : activeTab === "stores" ? (
         <StoresScreen
@@ -214,9 +223,10 @@ export default function App() {
           onNavigateTab={setActiveTab}
           fixedSection="prospects"
           onOpenStoreRecords={openStoreRecords}
+          onOpenTraining={openTraining}
         />
       ) : activeTab === "visit" ? (
-        <VisitScreen profile={profile} />
+        <VisitScreen profile={profile} onOpenTraining={openTraining} />
       ) : activeTab === "recording" ? (
         <RecordingScreen
           profile={profile}
@@ -230,7 +240,7 @@ export default function App() {
         />
       ) : activeTab === "training" ? (
         <Suspense fallback={<ScreenFallback />}>
-          <TrainingScreen key={profile.uid} uid={profile.uid} />
+          <TrainingScreen key={profile.uid} uid={profile.uid} openRequest={trainingRequest} />
         </Suspense>
       ) : activeTab === "roleplay" ? (
         <section className="mx-auto w-full max-w-md rounded-card border border-line bg-surface p-5 shadow-card md:p-8">
