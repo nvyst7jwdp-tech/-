@@ -8,8 +8,6 @@ import {
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
 import { Toast } from "./Toast";
-import { AnalysisDoneBanner } from "./AnalysisDoneBanner";
-import { useAnalysisDone } from "../lib/useAnalysisDone";
 import { notifyBotInterviewAbortedOnce, readBotMeetSettings } from "../lib/botMeet";
 import { auth } from "../lib/firebase";
 
@@ -29,15 +27,12 @@ export function AppShell({
   activeTab,
   onTabChange,
   onLogout: _onLogout,
-  onOpenRecording,
   children,
 }: {
   profile: UserProfile;
   activeTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   onLogout: () => void;
-  /** 完了バナーの「結果を見る」：取材タブを開き、その録音の詳細へ進む */
-  onOpenRecording?: (recordingId: string) => void;
   children: React.ReactNode;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
@@ -56,8 +51,6 @@ export function AppShell({
     };
   }, []);
 
-  const { notice: doneNotice, dismiss: dismissDone } = useAnalysisDone(profile.uid);
-
   const navActiveIndex = NAV_ITEMS.findIndex((item) => item.id === activeTab);
 
   return (
@@ -71,14 +64,9 @@ export function AppShell({
           <button
             type="button"
             onClick={() => onTabChange("recording")}
-            className={`mt-2 flex w-full items-center justify-between rounded-control px-3 py-2 text-xs font-semibold text-white shadow-card ${
-              session.isRecording ? "bg-success" : "bg-accent"
-            }`}
+            className="mt-2 flex w-full items-center justify-between rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white shadow-card"
           >
             <span className="flex items-center gap-1.5">
-              {session.isRecording && (
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-success-soft" />
-              )}
               <span>
                 取材進行中（ステップ{session.activeStep}
                 {session.sessionStore ? `：${session.sessionStore.name}` : ""}）
@@ -87,20 +75,6 @@ export function AppShell({
             <span className="underline">取材画面に戻る</span>
           </button>
         </header>
-        )}
-
-        {doneNotice && (
-          <div className="gurupo-done-slot shrink-0 px-3 pt-[max(env(safe-area-inset-top),0.5rem)]">
-            <AnalysisDoneBanner
-              title={doneNotice.title}
-              onView={() => {
-                const id = doneNotice.id;
-                dismissDone();
-                onOpenRecording?.(id);
-              }}
-              onClose={dismissDone}
-            />
-          </div>
         )}
 
         <main className="gurupo-app-scroll relative min-h-0 flex-1 px-3 pb-4 pt-2">
@@ -149,7 +123,7 @@ export function AppShell({
                   <button
                     type="button"
                     onClick={() => {
-                      confirmResumeInterview(profile);
+                      confirmResumeInterview();
                       onTabChange("recording");
                     }}
                     className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-semibold text-white"
@@ -189,9 +163,7 @@ export function AppShell({
                   {showRecDot && (
                     <span
                       aria-hidden="true"
-                      className={`absolute right-2.5 top-1.5 h-2 w-2 rounded-full ${
-                        session.isRecording ? "animate-pulse bg-success" : "bg-main"
-                      }`}
+                      className="absolute right-2.5 top-1.5 h-2 w-2 rounded-full bg-main"
                     />
                   )}
                   <span className="relative">

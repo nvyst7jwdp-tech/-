@@ -3,7 +3,7 @@ import { PRODUCT_GENRES, PRODUCT_MASTER } from "../data/productMaster";
 /**
  * claude.ai に貼り付けて取材を解析してもらうための文章を作る。
  * 答えは取り込み画面（ManusAnalysisImportFlow）が読める5項目のJSONにそろえる。
- * 項目の考え方は api/analyze-recording.js の解析指示に合わせている。
+ * 項目の考え方は、以前の音声解析（api/analyze-recording.js、gurupo-voicememo で削除）の解析指示に合わせている。
  */
 export function buildClaudeAnalysisPrompt(params: {
   storeName: string;

@@ -2,7 +2,8 @@
  * ボット録音（Google Meet）の完了→文字起こし貼り付けのテスト（gurupo-botmeet）。
  * Firestore と Firebase はメモリ上の代替に差し替え、esbuild でまとめてから動かす。
  * 確かめること：完了で「文字起こし待ち」の記録が1件だけできる（二重完了でも増えない）、
- * 貼り付けた文字起こしが同じ記録に入り transcriptPending が外れる、マイクを使わない、
+ * Claude の解析結果が同じ記録に入り transcriptPending が外れる、マイクを使わない、
+ * ボイスメモの取材は音声なしの記録を1件作る、
  * 進行中に別の開始をしない。
  * 実行: node --experimental-strip-types scripts/botMeetFinish.test.ts
  */
@@ -41,7 +42,7 @@ fs.writeFileSync(
   entry,
   [
     `export * from ${JSON.stringify(path.join(root, "src/services/interviewSessionStore.ts"))};`,
-    `export { analyzeTranscriptIntoRecording, createBotWaitingRecording } from ${JSON.stringify(path.join(root, "src/services/recordingService.ts"))};`,
+    `export { saveManusAnalysisImport, createBotWaitingRecording } from ${JSON.stringify(path.join(root, "src/services/recordingService.ts"))};`,
   ].join("\n")
 );
 execFileSync(
@@ -72,7 +73,7 @@ let pass = 0, fail = 0;
 function check(n, c) { if (c) { pass++; console.log("ok ", n); } else { fail++; console.error("NG ", n); } }
 
 // bot start
-const started = store.beginInterviewSessionState(profile, shop, { bot: true, botSessionId: "bs-1" });
+const started = store.beginInterviewSessionState(shop, { bot: true, botSessionId: "bs-1" });
 check("bot開始できる", started === true);
 check("recordingMode=bot", store.getInterviewSessionState().recordingMode === "bot");
 check("マイクを使わない", gumCalls.n === 0);
@@ -98,31 +99,47 @@ check("セッション終了後の完了も false", r3 === false);
 await sleep(100);
 check("記録は増えない", recs().length === 1);
 
-// analyze into same record
-const text = "【取材担当】本日はよろしくお願いします。お店の営業時間やお休みの日について教えてください。\n【オーナー】よろしくお願いします。営業は11時から22時まで、定休日は火曜日です。ランチは平日のみで、夜は宴会のお客様が多いです。";
-await store.analyzeTranscriptIntoRecording({ recordingId: id, transcriptText: text, title: d.title, storeName: d.storeName, speakerName: "担当" });
-await sleep(300);
+// Claude の解析結果を同じ記録に取り込む（gurupo-voicememo）
+const analysis = {
+  summaryPoints: ["定休日は火曜日"],
+  productProposals: [],
+  outPoints: [],
+  feedback: { goodPoints: [], improvements: [], nextAdvices: [], nextAdvice: "" },
+  tasks: ["お礼を伝える"],
+};
+await store.saveManusAnalysisImport({ profile, store: { id: shop.id, name: shop.name }, existingRecordId: id, analysis, transcript: "【オーナー】定休日は火曜日です。" });
+await sleep(100);
 list = recs();
-check("解析しても記録は1件のまま", list.length === 1);
+check("取り込んでも記録は1件のまま", list.length === 1);
 check("同じ記録に入る", list[0][0] === id);
 check("transcriptPending解除", list[0][1].transcriptPending === false);
-check("sourceTranscript保存", typeof list[0][1].sourceTranscript === "string" && list[0][1].sourceTranscript.includes("火曜日"));
+check("文字起こしを保存", String(list[0][1].transcript).includes("火曜日"));
+check("要点を保存", list[0][1].summaryPoints?.[0] === "定休日は火曜日");
 
-// short text rejected, record unchanged
-let threw = false;
-try { await store.analyzeTranscriptIntoRecording({ recordingId: id, transcriptText: "短い", title: "t", speakerName: "担当" }); } catch { threw = true; }
-check("短い文字起こしは拒否", threw);
-check("拒否後も1件", recs().length === 1);
+// ボイスメモの取材：音声なしの記録を1件作り、Claude の取り込みへ進む記録IDを出す
+const vm = store.beginInterviewSessionState(shop);
+check("ボイスメモで開始できる", vm === true);
+check("recordingMode=voicememo", store.getInterviewSessionState().recordingMode === "voicememo");
+check("ボイスメモでもマイクを使わない", gumCalls.n === 0);
+check("ボイスメモの完了", store.finishInterviewNonBlocking(profile) === true);
+await sleep(300);
+const finished = store.getInterviewSessionState().finishedRecord;
+check("記録は2件", recs().length === 2);
+check("取り込み先の記録IDが出る", Boolean(finished?.recordId) && recs().some(([rid]) => rid === finished.recordId));
+const vmRec = recs().find(([rid]) => rid === finished?.recordId)?.[1] ?? {};
+check("音声なし・完了の状態で保存", vmRec.status === "completed" && vmRec.storagePath === "" && vmRec.audioUrl === "");
+store.clearFinishedRecord();
+check("受け取ったら消える", store.getInterviewSessionState().finishedRecord === null);
 
 // after finish, new bot start works and keeps same record count
-const again = store.beginInterviewSessionState(profile, shop, { bot: true, botSessionId: "bs-2" });
+const again = store.beginInterviewSessionState(shop, { bot: true, botSessionId: "bs-2" });
 check("完了後は新しく始められる", again === true);
-check("進行中は別の開始を止める", store.beginInterviewSessionState(profile, null, { bot: true }) === false);
+check("進行中は別の開始を止める", store.beginInterviewSessionState(null, { bot: true }) === false);
 check("マイクは使わない", gumCalls.n === 0);
 const r4 = store.finishInterviewNonBlocking(profile);
 check("2件目の完了", r4 === true);
 await sleep(300);
-check("記録は2件", recs().length === 2);
+check("記録は3件", recs().length === 3);
 console.log(`passed=${pass} failed=${fail}`);
 
 fs.rmSync(tmp, { recursive: true, force: true });

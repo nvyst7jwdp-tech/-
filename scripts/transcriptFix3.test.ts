@@ -1,15 +1,10 @@
 /**
  * 文字起こし取り込み・ボット録音の追加の軽微修正（gurupo-transcriptfix3）のテスト。
- * 1. ボット記録への取り込み成功後は、同じ記録への再送を無視する
  * 2. 再開待ちの破棄からボット中断の内容を取り出せる
  * 3. Firestore REST の読み取りは時間切れで unavailable
  * 4. 端末共通の古い設定キーは消さず、アカウントごとに一度引き継ぐ
  * 実行: node --experimental-strip-types scripts/transcriptFix3.test.ts
  */
-import {
-  isTranscriptAttachAlreadyDone,
-  markTranscriptAttachDone,
-} from "../src/lib/transcriptImport.ts";
 import {
   discardedBotInterviewFromDraft,
   readBotMeetSettings,
@@ -34,15 +29,6 @@ function test(name: string, fn: () => void | Promise<void>) {
 function assert(cond: unknown, msg = "assert"): asserts cond {
   if (!cond) throw new Error(msg);
 }
-
-await test("取り込み成功後の再送は、同じボット記録への2回目として拒否する", () => {
-  const done = new Set<string>();
-  assert(isTranscriptAttachAlreadyDone(done, "rec-1") === false);
-  assert(isTranscriptAttachAlreadyDone(done, null) === false);
-  markTranscriptAttachDone(done, "rec-1");
-  assert(isTranscriptAttachAlreadyDone(done, "rec-1") === true, "同じ記録は再送しない");
-  assert(isTranscriptAttachAlreadyDone(done, "rec-2") === false, "別の記録はできる");
-});
 
 await test("再開待ちの破棄は、ボット録音なら中断の内容を返し、アプリ内録音なら返さない", () => {
   const bot = discardedBotInterviewFromDraft({
