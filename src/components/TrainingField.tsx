@@ -4,12 +4,15 @@ import { PRODUCT_GENRES } from "../data/productMaster";
 import { FIELD_MATERIALS, OBJECTION_CHIPS, loadRecent, searchObjections } from "../data/trainingField";
 import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
+import { GENRE_ICON } from "./TrainingFun";
 
 /**
  * 研修タブ「現場」：検索 → 最近見た商材 → 商材一覧。選ぶと1枚カンペを開く。
  * 検索は商材名と、全商材の断り文句（返し方も）をまとめて探す。
  * 開く速さを優先し、演出は付けない。
+ * iPad・PC など幅の広い画面では、一覧を2〜3列に並べて左右の余白を減らす（スマホは1列のまま）。
  */
+const LIST_GRID = "grid grid-cols-1 gap-1.5 md:grid-cols-2 md:gap-2 lg:grid-cols-3";
 export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: (productId: string) => void }) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -52,8 +55,8 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pb-20">
-      <div className="relative">
+    <div className="mx-auto max-w-2xl space-y-4 pb-20 md:max-w-none lg:max-w-6xl">
+      <div className="relative md:max-w-2xl">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-sub" aria-hidden="true" />
         <input
           type="search"
@@ -75,7 +78,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
         )}
       </div>
 
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto gurupo-hscroll px-1 pb-1" aria-label="断り文句をすぐ探す">
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto gurupo-hscroll px-1 pb-1 md:flex-wrap md:overflow-visible" aria-label="断り文句をすぐ探す">
         {OBJECTION_CHIPS.map((c) => {
           const on = query === c.label;
           return (
@@ -102,7 +105,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
               断り文句と返し方（全商材から{faqHits.length}件）
             </h3>
             {faqHits.length > 0 ? (
-              <ul className="space-y-1.5">
+              <ul className="grid grid-cols-1 items-start gap-1.5 md:grid-cols-2 md:gap-2">
                 {faqHits.map((f, i) => {
                   const key = `${f.productId}-${i}`;
                   const open = openFaq === key;
@@ -148,7 +151,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
           {hits.length > 0 && (
             <section aria-label="商材の検索結果">
               <h3 className="mb-1.5 text-[13px] font-bold text-[#5B3A29]">商材（{hits.length}件）</h3>
-              <ul className="space-y-1.5">{hits.map((m) => row(m.productId, m.genre))}</ul>
+              <ul className={LIST_GRID}>{hits.map((m) => row(m.productId, m.genre))}</ul>
             </section>
           )}
         </>
@@ -160,16 +163,24 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 最近見た商材
               </h3>
-              <ul className="space-y-1.5">{recent.map((id) => row(id, TRAINING_MATERIALS_BY_ID[id]?.genre))}</ul>
+              <ul className={LIST_GRID}>{recent.map((id) => row(id, TRAINING_MATERIALS_BY_ID[id]?.genre))}</ul>
             </section>
           )}
           {PRODUCT_GENRES.map((genre) => {
             const items = FIELD_MATERIALS.filter((m) => m.genre === genre);
             if (items.length === 0) return null;
+            const Icon = GENRE_ICON[genre];
             return (
               <section key={genre} aria-label={genre}>
-                <h3 className="mb-1.5 text-[13px] font-bold text-[#5B3A29]">{genre}</h3>
-                <ul className="space-y-1.5">{items.map((m) => row(m.productId))}</ul>
+                <h3 className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#5B3A29] md:mb-2 md:text-[14px]">
+                  {/* 幅の広い画面だけ、ジャンルのアイコンを添える（動きは付けない） */}
+                  <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B0431D]/10 text-[#B0431D] md:flex" aria-hidden="true">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  {genre}
+                  <span className="text-[11px] font-semibold text-sub md:text-xs">{items.length}</span>
+                </h3>
+                <ul className={LIST_GRID}>{items.map((m) => row(m.productId))}</ul>
               </section>
             );
           })}
