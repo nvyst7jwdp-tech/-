@@ -5,13 +5,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Clipboard,
   HelpCircle,
   List,
   ClipboardList,
   ListChecks,
-  MessageSquareQuote,
   Presentation,
   X,
 } from "lucide-react";
@@ -19,7 +17,6 @@ import { getSalesDeck } from "../data/salesDecks";
 import { ChapterHero, Reveal } from "./TrainingReveal";
 import { SalesDeckView } from "./SalesDeckView";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
-import { TrainingTalks } from "./TrainingTalks";
 import { formatCheckedDate, getFieldSheet } from "../data/trainingField";
 import { ModalPortal } from "./ModalPortal";
 import { Burst, DoneStamp } from "./TrainingFun";
@@ -516,8 +513,6 @@ export function TrainingLessonView({
   const salesDeck = useMemo(() => getSalesDeck(material.productId), [material.productId]);
   // 1枚カンペ（現場用）を開くボタン。勉強側に足すのはこのボタンだけ
   const [sheetOpen, setSheetOpen] = useState(false);
-  // 成約トーク欄（レッスンの最後。最初は閉じる）
-  const [talksOpen, setTalksOpen] = useState(false);
   // 料金の最終確認日（料金表・出典の日付。無ければ「未確認」）。商材の頭に小さく出す
   const fieldSheet = useMemo(() => getFieldSheet(material.productId), [material.productId]);
   const priceDate = fieldSheet?.priceCheckedDate ?? null;
@@ -808,27 +803,6 @@ export function TrainingLessonView({
               </div>
             );
           })}
-          {/* 成約トーク（みんなの「この言い方で決まった」）。最初は閉じておき、開いたときだけ読み込む */}
-          {fieldSheet && (
-            <div className="rounded-card border border-line bg-surface p-3 sm:p-4">
-              <button
-                type="button"
-                aria-expanded={talksOpen}
-                onClick={() => setTalksOpen((v) => !v)}
-                className="flex min-h-[48px] w-full items-center gap-2 text-left text-sm font-bold text-[#5B3A29] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                <MessageSquareQuote className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">成約トーク（この言い方で決まった）</span>
-                <ChevronDown className={`h-5 w-5 shrink-0 text-sub ${talksOpen ? "hidden" : ""}`} aria-hidden="true" />
-                <ChevronUp className={`h-5 w-5 shrink-0 text-sub ${talksOpen ? "" : "hidden"}`} aria-hidden="true" />
-              </button>
-              {talksOpen && (
-                <div className="mt-2">
-                  <TrainingTalks productId={material.productId} headingId="lesson-talks" hideHeading />
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {/* 右：実践チェック欄（タブレット・PC。最初は閉じる。開くとスクロールしても固定）。閉じているときは列ごと出さない */}

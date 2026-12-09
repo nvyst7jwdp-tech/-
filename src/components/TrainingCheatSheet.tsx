@@ -4,7 +4,6 @@ import { formatCheckedDate, getFieldSheet, pushRecent } from "../data/trainingFi
 import { getSalesDeck } from "../data/salesDecks";
 import { ModalPortal } from "./ModalPortal";
 import { SalesDeckView } from "./SalesDeckView";
-import { TrainingTalks } from "./TrainingTalks";
 
 /**
  * 1枚カンペ（現場用）。スマホ1画面に収まるよう、要点だけを出す。演出は付けない。
@@ -139,8 +138,6 @@ export function TrainingCheatSheet({
                 <p className="text-sm text-sub">断り文句は未登録です</p>
               )}
             </section>
-
-            <TrainingTalks productId={productId} headingId="cs-talks" />
           </div>
         </div>
 
