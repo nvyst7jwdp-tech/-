@@ -358,14 +358,14 @@ function SimpleQuizPanel({
       <div className="rounded-card border border-line bg-surface-2/50 p-4">
         <span className="rounded-badge bg-line px-2 py-0.5 text-xs font-semibold text-sub">{q.aspect}</span>
         <p className="mb-3 mt-2 text-sm font-semibold text-ink">{q.question}</p>
-        <div key={`${q.id}-${shown ? "a" : "q"}`} className={`space-y-2 ${shown && !isCorrect ? "tr-shake" : ""}`}>
+        <div key={`${q.id}-${shown ? "a" : "q"}`} className={`space-y-2 ${shown && !isCorrect ? "gurupo-shake" : ""}`}>
           {q.choices.map((choice, cIdx) => {
             const chosen = selected === cIdx;
             let style = "border-line bg-surface text-ink hover:border-main/40";
             let mark = "";
             if (shown) {
               if (cIdx === q.answerIndex) {
-                style = "border-success bg-success-soft text-success-text font-semibold";
+                style = "gurupo-toast-pop border-success bg-success-soft text-success-text font-semibold";
                 mark = "◎ ";
               } else if (chosen) {
                 style = "border-error bg-error-soft text-error-text";
@@ -398,7 +398,7 @@ function SimpleQuizPanel({
         {shown && <AnswerFlash key={q.id} correct={isCorrect} />}
         {shown && (
           <div
-            className={`mt-1 rounded-control p-3 text-sm ${
+            className={`gurupo-drop-reveal mt-1 rounded-control p-3 text-sm ${
               isCorrect
                 ? "border border-success/40 bg-success-soft text-success-text"
                 : "border border-warning/40 bg-warning-soft text-warning-text"

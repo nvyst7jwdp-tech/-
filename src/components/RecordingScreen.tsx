@@ -284,7 +284,7 @@ function ShortcutSetupGuide({ variant }: { variant: "session" | "list" }) {
           onClick={() => {
             openShortcutsApp();
           }}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
         >
           <span>ショートカットアプリを開く</span>
         </button>
@@ -354,7 +354,7 @@ function TranscriptImportDialog({
         }}
       >
         <div
-          className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-card bg-surface p-4 shadow-raised"
+          className="gurupo-toast-pop max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-card bg-surface p-4 shadow-raised"
           onClick={(e) => e.stopPropagation()}
         >
           <p id="gurupo-transcript-title" className="text-sm font-semibold text-ink">
@@ -424,7 +424,7 @@ function TranscriptImportDialog({
               type="button"
               disabled={importing}
               onClick={onSubmit}
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80 disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               <span>{importing ? "取り込んでいます..." : submitLabel}</span>
@@ -488,7 +488,7 @@ function ExternalRecorderGuide({
                 : "ショートカットを開けませんでした。ボイスメモで録音してください。"
             );
           }}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
         >
           <Mic className="h-4 w-4" />
           <span>ボイスメモを開く（任意）</span>
@@ -1658,7 +1658,7 @@ export function RecordingScreen({
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 3)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 <span>{session.recordingMode === "inapp" && !session.isRecording ? "次へ（録音開始）" : "次へ（インタビュー）"}</span>
                 <ChevronRight className="h-4 w-4" />
@@ -1855,7 +1855,7 @@ export function RecordingScreen({
               <button
                 type="button"
                 onClick={() => goToInterviewStep(profile, 5)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 <span>次へ（5. 今後について）</span>
                 <ChevronRight className="h-4 w-4" />
@@ -2194,7 +2194,7 @@ export function RecordingScreen({
                   setTranscriptError("");
                   setAttachTargetId(selectedDetail.id);
                 }}
-                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 <FileText className="h-4 w-4" />
                 <span>文字起こしを貼り付けて解析</span>
@@ -2830,7 +2830,7 @@ export function RecordingScreen({
             aria-modal="true"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           >
-            <div className="w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
+            <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
               <h3 className="text-base font-semibold">取材記録を削除しますか？</h3>
               <p className="text-xs font-medium text-sub">
                 「{selectedDetail.title}」を削除します。この操作は取り消せません。
@@ -2848,7 +2848,7 @@ export function RecordingScreen({
                   type="button"
                   disabled={deleting}
                   onClick={() => void handleDelete(selectedDetail.id)}
-                  className="min-h-[42px] rounded-control bg-error text-xs font-semibold text-white"
+                  className="min-h-[42px] rounded-control bg-error text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                 >
                   {deleting ? "削除中..." : "削除する"}
                 </button>
@@ -3038,7 +3038,7 @@ export function RecordingScreen({
                 if (id) rememberStartedInterview(id, getLocalTodayYmd(), profile.uid);
                 confirmResumeInterview(profile);
               }}
-              className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white"
+              className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               再開する
             </button>
@@ -3140,7 +3140,7 @@ export function RecordingScreen({
                 if (!startInterviewWithMode(null)) return;
                 setSessionViewMode("flow");
               }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>店舗未指定で取材開始</span>
@@ -3449,7 +3449,7 @@ export function RecordingScreen({
               type="button"
               disabled={!chosenStore}
               onClick={() => { if (chosenStore) setConfirmStartStore(chosenStore); }}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card bg-main text-sm font-bold text-white shadow-card active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card bg-main text-sm font-bold text-white shadow-card active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               <Play className="h-4 w-4 fill-current" />
               <span className="truncate px-1">
@@ -3537,7 +3537,7 @@ export function RecordingScreen({
             onClick={() => setConfirmStartStore(null)}
           >
             <div
-              className="w-full max-w-sm space-y-3 rounded-card bg-surface p-5 shadow-raised"
+              className="gurupo-toast-pop w-full max-w-sm space-y-3 rounded-card bg-surface p-5 shadow-raised"
               onClick={(e) => e.stopPropagation()}
             >
               <p className="text-sm font-semibold text-ink">この店舗で取材を始めますか？</p>
@@ -3573,7 +3573,7 @@ export function RecordingScreen({
                       setBotSettingsOpen(true);
                       setBotLinkError(MEET_LINK_INVALID_MESSAGE);
                     }}
-                    className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white active:opacity-80"
+                    className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                   >
                     設定で直す
                   </button>
@@ -3631,7 +3631,7 @@ export function RecordingScreen({
                     }
                     // 取材開始ではアプリの外へ飛ばさず、ぐるポの中で録音を始める（gurupo-inapprec）
                   }}
-                  className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white"
+                  className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                 >
                   取材を開始する
                 </button>
