@@ -283,26 +283,31 @@ function ShortcutSetupGuide({ variant }: { variant: "session" | "list" }) {
       </div>
       {variant === "session" ? (
         <p className="text-xs font-medium text-sub">
-          ショートカットを作っておくと、取材中に「ボイスメモで録音を始める」から1回でボイスメモの録音を始められます。
+          ショートカットを作っておくと、取材を開始すると同時にボイスメモの録音が始まります。
         </p>
       ) : null}
     </div>
   );
 }
 
+/**
+ * ボイスメモの録音を始める（ショートカット「ぐるポ取材録音」を開く）。
+ * 押した流れの中で同期に呼ぶこと。取材開始と同時に呼ぶ（gurupo-vmstart）。
+ */
+function startVoiceMemoRecording(): void {
+  const opened = openGurupoRecordShortcut();
+  showAppToast(
+    opened
+      ? "ボイスメモの録音を始めます。録音が始まったら、ぐるポに戻って取材を続けてください。"
+      : "この端末ではボイスメモを開けません。iPhone のボイスメモで録音してください。"
+  );
+}
+
 /** 取材中の録音の案内。録音はボイスメモだけで行う（gurupo-voicememo） */
 function VoiceMemoGuide({ step }: { step: InterviewStep }) {
   const apple = isAppleMobileDevice();
-  // 撮影が終わってインタビューに入る前後は大きく、それ以外は小さく出す
-  const prominent = step === 2 || step === 3;
-  const openVoiceMemo = () => {
-    const opened = openGurupoRecordShortcut();
-    showAppToast(
-      opened
-        ? "ボイスメモを開きます。録音を始めたら、ぐるポに戻って取材を続けてください。"
-        : "ショートカットを開けませんでした。ボイスメモを直接開いて録音してください。"
-    );
-  };
+  // 最初のステップだけ少し詳しく出す
+  const first = step === 1;
   return (
     <section
       data-gurupo-voicememo="gurupo-voicememo"
@@ -313,21 +318,21 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
         <span>録音はボイスメモで</span>
       </p>
       <p className="text-xs font-medium text-sub">
-        {prominent
-          ? "インタビューの前にボイスメモで録音を始め、ステップ5（今後について）が終わるまで止めないでください。ぐるポの中では録音しません。"
+        {first
+          ? "取材の開始と同時にボイスメモの録音を始めています。ステップ5（今後について）が終わるまで止めないでください。録音が始まっていなければ、下のボタンで始めてください。"
           : "ボイスメモの録音は、ステップ5（今後について）が終わるまで続けてください。"}
       </p>
-      {apple && prominent ? (
+      {apple ? (
         <button
           type="button"
-          onClick={openVoiceMemo}
-          className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-sm font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          onClick={startVoiceMemoRecording}
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-main-soft"
         >
-          <Mic className="h-4 w-4" />
-          <span>ボイスメモで録音を始める</span>
+          <Mic className="h-4 w-4 text-main-text" />
+          <span>録音が始まっていないときはこちら</span>
         </button>
       ) : null}
-      {apple && prominent ? <ShortcutSetupGuide variant="session" /> : null}
+      {apple && first ? <ShortcutSetupGuide variant="session" /> : null}
     </section>
   );
 }
@@ -1129,7 +1134,7 @@ export function RecordingScreen({
               <span>2. 撮影チェックリスト</span>
             </h2>
             <p className="text-xs font-medium text-sub">
-              記事掲載用の写真を撮影しながらチェックしてください。インタビューの前に、ボイスメモで録音を始めてください。
+              記事掲載用の写真を撮影しながらチェックしてください。ボイスメモの録音は止めずに続けてください。
             </p>
             <div className="space-y-2">
               {PHOTO_CHECKLIST.map((item, idx) => {
@@ -2506,6 +2511,7 @@ export function RecordingScreen({
               onClick={() => {
                 // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
                 if (!startInterviewWithMode(null)) return;
+                if (getInterviewSessionState().recordingMode !== "bot") startVoiceMemoRecording();
                 setSessionViewMode("flow");
               }}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
@@ -2893,7 +2899,7 @@ export function RecordingScreen({
                   ? "取材の分析結果・タスクはこの店舗に紐づきます。開始するとMeetが開きます。Meetに参加したらぐるポに戻ってください。録音はボットがMeetで行います。"
                   : botSettings.enabled
                     ? "ボット録音はオンですが、Meetのリンクがまだ正しくありません。設定で直すか、ボットをオフにしてボイスメモで録音して始めることができます。"
-                    : "取材の分析結果・タスクはこの店舗に紐づきます。録音はボイスメモで行います（ぐるポの中では録音しません）。"}
+                    : "取材の分析結果・タスクはこの店舗に紐づきます。開始すると同時にボイスメモの録音が始まります（ぐるポの中では録音しません）。"}
               </p>
               {botSettings.enabled && !isBotMeetReady(botSettings) ? (
                 <div className="grid grid-cols-1 gap-2">
@@ -2918,6 +2924,7 @@ export function RecordingScreen({
                       setConfirmStartStore(null);
                       if (!target) return;
                       if (!beginInterviewSessionState(target)) return;
+                      startVoiceMemoRecording();
                       setSessionViewMode("flow");
                       if (target.id) {
                         rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
@@ -2927,7 +2934,7 @@ export function RecordingScreen({
                     }}
                     className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
                   >
-                    ボットをオフにしてアプリ内録音で始める
+                    ボットをオフにしてボイスメモで始める
                   </button>
                   <button
                     type="button"
@@ -2954,6 +2961,8 @@ export function RecordingScreen({
                     // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
                     // ボット録音がオンなら Meet を開き、ぐるポの中の録音は始めない（gurupo-botmeet）
                     if (!startInterviewWithMode(target)) return;
+                    // 取材開始と同時にボイスメモの録音を始める（ボット録音のときは除く。gurupo-vmstart）
+                    if (getInterviewSessionState().recordingMode !== "bot") startVoiceMemoRecording();
                     setSessionViewMode("flow");
                     if (target.id) {
                       rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
