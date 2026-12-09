@@ -10,7 +10,7 @@
 - 認証とデータ: Firebase Authentication（Google またはメール）、Cloud Firestore。以前ぐるポの中で録った取材音声の一部が、録った端末の IndexedDB に残る（再生だけ）。
 - ホスト: Vercel（チーム `gurupo`、プロジェクト `gurupo-eigyouportal`）。
 - AI: Gemini は無料枠（店舗検索・営業情報で使う）。取材の録音は iPhone のボイスメモ、解析はその文字起こしを claude.ai に貼る手作業。
-- サーバレス関数（`api/`）: `bot-interview-notify.js`（Firebase ID トークンで検証して webhook へ中継）、`search-store-candidates.js`、`store-rich-details.js`。共通処理は `api/_lib/`。
+- サーバレス関数（`api/`）: `bot-interview-notify.js`（以前の Meet ボット取材の中継。画面からは呼ばない）、`search-store-candidates.js`、`store-rich-details.js`。共通処理は `api/_lib/`。
 - 環境変数の値はレビューに書かない。名前の確認だけに留める。
 
 ## データ構造（要点）
@@ -20,7 +20,7 @@
 - `isAdmin()`: 上記かつ `role` が `admin`。
 - 承認済みメンバーは業務データを閲覧できる。更新・削除は本人またはリーダー／管理者。フロントの権限表示と `firestore.rules` の食い違いを指摘する。
 
-主なコレクション: `users`、`invites`、`meta/bootstrap`、`stores`、`schedules`、`visits`、`announcements`、`recordings`。ボット設定は現状 localStorage（端末ごと）。
+主なコレクション: `users`、`invites`、`meta/bootstrap`、`stores`、`schedules`、`visits`、`announcements`、`recordings`。Meet のボット録音は取材タブから外した（以前の設定と記録は消さない）。
 
 ## 必須コードルール
 

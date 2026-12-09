@@ -116,7 +116,7 @@ export interface RecordingRecord {
   source?: RecordingSource;
   /** 取り込んだ文字起こしの原文（再解析で使う。gurupo-transcript） */
   sourceTranscript?: string;
-  /** ボット録音で、ボットの文字起こしを待っている（gurupo-botmeet） */
+  /** 以前の Meet のボット録音で、文字起こしを待っている記録（表示用。新しくは作らない） */
   transcriptPending?: boolean;
   /** ボット録音の取材セッションID（開始と完了の合図をひも付ける。gurupo-botmeet） */
   botSessionId?: string;
@@ -381,65 +381,6 @@ export function computeFallbackScoreCard(params: {
       ? "厳しい基準でも高水準のヒアリングと提案ができています。"
       : "お世辞抜きで見ると、課題の深掘りとクロージングの詰めがまだ甘い状態です。",
   };
-}
-
-/**
- * ボット録音の「取材を完了して保存」で、文字起こし待ちの取材記録を1件作る（gurupo-botmeet）。
- * 音声なし。status は completed（"processing" にすると15分で「止まっている可能性」になるため）。
- * 結果（outcome）も同じ1件に入れる。
- */
-export async function createBotWaitingRecording(params: {
-  profile: UserProfile;
-  storeId?: string;
-  storeName?: string;
-  outcome: InterviewOutcome;
-  followUpDate?: string;
-  followUpTime?: string;
-  selectedProducts?: string[];
-  contractProducts?: string[];
-  botSessionId?: string;
-}): Promise<string> {
-  if (!db) {
-    throw new Error("Firestore が未初期化です。");
-  }
-  const { profile, storeId, storeName, outcome, followUpDate, followUpTime } = params;
-  const recordedAt = new Date().toISOString();
-  const interviewDate = getLocalTodayYmd();
-  const payload = {
-    title: storeName ? `${storeName} 取材（全体）` : `取材（全体） ${interviewDate}`,
-    ownerUid: profile.uid,
-    ownerName: profile.name,
-    recordedAt,
-    interviewDate,
-    durationSec: 0,
-    audioUrl: "",
-    storagePath: "",
-    mimeType: "",
-    recordingType: "full" as RecordingType,
-    status: "completed" as RecordingStatus,
-    storeId: storeId ?? "",
-    storeName: storeName ?? "",
-    outcome,
-    followUpDate: outcome === "再対応" ? followUpDate ?? "" : "",
-    followUpTime: outcome === "再対応" ? followUpTime ?? "" : "",
-    transcript: "",
-    transcriptTurns: [] as TranscriptTurn[],
-    summaryPoints: [] as string[],
-    selectedProducts: params.selectedProducts ?? [],
-    contractProducts: params.contractProducts ?? [],
-    productProposals: [] as ProductProposalItem[],
-    bundleSuggestions: [] as BundleSuggestion[],
-    scoreCard: null as InterviewScoreCard | null,
-    tasks: [] as RecordingTaskItem[],
-    outPoints: [] as string[],
-    feedback: null as RecordingFeedback | null,
-    analysisError: "",
-    source: "bot" as RecordingSource,
-    transcriptPending: true,
-    botSessionId: params.botSessionId ?? "",
-  };
-  const docRef = await addDoc(collection(db, "recordings"), payload);
-  return docRef.id;
 }
 
 export async function syncStoreOutcome(params: {

@@ -68,23 +68,6 @@ import {
   GURUPO_TRANSCRIPTFIX3,
 } from "../lib/transcriptImport";
 import {
-  BOT_NOTIFY_FAILED_MESSAGE,
-  MEET_OPEN_FAILED_MESSAGE,
-  notifyBotInterviewAbortedOnce,
-  GURUPO_BOTMEET,
-  MEET_LINK_INVALID_MESSAGE,
-  isBotMeetReady,
-  isValidMeetLink,
-  newBotSessionId,
-  notifyBotInterview,
-  openMeetLinkSync,
-  loadBotMeetSettingsFromAccount,
-  readBotMeetSettings,
-  saveBotMeetSettingsToAccount,
-  type BotMeetSettings,
-} from "../lib/botMeet";
-import { auth } from "../lib/firebase";
-import {
   SCORE_SCHEME_BADGE,
   getScoreScheme,
   scorePercent,
@@ -114,8 +97,6 @@ import {
   finishInterviewNonBlocking,
   getInterviewSessionState,
   goToInterviewStep,
-  hasUnfinishedInterview,
-  setBotNotice,
   showAppToast,
   subscribeInterviewSession,
   updateSessionFields,
@@ -614,34 +595,6 @@ export function RecordingScreen({
   const STORE_LIST_INITIAL = 6;
   const [showAllScheduled, setShowAllScheduled] = useState(false);
   const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
-  // ボット録音（Google Meet）の設定。この端末のこのアカウントだけに保存（gurupo-transcriptfix2）
-  const [botSettings, setBotSettings] = useState<BotMeetSettings>(() => readBotMeetSettings(profile.uid));
-  const [botSettingsOpen, setBotSettingsOpen] = useState(false);
-  const [botLinkDraft, setBotLinkDraft] = useState(() => readBotMeetSettings(profile.uid).meetLink);
-  const [botLinkError, setBotLinkError] = useState("");
-  useEffect(() => {
-    let cancelled = false;
-    // まず端末キャッシュ（このアカウント分のみ）を表示し、アカウントの値が取れたら置き換える
-    const cached = readBotMeetSettings(profile.uid);
-    setBotSettings(cached);
-    setBotLinkDraft(cached.meetLink);
-    void loadBotMeetSettingsFromAccount(profile.uid).then((next) => {
-      if (cancelled) return;
-      setBotSettings(next);
-      setBotLinkDraft(next.meetLink);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [profile.uid]);
-  /** アカウントへ保存。失敗したら端末に退避し、日本語で知らせる（次回読み込み時に再試行） */
-  const persistBotSettings = (next: BotMeetSettings): Promise<boolean> =>
-    saveBotMeetSettingsToAccount(next, profile.uid).then((ok) => {
-      if (!ok) {
-        showAppToast("アカウントへの保存に失敗しました。この端末には保存したので、次回の読み込み時にもう一度保存します。");
-      }
-      return ok;
-    });
   const resumeDialogRef = useRef<HTMLElement>(null);
   const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
   const isSearchingStores = searchLower.length > 0;
@@ -792,91 +745,11 @@ export function RecordingScreen({
   };
 
 
-  const getBotIdToken = async (): Promise<string | null> => {
-    try {
-      const user = auth?.currentUser;
-      if (!user) return null;
-      return await user.getIdToken();
-    } catch {
-      return null;
-    }
-  };
-
-  const appointmentAtOf = (store: ScheduledInterviewStore | null): string =>
-    store ? `${store.appointmentDate || ""} ${store.appointmentTime || ""}`.trim() : "";
-
-  /**
-   * 取材を始める（gurupo-botmeet）。
-   * ボット録音がオンなら、ボタンを押した流れの中で同期的に Meet を開き、ぐるポの中の録音は始めない。
-   * ボットへの合図はあとから送り、失敗しても取材は止めない。
-   */
+  /** 取材を始め、同じ流れの中でボイスメモの録音を始める（gurupo-vmstart） */
   const startInterviewWithMode = (store: ScheduledInterviewStore | null): boolean => {
-    const settings = readBotMeetSettings(profile.uid);
-    if (!settings.enabled) {
-      return beginInterviewSessionState(store);
-    }
-    if (!isValidMeetLink(settings.meetLink)) {
-      setBotSettingsOpen(true);
-      setBotLinkError(MEET_LINK_INVALID_MESSAGE);
-      setLocalError("ボット録音がオンですが、Meetのリンクが正しくありません。設定を確認してください。");
-      return false;
-    }
-    if (hasUnfinishedInterview()) {
-      // 進行中・再開待ちの取材があるときは始めない（Meet も開かない）
-      beginInterviewSessionState(store);
-      return false;
-    }
-    // await より前に、押した流れの中で同期に Meet を開く（window.open。gurupo-transcriptfix2）
-    const meetOpened = openMeetLinkSync(settings.meetLink);
-    const botSessionId = newBotSessionId();
-    if (!beginInterviewSessionState(store, {
-      bot: true,
-      botSessionId,
-      meetLink: settings.meetLink,
-      meetOpenFailed: !meetOpened,
-    })) return false;
-    if (!meetOpened) setBotNotice(MEET_OPEN_FAILED_MESSAGE);
-    void notifyBotInterview(
-      {
-        event: "interview_started",
-        sessionId: botSessionId,
-        storeName: store?.name ?? "",
-        appointmentAt: appointmentAtOf(store),
-        interviewer: profile.name,
-        meetLink: settings.meetLink,
-      },
-      getBotIdToken
-    ).then((ok) => {
-      if (!ok) setBotNotice(BOT_NOTIFY_FAILED_MESSAGE);
-    });
+    if (!beginInterviewSessionState(store)) return false;
+    startVoiceMemoRecording();
     return true;
-  };
-
-  /** ボット録音の完了後、ボットに「終わった」の合図を送る（失敗しても保存は止めない） */
-  const notifyBotFinished = (
-    botSessionId: string,
-    store: ScheduledInterviewStore | null,
-    outcome: string
-  ) => {
-    if (!botSessionId) return;
-    const settings = readBotMeetSettings(profile.uid);
-    void notifyBotInterview(
-      {
-        event: "interview_finished",
-        sessionId: botSessionId,
-        storeName: store?.name ?? "",
-        appointmentAt: appointmentAtOf(store),
-        interviewer: profile.name,
-        meetLink: settings.meetLink,
-        outcome,
-      },
-      getBotIdToken
-    ).then((ok) => {
-      if (!ok) {
-        setLocalStatus("");
-        setLocalError("ボットへの通知に失敗しました。取材記録は「文字起こし待ち」として保存されています。");
-      }
-    });
   };
 
   const handleDelete = async (recId: string) => {
@@ -970,32 +843,7 @@ export function RecordingScreen({
 
   const sessionTopBanner = session.isSessionActive ? (
     <div className="space-y-2.5">
-      {session.recordingMode === "bot" ? (
-        <div
-          data-gurupo-botmeet={GURUPO_BOTMEET}
-          data-gurupo-transcriptfix2={GURUPO_TRANSCRIPTFIX2}
-          className="space-y-2 rounded-card border-2 border-accent bg-accent-soft px-3.5 py-2.5"
-        >
-          <p className="text-xs font-semibold text-accent-text">ボットがMeetで録音しています</p>
-          <p className="text-xs font-medium text-sub">Meetに参加したらぐるポに戻ってください</p>
-          {session.botNotice ? (
-            <p role="status" className="text-xs font-semibold text-warning-text">
-              {session.botNotice}
-            </p>
-          ) : null}
-          {isValidMeetLink(session.botMeetLink) && (session.botMeetOpenFailed || Boolean(session.botNotice)) ? (
-            <a
-              href={session.botMeetLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-[44px] items-center justify-center rounded-control bg-accent px-3 text-xs font-semibold text-white active:opacity-80"
-            >
-              Google Meetを開く
-            </a>
-          ) : null}
-        </div>
-      ) : null}
-      {session.recordingMode !== "bot" ? <VoiceMemoGuide step={session.activeStep} /> : null}
+      <VoiceMemoGuide step={session.activeStep} />
       <div className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1">
         <button
           type="button"
@@ -1042,24 +890,7 @@ export function RecordingScreen({
           </div>
           <button
             type="button"
-            onClick={() => {
-              const botSessionId = session.recordingMode === "bot" ? session.botSessionId : "";
-              const store = session.sessionStore;
-              const meetLink = session.botMeetLink || readBotMeetSettings(profile.uid).meetLink;
-              cancelInterviewSessionState();
-              if (botSessionId) {
-                void notifyBotInterviewAbortedOnce(
-                  {
-                    sessionId: botSessionId,
-                    storeName: store?.name ?? "",
-                    appointmentAt: appointmentAtOf(store),
-                    interviewer: profile.name,
-                    meetLink,
-                  },
-                  getBotIdToken
-                );
-              }
-            }}
+            onClick={() => cancelInterviewSessionState()}
             data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
             className="min-h-[44px] rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-sub"
           >
@@ -1196,9 +1027,7 @@ export function RecordingScreen({
               </h2>
             </div>
             <p className="text-xs font-medium text-sub">
-              {session.recordingMode === "bot"
-                ? "録音はボットがMeetで行っています。ステップと質問リストは今までどおり使えます。"
-                : "録音はボイスメモで行います。ステップ5（今後について）が終わるまで止めないでください。"}
+              録音はボイスメモで行います。ステップ5（今後について）が終わるまで止めないでください。
             </p>
 
             <div className="space-y-2.5">
@@ -1335,9 +1164,7 @@ export function RecordingScreen({
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-medium text-sub">
-              {session.recordingMode === "bot"
-                ? "ボットの録音は続いています。説明資料に沿ってご案内ください。"
-                : "ボイスメモの録音は止めずに、説明資料に沿ってご案内ください。"}
+              ボイスメモの録音は止めずに、説明資料に沿ってご案内ください。
             </p>
 
             <div className="space-y-2.5">
@@ -1381,9 +1208,7 @@ export function RecordingScreen({
               <span>5. 今後について（取材完了）</span>
             </h2>
             <p className="text-xs font-medium text-sub">
-              {session.recordingMode === "bot"
-                ? "結果を選んで「取材を完了して保存」を押すと、ボットの文字起こしを待つ記録を保存します。"
-                : "結果を選んで「取材を完了して保存」を押すと、結果を保存して店舗タブに反映します。ボイスメモの録音を止めたら、その文字起こしを貼って解析します。"}
+              結果を選んで「取材を完了して保存」を押すと、結果を保存して店舗タブに反映します。ボイスメモの録音を止めたら、その文字起こしを貼って解析します。
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -1502,14 +1327,8 @@ export function RecordingScreen({
                 disabled={session.finishInProgress}
                 onClick={() => {
                   const finishedId = session.sessionStore?.id || startedStoreId;
-                  // 完了でセッションが閉じる前に、ボット録音かどうかを覚えておく（gurupo-botmeet）
-                  const botFinish =
-                    session.recordingMode === "bot"
-                      ? { sessionId: session.botSessionId, store: session.sessionStore, outcome: session.outcome }
-                      : null;
                   // 二重タップの2回目は無視する（録音が2件できるのを防ぐ。gurupo-inapprec2）
                   if (!finishInterviewNonBlocking(profile)) return;
-                  if (botFinish) notifyBotFinished(botFinish.sessionId, botFinish.store, botFinish.outcome);
                   if (finishedId) proposeNextAfter(finishedId);
                   void reloadAppts();
                 }}
@@ -1580,7 +1399,7 @@ export function RecordingScreen({
               )}
               {selectedDetail.source === "bot" && (
                 <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                  {selectedDetail.transcriptPending ? "文字起こし待ち" : "ボット録音"}
+                  {selectedDetail.transcriptPending ? "未解析" : "以前のMeet録音"}
                 </span>
               )}
               {selectedDetail.analysisSource === "manus" && (
@@ -1654,10 +1473,10 @@ export function RecordingScreen({
           {selectedDetail.source === "bot" && selectedDetail.transcriptPending ? (
             <div className="mt-3 space-y-2 rounded-control border-2 border-accent bg-accent-soft p-3">
               <p className="text-xs font-semibold text-accent-text">
-                ボットの文字起こしを待っています。
+                まだ解析していない記録です（以前のMeet録音）。
               </p>
               <p className="text-xs font-medium text-sub">
-                ボットが作った文字起こしを貼って、Claudeで解析してこの記録に取り込みます（新しい記録は作りません）。
+                文字起こしがあれば貼って、Claudeで解析してこの記録に取り込めます（新しい記録は作りません）。
               </p>
               <button
                 type="button"
@@ -2284,90 +2103,6 @@ export function RecordingScreen({
       </div>
       <ShortcutSetupGuide variant="list" />
 
-      {/* ボット録音（Google Meet）の設定。この端末だけに保存（gurupo-botmeet） */}
-      <section
-        data-gurupo-botmeet={GURUPO_BOTMEET}
-        className="space-y-2.5 rounded-card border border-line bg-surface p-3.5"
-      >
-        <button
-          type="button"
-          onClick={() => setBotSettingsOpen((v) => !v)}
-          aria-expanded={botSettingsOpen}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
-        >
-          <span className="text-xs font-semibold text-ink">
-            ボット録音（Google Meet）：{botSettings.enabled ? (isValidMeetLink(botSettings.meetLink) ? "オン" : "オン（リンク未設定）") : "オフ"}
-          </span>
-          <span className="text-xs font-semibold text-main-text">{botSettingsOpen ? "閉じる" : "設定"}</span>
-        </button>
-        {botSettingsOpen ? (
-          <div className="space-y-2.5">
-            <label className="flex min-h-[44px] items-center gap-2.5 text-xs font-semibold text-ink">
-              <input
-                type="checkbox"
-                checked={botSettings.enabled}
-                onChange={(e) => {
-                  const next = { ...botSettings, enabled: e.target.checked };
-                  setBotSettings(next);
-                  void persistBotSettings(next);
-                }}
-                className="h-5 w-5 accent-[#B0431D]"
-              />
-              <span>取材開始でボット録音（Google Meet）を使う</span>
-            </label>
-            <div className="space-y-1">
-              <label htmlFor="gurupo-bot-meet-link" className="text-xs font-medium text-sub">
-                Meetのリンク（例：https://meet.google.com/abc-defg-hij）
-              </label>
-              <input
-                id="gurupo-bot-meet-link"
-                type="url"
-                inputMode="url"
-                autoCapitalize="off"
-                autoCorrect="off"
-                value={botLinkDraft}
-                onChange={(e) => {
-                  setBotLinkDraft(e.target.value);
-                  if (botLinkError) setBotLinkError("");
-                }}
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-medium text-ink focus:border-main focus:outline-none"
-              />
-            </div>
-            {botLinkError ? (
-              <p role="alert" className="text-xs font-semibold text-error-text">
-                {botLinkError}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                const link = botLinkDraft.trim();
-                if (link && !isValidMeetLink(link)) {
-                  setBotLinkError(MEET_LINK_INVALID_MESSAGE);
-                  return;
-                }
-                if (!link && botSettings.enabled) {
-                  setBotLinkError("ボット録音を使うには、Meetのリンクを入れてください。");
-                  return;
-                }
-                const next = { ...botSettings, meetLink: link };
-                setBotSettings(next);
-                setBotLinkError("");
-                void persistBotSettings(next).then((ok) => {
-                  if (ok) showAppToast("ボット録音の設定を保存しました");
-                });
-              }}
-              className="min-h-[44px] w-full rounded-control border-2 border-accent bg-surface text-xs font-semibold text-accent-text active:opacity-80"
-            >
-              リンクを保存
-            </button>
-            <p className="text-xs font-medium text-sub">
-              この設定は、この端末のこのアカウントだけに保存されます。オンにすると、取材開始でMeetが開き、ボットに合図を送ります。ぐるポの中の録音は使いません。
-            </p>
-          </div>
-        ) : null}
-      </section>
-
       {session.pendingResume && (
         <section
           ref={resumeDialogRef}
@@ -2385,21 +2120,7 @@ export function RecordingScreen({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => {
-                const aborted = discardResumeInterview();
-                if (aborted) {
-                  void notifyBotInterviewAbortedOnce(
-                    {
-                      sessionId: aborted.sessionId,
-                      storeName: aborted.storeName,
-                      appointmentAt: aborted.appointmentAt,
-                      interviewer: profile.name,
-                      meetLink: aborted.meetLink || readBotMeetSettings(profile.uid).meetLink,
-                    },
-                    getBotIdToken
-                  );
-                }
-              }}
+              onClick={() => discardResumeInterview()}
               className="min-h-[40px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
             >
               破棄する
@@ -2511,7 +2232,6 @@ export function RecordingScreen({
               onClick={() => {
                 // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
                 if (!startInterviewWithMode(null)) return;
-                if (getInterviewSessionState().recordingMode !== "bot") startVoiceMemoRecording();
                 setSessionViewMode("flow");
               }}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
@@ -2835,7 +2555,7 @@ export function RecordingScreen({
           </>
         )}
 
-        {/* 選んだ店の文字起こしを Claude で解析して取り込む（gurupo-voicememo）。文字起こし待ちのボット記録があればそこへ入れる */}
+        {/* 選んだ店の文字起こしを Claude で解析して取り込む（gurupo-voicememo）。以前のMeet録音で未解析の記録があればそこへ入れる */}
         <div className="space-y-1.5 border-t border-line pt-3">
           <button
             type="button"
@@ -2860,7 +2580,7 @@ export function RecordingScreen({
             </span>
           </button>
           <p className="text-xs font-medium text-sub">
-            ボイスメモやボットの文字起こしを貼って、Claudeで要点・商材提案・フィードバックを作ります。
+            ボイスメモの文字起こしを貼って、Claudeで要点・商材提案・フィードバックを作ります。
           </p>
         </div>
 
@@ -2895,56 +2615,8 @@ export function RecordingScreen({
                 )}
               </div>
               <p className="text-xs font-medium text-sub">
-                {isBotMeetReady(botSettings)
-                  ? "取材の分析結果・タスクはこの店舗に紐づきます。開始するとMeetが開きます。Meetに参加したらぐるポに戻ってください。録音はボットがMeetで行います。"
-                  : botSettings.enabled
-                    ? "ボット録音はオンですが、Meetのリンクがまだ正しくありません。設定で直すか、ボットをオフにしてボイスメモで録音して始めることができます。"
-                    : "取材の分析結果・タスクはこの店舗に紐づきます。開始すると同時にボイスメモの録音が始まります（ぐるポの中では録音しません）。"}
+                取材の分析結果・タスクはこの店舗に紐づきます。開始すると同時にボイスメモの録音が始まります（ぐるポの中では録音しません）。
               </p>
-              {botSettings.enabled && !isBotMeetReady(botSettings) ? (
-                <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmStartStore(null);
-                      setBotSettingsOpen(true);
-                      setBotLinkError(MEET_LINK_INVALID_MESSAGE);
-                    }}
-                    className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-                  >
-                    設定で直す
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = confirmStartStore;
-                      const next = { ...botSettings, enabled: false };
-                      setBotSettings(next);
-                      void persistBotSettings(next);
-                      setConfirmStartStore(null);
-                      if (!target) return;
-                      if (!beginInterviewSessionState(target)) return;
-                      startVoiceMemoRecording();
-                      setSessionViewMode("flow");
-                      if (target.id) {
-                        rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
-                        clearProposedNext(profile.uid);
-                        setNextAfterDone(null);
-                      }
-                    }}
-                    className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
-                  >
-                    ボットをオフにしてボイスメモで始める
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmStartStore(null)}
-                    className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
-                  >
-                    選び直す
-                  </button>
-                </div>
-              ) : (
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -2959,10 +2631,8 @@ export function RecordingScreen({
                     const target = confirmStartStore;
                     setConfirmStartStore(null);
                     // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
-                    // ボット録音がオンなら Meet を開き、ぐるポの中の録音は始めない（gurupo-botmeet）
+                    // 取材開始と同時にボイスメモの録音を始める（gurupo-vmstart）
                     if (!startInterviewWithMode(target)) return;
-                    // 取材開始と同時にボイスメモの録音を始める（ボット録音のときは除く。gurupo-vmstart）
-                    if (getInterviewSessionState().recordingMode !== "bot") startVoiceMemoRecording();
                     setSessionViewMode("flow");
                     if (target.id) {
                       rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
@@ -2975,7 +2645,6 @@ export function RecordingScreen({
                   取材を開始する
                 </button>
               </div>
-              )}
             </div>
           </div>
           </ModalPortal>
@@ -3071,7 +2740,7 @@ export function RecordingScreen({
                           )}
                           {rec.source === "bot" && (
                             <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                              {rec.transcriptPending ? "文字起こし待ち" : "ボット録音"}
+                              {rec.transcriptPending ? "未解析" : "以前のMeet録音"}
                             </span>
                           )}
                           {rec.analysisSource === "manus" && (

@@ -2,7 +2,7 @@
  * ボット録音（Google Meet）のテスト（gurupo-botmeet）。
  * ・中継APIのFirebase IDトークン検証（生成した鍵で署名し、不正署名・aud違い・期限切れを拒否）
  * ・中継APIの応答（メソッド・Content-Type・環境変数なし503・不正トークン401・転送内容）
- * ・端末の設定（Meetリンクの形式チェック）
+ * 画面側の Meet 録音は外した。中継API（api/bot-interview-notify.js）が残っている間だけのテスト。
  * 実行: openssl で /tmp/botmeet-certs に鍵を作ってから
  *   node --experimental-strip-types scripts/botMeet.test.ts
  */
@@ -13,17 +13,6 @@ import {
   verifyFirebaseIdToken,
 } from "../api/_lib/firebaseIdToken.js";
 import handler from "../api/bot-interview-notify.js";
-import {
-  BOT_NOTIFY_FAILED_MESSAGE,
-  clearAbortedNotifyForTest,
-  discardedBotInterviewFromDraft,
-  isValidMeetLink,
-  normalizeMeetLink,
-  notifyBotInterviewAbortedOnce,
-  openMeetLinkSync,
-  readBotMeetSettings,
-  saveBotMeetSettings,
-} from "../src/lib/botMeet.ts";
 import { fetchActiveApprovedUser } from "../api/_lib/activeApprovedUser.js";
 
 let passed = 0;
@@ -312,93 +301,6 @@ await test("公開鍵は使い回す（取得は1回）", () => {
   assert(certFetchCount === 1, String(certFetchCount));
 });
 globalThis.fetch = realFetch;
-
-// ---- 端末の設定
-await test("Meetリンクの形式チェック", () => {
-  assert(isValidMeetLink("https://meet.google.com/abc-defg-hij"));
-  assert(isValidMeetLink("  https://meet.google.com/abc-defg-hij/ "));
-  assert(!isValidMeetLink("http://meet.google.com/abc-defg-hij"));
-  assert(!isValidMeetLink("https://meet.google.com/ABC-DEFG-HIJ"));
-  assert(!isValidMeetLink("https://zoom.us/j/123"));
-  assert(!isValidMeetLink("https://meet.google.com/abc-defg-hij?x=1"));
-  assert(normalizeMeetLink(" https://meet.google.com/abc-defg-hij/ ") === "https://meet.google.com/abc-defg-hij");
-});
-await test("設定はこの端末のアカウントごとに保存する", () => {
-  mem.clear();
-  saveBotMeetSettings({ enabled: true, meetLink: "https://meet.google.com/abc-defg-hij/" }, "uid-a");
-  assert(readBotMeetSettings("uid-a").enabled === true);
-  assert(readBotMeetSettings("uid-b").enabled === false, "別の人には残らない");
-  saveBotMeetSettings({ enabled: true, meetLink: "https://meet.google.com/aaa-bbbb-ccc" }, "uid-b");
-  assert(readBotMeetSettings("uid-a").meetLink === "https://meet.google.com/abc-defg-hij");
-  assert(readBotMeetSettings("uid-b").meetLink === "https://meet.google.com/aaa-bbbb-ccc");
-});
-await test("以前の端末共通の設定は、そのアカウントへ移す", () => {
-  mem.clear();
-  mem.set("gurupo_bot_meet_enabled_v1", "1");
-  mem.set("gurupo_bot_meet_link_v1", "https://meet.google.com/abc-defg-hij");
-  const s = readBotMeetSettings("uid-a");
-  assert(s.enabled === true && s.meetLink === "https://meet.google.com/abc-defg-hij", JSON.stringify(s));
-  assert(mem.get("gurupo_bot_meet_enabled_v1:uid-a") === "1");
-  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "共通キーは残す");
-  assert(readBotMeetSettings("uid-b").enabled === true, "他のアカウントも共通キーを一度引き継げる");
-  assert(readBotMeetSettings("uid-b").meetLink === "https://meet.google.com/abc-defg-hij");
-  assert(mem.get("gurupo_bot_meet_enabled_v1") === "1", "引き継いでも共通キーは残る");
-});
-await test("window.open が開けたら true、null なら false。開けたら opener を切る", () => {
-  const calls: unknown[] = [];
-  (globalThis as any).window = globalThis;
-  (globalThis as any).open = (url: string, target: string, features?: string) => {
-    calls.push([url, target, features]);
-    return { closed: false, opener: {} };
-  };
-  assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === true);
-  assert(calls.length === 1 && (calls[0] as any)[1] === "_blank");
-  assert((calls[0] as any)[2] === undefined, "noopener を第3引数に渡すと null になることがあるので使わない");
-  const opened: { opener: unknown } = { closed: false, opener: { x: 1 } };
-  (globalThis as any).open = () => opened;
-  assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === true);
-  assert(opened.opener === null, "opener を切る");
-  (globalThis as any).open = () => null;
-  assert(openMeetLinkSync("https://meet.google.com/abc-defg-hij") === false);
-});
-await test("通知失敗の文言に「Meetには入れています」は入らない", () => {
-  assert(!BOT_NOTIFY_FAILED_MESSAGE.includes("Meetには入れています"));
-  assert(BOT_NOTIFY_FAILED_MESSAGE.includes("通知に失敗"));
-});
-await test("中断の合図は同じセッションなら一度だけ送る", async () => {
-  clearAbortedNotifyForTest();
-  let n = 0;
-  const getTok = async () => {
-    n += 1;
-    return "dummy";
-  };
-  // notifyBotInterview は fetch を使う。ダミートークンでは中継が失敗するが、一度目は呼ぶ
-  const payload = {
-    sessionId: "bs-abort-1",
-    storeName: "店",
-    appointmentAt: "",
-    interviewer: "担当",
-    meetLink: "https://meet.google.com/abc-defg-hij",
-  };
-  // トークン取得回数で一度目と二度目を見る
-  await notifyBotInterviewAbortedOnce(payload, getTok);
-  await notifyBotInterviewAbortedOnce(payload, getTok);
-  assert(n === 1, `token calls ${n}`);
-});
-
-await test("再開待ちの破棄は、ボット録音なら中断の内容を取り出せる", () => {
-  const bot = discardedBotInterviewFromDraft({
-    recordingMode: "bot",
-    botSessionId: "bs-discard-1",
-    botMeetLink: "https://meet.google.com/abc-defg-hij",
-    sessionStore: { name: "テスト店", appointmentDate: "2026-12-05", appointmentTime: "10:00" },
-  });
-  assert(bot !== null && bot.sessionId === "bs-discard-1", JSON.stringify(bot));
-  assert(bot!.storeName === "テスト店" && bot!.appointmentAt === "2026-12-05 10:00");
-  assert(discardedBotInterviewFromDraft({ recordingMode: "inapp", botSessionId: "x" }) === null);
-  assert(discardedBotInterviewFromDraft({ recordingMode: "bot", botSessionId: "" }) === null);
-  assert(discardedBotInterviewFromDraft(null) === null);
-});
 
 await test("Firestore の読み取りは時間切れなら unavailable（転送しない）", async () => {
   const start = Date.now();

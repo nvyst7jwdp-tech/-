@@ -8,8 +8,6 @@ import {
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
 import { Toast } from "./Toast";
-import { notifyBotInterviewAbortedOnce, readBotMeetSettings } from "../lib/botMeet";
-import { auth } from "../lib/firebase";
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "today", label: "ホーム", icon: Home },
@@ -23,7 +21,7 @@ const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ classN
 ];
 
 export function AppShell({
-  profile,
+  profile: _profile,
   activeTab,
   onTabChange,
   onLogout: _onLogout,
@@ -93,29 +91,7 @@ export function AppShell({
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      const aborted = discardResumeInterview();
-                      if (aborted) {
-                        void notifyBotInterviewAbortedOnce(
-                          {
-                            sessionId: aborted.sessionId,
-                            storeName: aborted.storeName,
-                            appointmentAt: aborted.appointmentAt,
-                            interviewer: profile.name,
-                            meetLink: aborted.meetLink || readBotMeetSettings(profile.uid).meetLink,
-                          },
-                          async () => {
-                            try {
-                              const user = auth?.currentUser;
-                              if (!user) return null;
-                              return await user.getIdToken();
-                            } catch {
-                              return null;
-                            }
-                          }
-                        );
-                      }
-                    }}
+                    onClick={() => discardResumeInterview()}
                     className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-sub"
                   >
                     破棄
