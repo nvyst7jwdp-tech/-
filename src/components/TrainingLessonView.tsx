@@ -17,6 +17,7 @@ import { getSalesDeck } from "../data/salesDecks";
 import { ChapterHero, Reveal } from "./TrainingReveal";
 import { SalesDeckView } from "./SalesDeckView";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
+import { formatCheckedDate, getFieldSheet } from "../data/trainingField";
 import { ModalPortal } from "./ModalPortal";
 import { Burst, DoneStamp } from "./TrainingFun";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
@@ -512,7 +513,16 @@ export function TrainingLessonView({
   const salesDeck = useMemo(() => getSalesDeck(material.productId), [material.productId]);
   // 1枚カンペ（現場用）を開くボタン。勉強側に足すのはこのボタンだけ
   const [sheetOpen, setSheetOpen] = useState(false);
-  const sheetButton = (
+  // 料金の最終確認日（料金表・出典の日付。無ければ「未確認」）。商材の頭に小さく出す
+  const fieldSheet = useMemo(() => getFieldSheet(material.productId), [material.productId]);
+  const priceDate = fieldSheet?.priceCheckedDate ?? null;
+  // ジャンルのまとめにはカンペが無いので、ボタンも確認日も出さない
+  const priceDateLabel = fieldSheet && (
+    <span className={priceDate ? "text-sub" : "font-semibold text-[#B0431D]"}>
+      料金確認日：{formatCheckedDate(priceDate)}
+    </span>
+  );
+  const sheetButton = fieldSheet && (
     <button
       type="button"
       onClick={() => setSheetOpen(true)}
@@ -569,7 +579,9 @@ export function TrainingLessonView({
             </span>
           </div>
         </div>
-        <p className="truncate text-xs text-sub">{material.genre}</p>
+        <p className="truncate text-xs text-sub">
+          {material.genre}　{priceDateLabel}
+        </p>
         <h3 className="truncate text-base font-bold text-ink">{material.productName}</h3>
         <div ref={bandRef} className="relative mt-1.5 flex gap-1.5 overflow-x-auto gurupo-hscroll pb-0.5">
           {chapters.map((c, i) => (
@@ -713,7 +725,7 @@ export function TrainingLessonView({
         <div className="min-w-0 space-y-2">
           <div className="hidden flex-wrap items-center justify-between gap-2 lg:flex">
             <p className="text-xs text-sub">
-              {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ
+              {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ　{priceDateLabel}
             </p>
             <div className="flex min-w-[160px] flex-1 items-center gap-2" aria-hidden="true">
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">

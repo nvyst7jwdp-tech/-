@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, Clock, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Clock, MessageCircleQuestion, Search, X } from "lucide-react";
 import { PRODUCT_GENRES } from "../data/productMaster";
-import { FIELD_MATERIALS, loadRecent } from "../data/trainingField";
+import { FIELD_MATERIALS, OBJECTION_CHIPS, loadRecent, searchObjections } from "../data/trainingField";
 import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
 
 /**
  * 研修タブ「現場」：検索 → 最近見た商材 → 商材一覧。選ぶと1枚カンペを開く。
+ * 検索は商材名と、全商材の断り文句（返し方も）をまとめて探す。
  * 開く速さを優先し、演出は付けない。
  */
 export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: (productId: string) => void }) {
@@ -26,6 +27,9 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
         : [],
     [q]
   );
+  const faqHits = useMemo(() => searchObjections(query), [query]);
+  // 断り文句の結果で、返し方を開いている行
+  const [openFaq, setOpenFaq] = useState<string | null>(null);
 
   const row = (productId: string, sub?: string) => {
     const m = TRAINING_MATERIALS_BY_ID[productId];
@@ -55,7 +59,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="商材名・ジャンルで探す"
+          placeholder="商材名・断り文句で探す（例：高い）"
           aria-label="商材を探す"
           className="h-12 w-full rounded-control border border-line bg-surface pl-10 pr-11 text-[15px] text-ink focus:border-main focus:outline-none"
         />
@@ -71,15 +75,83 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
         )}
       </div>
 
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto gurupo-hscroll px-1 pb-1" aria-label="断り文句をすぐ探す">
+        {OBJECTION_CHIPS.map((c) => {
+          const on = query === c.label;
+          return (
+            <button
+              key={c.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setQuery(on ? "" : c.label)}
+              className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-[13px] font-bold ${
+                on ? "border-[#5B3A29] bg-[#5B3A29] text-white" : "border-line bg-surface text-ink"
+              }`}
+            >
+              「{c.label}」
+            </button>
+          );
+        })}
+      </div>
+
       {q ? (
-        <section aria-label="検索結果">
-          <h3 className="mb-1.5 text-[13px] font-bold text-[#5B3A29]">商材（{hits.length}件）</h3>
-          {hits.length > 0 ? (
-            <ul className="space-y-1.5">{hits.map((m) => row(m.productId, m.genre))}</ul>
-          ) : (
-            <p className="rounded-control bg-surface-2 px-3 py-3 text-sm text-sub">見つかりませんでした</p>
+        <>
+          <section aria-label="断り文句の検索結果">
+            <h3 className="mb-1.5 flex items-center gap-1 text-[13px] font-bold text-[#B0431D]">
+              <MessageCircleQuestion className="h-4 w-4" aria-hidden="true" />
+              断り文句と返し方（全商材から{faqHits.length}件）
+            </h3>
+            {faqHits.length > 0 ? (
+              <ul className="space-y-1.5">
+                {faqHits.map((f, i) => {
+                  const key = `${f.productId}-${i}`;
+                  const open = openFaq === key;
+                  return (
+                    <li key={key} className="overflow-hidden rounded-control border border-line bg-surface">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setOpenFaq(open ? null : key)}
+                        className="flex min-h-[52px] w-full items-center gap-2 px-3 py-2 text-left"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[11px] font-semibold text-sub">{f.productName}</span>
+                          <span className="block text-[14px] font-bold leading-snug text-ink">{f.question}</span>
+                        </span>
+                        {open ? (
+                          <ChevronUp className="h-5 w-5 shrink-0 text-sub" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-5 w-5 shrink-0 text-sub" aria-hidden="true" />
+                        )}
+                      </button>
+                      {open && (
+                        <div className="border-t border-line bg-[#5B3A29]/5 px-3 py-2">
+                          <p className="text-[14px] leading-relaxed text-ink">{f.answer}</p>
+                          <button
+                            type="button"
+                            onClick={() => setOpenId(f.productId)}
+                            className="mt-1.5 inline-flex min-h-[44px] items-center gap-0.5 text-[13px] font-bold text-[#B0431D]"
+                          >
+                            {f.productName}のカンペを開く
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="rounded-control bg-surface-2 px-3 py-3 text-sm text-sub">断り文句は見つかりませんでした</p>
+            )}
+          </section>
+          {hits.length > 0 && (
+            <section aria-label="商材の検索結果">
+              <h3 className="mb-1.5 text-[13px] font-bold text-[#5B3A29]">商材（{hits.length}件）</h3>
+              <ul className="space-y-1.5">{hits.map((m) => row(m.productId, m.genre))}</ul>
+            </section>
           )}
-        </section>
+        </>
       ) : (
         <>
           {recent.length > 0 && (
