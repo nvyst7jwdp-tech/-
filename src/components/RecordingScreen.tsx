@@ -19,7 +19,6 @@ import {
   Volume2,
   Clock,
   User,
-  CalendarClock,
   Store,
   CheckCircle2,
   Camera,
@@ -56,7 +55,7 @@ import {
   clearProposedNext,
   clearStartedInterview,
   isLateAppointment,
-  pickCurrentAndNextInterview,
+  pickNearestInterview,
   rememberProposedNext,
   rememberStartedInterview,
   readProposedNextId,
@@ -98,6 +97,7 @@ import {
   finishInterviewNonBlocking,
   getInterviewSessionState,
   goToInterviewStep,
+  hasUnfinishedInterview,
   showAppToast,
   subscribeInterviewSession,
   updateSessionFields,
@@ -461,8 +461,10 @@ export function RecordingScreen({
   const [startNoticeText, setStartNoticeText] = useState(startNotice ?? "");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
-  /** 店舗選びの切り替え：取材予定／登録店舗／Web・SNS・マップ */
-  const [storeSourceTab, setStoreSourceTab] = useState<"scheduled" | "customers" | "external">("scheduled");
+  /** 取材タブの切り替え：取材予定（いちばん近い1件）／登録店舗／取材一覧 */
+  const [storeSourceTab, setStoreSourceTab] = useState<"scheduled" | "customers" | "records">(
+    storeFilter ? "records" : "scheduled"
+  );
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
     history: true,
   });
@@ -645,10 +647,6 @@ export function RecordingScreen({
   const resumeDialogRef = useRef<HTMLElement>(null);
   const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
   const isSearchingStores = searchLower.length > 0;
-  const visibleScheduled =
-    showAllScheduled || isSearchingStores
-      ? filteredScheduled
-      : filteredScheduled.slice(0, STORE_LIST_INITIAL);
   const filteredPendingCustomers = useMemo(
     () => filteredOtherCustomers.filter((s) => !interviewedStoreIdSet.has(s.id)),
     [filteredOtherCustomers, interviewedStoreIdSet]
@@ -694,21 +692,22 @@ export function RecordingScreen({
     (session.isSessionActive && session.sessionStore?.id) ||
     readStartedInterviewId(getLocalTodayYmd(), profile.uid) ||
     "";
-  const interviewPick = pickCurrentAndNextInterview(
-    filteredScheduled,
+  // 今の時刻にいちばん近い取材予定を選ぶ（gurupo-next-pick3）。取材を始めたら、残りでいちばん近いものが次の取材先
+  const interviewPick = pickNearestInterview(
+    scheduledStores,
     (s) => ({
       id: s.id,
       appointmentDate: s.appointmentDate,
       appointmentTime: s.appointmentTime,
       storeName: s.name,
     }),
-    { startedId: startedStoreId }
+    { nowMs: nowTick, startedId: startedStoreId }
   );
   const nowHmTick = getLocalNowHm(new Date(nowTick));
 
   const proposeNextAfter = (finishedStoreId: string) => {
     const remaining = scheduledStores.filter((s) => s.id !== finishedStoreId);
-    const pick = pickCurrentAndNextInterview(
+    const pick = pickNearestInterview(
       remaining,
       (s) => ({
         id: s.id,
@@ -716,9 +715,9 @@ export function RecordingScreen({
         appointmentTime: s.appointmentTime,
         storeName: s.name,
       }),
-      { startedId: finishedStoreId }
+      { nowMs: Date.now() }
     );
-    const nextStore = pick.next ?? pick.current ?? null;
+    const nextStore = pick.current;
     setNextAfterDone(nextStore);
     if (nextStore) rememberProposedNext(nextStore.id, getLocalTodayYmd(), profile.uid);
     else clearProposedNext(profile.uid);
@@ -785,6 +784,14 @@ export function RecordingScreen({
       }
     : chosenCustomerStore;
 
+  // ホームの「取材を始める」から店舗付きで来たら、読み込み後に一度だけ「取材を始めますか？」を出す
+  const presetConfirmShownRef = useRef(false);
+  useEffect(() => {
+    if (!presetStoreId || presetConfirmShownRef.current || loadingAppts) return;
+    presetConfirmShownRef.current = true;
+    if (chosenStore && !hasUnfinishedInterview()) setConfirmStartStore(chosenStore);
+  }, [presetStoreId, loadingAppts, chosenStore]);
+
   const checkedQuestionCount = useMemo(
     () =>
       INTERVIEW_QUESTION_CATEGORIES.reduce(
@@ -841,7 +848,8 @@ export function RecordingScreen({
   // 店舗で絞り込んで来たときは、一覧の読み込みが終わってから記録リストまでスクロールする
   useEffect(() => {
     if (!storeFilter || loadingList) return;
-    recordListRef.current?.scrollIntoView({ block: "start" });
+    setStoreSourceTab("records");
+    window.setTimeout(() => recordListRef.current?.scrollIntoView({ block: "start" }), 0);
   }, [storeFilter, loadingList, sessionViewMode]);
 
   useEffect(() => {
@@ -2196,6 +2204,85 @@ export function RecordingScreen({
   // 3. 取材トップ画面（予定近い順 ＋ 顧客リスト選択 / 店舗名検索 ＋ 日程別一覧）
   const todayYmd = getLocalTodayYmd();
 
+  // いちばん近い取材予定（取材を始めた・終えたあとは次の取材先）を大きく出す
+  const heroStore: ScheduledInterviewStore | null =
+    nextAfterDone ?? (interviewPick.started ? interviewPick.next : interviewPick.current);
+  const heroIsNext = Boolean(nextAfterDone) || interviewPick.started;
+  // 大きく出した1件以外の取材予定（近い順）。「登録店舗」に並べる
+  const otherScheduledOrdered = interviewPick.ordered.filter((st) => st.id !== heroStore?.id);
+
+  /** 店舗を押したら、すぐ「この店舗で取材を始めますか？」を出す */
+  const pickStore = (st: ScheduledInterviewStore) => {
+    setChosenExternalCandidate(null);
+    setChosenStoreId(st.id);
+    setConfirmStartStore(st);
+  };
+  const pickExternal = (cand: ExternalStoreCandidate) => {
+    setChosenExternalCandidate(cand);
+    setChosenStoreId("");
+    setConfirmStartStore({
+      id: "",
+      name: cand.name,
+      address: cand.address,
+      appointmentDate: "",
+      appointmentTime: "",
+      interviewerUid: profile.uid,
+      interviewerName: profile.name,
+      ownerUid: profile.uid,
+    });
+  };
+  /** 店舗の1行。withAppointment なら予定日時と担当も出す */
+  const renderStoreRow = (st: ScheduledInterviewStore, withAppointment: boolean) => {
+    const selected = st.id !== "" && st.id === chosenStoreId;
+    const late =
+      withAppointment && isLateAppointment(st.appointmentDate, st.appointmentTime, todayYmd, nowHmTick);
+    return (
+      <button
+        key={st.id}
+        type="button"
+        aria-pressed={selected}
+        onClick={() => pickStore(st)}
+        className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
+          selected ? "bg-main-soft" : "bg-surface active:bg-surface-2"
+        }`}
+      >
+        {withAppointment && (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              {st.appointmentDate === todayYmd && (
+                <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-ink">
+                  本日
+                </span>
+              )}
+              {late && (
+                <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+                  過ぎた予定
+                </span>
+              )}
+              <span className="text-xs font-medium tabular-nums text-ink">
+                {st.appointmentDate || "日付未定"} {st.appointmentTime || ""}
+              </span>
+            </div>
+            {st.interviewerName && (
+              <span className="gurupo-nowrap min-w-0 max-w-full truncate text-xs font-medium text-sub">
+                担当：{st.interviewerName}
+              </span>
+            )}
+          </div>
+        )}
+        <div className={`flex min-w-0 flex-wrap items-center gap-1.5 ${withAppointment ? "mt-1" : ""}`}>
+          {!withAppointment && interviewedStoreIdSet.has(st.id) && (
+            <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+              取材済み
+            </span>
+          )}
+          <StoreNameLine name={st.name} />
+        </div>
+        {st.address && <p className="mt-0.5 truncate text-xs font-medium text-sub">{st.address}</p>}
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {sessionTopBanner}
@@ -2309,368 +2396,75 @@ export function RecordingScreen({
         </button>
       ) : null}
 
-      <section className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-1.5 text-base font-semibold text-ink">
-              <CalendarClock className="h-4 w-4 text-main-text" />
-              <span>新しい取材を始める</span>
-            </h2>
-            <p className="mt-0.5 text-xs font-medium text-sub">店舗を選んで「取材開始」を押すと、ボイスメモの録音も始まります。</p>
+      <section className="space-y-3">
+        {/* 店舗の検索：登録店舗と取材予定から探し、2文字以上なら Web・SNS・マップの候補も下に出す */}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sub" />
+            <input
+              type="search"
+              value={storeSearch}
+              onChange={(e) => setStoreSearch(e.target.value)}
+              placeholder="店舗名・住所で検索"
+              className="min-h-[44px] w-full rounded-control border border-line-strong bg-surface pl-9 pr-3 text-sm font-medium text-ink focus:border-main focus:outline-none"
+            />
           </div>
           <button
             type="button"
             onClick={() => void reloadAppts()}
-            className="min-h-[44px] shrink-0 rounded-control px-2 text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            className="min-h-[44px] shrink-0 rounded-control border border-line bg-surface px-3 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
           >
             更新
           </button>
         </div>
 
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sub" />
-          <input
-            type="search"
-            value={storeSearch}
-            onChange={(e) => setStoreSearch(e.target.value)}
-            placeholder="店舗名・住所で検索..."
-            className="min-h-[44px] w-full rounded-control border border-line-strong bg-surface pl-9 pr-3 text-sm font-medium text-ink focus:border-main focus:outline-none"
-          />
-        </div>
-
-        {/* どこから選ぶか：取材予定／登録店舗／Web・SNS・マップ */}
-        <div role="tablist" aria-label="店舗の探し方" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
-          {([
-            { id: "scheduled", label: "取材予定", count: filteredScheduled.length },
-            {
-              id: "customers",
-              label: "登録店舗",
-              count: filteredPendingCustomers.length + filteredInterviewedCustomers.length,
-            },
-            { id: "external", label: "Web検索", count: storeSearch.trim().length >= 2 ? externalCandidates.length : null },
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={storeSourceTab === t.id}
-              onClick={() => setStoreSourceTab(t.id)}
-              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-[10px] px-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
-                storeSourceTab === t.id
-                  ? "bg-surface font-semibold text-ink shadow-sm"
-                  : "font-medium text-sub active:bg-surface"
-              }`}
-            >
-              <span className="whitespace-nowrap">{t.label}</span>
-              {t.count !== null && (
-                <span className="tabular-nums text-[11px] text-sub">{t.count}</span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        {loadingAppts ? (
-          <div className="flex items-center justify-center gap-2 py-4 text-xs font-medium text-sub">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span>店舗リストを読み込み中...</span>
-          </div>
-        ) : filteredScheduled.length === 0 &&
-          filteredOtherCustomers.length === 0 &&
-          storeSearch.trim().length < 2 ? (
-          <div className="space-y-2.5 rounded-control border border-dashed border-line bg-surface p-4 text-center">
-            <p className="text-xs font-medium text-sub">
-              該当する店舗がありません。店舗名を2文字以上入力するとWeb・SNS・マップからも候補を検索できます。
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                // 進行中・再開待ちの取材があるときは始めない（音声を消さない。gurupo-inapprec2）
-                if (!startInterviewWithMode(null)) return;
-                setSessionViewMode("flow");
-              }}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-control bg-main px-4 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              <span>店舗未指定で取材開始</span>
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* 入れ子スクロールをやめ、件数を絞って「もっと見る」で展開する */}
-            <div className="space-y-2">
-              {!chosenStore && (
-                <p className="rounded-badge bg-warning-soft px-2.5 py-1.5 text-[11px] font-semibold text-warning-text">
-                  取材する店舗をタップして選んでください（まだ選ばれていません）
+        {isSearchingStores ? (
+          /* 検索結果：取材予定・登録店舗・Web をまとめて出す */
+          <div className="space-y-3">
+            {loadingAppts ? (
+              <div className="flex items-center justify-center gap-2 py-4 text-xs font-medium text-sub">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>店舗リストを読み込み中...</span>
+              </div>
+            ) : null}
+            {filteredScheduled.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-sub">取材予定（{filteredScheduled.length}件）</p>
+                <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                  {filteredScheduled.map((st) => renderStoreRow(st, true))}
+                </div>
+              </div>
+            )}
+            {filteredOtherCustomers.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-sub">登録店舗（{filteredOtherCustomers.length}件）</p>
+                <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                  {filteredOtherCustomers.map((st) => renderStoreRow(st, false))}
+                </div>
+              </div>
+            )}
+            {storeSearch.trim().length < 2 ? (
+              filteredScheduled.length === 0 && filteredOtherCustomers.length === 0 ? (
+                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
+                  2文字以上入れると、Web・SNS・マップからも探します。
                 </p>
-              )}
-              {hiddenDuplicateCount > 0 && (
-                <p className="text-xs font-medium text-sub">
-                  同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
-                </p>
-              )}
-              {storeSourceTab === "scheduled" && (
-              <>
-              {nextAfterDone && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChosenExternalCandidate(null);
-                    setChosenStoreId(nextAfterDone.id);
-                  }}
-                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} flex min-h-[44px] w-full flex-col justify-center rounded-control border border-line bg-surface-2 px-3 py-2.5 text-left`}
-                >
-                  <p className="text-xs font-medium text-sub">取材が終わりました。次の取材先</p>
-                  <p className="mt-1 text-sm font-semibold text-ink">
-                    次は{nextAfterDone.name}
-                    {(nextAfterDone.appointmentTime || nextAfterDone.appointmentDate) ? (
-                      <span className="ml-1 text-xs font-medium text-sub">
-                        （{nextAfterDone.appointmentDate} {nextAfterDone.appointmentTime}）
-                      </span>
-                    ) : null}
+              ) : null
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-1 text-xs font-medium text-sub">
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>Web・SNS・マップの候補</span>
                   </p>
-                </button>
-              )}
-              {interviewPick.started && interviewPick.next && !nextAfterDone && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChosenExternalCandidate(null);
-                    setChosenStoreId(interviewPick.next!.id);
-                  }}
-                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} flex min-h-[44px] w-full flex-col justify-center rounded-control border border-line bg-surface-2 px-3 py-2.5 text-left`}
-                >
-                  <p className="text-xs font-medium text-sub">次の取材先</p>
-                  <p className="mt-1 text-sm font-semibold text-ink">
-                    次は{interviewPick.next.name}
-                    {(interviewPick.next.appointmentTime || interviewPick.next.appointmentDate) ? (
-                      <span className="ml-1 text-xs font-medium text-sub">
-                        （{interviewPick.next.appointmentDate} {interviewPick.next.appointmentTime}）
-                      </span>
-                    ) : null}
-                  </p>
-                </button>
-              )}
-              {filteredScheduled.length > 0 && (
-                <p className="text-xs font-medium text-main-text">
-                  取材予定が近い店舗（{filteredScheduled.length}件）
-                </p>
-              )}
-              {visibleScheduled.length > 0 && (
-              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
-              {visibleScheduled.map((st) => {
-                const selected = st.id === chosenStoreId;
-                const isToday = st.appointmentDate === todayYmd;
-                const isCurrent = interviewPick.current?.id === st.id;
-                const isNext = Boolean(interviewPick.started && interviewPick.next && interviewPick.next.id === st.id);
-                const late = isLateAppointment(st.appointmentDate, st.appointmentTime, todayYmd, nowHmTick);
-                const doneBefore = interviewedStoreIdSet.has(st.id);
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    aria-pressed={selected}
-                    className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
-                      selected
-                        ? "bg-main-soft ring-1 ring-inset ring-main"
-                        : "bg-surface active:bg-surface-2"
-                    }`}
-                  >
-                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        {isCurrent && !searchLower && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-main px-1.5 py-0.5 font-semibold text-on-main">
-                            今の取材
-                          </span>
-                        )}
-                        {isNext && !searchLower && (
-                          <span className={`${GURUPO_NEXT_PICK} gurupo-type-badge gurupo-nowrap rounded-badge bg-accent px-1.5 py-0.5 font-semibold text-on-accent`}>
-                            次の取材先
-                          </span>
-                        )}
-                        {late && isCurrent && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
-                            遅れ
-                          </span>
-                        )}
-                        {isToday && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-ink">
-                            本日
-                          </span>
-                        )}
-                        {doneBefore && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface px-1.5 py-0.5 font-semibold text-sub">
-                            取材済み
-                          </span>
-                        )}
-                        <span className="text-xs font-semibold text-ink">
-                          {st.appointmentDate || "日付未定"} {st.appointmentTime || ""}
-                        </span>
-                      </div>
-                      {st.interviewerName && (
-                        <span className="gurupo-nowrap min-w-0 max-w-full truncate text-xs font-medium text-sub">
-                          担当：{st.interviewerName}
-                        </span>
-                      )}
-                    </div>
-                    <StoreNameLine name={st.name} className="mt-1" />
-                    {st.address && (
-                      <p className="mt-0.5 truncate text-xs font-medium text-sub">
-                        {st.address}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-              </div>
-              )}
-              {!isSearchingStores && filteredScheduled.length > STORE_LIST_INITIAL && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllScheduled((v) => !v)}
-                  className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-semibold text-main-text"
-                >
-                  {showAllScheduled
-                    ? "閉じる"
-                    : `もっと見る（残り${filteredScheduled.length - STORE_LIST_INITIAL}件）`}
-                </button>
-              )}
-
-              {filteredScheduled.length === 0 && (
-                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
-                  {isSearchingStores ? "取材予定に該当する店舗はありません。" : "取材予定の店舗はありません。「登録店舗」から選べます。"}
-                </p>
-              )}
-              </>
-              )}
-
-              {storeSourceTab === "customers" && (
-              <>
-              {filteredPendingCustomers.length === 0 && filteredInterviewedCustomers.length === 0 && (
-                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
-                  該当する登録店舗はありません。
-                </p>
-              )}
-              {filteredPendingCustomers.length > 0 && (
-                <p className="pt-1 text-xs font-medium text-sub">
-                  顧客リストから選択（{filteredPendingCustomers.length}件）
-                </p>
-              )}
-              {visiblePendingCustomers.length > 0 && (
-              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
-              {visiblePendingCustomers.map((st) => {
-                const selected = st.id === chosenStoreId;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    aria-pressed={selected}
-                    className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
-                      selected
-                        ? "bg-main-soft ring-1 ring-inset ring-main"
-                        : "bg-surface active:bg-surface-2"
-                    }`}
-                  >
-                    <StoreNameLine name={st.name} />
-                    {st.address && (
-                      <p className="mt-0.5 truncate text-xs font-medium text-sub">
-                        {st.address}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-              </div>
-              )}
-              {!isSearchingStores && filteredPendingCustomers.length > STORE_LIST_INITIAL && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllPending((v) => !v)}
-                  className="w-full rounded-badge border border-dashed border-line py-2 text-xs font-semibold text-sub"
-                >
-                  {showAllPending
-                    ? "閉じる"
-                    : `もっと見る（残り${filteredPendingCustomers.length - STORE_LIST_INITIAL}件）`}
-                </button>
-              )}
-
-              {filteredInterviewedCustomers.length > 0 && (
-                <p className="pt-1 text-xs font-medium text-sub">
-                  取材済みの店舗（{filteredInterviewedCustomers.length}件）
-                </p>
-              )}
-              {visibleInterviewedCustomers.length > 0 && (
-              <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
-              {visibleInterviewedCustomers.map((st) => {
-                const selected = st.id === chosenStoreId;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => { setChosenExternalCandidate(null); setChosenStoreId(st.id); }}
-                    aria-pressed={selected}
-                    className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
-                      selected
-                        ? "bg-main-soft ring-1 ring-inset ring-main"
-                        : "bg-surface active:bg-surface-2"
-                    }`}
-                  >
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
-                        取材済み
-                      </span>
-                      <StoreNameLine name={st.name} />
-                    </div>
-                    {st.address && (
-                      <p className="mt-0.5 truncate text-xs font-medium text-sub">
-                        {st.address}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-              </div>
-              )}
-              {!isSearchingStores && filteredInterviewedCustomers.length > STORE_LIST_INITIAL && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllInterviewed((v) => !v)}
-                  className="w-full rounded-badge border border-dashed border-line py-2 text-xs font-semibold text-sub"
-                >
-                  {showAllInterviewed
-                    ? "閉じる"
-                    : `もっと見る（残り${filteredInterviewedCustomers.length - STORE_LIST_INITIAL}件）`}
-                </button>
-              )}
-
-              </>
-              )}
-
-              {storeSourceTab === "external" && storeSearch.trim().length < 2 && (
-                <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
-                  上の検索欄に店舗名を2文字以上入れると、Web・SNS・マップから候補を探します。
-                </p>
-              )}
-              {storeSourceTab === "external" && storeSearch.trim().length >= 2 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-1 text-xs font-medium text-appo-text">
-                      <Globe className="h-3.5 w-3.5" />
-                      <span>Web・SNS・マップの店舗候補</span>
-                    </p>
-                    {searchingExternal && (
-                      <span className="flex items-center gap-1 text-xs font-medium text-sub">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        検索中...
-                      </span>
-                    )}
-                  </div>
-
-                  {externalCandidates.length > 0 && (
-                  <div className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface">
+                  {searchingExternal && (
+                    <span className="flex items-center gap-1 text-xs font-medium text-sub">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      検索中...
+                    </span>
+                  )}
+                </div>
+                <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
                   {externalCandidates.map((cand) => {
-                    const isPicked = chosenExternalCandidate?.id === cand.id;
                     const badgeClass =
                       cand.sourceType === "sns"
                         ? "bg-listing-soft text-listing-text"
@@ -2681,24 +2475,14 @@ export function RecordingScreen({
                       <button
                         key={cand.id}
                         type="button"
-                        onClick={() => {
-                          setChosenExternalCandidate(cand);
-                          setChosenStoreId("");
-                        }}
-                        aria-pressed={isPicked}
-                        className={`w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
-                          isPicked
-                            ? "bg-main-soft ring-1 ring-inset ring-main"
-                            : "bg-surface active:bg-surface-2"
-                        }`}
+                        onClick={() => pickExternal(cand)}
+                        className="w-full px-3 py-3 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}>
                             {cand.sourceLabel}
                           </span>
-                          {cand.url && (
-                            <span className="text-xs font-medium text-sub">URL確認済</span>
-                          )}
+                          {cand.url && <span className="text-xs font-medium text-sub">URL確認済</span>}
                         </div>
                         <p className="mt-1 text-sm font-semibold text-ink">{cand.name}</p>
                         {cand.address && (
@@ -2710,80 +2494,193 @@ export function RecordingScreen({
                       </button>
                     );
                   })}
-                  </div>
-                  )}
-
                   <button
                     type="button"
-                    onClick={() => {
-                      const qName = storeSearch.trim();
-                      setChosenExternalCandidate({
-                        id: `manual-${qName}`,
-                        name: qName,
+                    onClick={() =>
+                      pickExternal({
+                        id: `manual-${storeSearch.trim()}`,
+                        name: storeSearch.trim(),
                         address: "",
                         sourceType: "web",
                         sourceLabel: "入力店舗名",
-                      });
-                      setChosenStoreId("");
-                    }}
-                    className={`w-full rounded-control border-2 border-dashed p-2.5 text-left text-xs font-semibold ${
-                      chosenExternalCandidate?.id === `manual-${storeSearch.trim()}`
-                        ? "border-main bg-main-soft text-main-text"
-                        : "border-line bg-surface text-sub"
-                    }`}
+                      })
+                    }
+                    className="w-full px-3 py-3 text-left text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                   >
-                    「{storeSearch.trim()}」をそのまま取材店舗に選択
+                    「{storeSearch.trim()}」をそのまま取材店舗にする
                   </button>
                 </div>
-              )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* 切り替え：取材予定（いちばん近い1件）／登録店舗／取材一覧 */}
+            <div role="tablist" aria-label="取材タブの切り替え" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
+              {([
+                { id: "scheduled", label: "取材予定", count: null },
+                { id: "customers", label: "登録店舗", count: scheduledStores.length + otherCustomerStores.length },
+                { id: "records", label: "取材一覧", count: filteredRecordings.length },
+              ] as const).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={storeSourceTab === t.id}
+                  onClick={() => setStoreSourceTab(t.id)}
+                  className={`flex min-h-[44px] items-center justify-center gap-1 rounded-[10px] px-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                    storeSourceTab === t.id
+                      ? "bg-surface font-semibold text-ink shadow-sm"
+                      : "font-medium text-sub active:bg-surface"
+                  }`}
+                >
+                  <span className="whitespace-nowrap">{t.label}</span>
+                  {t.count !== null && <span className="tabular-nums text-[11px] text-sub">{t.count}</span>}
+                </button>
+              ))}
             </div>
 
-            <button
-              type="button"
-              disabled={!chosenStore}
-              onClick={() => { if (chosenStore) setConfirmStartStore(chosenStore); }}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card bg-main text-sm font-bold text-white shadow-card active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              <span className="truncate px-1">
-                {chosenStore
-                  ? `「${isUnnamedStore(chosenStore.name) ? "店名未登録の店舗" : chosenStore.name}」の取材開始`
-                  : "店舗を選ぶと取材を開始できます"}
-              </span>
-            </button>
+            {storeSourceTab === "scheduled" && (
+              loadingAppts ? (
+                <div className="flex items-center justify-center gap-2 rounded-card border border-line bg-surface py-8 text-xs font-medium text-sub">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>取材予定を読み込み中...</span>
+                </div>
+              ) : heroStore ? (
+                /* いちばん近い取材予定を大きく。押すと「取材を始めますか？」 */
+                <button
+                  type="button"
+                  onClick={() => pickStore(heroStore)}
+                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} block w-full rounded-card border border-line bg-surface p-5 text-left shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 md:p-6`}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-main px-2 py-0.5 font-semibold text-on-main">
+                      {heroIsNext ? "次の取材先" : "いちばん近い取材予定"}
+                    </span>
+                    {heroStore.appointmentDate === todayYmd && (
+                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-ink">
+                        本日
+                      </span>
+                    )}
+                    {isLateAppointment(heroStore.appointmentDate, heroStore.appointmentTime, todayYmd, nowHmTick) && (
+                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+                        予定時刻を過ぎています
+                      </span>
+                    )}
+                    {interviewedStoreIdSet.has(heroStore.id) && (
+                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface px-1.5 py-0.5 font-semibold text-sub">
+                        取材済み
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm font-medium tabular-nums text-sub">
+                    {heroStore.appointmentDate || "日付未定"} {heroStore.appointmentTime || ""}
+                  </p>
+                  <StoreNameLine name={heroStore.name} className="mt-1 text-xl md:text-2xl" />
+                  {heroStore.address && (
+                    <p className="mt-1 flex items-start gap-1 text-xs font-medium text-sub">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{heroStore.address}</span>
+                    </p>
+                  )}
+                  {heroStore.interviewerName && (
+                    <p className="mt-1 text-xs font-medium text-sub">担当：{heroStore.interviewerName}</p>
+                  )}
+                  <p className="mt-4 flex items-center gap-1 text-xs font-medium text-main-text">
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>タップすると取材開始の確認が出ます</span>
+                  </p>
+                </button>
+              ) : (
+                <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-5 text-center">
+                  <p className="text-xs font-medium text-sub">
+                    取材予定はありません。「登録店舗」から選ぶか、上の検索で探してください。
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // 進行中・再開待ちの取材があるときは始めない（gurupo-inapprec2）
+                      if (!startInterviewWithMode(null)) return;
+                      setSessionViewMode("flow");
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-line bg-surface px-4 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>店舗未指定で取材開始</span>
+                  </button>
+                </div>
+              )
+            )}
+
+            {storeSourceTab === "customers" && (
+              <div className="space-y-3">
+                {hiddenDuplicateCount > 0 && (
+                  <p className="text-xs font-medium text-sub">
+                    同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
+                  </p>
+                )}
+                {otherScheduledOrdered.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-sub">取材予定のある店舗（近い順・{otherScheduledOrdered.length}件）</p>
+                    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                      {(showAllScheduled ? otherScheduledOrdered : otherScheduledOrdered.slice(0, STORE_LIST_INITIAL)).map((st) =>
+                        renderStoreRow(st, true)
+                      )}
+                    </div>
+                    {otherScheduledOrdered.length > STORE_LIST_INITIAL && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllScheduled((v) => !v)}
+                        className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      >
+                        {showAllScheduled ? "閉じる" : `もっと見る（残り${otherScheduledOrdered.length - STORE_LIST_INITIAL}件）`}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {filteredPendingCustomers.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-sub">まだ取材していない店舗（{filteredPendingCustomers.length}件）</p>
+                    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                      {visiblePendingCustomers.map((st) => renderStoreRow(st, false))}
+                    </div>
+                    {filteredPendingCustomers.length > STORE_LIST_INITIAL && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPending((v) => !v)}
+                        className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      >
+                        {showAllPending ? "閉じる" : `もっと見る（残り${filteredPendingCustomers.length - STORE_LIST_INITIAL}件）`}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {filteredInterviewedCustomers.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-sub">取材済みの店舗（{filteredInterviewedCustomers.length}件）</p>
+                    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                      {visibleInterviewedCustomers.map((st) => renderStoreRow(st, false))}
+                    </div>
+                    {filteredInterviewedCustomers.length > STORE_LIST_INITIAL && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllInterviewed((v) => !v)}
+                        className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      >
+                        {showAllInterviewed ? "閉じる" : `もっと見る（残り${filteredInterviewedCustomers.length - STORE_LIST_INITIAL}件）`}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {!loadingAppts && otherScheduledOrdered.length === 0 && filteredOtherCustomers.length === 0 && (
+                  <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
+                    登録店舗はまだありません。上の検索で探せます。
+                  </p>
+                )}
+              </div>
+            )}
           </>
         )}
-
-        {/* 選んだ店の文字起こしを Claude で解析して取り込む（gurupo-voicememo）。以前のMeet録音で未解析の記録があればそこへ入れる */}
-        <div className="space-y-1.5 border-t border-line pt-3">
-          <button
-            type="button"
-            disabled={!chosenStore}
-            onClick={() => {
-              if (!chosenStore) return;
-              const pendingBot = recordings.find(
-                (r) =>
-                  r.source === "bot" &&
-                  r.transcriptPending &&
-                  r.ownerUid === profile.uid &&
-                  ((chosenStore.id && r.storeId === chosenStore.id) ||
-                    (!chosenStore.id && r.storeName === chosenStore.name))
-              );
-              openClaudeImport({ id: chosenStore.id, name: chosenStore.name }, pendingBot?.id);
-            }}
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 disabled:text-sub"
-          >
-            <FileText className="h-4 w-4" />
-            <span className="truncate">
-              {chosenStore ? "この店の文字起こしをClaudeで解析" : "店舗を選ぶと文字起こしを解析できます"}
-            </span>
-          </button>
-          <p className="text-xs font-medium text-sub">
-            ボイスメモの文字起こしを貼って、Claudeで要点・商材提案・フィードバックを作ります。
-          </p>
-        </div>
-
-
         {confirmStartStore && (
           <ModalPortal>
           <div
@@ -2850,6 +2747,7 @@ export function RecordingScreen({
         )}
       </section>
 
+      {storeSourceTab === "records" && !isSearchingStores && (
       <section ref={recordListRef} className="scroll-mt-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink">取材一覧（日程別）</h2>
@@ -3011,6 +2909,7 @@ export function RecordingScreen({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
