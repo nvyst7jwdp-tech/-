@@ -145,32 +145,5 @@ service cloud.firestore {
       allow create: if isActiveApproved() && (isLeader() || request.resource.data.ownerUid == request.auth.uid);
       allow update, delete: if isActiveApproved() && (isLeader() || resource.data.ownerUid == request.auth.uid);
     }
-
-    // 成約トーク（承認済みメンバーは全員閲覧可。作成は本人名義のみ。
-    // 直せるのは書いた本人だけで、本文と更新日時のみ。削除は本人かリーダー）
-    function validTalkText() {
-      return request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 120;
-    }
-    match /trainingTalks/{talkId} {
-      allow read: if isActiveApproved();
-      allow create: if isActiveApproved()
-        && request.resource.data.keys().hasOnly(['productId', 'text', 'authorUid', 'authorName', 'createdAt'])
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.authorName == myProfile().name
-        && request.resource.data.productId is string
-        && request.resource.data.productId.size() > 0
-        && request.resource.data.productId.size() <= 64
-        && validTalkText()
-        && request.resource.data.createdAt == request.time;
-      allow update: if isActiveApproved()
-        && resource.data.authorUid == request.auth.uid
-        && changedKeys().hasOnly(['text', 'updatedAt'])
-        && validTalkText()
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if isActiveApproved()
-        && (isLeader() || resource.data.authorUid == request.auth.uid);
-    }
   }
 }
