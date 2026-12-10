@@ -1,54 +1,55 @@
 @import "tailwindcss";
 
 @theme {
-  /* ===== B案「飲食らしい温かみ」（朱×焦茶×生成り）=====
+  /* ===== C案「白×カラフル」（UI Pocket の Asana・Google Home を参考）=====
+     地は明るいグレー、カードは白。主な色は明るいオレンジ、差し色は紫。目印に青・緑・黄・紫を控えめに使う。
      白文字を載せる塗りは main / accent / 状態色の「塗り」だけ。文字色は *-text を使う（すべて AA 4.5:1 以上）。 */
-  --color-canvas: #FAF4EA;
-  --color-surface: #FFFCF6;
-  --color-surface-2: #F2E8D8;
-  --color-line: #E3D5C0;
-  --color-line-strong: #8E7B66;
-  --color-ink: #2A1F17;
-  --color-sub: #66574A;
-  --color-main: #B0431D;
+  --color-canvas: #F4F5F7;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #EEF0F4;
+  --color-line: #E3E6EB;
+  --color-line-strong: #8B93A1;
+  --color-ink: #1B2130;
+  --color-sub: #5B6474;
+  --color-main: #D2461B;
   --color-on-main: #FFFFFF;
-  --color-main-soft: #FBE9E1;
-  --color-main-text: #9A3A18;
-  --color-accent: #5B3A29;
+  --color-main-soft: #FDEDE6;
+  --color-main-text: #B23A12;
+  --color-accent: #6D4FE8;
   --color-on-accent: #FFFFFF;
-  --color-accent-soft: #EFE4DA;
-  --color-accent-text: #5B3A29;
-  --color-kick: #6E6259;
-  --color-kick-soft: #EFEBE7;
-  --color-kick-text: #574D45;
-  --color-progress: #2F6E73;
-  --color-progress-soft: #E3F1F1;
-  --color-progress-text: #255A5E;
-  --color-appo: #2D5A8C;
-  --color-appo-soft: #E6EEF7;
-  --color-appo-text: #244A73;
-  --color-listing: #7A4A86;
-  --color-listing-soft: #F2E9F4;
-  --color-listing-text: #643C6E;
-  --color-contract: #3B7034;
-  --color-contract-soft: #E7F2E4;
-  --color-contract-text: #2F5E2C;
-  --color-success: #3B7034;
-  --color-success-soft: #E7F2E4;
-  --color-success-text: #2F5E2C;
-  --color-warning: #9A5B00;
-  --color-warning-soft: #FCEFD5;
-  --color-warning-text: #7D4A00;
-  --color-error: #A3123A;
-  --color-error-soft: #FBE7EC;
-  --color-error-text: #8E1033;
+  --color-accent-soft: #EFEBFE;
+  --color-accent-text: #5737D6;
+  --color-kick: #5B6474;
+  --color-kick-soft: #EEF0F4;
+  --color-kick-text: #475061;
+  --color-progress: #0F766E;
+  --color-progress-soft: #E0F5F2;
+  --color-progress-text: #0B5F58;
+  --color-appo: #2563EB;
+  --color-appo-soft: #E8F0FE;
+  --color-appo-text: #1D4FC4;
+  --color-listing: #7C3AED;
+  --color-listing-soft: #F2ECFE;
+  --color-listing-text: #6526D3;
+  --color-contract: #15803D;
+  --color-contract-soft: #E5F6EB;
+  --color-contract-text: #166534;
+  --color-success: #15803D;
+  --color-success-soft: #E5F6EB;
+  --color-success-text: #166534;
+  --color-warning: #B45309;
+  --color-warning-soft: #FEF3DC;
+  --color-warning-text: #92400E;
+  --color-error: #DC2626;
+  --color-error-soft: #FDECEC;
+  --color-error-text: #B91C1C;
   --radius-badge: 8px;
   --radius-control: 12px;
-  --radius-card: 18px;
+  --radius-card: 20px;
   --radius-sheet: 22px;
-  /* 影は茶系。box-shadow だけで transform は使わない */
-  --shadow-card: 0 2px 6px rgba(91, 58, 41, 0.1);
-  --shadow-raised: 0 6px 16px rgba(91, 58, 41, 0.16);
+  /* 影はごく薄いグレー。box-shadow だけで transform は使わない */
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-raised: 0 8px 20px rgba(16, 24, 40, 0.1);
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
 
   /* ===== 案4 文字の役割（太さ3段階）=====
@@ -604,7 +605,7 @@ html.gurupo-app-lock #root {
       opacity 180ms var(--ease-standard);
   }
   .tr-scope button:not(:disabled):active {
-    box-shadow: inset 0 0 0 999px rgba(91, 58, 41, 0.1);
+    box-shadow: inset 0 0 0 999px rgba(16, 24, 40, 0.1);
   }
 }
 

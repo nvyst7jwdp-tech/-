@@ -394,7 +394,7 @@ function BulletList({
       <span
         aria-hidden="true"
         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full md:h-8 md:w-8 ${
-          warn ? "bg-error/10 text-error-text" : "bg-[#B0431D]/10 text-[#B0431D]"
+          warn ? "bg-error/10 text-error-text" : "bg-[#D2461B]/10 text-[#D2461B]"
         }`}
       >
         <Icon className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={2} />
@@ -417,7 +417,7 @@ function BulletList({
       }`}
     >
       {title && (
-        <h4 className={`mb-3 text-sm font-bold md:text-base ${warn ? "text-error-text" : "text-[#5B3A29]"}`}>
+        <h4 className={`mb-3 text-sm font-bold md:text-base ${warn ? "text-error-text" : "text-[#6D4FE8]"}`}>
           {title}
           {preview !== undefined && `（全${items.length}件）`}
         </h4>
@@ -458,19 +458,19 @@ function GoalCard({ what, why, how }: { what: string; why: string[]; how: string
   return (
     <div className="space-y-4">
       {/* 何を学ぶか：一言で大きく */}
-      <div className="rounded-card border-l-4 border-[#B0431D] bg-[#B0431D]/5 px-4 py-3 md:px-6 md:py-4">
-        <p className="text-xs font-semibold text-[#B0431D] md:text-sm">何を学ぶか</p>
-        <p className="mt-1 text-lg font-bold leading-snug text-[#5B3A29] md:text-2xl">{renderEmphasis(what)}</p>
+      <div className="rounded-card border-l-4 border-[#D2461B] bg-[#D2461B]/5 px-4 py-3 md:px-6 md:py-4">
+        <p className="text-xs font-semibold text-[#D2461B] md:text-sm">何を学ぶか</p>
+        <p className="mt-1 text-lg font-bold leading-snug text-[#6D4FE8] md:text-2xl">{renderEmphasis(what)}</p>
       </div>
       {why.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-bold text-[#5B3A29] md:text-base">お店のこんな悩みを解決します</p>
+          <p className="mb-2 text-sm font-bold text-[#6D4FE8] md:text-base">お店のこんな悩みを解決します</p>
           <ul className="grid gap-2 @lg:grid-cols-2 md:gap-3">
             {why.map((w) => {
               const Icon = pickIcon(w, HelpCircle);
               return (
                 <li key={w} className="flex items-center gap-3 rounded-card border border-line bg-surface px-3 py-3 md:px-4">
-                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#5B3A29]/10 text-[#5B3A29] md:h-12 md:w-12">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#6D4FE8]/10 text-[#6D4FE8] md:h-12 md:w-12">
                     <Icon className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] md:text-base">{w}</span>
@@ -482,11 +482,11 @@ function GoalCard({ what, why, how }: { what: string; why: string[]; how: string
       )}
       {how.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-bold text-[#5B3A29] md:text-base">研修のあとにできること</p>
+          <p className="mb-2 text-sm font-bold text-[#6D4FE8] md:text-base">研修のあとにできること</p>
           <ol className="grid gap-2 @lg:grid-cols-2 md:gap-3">
             {how.map((h, i) => (
               <li key={h} className="flex items-center gap-3 rounded-card bg-surface-2/70 px-3 py-2.5 md:px-4 md:py-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-sm font-bold text-white">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D2461B] text-sm font-bold text-white">
                   {i + 1}
                 </span>
                 <span className="min-w-0 text-[15px] leading-snug text-ink [overflow-wrap:anywhere] md:text-base">{renderEmphasis(h)}</span>
@@ -522,7 +522,7 @@ export function ChapterBlock({
     case "talk":
       return (
         <div className="flex items-start gap-3 rounded-card border border-main-soft bg-main-soft/40 p-3 md:p-4">
-          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#B0431D] text-white">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D2461B] text-white">
             <MessageCircle className="h-5 w-5" strokeWidth={2} />
           </span>
           <div className="min-w-0">

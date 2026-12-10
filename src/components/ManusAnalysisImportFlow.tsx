@@ -662,7 +662,7 @@ export function ManusAnalysisImportFlow({
   const renderStoreButton = (store: StoreOption, tag?: string) => {
     const selected = selectedStore?.id === store.id && selectedStore?.name === store.name;
     return (
-      <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${selected ? "border-main bg-main-soft" : "border-line bg-surface active:bg-surface-2"}`}>
+      <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[64px] w-full items-center gap-3 rounded-card p-3 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] ${selected ? "bg-main-soft ring-2 ring-main" : "bg-surface active:bg-surface-2"}`}>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{store.name}</span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-sub">
@@ -822,7 +822,7 @@ export function ManusAnalysisImportFlow({
   const activeFields = fields ?? { summaryPoints: "", productProposals: "[]", outPoints: "", feedback: "{}", tasks: "" };
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 rounded-sheet border border-line bg-surface p-4 shadow-card md:p-6" aria-live="polite">
+    <div className="mx-auto w-full max-w-3xl space-y-4 rounded-sheet bg-surface p-4 shadow-card md:p-6" aria-live="polite">
       {step !== "done" ? progress(stepOne ? 1 : stepTwo ? 2 : 3) : null}
       {/* ステップの中身。進む・戻るの向きに合わせて左右から入れ替える（gurupo-slide-next / prev） */}
       <div key={step} className={`space-y-4 ${stepMotionClass}`}>
@@ -847,22 +847,22 @@ export function ManusAnalysisImportFlow({
       {stepOne ? (
         <>
           {draftBanner}
-          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+          <section className="space-y-2 rounded-card bg-canvas p-3.5">
             <h2 className="text-sm font-semibold text-ink">今日の予定</h2>
-            {todayStores.length ? <div className="space-y-2">{todayStores.map((store) => renderStoreButton(store, "本日の取材予定"))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">今日の予定はありません。</p>}
+            {todayStores.length ? <div className="grid gap-2 md:grid-cols-2">{todayStores.map((store) => renderStoreButton(store, "本日の取材予定"))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">今日の予定はありません。</p>}
           </section>
-          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+          <section className="space-y-2 rounded-card bg-canvas p-3.5">
             <h2 className="text-sm font-semibold text-ink">最近の店</h2>
-            {recentStores.length ? <div className="space-y-2">{recentStores.map((store) => renderStoreButton(store))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">最近の取材店舗はありません。</p>}
+            {recentStores.length ? <div className="grid gap-2 md:grid-cols-2">{recentStores.map((store) => renderStoreButton(store))}</div> : <p className="rounded-control bg-surface-2 p-3 text-xs font-medium text-sub">最近の取材店舗はありません。</p>}
           </section>
-          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+          <section className="space-y-2 rounded-card bg-canvas p-3.5">
             <label htmlFor="manus-store-search" className="text-sm font-semibold text-ink">店舗を検索</label>
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-sub" /><input id="manus-store-search" value={queryText} onChange={(event) => setQueryText(event.target.value)} placeholder="店舗名・住所を入力" className="min-h-[48px] w-full rounded-control border border-line bg-surface pl-10 pr-3 text-sm text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" /></div>
-            {queryText.trim() ? searchResults.length ? <div className="space-y-2">{searchResults.map((store) => renderStoreButton(store))}</div> : <p className="text-xs font-medium text-sub">一致する店舗はありません。</p> : null}
+            {queryText.trim() ? searchResults.length ? <div className="grid gap-2 md:grid-cols-2">{searchResults.map((store) => renderStoreButton(store))}</div> : <p className="text-xs font-medium text-sub">一致する店舗はありません。</p> : null}
           </section>
           {selectedStore ? (
             matchingOwnRecords.length ? (
-              <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+              <section className="space-y-2 rounded-card bg-canvas p-3.5">
                 <h2 className="text-sm font-semibold text-ink">取り込み先</h2>
                 <button type="button" aria-pressed={!targetId} onClick={() => { setTargetId(null); persistDraft({ targetId: null }); }} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${!targetId ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border border-main text-main">{!targetId ? <Check className="h-3.5 w-3.5" /> : null}</span><span><strong className="block text-sm font-semibold text-ink">新しい記録</strong><span className="text-xs text-sub">新しい取材記録として保存</span></span>
@@ -875,11 +875,11 @@ export function ManusAnalysisImportFlow({
                 ))}
               </section>
             ) : (
-              <p className="rounded-card border border-line bg-surface p-3.5 text-xs font-medium text-sub">この店舗に自分の記録はありません。<strong className="font-semibold text-ink">新しい記録</strong>として進みます。</p>
+              <p className="rounded-card bg-canvas p-3.5 text-xs font-medium text-sub">この店舗に自分の記録はありません。<strong className="font-semibold text-ink">新しい記録</strong>として進みます。</p>
             )
           ) : null}
           {error ? <p role="alert" className="rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">{error}</p> : null}
-          <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
+          <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-surface px-1 py-2.5">
             {cancelButton}<button type="button" disabled={!selectedStore} onClick={beginPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-4 text-sm font-semibold text-white disabled:border disabled:border-line disabled:bg-surface-2 disabled:text-sub"><span>次へ</span><ChevronRight className="h-4 w-4" /></button>
           </div>
         </>
@@ -918,14 +918,14 @@ export function ManusAnalysisImportFlow({
               {copyMessage ? <p role="status" className="text-xs font-medium text-success-text">{copyMessage}</p> : null}
             </div>
           </section>
-          <section className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+          <section className="space-y-2 rounded-card bg-canvas p-3.5">
             <label htmlFor="manus-json" className="text-sm font-semibold text-ink">3. Claudeの答えを貼り付け</label>
             <p className="text-xs font-medium text-sub">Claudeの答えをそのまま全部コピーして貼ってください。前後の説明が付いていても読み取ります（Manusなど、ほかで作った同じ形の結果も貼れます）。</p>
             <textarea id="manus-json" value={pasteText} onChange={(event) => setInputText(event.target.value)} rows={10} placeholder="Claudeの答えをここに貼り付け" className="min-h-[220px] w-full rounded-control border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
             <p className="text-xs font-medium text-sub">入力内容はこの端末に下書き保存します（上限250KB）。保存が成功すると下書きを削除します。</p>
           </section>
           {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
-          <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
+          <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-surface px-1 py-2.5">
             {cancelButton}<button type="button" onClick={() => { if (isDetailEntry) setShowCancel(true); else setStep("store"); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">戻る</button><button type="button" onClick={reviewPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white"><ClipboardPaste className="h-4 w-4" />内容を確認</button>
           </div>
         </>
@@ -944,7 +944,7 @@ export function ManusAnalysisImportFlow({
             ["feedback", "フィードバック", ""],
             ["tasks", "タスク", "1行に1項目を入力してください。"],
           ] as const).map(([key, title, hint]) => (
-            <section key={key} className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+            <section key={key} className="space-y-2 rounded-card bg-canvas p-3.5">
               <h2 className="text-sm font-semibold text-ink">{title}</h2>
               {selectedRecord ? <div className="space-y-1 rounded-control bg-surface-2 p-3"><p className="text-xs font-semibold text-sub">現在の内容</p><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs font-medium text-ink">{currentLines(selectedRecord, key).join("\n") || "（記載なし）"}</pre></div> : null}
               {key === "productProposals" ? renderProposalInputs() : key === "feedback" ? renderFeedbackInputs() : (
@@ -958,7 +958,7 @@ export function ManusAnalysisImportFlow({
             </section>
           ))}
           {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
-          <div className="sticky bottom-0 z-20 -mx-1 grid grid-cols-[auto_1fr] gap-2 border-t border-line bg-canvas/95 px-1 py-2.5">
+          <div className="sticky bottom-0 z-20 -mx-1 grid grid-cols-[auto_1fr] gap-2 border-t border-line bg-surface px-1 py-2.5">
             <button type="button" onClick={() => { setStep("paste"); setError(""); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">貼り付けへ</button>
             <button type="button" disabled={saving} onClick={() => void saveImport()} className="flex min-h-[48px] items-center justify-center gap-2 rounded-control bg-main px-3 text-sm font-semibold text-white disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{saving ? "保存しています…" : "この内容で保存する"}</button>
           </div>

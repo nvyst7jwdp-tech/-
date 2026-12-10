@@ -126,7 +126,7 @@ export function Burst({ big = false, className = "" }: { big?: boolean; classNam
   const n = big ? 16 : 12;
   const r1 = big ? 16 : 12;
   const r2 = big ? 58 : 42;
-  const colors = ["#B0431D", "#5B3A29", "#9A5B00", "#B0431D"];
+  const colors = ["#D2461B", "#6D4FE8", "#9A5B00", "#D2461B"];
   const rays = Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.18 : 0);
     const len = i % 2 ? r2 * 0.78 : r2;
@@ -145,7 +145,7 @@ export function Burst({ big = false, className = "" }: { big?: boolean; classNam
       aria-hidden="true"
       className={`pointer-events-none absolute ${big ? "h-56 w-56" : "h-36 w-36"} ${className}`}
     >
-      <circle cx="64" cy="64" r={r1 + 4} fill="none" stroke="#B0431D" strokeWidth="2.5" className="tr-burst-ring" />
+      <circle cx="64" cy="64" r={r1 + 4} fill="none" stroke="#D2461B" strokeWidth="2.5" className="tr-burst-ring" />
       {rays.map((ray, i) => (
         <line
           key={i}
@@ -165,8 +165,8 @@ export function Burst({ big = false, className = "" }: { big?: boolean; classNam
 export function DoneStamp({ label = "済", size = 40 }: { label?: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="クイズ全問正解済み" className="tr-stamp shrink-0">
-      <circle cx="20" cy="20" r="17" fill="#B0431D" fillOpacity="0.08" stroke="#B0431D" strokeWidth="2.4" className="tr-stamp-ring" />
-      <circle cx="20" cy="20" r="13.5" fill="none" stroke="#B0431D" strokeWidth="0.9" className="tr-stamp-ring" />
+      <circle cx="20" cy="20" r="17" fill="#D2461B" fillOpacity="0.08" stroke="#D2461B" strokeWidth="2.4" className="tr-stamp-ring" />
+      <circle cx="20" cy="20" r="13.5" fill="none" stroke="#D2461B" strokeWidth="0.9" className="tr-stamp-ring" />
       <text
         x="20"
         y="21"
@@ -174,7 +174,7 @@ export function DoneStamp({ label = "済", size = 40 }: { label?: string; size?:
         dominantBaseline="middle"
         fontSize={label.length > 1 ? 9.5 : 15}
         fontWeight={700}
-        fill="#B0431D"
+        fill="#D2461B"
         className="tr-stamp-text"
       >
         {label}
@@ -189,7 +189,7 @@ export function StreakBadge({ streak }: { streak: number }) {
   return (
     <span
       key={streak}
-      className="tr-pop inline-flex items-center gap-1 rounded-full bg-[#B0431D] px-2.5 py-1 text-xs font-bold text-white"
+      className="tr-pop inline-flex items-center gap-1 rounded-full bg-[#D2461B] px-2.5 py-1 text-xs font-bold text-white"
       aria-live="polite"
     >
       <Flame className="h-3.5 w-3.5" aria-hidden="true" />
@@ -204,7 +204,7 @@ export function AnswerFlash({ correct }: { correct: boolean }) {
     <div className="relative flex items-center justify-center py-1">
       {correct && <Burst />}
       <span
-        className={`tr-pop relative text-2xl font-bold md:text-3xl ${correct ? "text-[#B0431D]" : "text-[#5B3A29]"}`}
+        className={`tr-pop relative text-2xl font-bold md:text-3xl ${correct ? "text-[#D2461B]" : "text-[#6D4FE8]"}`}
         aria-hidden="true"
       >
         {correct ? "◎ 正解！" : "おしい…！"}
