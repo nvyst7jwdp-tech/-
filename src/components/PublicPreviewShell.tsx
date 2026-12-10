@@ -654,7 +654,7 @@ export function PublicPreviewShell() {
                               <circle cx={gx(i)} cy={gy(pt.kick)} r="3.2" fill="#6E6259" />
                               <circle cx={gx(i)} cy={gy(pt.appt)} r="3.2" fill="#2D5A8C" />
                               <circle cx={gx(i)} cy={gy(pt.con)} r="3.2" fill="#3B7034" />
-                              <text x={gx(i)} y="128" textAnchor="middle" fontSize="9" fill="#66574A">{pt.label}</text>
+                              <text x={gx(i)} y="128" textAnchor="middle" fontSize="9" fill="#5B6474">{pt.label}</text>
                             </g>
                           ))}
                         </svg>

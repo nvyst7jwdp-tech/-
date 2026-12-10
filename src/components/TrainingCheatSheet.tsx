@@ -66,13 +66,13 @@ export function TrainingCheatSheet({
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-semibold text-sub">{sheet.genre}・カンペ</p>
-              <h2 className="truncate text-[17px] font-bold leading-tight text-[#5B3A29]">{sheet.productName}</h2>
+              <h2 className="truncate text-[17px] font-bold leading-tight text-[#6D4FE8]">{sheet.productName}</h2>
             </div>
           </div>
           <div className="mx-auto mt-1.5 w-full max-w-md px-1 [@media(max-height:700px)]:mt-1">
             <p
               className={`flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-[13px] font-bold [@media(max-height:700px)]:py-1 ${
-                unchecked ? "bg-[#B0431D] text-white" : "bg-[#5B3A29]/10 text-[#5B3A29]"
+                unchecked ? "bg-[#D2461B] text-white" : "bg-[#6D4FE8]/10 text-[#6D4FE8]"
               }`}
             >
               <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -86,7 +86,7 @@ export function TrainingCheatSheet({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-md space-y-4 px-3 py-3 [@media(max-height:700px)]:space-y-2.5 [@media(max-height:700px)]:py-2">
             <section aria-labelledby="cs-price">
-              <h3 id="cs-price" className="mb-1.5 [@media(max-height:700px)]:mb-1 text-[13px] font-bold text-[#B0431D]">
+              <h3 id="cs-price" className="mb-1.5 [@media(max-height:700px)]:mb-1 text-[13px] font-bold text-[#D2461B]">
                 料金の要点
               </h3>
               {sheet.pricePoints.length > 0 ? (
@@ -103,7 +103,7 @@ export function TrainingCheatSheet({
             </section>
 
             <section aria-labelledby="cs-faq">
-              <h3 id="cs-faq" className="mb-1.5 [@media(max-height:700px)]:mb-1 text-[13px] font-bold text-[#B0431D]">
+              <h3 id="cs-faq" className="mb-1.5 [@media(max-height:700px)]:mb-1 text-[13px] font-bold text-[#D2461B]">
                 よく出る断り文句と返し方
               </h3>
               {sheet.faqs.length > 0 ? (
@@ -126,7 +126,7 @@ export function TrainingCheatSheet({
                           )}
                         </button>
                         {open && (
-                          <p className="border-t border-line bg-[#5B3A29]/5 px-3 py-2 text-[14px] leading-relaxed text-ink">
+                          <p className="border-t border-line bg-[#6D4FE8]/5 px-3 py-2 text-[14px] leading-relaxed text-ink">
                             {f.answer}
                           </p>
                         )}
@@ -148,7 +148,7 @@ export function TrainingCheatSheet({
               type="button"
               disabled={!deck}
               onClick={() => setSalesOpen(true)}
-              className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-[#B0431D] px-1 text-[13px] font-bold text-white disabled:bg-surface-2 disabled:text-sub focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-[#D2461B] px-1 text-[13px] font-bold text-white disabled:bg-surface-2 disabled:text-sub focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <Presentation className="h-5 w-5" aria-hidden="true" />
               {deck ? "商談モード" : "商談資料なし"}
@@ -167,7 +167,7 @@ export function TrainingCheatSheet({
               <button
                 type="button"
                 onClick={onLearnMore}
-                className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-[#5B3A29] px-1 text-[13px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-[#6D4FE8] px-1 text-[13px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 <BookOpen className="h-5 w-5" aria-hidden="true" />
                 詳しく学ぶ

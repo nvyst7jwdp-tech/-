@@ -213,9 +213,9 @@ function createPinIcon(
 ) {
   return {
     path: STORE_PIN_PATH,
-    fillColor: isMine ? "#B0431D" : "#CDBDA6",
+    fillColor: isMine ? "#D2461B" : "#C5CBD5",
     fillOpacity: isMine ? 1 : 0.45,
-    strokeColor: selected ? "#2A1F17" : isMine ? "#2A1F17" : "#FFFFFF",
+    strokeColor: selected ? "#1B2130" : isMine ? "#1B2130" : "#FFFFFF",
     strokeOpacity: isMine || selected ? 1 : 0.75,
     strokeWeight: selected ? 3 : isMine ? 2 : 1.4,
     scale: selected ? (isMine ? 1.9 : 1.45) : isMine ? 1.55 : 1.05,
@@ -237,7 +237,7 @@ function getGenreMark(genre?: string): string {
   return "🍽";
 }
 
-/** 候補ピンの色。自分の店舗ピン（#B0431D）と見誤らないよう赤系は使わず、地図の明るい地面に対して 3:1 以上になる色にする。 */
+/** 候補ピンの色。自分の店舗ピン（#D2461B）と見誤らないよう赤系は使わず、地図の明るい地面に対して 3:1 以上になる色にする。 */
 function getGenrePinColor(genre?: string): string {
   const g = genre || "";
   if (g.includes("カフェ") || g.includes("スイーツ") || g.includes("パン") || g.includes("ベーカリー")) return "#92400E";
@@ -258,7 +258,7 @@ function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: s
       path: CANDIDATE_PIN_PATH,
       fillColor,
       fillOpacity: 1,
-      strokeColor: "#2A1F17",
+      strokeColor: "#1B2130",
       strokeWeight: 2.5,
       scale: 1.8,
       anchor: new google.maps.Point(12, 22),
@@ -698,7 +698,7 @@ export function CustomerMap({
         icon: createCandidateIcon(google, isSelected, cand.genre),
         label: {
           text: labelText,
-          color: "#2A1F17",
+          color: "#1B2130",
           fontSize: "11px",
           fontWeight: "800",
         },
@@ -779,11 +779,11 @@ export function CustomerMap({
       {showLegend && (
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold">
           <span className="inline-flex items-center gap-1.5 text-ink">
-            <LegendPin path={STORE_PIN_PATH} fill="#B0431D" stroke="#2A1F17" />
+            <LegendPin path={STORE_PIN_PATH} fill="#D2461B" stroke="#1B2130" />
             <span>自分の店舗</span>
           </span>
           <span className="inline-flex items-center gap-1.5 text-ink">
-            <LegendPin path={STORE_PIN_PATH} fill="#CDBDA6" fillOpacity={0.45} stroke="#8E7B66" />
+            <LegendPin path={STORE_PIN_PATH} fill="#C5CBD5" fillOpacity={0.45} stroke="#8B93A1" />
             <span>ほかの人の店舗</span>
           </span>
           {candidates.length > 0 && (
@@ -791,7 +791,7 @@ export function CustomerMap({
               <span aria-hidden="true" className="inline-flex items-center">
                 {CANDIDATE_LEGEND_DOTS.map((color, i) => (
                   <span key={color} className={i > 0 ? "-ml-1.5" : ""}>
-                    <LegendPin path={CANDIDATE_PIN_PATH} fill={color} stroke="#8E7B66" strokeWidth={1.2} />
+                    <LegendPin path={CANDIDATE_PIN_PATH} fill={color} stroke="#8B93A1" strokeWidth={1.2} />
                   </span>
                 ))}
               </span>

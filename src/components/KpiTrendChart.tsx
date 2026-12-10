@@ -145,7 +145,7 @@ export function KpiTrendChart({
                     x2={width - padR}
                     y1={y}
                     y2={y}
-                    stroke="#E3D5C0"
+                    stroke="#E3E6EB"
                     strokeDasharray={t === 0 ? undefined : "3 3"}
                     strokeWidth="1"
                   />
@@ -155,7 +155,7 @@ export function KpiTrendChart({
                     textAnchor="end"
                     fontSize="11"
                     fontWeight="500"
-                    fill="#66574A"
+                    fill="#5B6474"
                   >
                     {t}
                   </text>
@@ -207,7 +207,7 @@ export function KpiTrendChart({
                       x2={x}
                       y1={padT}
                       y2={padT + plotH}
-                      stroke="#E3D5C0"
+                      stroke="#E3E6EB"
                       strokeWidth="1.5"
                     />
                   )}
@@ -241,7 +241,7 @@ export function KpiTrendChart({
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight={isSelected ? "600" : "500"}
-                    fill={isSelected ? "#2A1F17" : "#66574A"}
+                    fill={isSelected ? "#1B2130" : "#5B6474"}
                   >
                     {p.label}
                   </text>

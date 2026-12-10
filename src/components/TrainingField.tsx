@@ -139,7 +139,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
         type="button"
         aria-pressed={on}
         onClick={() => setGenre(g)}
-        className={`${chipBase} ${on ? "border-[#5B3A29] bg-[#5B3A29] text-white" : "border-line bg-surface text-ink"}`}
+        className={`${chipBase} ${on ? "border-[#6D4FE8] bg-[#6D4FE8] text-white" : "border-line bg-surface text-ink"}`}
       >
         <Icon className="h-4 w-4 shrink-0" style={on || !g ? undefined : { color: GENRE_COLOR[g] }} aria-hidden="true" />
         {g ?? "すべて"}
@@ -162,7 +162,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
           onChange={(e) => setQuery(e.target.value)}
           placeholder="商材名・断り文句で探す（例：高い）"
           aria-label="商材を探す"
-          className="h-12 w-full rounded-2xl border border-line/70 bg-surface pl-10 pr-11 text-[16px] text-ink shadow-[0_1px_2px_rgba(42,31,23,0.05)] placeholder:text-sub/80 focus:border-[#5B3A29] focus:outline-none"
+          className="h-12 w-full rounded-2xl border border-line/70 bg-surface pl-10 pr-11 text-[16px] text-ink shadow-[0_1px_2px_rgba(42,31,23,0.05)] placeholder:text-sub/80 focus:border-[#6D4FE8] focus:outline-none"
         />
         {query && (
           <button
@@ -191,7 +191,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
                 disabled={n === 0 && !on}
                 onClick={() => setQuery(on ? "" : c.label)}
                 className={`${chipBase} disabled:opacity-40 ${
-                  on ? "border-[#B0431D] bg-[#B0431D] text-white" : "border-line bg-surface text-ink"
+                  on ? "border-[#D2461B] bg-[#D2461B] text-white" : "border-line bg-surface text-ink"
                 }`}
               >
                 {c.label}
@@ -223,7 +223,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
               setQuery("");
               setGenre(null);
             }}
-            className={`min-h-[44px] shrink-0 rounded-control px-2 text-[13px] font-semibold text-[#B0431D] transition-none ${focusRing}`}
+            className={`min-h-[44px] shrink-0 rounded-control px-2 text-[13px] font-semibold text-[#D2461B] transition-none ${focusRing}`}
           >
             すべて解除
           </button>
@@ -270,7 +270,7 @@ export function TrainingField({ uid, onLearnMore }: { uid: string; onLearnMore: 
                           <button
                             type="button"
                             onClick={() => setOpenId(f.productId)}
-                            className={`mt-1 inline-flex min-h-[44px] items-center gap-0.5 text-[13px] font-semibold text-[#B0431D] transition-none ${focusRing}`}
+                            className={`mt-1 inline-flex min-h-[44px] items-center gap-0.5 text-[13px] font-semibold text-[#D2461B] transition-none ${focusRing}`}
                           >
                             {f.productName}のカンペを開く
                             <ChevronRight className="h-4 w-4" aria-hidden="true" />

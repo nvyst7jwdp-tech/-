@@ -193,9 +193,9 @@ const OUTCOME_SYMBOL: Record<InterviewOutcome, string> = {
 };
 
 const OUTCOME_BADGE_STYLES: Record<InterviewOutcome, string> = {
-  掲載のみ: "border-listing/40 bg-listing-soft text-listing-text",
-  再対応: "border-warning/40 bg-warning-soft text-warning-text",
-  契約済み: "border-success/40 bg-success-soft text-success-text",
+  掲載のみ: "border-listing/30 bg-listing-soft text-listing-text",
+  再対応: "border-warning/30 bg-warning-soft text-warning-text",
+  契約済み: "border-success/30 bg-success-soft text-success-text",
 };
 
 type DetailAnalysisTab = "summary" | "proposal" | "tasks" | "out" | "feedback";
@@ -227,20 +227,46 @@ function formatElapsed(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
-function formatDateSectionJa(ymd: string): string {
-  if (!ymd) return "日付未設定";
-  const parts = ymd.split("-").map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return ymd;
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
-  const wdays = ["日", "月", "火", "水", "木", "金", "土"];
-  return `${parts[0]}年${parts[1]}月${parts[2]}日（${wdays[d.getDay()]}）`;
+/** 店ごとの目印の色（頭文字の札）。名前から決めるので、同じ店はいつも同じ色 */
+const TINTS = [
+  "bg-accent-soft text-accent-text",
+  "bg-appo-soft text-appo-text",
+  "bg-contract-soft text-contract-text",
+  "bg-warning-soft text-warning-text",
+  "bg-main-soft text-main-text",
+  "bg-progress-soft text-progress-text",
+];
+function tintFor(key: string): string {
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return TINTS[h % TINTS.length];
+}
+/** 店名の頭文字（記号やかっこは飛ばす） */
+function initialOf(name: string): string {
+  const m = /[\p{L}\p{N}]/u.exec(name.replace(/^【[^】]*】/, ""));
+  return m ? m[0].toUpperCase() : "店";
 }
 
-/** 取材一覧のカード上端に付ける結果ごとの色 */
-const OUTCOME_BAR_COLOR: Record<InterviewOutcome, string> = {
-  契約済み: "bg-emerald-500",
-  再対応: "bg-amber-500",
-  掲載のみ: "bg-purple-500",
+/** カレンダーのような日付の札（月・日・曜日・時刻） */
+function DateTile({ date, time }: { date: string; time: string }) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || "");
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  const wd = d ? "日月火水木金土"[d.getDay()] : "";
+  return (
+    <span className="flex w-20 shrink-0 flex-col items-center overflow-hidden rounded-2xl bg-main-soft text-center">
+      <span className="w-full bg-main py-0.5 text-[11px] font-semibold text-white">{m ? `${Number(m[2])}月` : "日付"}</span>
+      <span className="pt-1 text-3xl font-bold leading-none tabular-nums text-main-text">{m ? Number(m[3]) : "?"}</span>
+      <span className="text-[11px] font-medium text-main-text">{wd ? `${wd}曜` : "未定"}</span>
+      <span className="mb-1.5 mt-0.5 rounded-full bg-surface px-2 text-xs font-semibold tabular-nums text-ink">{time || "--:--"}</span>
+    </span>
+  );
+}
+
+/** 取材一覧のカード左の札：結果ごとの色とアイコン */
+const OUTCOME_LOOK: Record<InterviewOutcome, { tile: string; Icon: typeof Mic }> = {
+  契約済み: { tile: "bg-contract-soft text-contract-text", Icon: CheckCircle2 },
+  再対応: { tile: "bg-warning-soft text-warning-text", Icon: Clock },
+  掲載のみ: { tile: "bg-listing-soft text-listing-text", Icon: FileText },
 };
 
 /** 点数の円形ゲージ。70点以上は緑、50〜69点は黄、49点以下は赤。0 から伸びる（gurupo-ring-draw） */
@@ -790,11 +816,11 @@ export function RecordingScreen({
 
     return (
       <div className="space-y-4">
-        {/* 取材中のスタジオバー：脈動する赤い点・店名・経過時間（録音そのものはボイスメモで行う） */}
+        {/* 取材中のバー（白地）：脈動する赤い点・店名・経過時間（録音そのものはボイスメモで行う） */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3 rounded-card bg-[#1C1A16] px-4 py-3 text-[#FBF9F4] shadow-raised">
+          <div className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-ink shadow-card">
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#D9D3C7]">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-error-text">
                 <span aria-hidden="true" className="gurupo-rec-pulse h-2 w-2 rounded-full bg-red-500" />
                 <span>取材中（ボイスメモで録音）</span>
               </p>
@@ -803,10 +829,10 @@ export function RecordingScreen({
               </h1>
             </div>
             <div
-              className="flex shrink-0 items-center gap-1.5 rounded-control bg-white/10 px-2.5 py-1.5"
+              className="flex shrink-0 items-center gap-1.5 rounded-full bg-error-soft px-3 py-1.5 text-error-text"
               aria-label={`経過時間 ${elapsedText}`}
             >
-              <Clock className="h-4 w-4 text-[#D9D3C7]" />
+              <Clock className="h-4 w-4" />
               <span className="font-mono text-lg font-semibold tabular-nums">{elapsedText}</span>
             </div>
           </div>
@@ -2426,137 +2452,146 @@ export function RecordingScreen({
             </div>
 
             {storeSourceTab === "scheduled" && (
-              loadingAppts ? (
-                <div role="status" aria-label="取材予定を読み込み中" className="space-y-3 rounded-card bg-[#1C1A16] p-5 md:p-6">
-                  <div className="h-5 w-28 animate-pulse rounded-full bg-white/15 motion-reduce:animate-none" />
-                  <div className="h-4 w-40 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
-                  <div className="h-6 w-2/3 animate-pulse rounded bg-white/15 motion-reduce:animate-none" />
-                  <div className="h-11 w-full animate-pulse rounded-full bg-white/10 motion-reduce:animate-none" />
-                </div>
-              ) : heroStore ? (
-                /* 次の取材予定（主役のカード）。押すと「取材を始めますか？」 */
-                <button
-                  type="button"
-                  onClick={() => pickStore(heroStore)}
-                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} relative block w-full overflow-hidden rounded-card bg-[#1C1A16] p-5 pl-6 text-left text-[#FBF9F4] shadow-raised transition-none [-webkit-tap-highlight-color:transparent] motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] md:p-6 md:pl-7`}
-                >
-                  {/* 左端のオレンジのアクセント */}
-                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-main" />
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="gurupo-nowrap inline-flex items-center gap-1.5 rounded-full bg-main px-2.5 py-1 text-[11px] font-semibold text-white">
-                          <span
-                            aria-hidden="true"
-                            className="gurupo-rec-pulse h-1.5 w-1.5 rounded-full bg-white [--gurupo-pulse-color:rgba(255,255,255,0.6)]"
-                          />
-                          {heroIsNext ? "次の取材先" : "次の取材予定"}
-                        </span>
-                        {heroStore.appointmentDate === todayYmd && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-white/10 px-1.5 py-0.5 font-semibold text-[#FBF9F4]">
-                            本日
-                          </span>
-                        )}
-                        {isLateAppointment(heroStore.appointmentDate, heroStore.appointmentTime, todayYmd, nowHmTick) && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-[#F5B97A]/20 px-1.5 py-0.5 font-semibold text-[#F5B97A]">
-                            予定時刻を過ぎています
-                          </span>
-                        )}
-                        {interviewedStoreIdSet.has(heroStore.id) && (
-                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-white/10 px-1.5 py-0.5 font-semibold text-[#D9D3C7]">
-                            取材済み
-                          </span>
-                        )}
+              /* iPad 以上は左に次の取材予定、右に登録店舗を並べる（左右に大きな余白を残さない） */
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+                {loadingAppts ? (
+                  <div role="status" aria-label="取材予定を読み込み中" className="space-y-3 rounded-card bg-surface p-5 shadow-card">
+                    <div className="h-6 w-28 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+                    <div className="flex gap-3">
+                      <div className="h-20 w-20 animate-pulse rounded-2xl bg-surface-2 motion-reduce:animate-none" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-6 w-3/4 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+                        <div className="h-4 w-1/2 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
                       </div>
-                      <p className="mt-3 flex items-center gap-1.5 text-sm font-medium tabular-nums text-[#D9D3C7]">
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>
-                          {heroStore.appointmentDate || "日付未定"} {heroStore.appointmentTime || ""}
+                    </div>
+                    <div className="h-14 w-full animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+                  </div>
+                ) : heroStore ? (
+                  /* 次の取材予定（主役のカード）。押すと「取材を始めますか？」 */
+                  <button
+                    type="button"
+                    onClick={() => pickStore(heroStore)}
+                    className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} block w-full rounded-card bg-surface p-5 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] md:p-6`}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="gurupo-nowrap inline-flex items-center gap-1.5 rounded-full bg-main-soft px-3 py-1 text-xs font-semibold text-main-text">
+                        <span
+                          aria-hidden="true"
+                          className="gurupo-rec-pulse h-2 w-2 rounded-full bg-main [--gurupo-pulse-color:rgba(210,70,27,0.45)]"
+                        />
+                        {heroIsNext ? "次の取材先" : "次の取材予定"}
+                      </span>
+                      {heroStore.appointmentDate === todayYmd && (
+                        <span className="gurupo-nowrap rounded-full bg-appo-soft px-2.5 py-1 text-xs font-semibold text-appo-text">本日</span>
+                      )}
+                      {isLateAppointment(heroStore.appointmentDate, heroStore.appointmentTime, todayYmd, nowHmTick) && (
+                        <span className="gurupo-nowrap rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-text">
+                          予定時刻を過ぎています
                         </span>
-                      </p>
-                      {isUnnamedStore(heroStore.name) ? (
-                        <StoreNameLine name={heroStore.name} className="mt-1 text-[#D9D3C7]" />
-                      ) : (
-                        <p className="mt-1 text-xl font-semibold text-[#FBF9F4] md:text-2xl">{heroStore.name}</p>
                       )}
-                      {heroStore.address && (
-                        <p className="mt-1 flex items-start gap-1 text-xs font-medium text-[#D9D3C7]">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>{heroStore.address}</span>
-                        </p>
-                      )}
-                      {heroStore.interviewerName && (
-                        <p className="mt-1 text-xs font-medium text-[#D9D3C7]">担当：{heroStore.interviewerName}</p>
+                      {interviewedStoreIdSet.has(heroStore.id) && (
+                        <span className="gurupo-nowrap rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-sub">取材済み</span>
                       )}
                     </div>
-                    <span className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-stretch rounded-full bg-main px-5 text-sm font-semibold text-white shadow-sm md:self-center">
+                    <div className="mt-4 flex items-start gap-4">
+                      {/* カレンダーのような日付の札 */}
+                      <DateTile date={heroStore.appointmentDate} time={heroStore.appointmentTime} />
+                      <div className="min-w-0 flex-1">
+                        {isUnnamedStore(heroStore.name) ? (
+                          <StoreNameLine name={heroStore.name} />
+                        ) : (
+                          <p className="text-xl font-bold leading-snug text-ink md:text-2xl">{heroStore.name}</p>
+                        )}
+                        {heroStore.address && (
+                          <p className="mt-1.5 flex items-start gap-1 text-xs font-medium text-sub">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-main" />
+                            <span>{heroStore.address}</span>
+                          </p>
+                        )}
+                        {heroStore.interviewerName && (
+                          <p className="mt-1 flex items-center gap-1 text-xs font-medium text-sub">
+                            <User className="h-3.5 w-3.5 shrink-0 text-accent" />
+                            <span>担当：{heroStore.interviewerName}</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <span className="mt-5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-main text-base font-semibold text-white">
+                      <Play className="h-4 w-4 fill-current" />
                       <span>取材を始める</span>
-                      <Play className="h-3.5 w-3.5 fill-current" />
                     </span>
-                  </div>
-                </button>
-              ) : (
-                <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-5 text-center">
-                  <p className="text-xs font-medium text-sub">
-                    これからの取材予定はありません。下の登録店舗から選ぶか、上の検索で探してください。
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // 進行中・再開待ちの取材があるときは始めない（gurupo-inapprec2）
-                      if (!startInterviewWithMode(null)) return;
-                      setSessionViewMode("flow");
-                    }}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-line bg-surface px-4 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>店舗未指定で取材開始</span>
                   </button>
-                </div>
-              )
-            )}
-
-            {storeSourceTab === "scheduled" && !loadingAppts && customerCandidates.length > 0 && (
-              /* 登録店舗の候補。押すと「取材を始めますか？」 */
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-sub">登録店舗から選ぶ（{customerCandidates.length}件）</p>
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-                  {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st, ci) => (
+                ) : (
+                  <div className="space-y-3 rounded-card bg-surface p-6 text-center shadow-card">
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-text">
+                      <Clock className="h-7 w-7" />
+                    </span>
+                    <p className="text-sm font-medium text-ink">これからの取材予定はありません</p>
+                    <p className="text-xs font-medium text-sub">登録店舗から選ぶか、上の検索で探してください。</p>
                     <button
-                      key={st.id}
                       type="button"
-                      onClick={() => pickStore(st)}
-                      style={{ animationDelay: `${Math.min((ci % CANDIDATE_INITIAL) * 40, 240)}ms` }}
-                      className={`gurupo-card-stagger flex w-full items-center gap-3 rounded-card border p-3 text-left shadow-sm transition-all duration-200 ease-out [-webkit-tap-highlight-color:transparent] hover:-translate-y-0.5 hover:shadow-md active:bg-surface-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
-                        st.id === chosenStoreId ? "border-main bg-main-soft" : "border-line bg-surface"
-                      }`}
+                      onClick={() => {
+                        // 進行中・再開待ちの取材があるときは始めない（gurupo-inapprec2）
+                        if (!startInterviewWithMode(null)) return;
+                        setSessionViewMode("flow");
+                      }}
+                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main-soft text-main-text">
-                        <Store className="h-5 w-5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          {interviewedStoreIdSet.has(st.id) && (
-                            <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
-                              取材済み
-                            </span>
-                          )}
-                          <StoreNameLine name={st.name} className="min-w-0 truncate" />
-                        </span>
-                        {st.address && <span className="mt-0.5 block truncate text-xs font-medium text-sub">{st.address}</span>}
-                      </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
+                      <Play className="h-3.5 w-3.5 fill-current text-main" />
+                      <span>店舗未指定で取材開始</span>
                     </button>
-                  ))}
-                </div>
-                {customerCandidates.length > CANDIDATE_INITIAL && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCandidates((v) => !v)}
-                    className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                  >
-                    {showAllCandidates ? "閉じる" : `もっと見る（残り${customerCandidates.length - CANDIDATE_INITIAL}件）`}
-                  </button>
+                  </div>
+                )}
+
+                {!loadingAppts && customerCandidates.length > 0 && (
+                  /* 登録店舗の候補。押すと「取材を始めますか？」。店ごとに色の違う頭文字の札を付ける */
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between px-1">
+                      <p className="text-sm font-semibold text-ink">登録店舗から選ぶ</p>
+                      <span className="text-xs font-medium tabular-nums text-sub">{customerCandidates.length}件</span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                      {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st, ci) => {
+                        const tint = tintFor(st.name || st.id);
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => pickStore(st)}
+                            style={{ animationDelay: `${Math.min((ci % CANDIDATE_INITIAL) * 40, 240)}ms` }}
+                            className={`gurupo-card-stagger flex min-h-[72px] w-full items-center gap-3 rounded-card p-3 text-left shadow-card transition-all duration-200 ease-out [-webkit-tap-highlight-color:transparent] hover:-translate-y-0.5 hover:shadow-raised active:bg-surface-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                              st.id === chosenStoreId ? "bg-main-soft" : "bg-surface"
+                            }`}
+                          >
+                            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${tint}`}>
+                              {initialOf(st.name)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                              <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                                {interviewedStoreIdSet.has(st.id) && (
+                                  <span className="gurupo-nowrap shrink-0 rounded-full bg-contract-soft px-2 py-0.5 text-[11px] font-semibold text-contract-text">
+                                    取材済み
+                                  </span>
+                                )}
+                                {st.address && <span className="truncate text-xs font-medium text-sub">{st.address}</span>}
+                              </span>
+                            </span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-line-strong" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {customerCandidates.length > CANDIDATE_INITIAL && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllCandidates((v) => !v)}
+                        className="min-h-[48px] w-full rounded-full bg-surface text-sm font-medium text-main-text shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      >
+                        {showAllCandidates ? "閉じる" : `もっと見る（残り${customerCandidates.length - CANDIDATE_INITIAL}件）`}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -2631,25 +2666,30 @@ export function RecordingScreen({
       {storeSourceTab === "records" && !isSearchingStores && (
       <section ref={recordListRef} className="scroll-mt-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">取材一覧（日程別）</h2>
+          <h2 className="text-sm font-semibold text-ink">取材一覧（新しい順）</h2>
           <span className="text-xs font-medium text-sub">
             {filteredRecordings.length}件
           </span>
         </div>
 
-        {/* まとめの数字 */}
-        <div className="gurupo-card-stagger grid grid-cols-3 divide-x divide-line rounded-card border border-line bg-surface shadow-sm">
+        {/* まとめの数字：色の違う3つのタイル */}
+        <div className="grid grid-cols-3 gap-2.5">
           {[
-            { label: "取材件数", value: loadingList ? "—" : `${filteredRecordings.length}`, unit: loadingList ? "" : "件" },
-            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点" },
-            { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件" },
-          ].map((k) => (
-            <div key={k.label} className="px-3 py-2.5 text-center">
-              <p className="text-[11px] font-medium text-sub">{k.label}</p>
-              <p className="mt-0.5 text-xl font-semibold tabular-nums text-ink">
+            { label: "取材件数", value: loadingList ? "—" : `${filteredRecordings.length}`, unit: loadingList ? "" : "件", Icon: Mic, tone: "bg-appo-soft text-appo-text" },
+            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
+            { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件", Icon: ListChecks, tone: "bg-warning-soft text-warning-text" },
+          ].map((k, ki) => (
+            <div
+              key={k.label}
+              style={{ animationDelay: `${ki * 40}ms` }}
+              className={`gurupo-card-stagger rounded-card p-3 md:p-4 ${k.tone}`}
+            >
+              <k.Icon className="h-5 w-5" />
+              <p className="mt-2 text-2xl font-bold tabular-nums md:text-3xl">
                 {k.value}
-                {k.unit && <span className="ml-0.5 text-xs font-medium text-sub">{k.unit}</span>}
+                {k.unit && <span className="ml-0.5 text-xs font-semibold">{k.unit}</span>}
               </p>
+              <p className="text-[11px] font-medium md:text-xs">{k.label}</p>
             </div>
           ))}
         </div>
@@ -2661,22 +2701,26 @@ export function RecordingScreen({
             setManusImportRecordId(undefined);
             setManusImportOpen(true);
           }}
-          className="gurupo-shimmer-btn flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-gradient-to-r from-[#1C1A16] via-[#3A2418] to-main px-3 text-sm font-semibold text-white shadow-raised motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          className="gurupo-shimmer-btn flex min-h-[56px] w-full items-center gap-3 rounded-card bg-accent px-4 text-left text-white shadow-raised motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
         >
-          <Sparkles className="gurupo-sparkle-wiggle h-4 w-4 text-[#FFD7B8]" />
-          <span>Claudeで解析して取り込む</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20">
+            <Sparkles className="gurupo-sparkle-wiggle h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Claudeで解析して取り込む</span>
+            <span className="block truncate text-[11px] font-medium text-white/80">ボイスメモの文字起こしを貼って、結果を取材記録に入れます</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-white/80" />
         </button>
 
-        <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
+        <div className="flex gap-2 overflow-x-auto gurupo-hscroll pb-1">
           {(["すべて", "掲載のみ", "再対応", "契約済み"] as const).map((tab) => (
             <button
               key={tab === "すべて" ? tab : `${OUTCOME_SYMBOL[tab]} ${tab}`}
               type="button"
               onClick={() => setOutcomeFilter(tab)}
-              className={`min-h-[34px] shrink-0 rounded-full border-2 px-3 text-xs font-semibold ${
-                outcomeFilter === tab
-                  ? "border-main bg-main text-on-main"
-                  : "border-line bg-surface text-sub"
+              className={`min-h-[44px] shrink-0 rounded-full px-4 text-xs font-semibold transition-none [-webkit-tap-highlight-color:transparent] ${
+                outcomeFilter === tab ? "bg-ink text-white" : "bg-surface text-sub shadow-card active:bg-surface-2"
               }`}
             >
               {tab}
@@ -2688,141 +2732,115 @@ export function RecordingScreen({
           /* 読み込み中はカードの形をした灰色の仮の枠を並べる（表示されたときに画面が跳ねない） */
           <div role="status" aria-label="取材記録を読み込み中" className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="space-y-2.5 rounded-card border border-line bg-surface p-3.5 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 space-y-1.5">
-                    <div className="h-4 w-3/4 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
-                    <div className="h-3 w-1/2 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
-                  </div>
-                  <div className="h-12 w-12 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+              <div key={i} className="flex gap-3 rounded-card bg-surface p-3.5 shadow-card">
+                <div className="h-12 w-12 animate-pulse rounded-2xl bg-surface-2 motion-reduce:animate-none" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+                  <div className="h-3 w-full animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
                 </div>
-                <div className="h-3 w-full animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
               </div>
             ))}
           </div>
         ) : groupedByDate.length === 0 ? (
-          <div className="rounded-card border border-dashed border-line bg-surface p-6 text-center text-xs font-medium text-sub">
+          <div className="rounded-card bg-surface p-6 text-center text-xs font-medium text-sub shadow-card">
             {storeFilter ? "この店舗の取材記録はまだありません。" : "該当する取材記録はありません。"}
           </div>
         ) : (
-          <div className="space-y-6">
-            {groupedByDate.map(([ymd, items], gi) => (
-              <div key={ymd} className="space-y-2.5">
-                <p className="flex items-baseline gap-2 text-xs font-semibold text-ink">
-                  <span>{formatDateSectionJa(ymd)}</span>
-                  <span className="font-medium tabular-nums text-sub">{items.length}件</span>
-                </p>
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((rec, ri) => {
-                  const doneCount = rec.tasks.filter((t) => t.done).length;
-                  const isUploadingTemp = rec.status === "uploading";
-                  const listScore =
-                    rec.analysisSource !== "manus" && rec.scoreCard ? rec.scoreCard : null;
-                  return (
-                    <button
-                      key={rec.id}
-                      type="button"
-                      disabled={isUploadingTemp}
-                      onClick={() => {
-                        if (!isUploadingTemp) {
-                          setDetailTab("summary");
-                          setSelectedDetailId(rec.id);
-                        }
-                      }}
-                      style={gi === 0 ? { animationDelay: `${Math.min(ri * 40, 300)}ms` } : undefined}
-                      className={`${gi === 0 ? "gurupo-card-stagger " : ""}relative flex h-full w-full flex-col overflow-hidden rounded-card border border-line bg-surface p-3.5 pt-4 text-left shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] disabled:opacity-90`}
-                    >
+          /* 日付ごとに区切らず新しい順に詰めて並べる（iPad で途中に空きができない）。日付はカードの中に出す */
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+            {groupedByDate.flatMap(([, items]) => items).map((rec, ri) => {
+              const doneCount = rec.tasks.filter((t) => t.done).length;
+              const isUploadingTemp = rec.status === "uploading";
+              const listScore = rec.analysisSource !== "manus" && rec.scoreCard ? rec.scoreCard : null;
+              const look = rec.outcome ? OUTCOME_LOOK[rec.outcome] : null;
+              const StatusIcon = look ? look.Icon : Mic;
+              return (
+                <button
+                  key={rec.id}
+                  type="button"
+                  disabled={isUploadingTemp}
+                  onClick={() => {
+                    if (!isUploadingTemp) {
+                      setDetailTab("summary");
+                      setSelectedDetailId(rec.id);
+                    }
+                  }}
+                  style={ri < 9 ? { animationDelay: `${Math.min(ri * 40, 300)}ms` } : undefined}
+                  className={`${ri < 9 ? "gurupo-card-stagger " : ""}flex h-full w-full flex-col rounded-card bg-surface p-3.5 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] disabled:opacity-90`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${look ? look.tile : "bg-surface-2 text-sub"}`}>
+                      <StatusIcon className="h-6 w-6" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{rec.title}</p>
+                      <p className="mt-0.5 text-xs font-medium text-sub">
+                        {formatDateTimeJa(rec.recordedAt)}・{rec.ownerName}
+                      </p>
                       {rec.outcome && (
-                        <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${OUTCOME_BAR_COLOR[rec.outcome]}`} />
+                        <span className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${OUTCOME_BADGE_STYLES[rec.outcome]}`}>
+                          {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
+                        </span>
                       )}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-ink">{rec.title}</p>
-                          <p className="mt-0.5 text-xs font-medium text-sub">
-                            {formatDateTimeJa(rec.recordedAt)}・担当：{rec.ownerName}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          {rec.outcome && (
-                            <span
-                              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                                OUTCOME_BADGE_STYLES[rec.outcome]
-                              }`}
-                            >
-                              {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
-                            </span>
-                          )}
-                          {listScore && (
-                            <span aria-label={`${listScore.totalScore}/${listScore.maxScore}点`}>
-                              <ScoreRing score={listScore.totalScore} max={listScore.maxScore} />
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-1">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                              rec.recordingType === "interview"
-                                ? "bg-appo-soft text-appo-text"
-                                : "bg-accent text-white"
-                            }`}
-                          >
-                            {rec.recordingType === "interview" ? "インタビュー" : "全体"}
-                          </span>
-                          {rec.source === "transcript" && (
-                            <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                              文字起こし
-                            </span>
-                          )}
-                          {rec.source === "bot" && (
-                            <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                              {rec.transcriptPending ? "未解析" : "以前のMeet録音"}
-                            </span>
-                          )}
-                          {rec.analysisSource === "manus" && (
-                            <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                              外部解析
-                            </span>
-                          )}
-                          {(rec.status === "processing" || rec.status === "error") && (
-                            <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">
-                              未解析
-                            </span>
-                          )}
-                        {rec.outcome === "再対応" && rec.followUpDate && (
-                          <span className="rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-text">
-                            再対応：{rec.followUpDate}
-                          </span>
-                        )}
-                        {rec.tasks.length > 0 && (
-                          <span className="inline-flex items-center gap-1.5 rounded bg-appo-soft px-1.5 py-0.5 text-[11px] font-semibold text-appo-text">
-                            <span>タスク {doneCount}/{rec.tasks.length}</span>
-                            <span aria-hidden="true" className="h-1 w-10 overflow-hidden rounded-full bg-white/70">
-                              <span
-                                className="gurupo-bar-grow block h-full rounded-full bg-appo"
-                                style={{ width: `${Math.round((doneCount / rec.tasks.length) * 100)}%` }}
-                              />
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                      {rec.status === "processing" || rec.status === "error" ? (
-                        <p className="mt-2 text-xs font-medium text-sub">
-                          解析が終わっていません。文字起こしを貼ってClaudeで解析できます。
-                        </p>
-                      ) : (
-                        rec.summaryPoints[0] && (
-                          <p className="mt-2 line-clamp-2 text-xs font-medium text-sub">
-                            {rec.summaryPoints[0]}
-                          </p>
-                        )
-                      )}
-                    </button>
-                  );
-                })}
-                </div>
-              </div>
-            ))}
+                    </div>
+                    {listScore && (
+                      <span aria-label={`${listScore.totalScore}/${listScore.maxScore}点`}>
+                        <ScoreRing score={listScore.totalScore} max={listScore.maxScore} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        rec.recordingType === "interview" ? "bg-appo-soft text-appo-text" : "bg-surface-2 text-ink"
+                      }`}
+                    >
+                      {rec.recordingType === "interview" ? "インタビュー" : "全体"}
+                    </span>
+                    {rec.source === "transcript" && (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">文字起こし</span>
+                    )}
+                    {rec.source === "bot" && (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                        {rec.transcriptPending ? "未解析" : "以前のMeet録音"}
+                      </span>
+                    )}
+                    {rec.analysisSource === "manus" && (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">外部解析</span>
+                    )}
+                    {(rec.status === "processing" || rec.status === "error") && (
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">未解析</span>
+                    )}
+                    {rec.outcome === "再対応" && rec.followUpDate && (
+                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
+                        再対応：{rec.followUpDate}
+                      </span>
+                    )}
+                  </div>
+                  {rec.tasks.length > 0 && (
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <span className="text-[11px] font-semibold tabular-nums text-sub">
+                        タスク {doneCount}/{rec.tasks.length}
+                      </span>
+                      <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                        <span
+                          className="gurupo-bar-grow block h-full rounded-full bg-contract"
+                          style={{ width: `${Math.round((doneCount / rec.tasks.length) * 100)}%` }}
+                        />
+                      </span>
+                    </div>
+                  )}
+                  {rec.status === "processing" || rec.status === "error" ? (
+                    <p className="mt-2 text-xs font-medium text-sub">解析が終わっていません。文字起こしを貼ってClaudeで解析できます。</p>
+                  ) : (
+                    rec.summaryPoints[0] && (
+                      <p className="mt-2 line-clamp-2 text-xs font-medium text-sub">{rec.summaryPoints[0]}</p>
+                    )
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
