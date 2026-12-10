@@ -55,6 +55,9 @@ import {
   clearStartedInterview,
   isLateAppointment,
   pickUpcomingInterview,
+  appointmentTimeMs,
+  compareAppointments,
+  INTERVIEW_GRACE_MS,
   rememberProposedNext,
   rememberStartedInterview,
   readStartedInterviewId,
@@ -245,6 +248,28 @@ function tintFor(key: string): string {
 function initialOf(name: string): string {
   const m = /[\p{L}\p{N}]/u.exec(name.replace(/^【[^】]*】/, ""));
   return m ? m[0].toUpperCase() : "店";
+}
+
+/** 予定の並び順（日付＋時刻）で比べる */
+function compareStoreAppt(a: ScheduledInterviewStore, b: ScheduledInterviewStore): number {
+  return compareAppointments(
+    { id: a.id, appointmentDate: a.appointmentDate, appointmentTime: a.appointmentTime, storeName: a.name },
+    { id: b.id, appointmentDate: b.appointmentDate, appointmentTime: b.appointmentTime, storeName: b.name }
+  );
+}
+
+/** 一覧用の小さな日付の札（月・日・曜日） */
+function MiniDate({ date }: { date: string }) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || "");
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  const wd = d ? "日月火水木金土"[d.getDay()] : "";
+  return (
+    <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-appo-soft text-appo-text">
+      <span className="text-[10px] font-semibold leading-none">{m ? `${Number(m[2])}月` : "日付"}</span>
+      <span className="text-lg font-bold leading-tight tabular-nums">{m ? Number(m[3]) : "?"}</span>
+      <span className="text-[10px] font-medium leading-none">{wd}</span>
+    </span>
+  );
 }
 
 /** カレンダーのような日付の札（月・日・曜日・時刻） */
@@ -572,6 +597,7 @@ export function RecordingScreen({
     return [...pending, ...done];
   }, [filteredOtherCustomers, interviewedStoreIdSet, customerStores]);
   const CANDIDATE_INITIAL = 6;
+  const CANDIDATE_INITIAL_WIDE = 12;
   const [showAllCandidates, setShowAllCandidates] = useState(false);
   const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
   const resumeDialogRef = useRef<HTMLElement>(null);
@@ -2105,6 +2131,14 @@ export function RecordingScreen({
   // これからの取材予定でいちばん早い1件を大きく出す（取材を始めたあとは次の取材先）
   const heroStore: ScheduledInterviewStore | null = interviewPick.hero;
   const heroIsNext = interviewPick.started;
+  // 次の予定の後ろに続く取材予定（予定時刻から20分以内か先のもの。開始した店は除く）を4件まで
+  const upcomingAfterHero = interviewPick.ordered
+    .filter((st) => {
+      if (st.id === heroStore?.id || (startedStoreId && st.id === startedStoreId)) return false;
+      const ms = appointmentTimeMs(st.appointmentDate, st.appointmentTime);
+      return ms !== null && ms >= nowTick - INTERVIEW_GRACE_MS && (!heroStore || compareStoreAppt(st, heroStore) >= 0);
+    })
+    .slice(0, 4);
 
   // 取材一覧の上に出す数字（取材件数・平均スコア・残りタスク合計）
   const kpiScored = filteredRecordings.filter((r) => r.analysisSource !== "manus" && r.scoreCard);
@@ -2454,6 +2488,7 @@ export function RecordingScreen({
             {storeSourceTab === "scheduled" && (
               /* iPad 以上は左に次の取材予定、右に登録店舗を並べる（左右に大きな余白を残さない） */
               <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+                <div className="space-y-4">
                 {loadingAppts ? (
                   <div role="status" aria-label="取材予定を読み込み中" className="space-y-3 rounded-card bg-surface p-5 shadow-card">
                     <div className="h-6 w-28 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
@@ -2543,6 +2578,34 @@ export function RecordingScreen({
                   </div>
                 )}
 
+                {!loadingAppts && upcomingAfterHero.length > 0 && (
+                  /* このあとの取材予定（次の予定の後ろ、予定時刻から20分以内か先のもの）。押すと「取材を始めますか？」 */
+                  <div className="space-y-2">
+                    <p className="px-1 text-sm font-semibold text-ink">このあとの取材予定</p>
+                    <div className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+                      {upcomingAfterHero.map((st) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => pickStore(st)}
+                          className="flex min-h-[64px] w-full items-center gap-3 px-3 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                        >
+                          <MiniDate date={st.appointmentDate} />
+                          <span className="min-w-0 flex-1">
+                            <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                            <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-sub">
+                              {st.appointmentTime || "時刻未定"}
+                              {st.interviewerName ? `・${st.interviewerName}` : ""}
+                            </span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-line-strong" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                </div>
+
                 {!loadingAppts && customerCandidates.length > 0 && (
                   /* 登録店舗の候補。押すと「取材を始めますか？」。店ごとに色の違う頭文字の札を付ける */
                   <div className="space-y-2">
@@ -2551,15 +2614,17 @@ export function RecordingScreen({
                       <span className="text-xs font-medium tabular-nums text-sub">{customerCandidates.length}件</span>
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                      {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st, ci) => {
+                      {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL_WIDE)).map((st, ci) => {
                         const tint = tintFor(st.name || st.id);
+                        // スマホは6件、iPad 以上は12件まで最初から見せる
+                        const wideOnly = !showAllCandidates && ci >= CANDIDATE_INITIAL;
                         return (
                           <button
                             key={st.id}
                             type="button"
                             onClick={() => pickStore(st)}
                             style={{ animationDelay: `${Math.min((ci % CANDIDATE_INITIAL) * 40, 240)}ms` }}
-                            className={`gurupo-card-stagger flex min-h-[72px] w-full items-center gap-3 rounded-card p-3 text-left shadow-card transition-all duration-200 ease-out [-webkit-tap-highlight-color:transparent] hover:-translate-y-0.5 hover:shadow-raised active:bg-surface-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                            className={`gurupo-card-stagger ${wideOnly ? "hidden lg:flex" : "flex"} min-h-[72px] w-full items-center gap-3 rounded-card p-3 text-left shadow-card transition-all duration-200 ease-out [-webkit-tap-highlight-color:transparent] hover:-translate-y-0.5 hover:shadow-raised active:bg-surface-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                               st.id === chosenStoreId ? "bg-main-soft" : "bg-surface"
                             }`}
                           >
@@ -2586,9 +2651,20 @@ export function RecordingScreen({
                       <button
                         type="button"
                         onClick={() => setShowAllCandidates((v) => !v)}
-                        className="min-h-[48px] w-full rounded-full bg-surface text-sm font-medium text-main-text shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                        className={`min-h-[48px] w-full rounded-full bg-surface text-sm font-medium text-main-text shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${
+                          !showAllCandidates && customerCandidates.length <= CANDIDATE_INITIAL_WIDE ? "lg:hidden" : ""
+                        }`}
                       >
-                        {showAllCandidates ? "閉じる" : `もっと見る（残り${customerCandidates.length - CANDIDATE_INITIAL}件）`}
+                        {showAllCandidates ? (
+                          "閉じる"
+                        ) : (
+                          <>
+                            <span className="lg:hidden">もっと見る（残り{customerCandidates.length - CANDIDATE_INITIAL}件）</span>
+                            <span className="hidden lg:inline">
+                              もっと見る（残り{Math.max(0, customerCandidates.length - CANDIDATE_INITIAL_WIDE)}件）
+                            </span>
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
