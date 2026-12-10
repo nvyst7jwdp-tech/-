@@ -106,7 +106,7 @@ import {
 } from "../services/interviewSessionStore";
 import { isAppleMobileDevice, openGurupoRecordShortcut } from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
-import { getGenreMark } from "../lib/genreMark";
+import { getGenreIllust } from "../lib/genreMark";
 
 const INTERVIEW_STEPS = [
   { id: 1, label: "ぐるポについて" },
@@ -231,20 +231,6 @@ function formatElapsed(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
-/** 店ごとの目印の色（頭文字の札）。名前から決めるので、同じ店はいつも同じ色 */
-const TINTS = [
-  "bg-accent-soft text-accent-text",
-  "bg-appo-soft text-appo-text",
-  "bg-contract-soft text-contract-text",
-  "bg-warning-soft text-warning-text",
-  "bg-main-soft text-main-text",
-  "bg-progress-soft text-progress-text",
-];
-function tintFor(key: string): string {
-  let h = 0;
-  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return TINTS[h % TINTS.length];
-}
 
 /** 予定の並び順（日付＋時刻）で比べる */
 function compareStoreAppt(a: ScheduledInterviewStore, b: ScheduledInterviewStore): number {
@@ -2617,7 +2603,7 @@ export function RecordingScreen({
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                       {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL_WIDE)).map((st, ci) => {
-                        const tint = tintFor(st.name || st.id);
+                        const { Icon: GenreIcon, tint } = getGenreIllust(genreByStoreId.get(st.id));
                         // スマホは6件、iPad 以上は12件まで最初から見せる
                         const wideOnly = !showAllCandidates && ci >= CANDIDATE_INITIAL;
                         return (
@@ -2632,9 +2618,9 @@ export function RecordingScreen({
                           >
                             <span
                               aria-hidden="true"
-                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl leading-none ${tint}`}
+                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tint}`}
                             >
-                              {getGenreMark(genreByStoreId.get(st.id))}
+                              <GenreIcon className="h-6 w-6" strokeWidth={1.75} />
                             </span>
                             <span className="min-w-0 flex-1">
                               <StoreNameLine name={st.name} className="min-w-0 truncate" />
