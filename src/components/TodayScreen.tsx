@@ -37,7 +37,7 @@ import {
   isInterviewHeroSchedule,
   isLateAppointment,
   pickCurrentAndNextInterview,
-  readProposedNextId,
+  pickUpcomingInterview,
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
 import {
@@ -48,7 +48,7 @@ import { Toast, useToast } from "./Toast";
 
 /** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
 const GURUPO_NEXT_PICK3 = "gurupo-next-pick3";
-/** gurupo-next-pick4: 完了後も readProposedNextId で同じ「次は」を出す */
+/** gurupo-next-pick4: ホームの「次の取材予定」は取材タブの先頭と同じ決め方（pickUpcomingInterview）で出す */
 const GURUPO_NEXT_PICK4 = "gurupo-next-pick4";
 if (typeof globalThis !== "undefined") {
   const g = globalThis as unknown as Record<string, unknown>;
@@ -219,19 +219,25 @@ export function TodayScreen({
     isLeader && myInterviewSchedules.length > 0 ? myInterviewSchedules : interviewSchedules;
   const startedStoreId = isTodaySelected ? readStartedInterviewId(todayStr, profile.uid) : null;
   // 最上部の「次の予定」は、選んでいる日の取材アポ・再対応だけ（手動の訪問は含めない）。
-  const heroPick = pickCurrentAndNextInterview(
-    isPastDateSelected ? [] : heroPool,
-    (x) => ({
-      id: x.id.startsWith("appt-") ? x.id.slice(5) : x.id,
-      appointmentDate: selectedDate,
-      appointmentTime: /^\d{1,2}:\d{2}/.test(x.time) ? x.time : "",
-      storeName: x.storeName,
-    }),
-    { startedId: startedStoreId }
-  );
-  const heroSchedule = heroPick.current;
-  // 「次は」は取材タブと同じ全日付の未完了一覧を使う（当日の日付で上書きしない）。
-  const homeNextPick = pickCurrentAndNextInterview(
+  const toHeroPickable = (x: (typeof heroPool)[number]) => ({
+    id: x.id.startsWith("appt-") ? x.id.slice(5) : x.id,
+    appointmentDate: selectedDate,
+    appointmentTime: /^\d{1,2}:\d{2}/.test(x.time) ? x.time : "",
+    storeName: x.storeName,
+  });
+  // 今日は取材タブと同じ決め方（gurupo-next-pick5）：予定時刻から20分を過ぎたら、取材開始を押していなくても次の予定へ進む。
+  // 取材を始めた店はその店を出し続ける。ほかの日は今までどおりその日の最初の予定。
+  const nowMsHome = (() => {
+    const d = new Date();
+    d.setHours(Math.floor(nowMin / 60), nowMin % 60, 59, 999);
+    return d.getTime();
+  })();
+  const heroSchedule = isTodaySelected
+    ? (startedStoreId && heroPool.find((x) => toHeroPickable(x).id === startedStoreId)) ||
+      pickUpcomingInterview(heroPool, toHeroPickable, { nowMs: nowMsHome, startedId: startedStoreId }).hero
+    : pickCurrentAndNextInterview(isPastDateSelected ? [] : heroPool, toHeroPickable).current;
+  // 「次の取材先」も取材タブの先頭と同じ（全日付の未完了の取材予定から、20分を過ぎたものは飛ばしていちばん早いもの）。
+  const homeUpcomingPick = pickUpcomingInterview(
     isTodaySelected ? scheduledInterviews : [],
     (s) => ({
       id: s.id,
@@ -239,15 +245,13 @@ export function TodayScreen({
       appointmentTime: s.appointmentTime,
       storeName: s.name,
     }),
-    { startedId: startedStoreId }
+    { nowMs: nowMsHome, startedId: startedStoreId }
   );
-  // 完了後は開始フラグが消えるので、取材タブと同じ日付付きキーから「次は」を出す。
-  const proposedNextId = isTodaySelected ? readProposedNextId(todayStr, profile.uid) : null;
-  const proposedNextStore = proposedNextId
-    ? scheduledInterviews.find((s) => s.id === proposedNextId) ?? null
-    : null;
+  const heroScheduleStoreId = heroSchedule ? toHeroPickable(heroSchedule).id : "";
+  // 上の「次の予定」と同じ店なら二重に出さない
   const homeNextStore =
-    (homeNextPick.started && homeNextPick.next) || proposedNextStore;
+    homeUpcomingPick.hero && homeUpcomingPick.hero.id !== heroScheduleStoreId ? homeUpcomingPick.hero : null;
+  const homeNextIsAfterStart = homeUpcomingPick.started;
   const otherSchedules = heroSchedule
     ? data.schedules.filter((x) => x.id !== heroSchedule.id)
     : data.schedules;
@@ -475,10 +479,10 @@ export function TodayScreen({
           {isTodaySelected && homeNextStore && (
             <section
               className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} ${GURUPO_NEXT_PICK3} ${GURUPO_NEXT_PICK4} overflow-hidden rounded-card border border-line bg-surface shadow-card`}
-              aria-label="次の取材先"
+              aria-label={homeNextIsAfterStart ? "次の取材先" : "次の取材予定"}
             >
               <div className="px-4 py-3">
-                <p className="text-xs font-medium text-sub">次の取材先</p>
+                <p className="text-xs font-medium text-sub">{homeNextIsAfterStart ? "次の取材先" : "次の取材予定"}</p>
                 <p className="mt-0.5 text-sm font-semibold text-ink">
                   次は{homeNextStore.name}
                   {(homeNextStore.appointmentDate || homeNextStore.appointmentTime) ? (
