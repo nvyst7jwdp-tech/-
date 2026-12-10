@@ -44,7 +44,31 @@ export function AppShell({
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add("gurupo-app-lock");
+    // iPad・iPhone（ホーム画面から開いたとき含む）は、再読み込み直後に 100dvh が実際より大きく出て、
+    // 下のタブが画面の外へ押し出されることがある。見えている高さを測って容器の高さに使い、
+    // 向きを変えたとき・戻ってきたとき・少し遅れて高さが確定したときにも測り直す。
+    const measure = () => {
+      const h = Math.min(window.innerHeight, root.clientHeight || window.innerHeight);
+      if (h > 0) root.style.setProperty("--gurupo-app-h", `${h}px`);
+      // 再読み込みで前のスクロール位置が戻り、画面全体がずれたままになるのを防ぐ
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    };
+    const prevRestoration = "scrollRestoration" in history ? history.scrollRestoration : null;
+    if (prevRestoration !== null) history.scrollRestoration = "manual";
+    measure();
+    const raf = requestAnimationFrame(measure);
+    const timers = [150, 500].map((ms) => window.setTimeout(measure, ms));
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    window.addEventListener("pageshow", measure);
     return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+      window.removeEventListener("pageshow", measure);
+      if (prevRestoration !== null) history.scrollRestoration = prevRestoration;
+      root.style.removeProperty("--gurupo-app-h");
       root.classList.remove("gurupo-app-lock");
     };
   }, []);
