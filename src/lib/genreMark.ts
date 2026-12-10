@@ -22,8 +22,10 @@ export function getGenreMark(genre?: string): string {
  * ジャンルの分け方は getGenreMark（店舗タブの地図）と同じ。
  */
 
-export function getGenreIllust(genre?: string): { Icon: LucideIcon; tint: string } {
-  const g = genre || "";
+export function getGenreIllust(genre?: string, name?: string): { Icon: LucideIcon; tint: string } {
+  // ジャンルが未登録（空・「その他」）のときは、店名からジャンルを推し量る（データは書き換えない）
+  const registered = (genre || "").trim();
+  const g = registered && registered !== "その他" ? registered : guessGenreFromName(name);
   if (g.includes("ハンバーガー") || g.includes("ファストフード")) return { Icon: Sandwich, tint: "bg-warning-soft text-warning-text" };
   if (g.includes("スイーツ") || g.includes("アイスクリーム")) return { Icon: CakeSlice, tint: "bg-main-soft text-main-text" };
   if (g.includes("パン") || g.includes("ベーカリー")) return { Icon: Croissant, tint: "bg-warning-soft text-warning-text" };
@@ -36,4 +38,28 @@ export function getGenreIllust(genre?: string): { Icon: LucideIcon; tint: string
   if (g.includes("中華") || g.includes("韓国") || g.includes("タイ") || g.includes("アジア")) return { Icon: CookingPot, tint: "bg-main-soft text-main-text" };
   if (g.includes("カレー")) return { Icon: CookingPot, tint: "bg-warning-soft text-warning-text" };
   return { Icon: Utensils, tint: "bg-surface-2 text-sub" };
+}
+
+/**
+ * 店名からジャンルを推し量る（表示の札だけに使う。保存はしない）。当てはまらなければ空文字。
+ * 「バーガー」が「バー」に当たらないよう、ハンバーガーを先に見る。
+ */
+export function guessGenreFromName(name?: string): string {
+  const n = (name || "").toLowerCase().normalize("NFKC");
+  if (!n) return "";
+  const rules: [RegExp, string][] = [
+    [/バーガー|burger/, "ハンバーガー"],
+    [/パティスリー|patisserie|ケーキ|cake|スイーツ|sweet|洋菓子|菓子|パフェ|クレープ|ドーナツ|donut|ジェラート|gelato|アイス|かき氷|たい焼|大福|和菓子/, "スイーツ"],
+    [/ベーカリー|bakery|ブーランジェリー|boulangerie|パン屋|ぱん|ベーグル|bagel|トースト|toast/, "パン"],
+    [/カフェ|cafe|café|coffee|コーヒー|珈琲|喫茶|茶房|甘味|ティー|tea|roast/, "カフェ"],
+    [/焼鳥|焼き鳥|やきとり|鳥貴族|串|居酒屋|酒場|大衆|立ち飲み|立呑|バル|bar\b|バー\b|ビストロ|bistro|呑|飲み|izakaya|ホルモン酒/, "居酒屋"],
+    [/ラーメン|らーめん|拉麺|中華そば|つけ麺|麺|うどん|饂飩|そば|蕎麦|ramen|noodle/, "ラーメン"],
+    [/焼肉|焼き肉|やきにく|ホルモン|カルビ|ステーキ|steak|肉/, "焼肉"],
+    [/寿司|鮨|すし|sushi|海鮮|魚|天ぷら|天麩羅|とんかつ|かつ|丼|定食|和食|割烹|料亭|食堂|おでん|お好み焼|もんじゃ|たこ焼/, "和食"],
+    [/イタリアン|italian|trattoria|osteria|パスタ|pasta|ピザ|pizza|ピッツァ|フレンチ|french|ビストロ/, "イタリアン"],
+    [/中華|餃子|ぎょうざ|ギョーザ|飯店|酒家|菜館|麻婆|小籠包|点心|韓国|サムギョプサル|チキン|タイ料理|ベトナム|アジア|エスニック/, "中華"],
+    [/カレー|curry|スパイス|インド|ネパール/, "カレー"],
+  ];
+  for (const [re, g] of rules) if (re.test(n)) return g;
+  return "";
 }

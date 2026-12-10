@@ -2603,7 +2603,7 @@ export function RecordingScreen({
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                       {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL_WIDE)).map((st, ci) => {
-                        const { Icon: GenreIcon, tint } = getGenreIllust(genreByStoreId.get(st.id));
+                        const { Icon: GenreIcon, tint } = getGenreIllust(genreByStoreId.get(st.id), st.name);
                         // スマホは6件、iPad 以上は12件まで最初から見せる
                         const wideOnly = !showAllCandidates && ci >= CANDIDATE_INITIAL;
                         return (
