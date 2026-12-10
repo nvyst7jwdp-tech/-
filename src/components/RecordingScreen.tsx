@@ -111,6 +111,7 @@ import {
   openGurupoStopShortcut,
 } from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
+import { GenreTile } from "./GenreTile";
 import { getGenreIllust } from "../lib/genreMark";
 
 const INTERVIEW_STEPS = [
@@ -2653,6 +2654,7 @@ export function RecordingScreen({
                           className="flex min-h-[64px] w-full items-center gap-3 px-3 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                         >
                           <MiniDate date={st.appointmentDate} />
+                          <GenreTile genre={genreByStoreId.get(st.id)} name={st.name} size="sm" />
                           <span className="min-w-0 flex-1">
                             <StoreNameLine name={st.name} className="min-w-0 truncate" />
                             <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-sub">
