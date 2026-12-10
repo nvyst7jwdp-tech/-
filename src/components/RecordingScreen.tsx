@@ -1290,6 +1290,36 @@ export function RecordingScreen({
           </section>
         )}
         </div>
+
+        {/* 親指の届く下側の操作バー：経過時間と前へ・次へ（画面下に貼り付く。fixed ではなく sticky） */}
+        <div className="sticky bottom-0 z-20 -mx-1 flex items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 shadow-raised">
+          <div className="flex min-w-0 flex-1 items-center gap-2" aria-label={`経過時間 ${elapsedText}`}>
+            <span aria-hidden="true" className="gurupo-rec-pulse h-2 w-2 shrink-0 rounded-full bg-red-500" />
+            <span className="font-mono text-base font-semibold tabular-nums text-ink">{elapsedText}</span>
+            <span className="truncate text-[11px] font-medium text-sub">ステップ{step}/5</span>
+          </div>
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={() => goToInterviewStep((step - 1) as InterviewStep)}
+              className="min-h-[44px] shrink-0 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            >
+              前へ
+            </button>
+          )}
+          {step < 5 ? (
+            <button
+              type="button"
+              onClick={() => goToInterviewStep((step + 1) as InterviewStep)}
+              className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-control bg-main px-4 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+            >
+              <span>次へ</span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <span className="shrink-0 text-[11px] font-medium text-sub">最後のステップ</span>
+          )}
+        </div>
       </div>
     );
   }
@@ -2397,9 +2427,11 @@ export function RecordingScreen({
 
             {storeSourceTab === "scheduled" && (
               loadingAppts ? (
-                <div className="flex items-center justify-center gap-2 rounded-card border border-line bg-surface py-8 text-xs font-medium text-sub">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>取材予定を読み込み中...</span>
+                <div role="status" aria-label="取材予定を読み込み中" className="space-y-3 rounded-card bg-[#1C1A16] p-5 md:p-6">
+                  <div className="h-5 w-28 animate-pulse rounded-full bg-white/15 motion-reduce:animate-none" />
+                  <div className="h-4 w-40 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
+                  <div className="h-6 w-2/3 animate-pulse rounded bg-white/15 motion-reduce:animate-none" />
+                  <div className="h-11 w-full animate-pulse rounded-full bg-white/10 motion-reduce:animate-none" />
                 </div>
               ) : heroStore ? (
                 /* 次の取材予定（主役のカード）。押すと「取材を始めますか？」 */
@@ -2606,17 +2638,13 @@ export function RecordingScreen({
         </div>
 
         {/* まとめの数字 */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="gurupo-card-stagger grid grid-cols-3 divide-x divide-line rounded-card border border-line bg-surface shadow-sm">
           {[
-            { label: "取材件数", value: `${filteredRecordings.length}`, unit: "件" },
-            { label: "平均スコア", value: kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: kpiAverageScore === null ? "" : "点" },
-            { label: "残りタスク", value: `${kpiOpenTasks}`, unit: "件" },
-          ].map((k, ki) => (
-            <div
-              key={k.label}
-              style={{ animationDelay: `${ki * 40}ms` }}
-              className="gurupo-card-stagger rounded-card border border-line bg-surface px-3 py-2.5 shadow-sm"
-            >
+            { label: "取材件数", value: loadingList ? "—" : `${filteredRecordings.length}`, unit: loadingList ? "" : "件" },
+            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点" },
+            { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件" },
+          ].map((k) => (
+            <div key={k.label} className="px-3 py-2.5 text-center">
               <p className="text-[11px] font-medium text-sub">{k.label}</p>
               <p className="mt-0.5 text-xl font-semibold tabular-nums text-ink">
                 {k.value}
@@ -2657,9 +2685,20 @@ export function RecordingScreen({
         </div>
 
         {loadingList ? (
-          <div className="flex items-center justify-center gap-2 rounded-card border border-line bg-surface py-8 text-xs font-medium text-sub">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span>読み込み中...</span>
+          /* 読み込み中はカードの形をした灰色の仮の枠を並べる（表示されたときに画面が跳ねない） */
+          <div role="status" aria-label="取材記録を読み込み中" className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-2.5 rounded-card border border-line bg-surface p-3.5 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+                  </div>
+                  <div className="h-12 w-12 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+                </div>
+                <div className="h-3 w-full animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+              </div>
+            ))}
           </div>
         ) : groupedByDate.length === 0 ? (
           <div className="rounded-card border border-dashed border-line bg-surface p-6 text-center text-xs font-medium text-sub">
