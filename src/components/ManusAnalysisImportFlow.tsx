@@ -343,6 +343,15 @@ export function ManusAnalysisImportFlow({
       )
     : null;
   const [step, setStep] = useState<Step>(isDetailEntry ? "paste" : "store");
+  // 進んだか戻ったかで切り替えの向きを決める（gurupo-slide-next / prev）
+  const STEP_ORDER: Record<Step, number> = { store: 1, paste: 2, review: 3, done: 4 };
+  const stepMotionRef = useRef<{ step: Step; dir: "next" | "prev" | "" }>({ step, dir: "" });
+  if (stepMotionRef.current.step !== step) {
+    stepMotionRef.current = {
+      step,
+      dir: STEP_ORDER[step] > STEP_ORDER[stepMotionRef.current.step] ? "next" : "prev",
+    };
+  }
   const [selectedStore, setSelectedStore] = useState<StoreOption | null>(initialStoreOption);
   const [targetId, setTargetId] = useState<string | null>(initialRecordId ?? null);
   const [queryText, setQueryText] = useState("");
@@ -621,21 +630,48 @@ export function ManusAnalysisImportFlow({
       中止
     </button>
   );
+  // ステップバー：丸の間をプログレスラインでつなぐ。終わった線は左から伸びる（gurupo-step-line）
   const progress = (current: 1 | 2 | 3) => (
-    <div className="grid grid-cols-3 gap-1.5" aria-label={`進捗 ${current} ${["店舗", "貼付", "確認"][current - 1]}`}>
-      {["1 店舗", "2 貼付", "3 確認"].map((label, index) => (
-        <div key={label} className={`flex min-h-[34px] items-center justify-center rounded-badge px-1 text-xs font-semibold ${index + 1 < current ? "bg-accent text-white" : index + 1 === current ? "bg-main text-white" : "bg-surface-2 text-ink"}`}>
-          {label}
-        </div>
-      ))}
+    <div className="flex items-start" aria-label={`進捗 ${current} ${["店舗", "貼付", "確認"][current - 1]}`}>
+      {["店舗", "貼付", "確認"].map((label, index) => {
+        const n = index + 1;
+        const done = n < current;
+        const cur = n === current;
+        return (
+          <div key={label} className={`flex items-start ${index < 2 ? "flex-1" : ""}`}>
+            <div className="flex w-12 shrink-0 flex-col items-center gap-1">
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
+                  done ? "bg-accent text-white" : cur ? "bg-main text-white shadow-sm" : "border border-line bg-surface text-sub"
+                }`}
+              >
+                {done ? <Check className="gurupo-check-pop h-4 w-4" /> : n}
+              </span>
+              <span className={`text-[11px] ${cur ? "font-semibold text-ink" : "font-medium text-sub"}`}>{label}</span>
+            </div>
+            {index < 2 ? (
+              <div className="mt-4 h-0.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                <div className="gurupo-step-line h-full rounded-full bg-accent" style={{ width: done ? "100%" : "0%" }} />
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
   const renderStoreButton = (store: StoreOption, tag?: string) => {
     const selected = selectedStore?.id === store.id && selectedStore?.name === store.name;
     return (
-      <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${selected ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
-        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${selected ? "border-main bg-main text-white" : "border-line bg-canvas text-transparent"}`} aria-hidden="true"><Check className="h-3.5 w-3.5" /></span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{store.name}</span><span className="mt-0.5 block truncate text-xs font-medium text-sub">{tag ?? (store.address || "店舗")}{store.appointmentTime ? ` ・ ${store.appointmentTime}` : ""}</span></span>
+      <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left transition-none [-webkit-tap-highlight-color:transparent] ${selected ? "border-main bg-main-soft" : "border-line bg-surface active:bg-surface-2"}`}>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-ink">{store.name}</span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-sub">
+            {/* 状態は小さな色の点で示す（本日の予定=オレンジ、それ以外=灰） */}
+            <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${tag?.includes("本日") ? "bg-main" : "bg-line-strong"}`} />
+            <span className="truncate">{tag ?? (store.address || "店舗")}{store.appointmentTime ? ` ・ ${store.appointmentTime}` : ""}</span>
+          </span>
+        </span>
+        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${selected ? "border-main bg-main text-white" : "border-line bg-canvas text-transparent"}`} aria-hidden="true">{selected ? <Check className="gurupo-check-pop h-3.5 w-3.5" /> : null}</span>
       </button>
     );
   };
@@ -775,15 +811,23 @@ export function ManusAnalysisImportFlow({
   };
 
   const stepOne = step === "store";
+  const stepMotionClass =
+    stepMotionRef.current.dir === "next"
+      ? "gurupo-slide-next"
+      : stepMotionRef.current.dir === "prev"
+      ? "gurupo-slide-prev"
+      : "";
   const stepTwo = step === "paste";
   const stepThree = step === "review";
   const activeFields = fields ?? { summaryPoints: "", productProposals: "[]", outPoints: "", feedback: "{}", tasks: "" };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 pb-4" aria-live="polite">
+    <div className="mx-auto w-full max-w-2xl space-y-4 rounded-sheet border border-line bg-surface p-4 shadow-card md:p-6" aria-live="polite">
+      {step !== "done" ? progress(stepOne ? 1 : stepTwo ? 2 : 3) : null}
+      {/* ステップの中身。進む・戻るの向きに合わせて左右から入れ替える（gurupo-slide-next / prev） */}
+      <div key={step} className={`space-y-4 ${stepMotionClass}`}>
       {step !== "done" ? (
         <>
-          {progress(stepOne ? 1 : stepTwo ? 2 : 3)}
           <div>
             <p className="text-xs font-semibold text-main-text">{stepOne ? "ステップ 1 / 3" : stepTwo ? "ステップ 2 / 3" : "ステップ 3 / 3"}</p>
             <h1 className="mt-1 text-xl font-bold text-ink">{stepOne ? "店舗と取り込み先" : stepTwo ? "解析結果を貼り付け" : "確認・修正"}</h1>
@@ -931,6 +975,7 @@ export function ManusAnalysisImportFlow({
         </section>
       ) : null}
 
+      </div>
       {step === "done" ? <p className="sr-only">保存ID：{savedRecordId}</p> : null}
       {step !== "done" && stepTwo && !savedDraft && pasteText.trim() ? <p className="sr-only" role="status">{FIELD_TITLES.summaryPoints}を含む入力を端末に下書き保存しています。</p> : null}
     </div>
