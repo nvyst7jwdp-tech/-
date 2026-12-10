@@ -2,6 +2,8 @@
 
 /** 配布・起動するショートカットの固定名。変えるとボタンから呼べない。 */
 export const GURUPO_RECORD_SHORTCUT_NAME = "ぐるポ取材録音";
+/** 取材を終えたあとに録音を止めるショートカットの固定名（アクション：ボイスメモの「録音を停止」）。 */
+export const GURUPO_STOP_SHORTCUT_NAME = "ぐるポ取材停止";
 
 export function isAppleMobileDevice(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -177,11 +179,27 @@ export function cancelShortcutOpenWatch(): void {
   clearShortcutOpenWatch();
 }
 
+/** 名前のショートカットを実行する（iPhone / iPad のみ）。押した流れの中で同期に呼ぶこと。 */
+function runShortcutByName(name: string): void {
+  window.location.assign(`shortcuts://run-shortcut?name=${encodeURIComponent(name)}`);
+}
+
 export function openGurupoRecordShortcut(): boolean {
   if (typeof window === "undefined") return false;
   if (!isAppleMobileDevice()) return false;
-  const url = `shortcuts://run-shortcut?name=${encodeURIComponent(GURUPO_RECORD_SHORTCUT_NAME)}`;
   watchShortcutOpenFailure();
-  window.location.assign(url);
+  runShortcutByName(GURUPO_RECORD_SHORTCUT_NAME);
+  return true;
+}
+
+/**
+ * 録音を止めるショートカット「ぐるポ取材停止」を開く（iPhone / iPad のみ）。
+ * 開始のときと違い、開けたかどうかの自動判定はしない（取材のあとで案内の画面が出ていないため）。
+ * 止まったかどうかは、画面の案内で利用者がボイスメモを見て確かめる。
+ */
+export function openGurupoStopShortcut(): boolean {
+  if (typeof window === "undefined") return false;
+  if (!isAppleMobileDevice()) return false;
+  runShortcutByName(GURUPO_STOP_SHORTCUT_NAME);
   return true;
 }
