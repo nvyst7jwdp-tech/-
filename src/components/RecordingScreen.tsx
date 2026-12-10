@@ -181,8 +181,9 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
  * 保存を終えてから出す。保存の途中でショートカットへ移ると、端末の都合で保存が止まるおそれがあるため。
  * ボタンでショートカット「ぐるポ取材停止」を呼び、戻ってきたら止まったかを利用者がボイスメモで確かめる。
  */
-function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
-  const [asked, setAsked] = useState(false);
+function VoiceMemoStopPrompt({ onDone, autoCalled }: { onDone: () => void; autoCalled: boolean }) {
+  // 取材完了の押下でショートカットを呼んだあとは、最初から「確かめてください」の案内にする
+  const [asked, setAsked] = useState(autoCalled);
   return (
     <section
       data-gurupo-voicememo-stop="gurupo-voicememo-stop"
@@ -398,6 +399,7 @@ export function RecordingScreen({
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
+  const [stopAutoCalled, setStopAutoCalled] = useState(false);
   const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
   const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
   /** Claude の取り込み画面を開く（店舗と取り込み先の記録が分かっていれば選択済みにする） */
@@ -815,7 +817,7 @@ export function RecordingScreen({
   const displayError = localError || session.errorMsg;
   const displayStatus = localStatus || session.statusMsg;
 
-  const stopPrompt = stopPromptOpen ? <VoiceMemoStopPrompt onDone={() => setStopPromptOpen(false)} /> : null;
+  const stopPrompt = stopPromptOpen ? <VoiceMemoStopPrompt autoCalled={stopAutoCalled} onDone={() => setStopPromptOpen(false)} /> : null;
 
   if (manusImportOpen) {
     return (
@@ -1377,6 +1379,9 @@ export function RecordingScreen({
                   if (!finishInterviewNonBlocking(profile)) return;
                   if (finishedId) proposeNextAfter(finishedId);
                   void reloadAppts();
+                  // 押した流れの中で、ボイスメモの録音を止めるショートカットを呼ぶ（iPhone・iPad のみ）。
+                  // 戻ってきたら、止まったかを確かめる案内が出る。
+                  setStopAutoCalled(openGurupoStopShortcut());
                 }}
                 className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
               >
