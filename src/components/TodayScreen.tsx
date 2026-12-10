@@ -45,6 +45,7 @@ import {
   type ScheduledInterviewStore,
 } from "../services/recordingService";
 import { Toast, useToast } from "./Toast";
+import { GenreTile } from "./GenreTile";
 
 /** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
 const GURUPO_NEXT_PICK3 = "gurupo-next-pick3";
@@ -293,6 +294,16 @@ export function TodayScreen({
     const byName = storesCache.filter((st) => st.name === heroSchedule.storeName);
     return byName.length === 1 ? byName[0] : null;
   })();
+  // 予定の店のジャンル（イラストの札用）。id 一致を優先し、店名一致は同じ名前が1件のときだけ。
+  const genreOfSchedule = (id: string, storeName: string, storeId?: string): string | undefined => {
+    const sid = storeId || (id.startsWith("appt-") ? id.slice(5) : "");
+    if (sid) {
+      const byId = storesCache.find((st) => st.id === sid);
+      if (byId) return byId.genre;
+    }
+    const byName = storesCache.filter((st) => st.name === storeName);
+    return byName.length === 1 ? byName[0].genre : undefined;
+  };
   // 手動登録の「訪問」予定（取材アポではない）には「取材を始める」を出さない
   const canStartInterview = heroSchedule
     ? heroSchedule.id.startsWith("appt-") || heroSchedule.purpose.trim() !== "訪問"
@@ -388,8 +399,10 @@ export function TodayScreen({
                   onClick={() =>
                     setSelectedScheduleDetail({ storeName: heroSchedule.storeName, storeId: heroStore?.id })
                   }
-                  className="block w-full space-y-1.5 text-left"
+                  className="flex w-full items-start gap-3 text-left"
                 >
+                  <GenreTile genre={heroStore?.genre} name={heroSchedule.storeName} />
+                  <div className="min-w-0 flex-1 space-y-1.5">
                   <p className="text-xl font-bold leading-snug text-ink">
                     <span className="mr-2 text-2xl tabular-nums">{heroSchedule.time}</span>
                     <span>{heroSchedule.storeName}</span>
@@ -423,6 +436,7 @@ export function TodayScreen({
                         <span>{heroStore.address}</span>
                       </span>
                     )}
+                  </div>
                   </div>
                 </button>
                 <div className={`grid gap-2 ${canStartInterview ? "grid-cols-[1fr_1fr_1.6fr]" : "grid-cols-2"}`}>
@@ -482,6 +496,9 @@ export function TodayScreen({
               aria-label={homeNextIsAfterStart ? "次の取材先" : "次の取材予定"}
             >
               <div className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                <GenreTile genre={genreOfSchedule(homeNextStore.id, homeNextStore.name, homeNextStore.id)} name={homeNextStore.name} size="sm" />
+                <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-sub">{homeNextIsAfterStart ? "次の取材先" : "次の取材予定"}</p>
                 <p className="mt-0.5 text-sm font-semibold text-ink">
                   次は{homeNextStore.name}
@@ -491,6 +508,8 @@ export function TodayScreen({
                     </span>
                   ) : null}
                 </p>
+                </div>
+                </div>
                 {onStartInterview && (
                   <button
                     type="button"
@@ -720,7 +739,12 @@ export function TodayScreen({
                       style={anim.style}
                       className={`flex w-full items-center justify-between gap-3 rounded-card border border-line bg-surface p-3.5 text-left transition active:opacity-80 ${anim.className}`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <GenreTile
+                          genre={genreOfSchedule(item.id, item.storeName, (item as { storeId?: string }).storeId)}
+                          name={item.storeName}
+                          size="sm"
+                        />
                         <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
                           {item.time}
                         </span>
