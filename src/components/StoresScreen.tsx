@@ -64,6 +64,7 @@ import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
+import { GenreTile } from "./GenreTile";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 
@@ -1073,7 +1074,8 @@ export function StoresScreen({
                         }}
                         className="flex w-full items-center justify-between rounded-control border border-line bg-surface p-2.5 text-left"
                       >
-                        <div className="min-w-0">
+                        <GenreTile genre={st.genre} name={st.name} size="sm" />
+                        <div className="min-w-0 flex-1 px-2.5">
                           <div className="flex flex-wrap items-center gap-1">
                             <span className={`rounded-badge px-1.5 py-0.5 text-[11px] font-semibold ${getStatusToken(st.status).badgeClass}`}>
                               {statusWithSymbol(st.status)}
@@ -1128,11 +1130,19 @@ export function StoresScreen({
                       )}
                     </div>
                   </div>
-                  <h2 className="mt-1.5 text-base font-semibold text-ink">
-                    {store.name.trim() || (
-                      <span className="text-sub">（店名未設定）</span>
-                    )}
-                  </h2>
+                  <div className="mt-2 flex items-center gap-3">
+                    <GenreTile genre={store.genre} name={store.name} />
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-base font-semibold text-ink">
+                        {store.name.trim() || (
+                          <span className="text-sub">（店名未設定）</span>
+                        )}
+                      </h2>
+                      {store.genre && store.genre !== "その他" && (
+                        <p className="mt-0.5 text-xs font-medium text-sub">{store.genre}</p>
+                      )}
+                    </div>
+                  </div>
                   {store.status === "アポ獲得" &&
                     (store.appointmentDate ||
                       store.appointmentTime ||
