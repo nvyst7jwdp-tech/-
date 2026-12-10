@@ -80,6 +80,9 @@ html.gurupo-app-lock #root {
   height: 100%;
   height: 100dvh;
   max-height: 100dvh;
+  /* 実際に見えている高さ（AppShell が測る）。測れたらこちらを使う */
+  height: var(--gurupo-app-h, 100dvh);
+  max-height: var(--gurupo-app-h, 100dvh);
   overflow: hidden;
   overscroll-behavior: none;
 }
