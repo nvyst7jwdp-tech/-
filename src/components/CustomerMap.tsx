@@ -10,6 +10,7 @@ import { getStatusToken } from "../lib/statusTokens";
 import type { HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
+import { getGenreMark } from "../lib/genreMark";
 
 export const REGISTRATION_STATUS_LIST = [
   "キック",
@@ -221,20 +222,6 @@ function createPinIcon(
     scale: selected ? (isMine ? 1.9 : 1.45) : isMine ? 1.55 : 1.05,
     anchor: new google.maps.Point(12, 22),
   };
-}
-
-function getGenreMark(genre?: string): string {
-  const g = genre || "";
-  if (g.includes("カフェ") || g.includes("スイーツ") || g.includes("パン") || g.includes("ベーカリー") || g.includes("アイスクリーム")) return "☕";
-  if (g.includes("居酒屋") || g.includes("バー") || g.includes("ダイニングバー") || g.includes("焼き鳥")) return "🍺";
-  if (g.includes("ラーメン") || g.includes("うどん") || g.includes("そば")) return "🍜";
-  if (g.includes("焼肉") || g.includes("ステーキ")) return "🥩";
-  if (g.includes("和食") || g.includes("寿司") || g.includes("海鮮") || g.includes("天ぷら") || g.includes("とんかつ") || g.includes("丼") || g.includes("定食")) return "🍣";
-  if (g.includes("イタリアン") || g.includes("フレンチ") || g.includes("ピザ")) return "🍝";
-  if (g.includes("中華") || g.includes("韓国") || g.includes("タイ") || g.includes("アジア")) return "🥟";
-  if (g.includes("カレー")) return "🍛";
-  if (g.includes("ハンバーガー") || g.includes("ファストフード")) return "🍔";
-  return "🍽";
 }
 
 /** 候補ピンの色。自分の店舗ピン（#D2461B）と見誤らないよう赤系は使わず、地図の明るい地面に対して 3:1 以上になる色にする。 */

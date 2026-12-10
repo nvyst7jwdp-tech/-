@@ -106,6 +106,7 @@ import {
 } from "../services/interviewSessionStore";
 import { isAppleMobileDevice, openGurupoRecordShortcut } from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
+import { getGenreMark } from "../lib/genreMark";
 
 const INTERVIEW_STEPS = [
   { id: 1, label: "ぐるポについて" },
@@ -243,11 +244,6 @@ function tintFor(key: string): string {
   let h = 0;
   for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
   return TINTS[h % TINTS.length];
-}
-/** 店名の頭文字（記号やかっこは飛ばす） */
-function initialOf(name: string): string {
-  const m = /[\p{L}\p{N}]/u.exec(name.replace(/^【[^】]*】/, ""));
-  return m ? m[0].toUpperCase() : "店";
 }
 
 /** 予定の並び順（日付＋時刻）で比べる */
@@ -596,6 +592,12 @@ export function RecordingScreen({
       });
     return [...pending, ...done];
   }, [filteredOtherCustomers, interviewedStoreIdSet, customerStores]);
+  // 登録店舗のジャンル（店舗タブと同じ目印を札に出す）
+  const genreByStoreId = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of customerStores) if (c.genre) m.set(c.id, c.genre);
+    return m;
+  }, [customerStores]);
   const CANDIDATE_INITIAL = 6;
   const CANDIDATE_INITIAL_WIDE = 12;
   const [showAllCandidates, setShowAllCandidates] = useState(false);
@@ -2628,8 +2630,11 @@ export function RecordingScreen({
                               st.id === chosenStoreId ? "bg-main-soft" : "bg-surface"
                             }`}
                           >
-                            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${tint}`}>
-                              {initialOf(st.name)}
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl leading-none ${tint}`}
+                            >
+                              {getGenreMark(genreByStoreId.get(st.id))}
                             </span>
                             <span className="min-w-0 flex-1">
                               <StoreNameLine name={st.name} className="min-w-0 truncate" />
