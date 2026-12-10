@@ -177,9 +177,9 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
 }
 
 /**
- * 取材を完了して保存したあとの、ボイスメモの録音を止める案内（iPhone / iPad のみ）。
+ * 取材を完了して保存したあとの、ボイスメモを開いて録音を止める案内（iPhone / iPad のみ）。
  * 保存を終えてから出す。保存の途中でショートカットへ移ると、端末の都合で保存が止まるおそれがあるため。
- * ボタンでショートカット「ぐるポ取材停止」を呼び、戻ってきたら止まったかを利用者がボイスメモで確かめる。
+ * ショートカット「ぐるポ取材停止」でボイスメモを開く。録音は利用者がボイスメモで止め、文字起こしをコピーして戻る。
  */
 function VoiceMemoStopPrompt({ onDone, autoCalled = false }: { onDone: () => void; autoCalled?: boolean }) {
   // 「取材を完了して保存」を押したときにショートカットを自動で呼んでいれば、最初から確かめる案内を出す
@@ -194,12 +194,12 @@ function VoiceMemoStopPrompt({ onDone, autoCalled = false }: { onDone: () => voi
     >
       <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
         <Mic className="h-4 w-4 text-main-text" />
-        <span>ボイスメモの録音を止めてください</span>
+        <span>ボイスメモで録音を止めてください</span>
       </p>
       <p className="text-xs font-medium text-sub">
         {asked
-          ? "録音が止まったか、ボイスメモを開いて確かめてください。止まっていなければ、ボイスメモの赤い停止ボタンを押してください。確かめたら、下のボタンでこの案内を閉じます。"
-          : "文字起こしを貼る前に、録音を止めます。下のボタンでショートカット「" + GURUPO_STOP_SHORTCUT_NAME + "」が動きます。"}
+          ? "ボイスメモを開きました。赤い停止ボタンで録音を止めて、文字起こしをコピーしてから、ぐるポに戻って貼ってください。止めたら、下のボタンでこの案内を閉じます。"
+          : "文字起こしを貼る前に、ボイスメモで録音を止めます。下のボタンでショートカット「" + GURUPO_STOP_SHORTCUT_NAME + "」が動き、ボイスメモが開きます。"}
       </p>
       <button
         type="button"
@@ -210,14 +210,14 @@ function VoiceMemoStopPrompt({ onDone, autoCalled = false }: { onDone: () => voi
         className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-sm font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
       >
         <Mic className="h-4 w-4" />
-        <span>{asked ? "もう一度、録音を止める" : "録音を止める"}</span>
+        <span>{asked ? "もう一度、ボイスメモを開く" : "ボイスメモを開く"}</span>
       </button>
       <button
         type="button"
         onClick={onDone}
         className="min-h-[44px] w-full rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
       >
-        録音が止まったことを確かめた
+        ボイスメモで録音を止めた
       </button>
     </section>
   );
@@ -1391,7 +1391,7 @@ export function RecordingScreen({
                   if (!finishInterviewNonBlocking(profile)) return;
                   if (finishedId) proposeNextAfter(finishedId);
                   void reloadAppts();
-                  // ボイスメモの録音を止めるショートカットを、押した流れの中で同期に呼ぶ
+                  // ボイスメモを開くショートカットを、押した流れの中で同期に呼ぶ（録音は利用者がボイスメモで止める）
                   //（await や setTimeout の後では iOS が開かないことがある）。iPhone・iPad 以外は何も開かず false
                   setStopAutoCalled(openGurupoStopShortcut());
                 }}
