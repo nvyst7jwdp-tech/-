@@ -236,6 +236,48 @@ function formatDateSectionJa(ymd: string): string {
   return `${parts[0]}年${parts[1]}月${parts[2]}日（${wdays[d.getDay()]}）`;
 }
 
+/** 取材一覧のカード上端に付ける結果ごとの色 */
+const OUTCOME_BAR_COLOR: Record<InterviewOutcome, string> = {
+  契約済み: "bg-emerald-500",
+  再対応: "bg-amber-500",
+  掲載のみ: "bg-purple-500",
+};
+
+/** 点数の円形ゲージ。70点以上は緑、50〜69点は黄、49点以下は赤。0 から伸びる（gurupo-ring-draw） */
+function ScoreRing({ score, max, size = 48 }: { score: number; max: number; size?: number }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (score / max) * 100)) : 0;
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const len = 2 * Math.PI * r;
+  const color = pct >= 70 ? "#10B981" : pct >= 50 ? "#F59E0B" : "#EF4444";
+  const c = size / 2;
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle cx={c} cy={c} r={r} fill="none" stroke="var(--color-line, #E7E0D4)" strokeWidth={stroke} />
+        <circle
+          className="gurupo-ring-draw"
+          cx={c}
+          cy={c}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={len}
+          strokeDashoffset={len * (1 - pct / 100)}
+          transform={`rotate(-90 ${c} ${c})`}
+          style={{ ["--ring-len" as string]: `${len}` }}
+        />
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="text-sm font-semibold tabular-nums text-ink">{score}</span>
+        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/{max}</span>
+      </span>
+    </span>
+  );
+}
+
 function StoreNameLine({ name, className = "" }: { name: string; className?: string }) {
   if (isUnnamedStore(name)) {
     return (
@@ -748,11 +790,14 @@ export function RecordingScreen({
 
     return (
       <div className="space-y-4">
-        {/* 取材中のバー：店名と経過時間（録音はボイスメモで行うので、録音中の印は出さない） */}
+        {/* 取材中のスタジオバー：脈動する赤い点・店名・経過時間（録音そのものはボイスメモで行う） */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3 rounded-card bg-accent px-4 py-3 text-on-accent shadow-card">
+          <div className="flex items-center justify-between gap-3 rounded-card bg-[#1C1A16] px-4 py-3 text-[#FBF9F4] shadow-raised">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium opacity-80">取材中</p>
+              <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#D9D3C7]">
+                <span aria-hidden="true" className="gurupo-rec-pulse h-2 w-2 rounded-full bg-red-500" />
+                <span>取材中（ボイスメモで録音）</span>
+              </p>
               <h1 className="truncate text-base font-semibold">
                 {st ? st.name : "取材セッション"}
               </h1>
@@ -761,8 +806,8 @@ export function RecordingScreen({
               className="flex shrink-0 items-center gap-1.5 rounded-control bg-white/10 px-2.5 py-1.5"
               aria-label={`経過時間 ${elapsedText}`}
             >
-              <Clock className="h-4 w-4 opacity-80" />
-              <span className="font-mono text-base font-semibold tabular-nums">{elapsedText}</span>
+              <Clock className="h-4 w-4 text-[#D9D3C7]" />
+              <span className="font-mono text-lg font-semibold tabular-nums">{elapsedText}</span>
             </div>
           </div>
           <div className="flex justify-end">
@@ -2005,6 +2050,19 @@ export function RecordingScreen({
   const heroStore: ScheduledInterviewStore | null = interviewPick.hero;
   const heroIsNext = interviewPick.started;
 
+  // 取材一覧の上に出す数字（取材件数・平均スコア・残りタスク合計）
+  const kpiScored = filteredRecordings.filter((r) => r.analysisSource !== "manus" && r.scoreCard);
+  const kpiAverageScore =
+    kpiScored.length > 0
+      ? Math.round(
+          kpiScored.reduce((sum, r) => {
+            const sc = r.scoreCard!;
+            return sum + (sc.maxScore > 0 ? (sc.totalScore / sc.maxScore) * 100 : 0);
+          }, 0) / kpiScored.length
+        )
+      : null;
+  const kpiOpenTasks = filteredRecordings.reduce((sum, r) => sum + r.tasks.filter((t) => !t.done).length, 0);
+
   /** 店舗を押したら、すぐ「この店舗で取材を始めますか？」を出す */
   const pickStore = (st: ScheduledInterviewStore) => {
     setChosenExternalCandidate(null);
@@ -2309,7 +2367,14 @@ export function RecordingScreen({
         ) : (
           <>
             {/* 切り替え：取材予定（次の1件）／取材一覧 */}
-            <div role="tablist" aria-label="取材タブの切り替え" className="grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
+            <div role="tablist" aria-label="取材タブの切り替え" className="relative grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
+              {/* 選んでいる側の白いピル。左右に滑って移動する（ボタンの外にある飾りなので、中の fixed 要素には影響しない） */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-[10px] bg-surface shadow-sm transition-transform duration-[250ms] ease-out motion-reduce:transition-none ${
+                  storeSourceTab === "records" ? "translate-x-[calc(100%+4px)]" : "translate-x-0"
+                }`}
+              />
               {([
                 { id: "scheduled", label: "取材予定", count: null },
                 { id: "records", label: "取材一覧", count: filteredRecordings.length },
@@ -2320,10 +2385,8 @@ export function RecordingScreen({
                   role="tab"
                   aria-selected={storeSourceTab === t.id}
                   onClick={() => setStoreSourceTab(t.id)}
-                  className={`flex min-h-[44px] items-center justify-center gap-1 rounded-[10px] px-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
-                    storeSourceTab === t.id
-                      ? "bg-surface font-semibold text-ink shadow-sm"
-                      : "font-medium text-sub active:bg-surface"
+                  className={`relative z-10 flex min-h-[44px] items-center justify-center gap-1 rounded-[10px] px-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                    storeSourceTab === t.id ? "font-semibold text-ink" : "font-medium text-sub"
                   }`}
                 >
                   <span className="whitespace-nowrap">{t.label}</span>
@@ -2339,49 +2402,66 @@ export function RecordingScreen({
                   <span>取材予定を読み込み中...</span>
                 </div>
               ) : heroStore ? (
-                /* いちばん近い取材予定を大きく。押すと「取材を始めますか？」 */
+                /* 次の取材予定（主役のカード）。押すと「取材を始めますか？」 */
                 <button
                   type="button"
                   onClick={() => pickStore(heroStore)}
-                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} block w-full rounded-card border border-line bg-surface p-5 text-left shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 md:p-6`}
+                  className={`${GURUPO_NEXT_PICK} ${GURUPO_NEXT_PICK2} relative block w-full overflow-hidden rounded-card bg-[#1C1A16] p-5 pl-6 text-left text-[#FBF9F4] shadow-raised transition-none [-webkit-tap-highlight-color:transparent] motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] md:p-6 md:pl-7`}
                 >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-main px-2 py-0.5 font-semibold text-on-main">
-                      {heroIsNext ? "次の取材先" : "次の取材予定"}
+                  {/* 左端のオレンジのアクセント */}
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-main" />
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="gurupo-nowrap inline-flex items-center gap-1.5 rounded-full bg-main px-2.5 py-1 text-[11px] font-semibold text-white">
+                          <span
+                            aria-hidden="true"
+                            className="gurupo-rec-pulse h-1.5 w-1.5 rounded-full bg-white [--gurupo-pulse-color:rgba(255,255,255,0.6)]"
+                          />
+                          {heroIsNext ? "次の取材先" : "次の取材予定"}
+                        </span>
+                        {heroStore.appointmentDate === todayYmd && (
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-white/10 px-1.5 py-0.5 font-semibold text-[#FBF9F4]">
+                            本日
+                          </span>
+                        )}
+                        {isLateAppointment(heroStore.appointmentDate, heroStore.appointmentTime, todayYmd, nowHmTick) && (
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-[#F5B97A]/20 px-1.5 py-0.5 font-semibold text-[#F5B97A]">
+                            予定時刻を過ぎています
+                          </span>
+                        )}
+                        {interviewedStoreIdSet.has(heroStore.id) && (
+                          <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-white/10 px-1.5 py-0.5 font-semibold text-[#D9D3C7]">
+                            取材済み
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-3 flex items-center gap-1.5 text-sm font-medium tabular-nums text-[#D9D3C7]">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>
+                          {heroStore.appointmentDate || "日付未定"} {heroStore.appointmentTime || ""}
+                        </span>
+                      </p>
+                      {isUnnamedStore(heroStore.name) ? (
+                        <StoreNameLine name={heroStore.name} className="mt-1 text-[#D9D3C7]" />
+                      ) : (
+                        <p className="mt-1 text-xl font-semibold text-[#FBF9F4] md:text-2xl">{heroStore.name}</p>
+                      )}
+                      {heroStore.address && (
+                        <p className="mt-1 flex items-start gap-1 text-xs font-medium text-[#D9D3C7]">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>{heroStore.address}</span>
+                        </p>
+                      )}
+                      {heroStore.interviewerName && (
+                        <p className="mt-1 text-xs font-medium text-[#D9D3C7]">担当：{heroStore.interviewerName}</p>
+                      )}
+                    </div>
+                    <span className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-stretch rounded-full bg-main px-5 text-sm font-semibold text-white shadow-sm md:self-center">
+                      <span>取材を始める</span>
+                      <Play className="h-3.5 w-3.5 fill-current" />
                     </span>
-                    {heroStore.appointmentDate === todayYmd && (
-                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-ink">
-                        本日
-                      </span>
-                    )}
-                    {isLateAppointment(heroStore.appointmentDate, heroStore.appointmentTime, todayYmd, nowHmTick) && (
-                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
-                        予定時刻を過ぎています
-                      </span>
-                    )}
-                    {interviewedStoreIdSet.has(heroStore.id) && (
-                      <span className="gurupo-type-badge gurupo-nowrap rounded-badge border border-line bg-surface px-1.5 py-0.5 font-semibold text-sub">
-                        取材済み
-                      </span>
-                    )}
                   </div>
-                  <p className="mt-3 text-sm font-medium tabular-nums text-sub">
-                    {heroStore.appointmentDate || "日付未定"} {heroStore.appointmentTime || ""}
-                  </p>
-                  <StoreNameLine name={heroStore.name} className="mt-1 text-xl md:text-2xl" />
-                  {heroStore.address && (
-                    <p className="mt-1 flex items-start gap-1 text-xs font-medium text-sub">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <span>{heroStore.address}</span>
-                    </p>
-                  )}
-                  {heroStore.interviewerName && (
-                    <p className="mt-1 text-xs font-medium text-sub">担当：{heroStore.interviewerName}</p>
-                  )}
-                  <p className="mt-4 flex items-center gap-1 text-xs font-medium text-main-text">
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>タップすると取材開始の確認が出ます</span>
-                  </p>
                 </button>
               ) : (
                 <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-5 text-center">
@@ -2408,14 +2488,34 @@ export function RecordingScreen({
               /* 登録店舗の候補。押すと「取材を始めますか？」 */
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-sub">登録店舗から選ぶ（{customerCandidates.length}件）</p>
-                <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-                  <div className="-mb-px grid md:-mr-px md:grid-cols-2 xl:grid-cols-3">
-                    {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st) => (
-                      <div key={st.id} className="border-b border-line md:border-r">
-                        {renderStoreRow(st, false)}
-                      </div>
-                    ))}
-                  </div>
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                  {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st, ci) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => pickStore(st)}
+                      style={{ animationDelay: `${Math.min((ci % CANDIDATE_INITIAL) * 40, 240)}ms` }}
+                      className={`gurupo-card-stagger flex w-full items-center gap-3 rounded-card border p-3 text-left shadow-sm transition-all duration-200 ease-out [-webkit-tap-highlight-color:transparent] hover:-translate-y-0.5 hover:shadow-md active:bg-surface-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                        st.id === chosenStoreId ? "border-main bg-main-soft" : "border-line bg-surface"
+                      }`}
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main-soft text-main-text">
+                        <Store className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          {interviewedStoreIdSet.has(st.id) && (
+                            <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-sub">
+                              取材済み
+                            </span>
+                          )}
+                          <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                        </span>
+                        {st.address && <span className="mt-0.5 block truncate text-xs font-medium text-sub">{st.address}</span>}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
+                    </button>
+                  ))}
                 </div>
                 {customerCandidates.length > CANDIDATE_INITIAL && (
                   <button
@@ -2505,6 +2605,27 @@ export function RecordingScreen({
           </span>
         </div>
 
+        {/* まとめの数字 */}
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { label: "取材件数", value: `${filteredRecordings.length}`, unit: "件" },
+            { label: "平均スコア", value: kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: kpiAverageScore === null ? "" : "点" },
+            { label: "残りタスク", value: `${kpiOpenTasks}`, unit: "件" },
+          ].map((k, ki) => (
+            <div
+              key={k.label}
+              style={{ animationDelay: `${ki * 40}ms` }}
+              className="gurupo-card-stagger rounded-card border border-line bg-surface px-3 py-2.5 shadow-sm"
+            >
+              <p className="text-[11px] font-medium text-sub">{k.label}</p>
+              <p className="mt-0.5 text-xl font-semibold tabular-nums text-ink">
+                {k.value}
+                {k.unit && <span className="ml-0.5 text-xs font-medium text-sub">{k.unit}</span>}
+              </p>
+            </div>
+          ))}
+        </div>
+
         <button
           type="button"
           onClick={() => {
@@ -2512,9 +2633,9 @@ export function RecordingScreen({
             setManusImportRecordId(undefined);
             setManusImportOpen(true);
           }}
-          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-card border border-accent/40 bg-surface px-3 text-xs font-semibold text-accent"
+          className="gurupo-shimmer-btn flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-gradient-to-r from-[#1C1A16] via-[#3A2418] to-main px-3 text-sm font-semibold text-white shadow-raised motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
         >
-          <FileText className="h-4 w-4" />
+          <Sparkles className="gurupo-sparkle-wiggle h-4 w-4 text-[#FFD7B8]" />
           <span>Claudeで解析して取り込む</span>
         </button>
 
@@ -2570,8 +2691,11 @@ export function RecordingScreen({
                         }
                       }}
                       style={gi === 0 ? { animationDelay: `${Math.min(ri * 40, 300)}ms` } : undefined}
-                      className={`${gi === 0 ? "gurupo-card-stagger " : ""}flex h-full w-full flex-col rounded-card border border-line bg-surface p-3.5 text-left shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] disabled:opacity-90`}
+                      className={`${gi === 0 ? "gurupo-card-stagger " : ""}relative flex h-full w-full flex-col overflow-hidden rounded-card border border-line bg-surface p-3.5 pt-4 text-left shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.99] disabled:opacity-90`}
                     >
+                      {rec.outcome && (
+                        <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${OUTCOME_BAR_COLOR[rec.outcome]}`} />
+                      )}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-ink">{rec.title}</p>
@@ -2590,9 +2714,8 @@ export function RecordingScreen({
                             </span>
                           )}
                           {listScore && (
-                            <span className="text-xs font-medium tabular-nums text-sub">
-                              <span className="text-base font-semibold text-ink">{listScore.totalScore}</span>
-                              /{listScore.maxScore}点
+                            <span aria-label={`${listScore.totalScore}/${listScore.maxScore}点`}>
+                              <ScoreRing score={listScore.totalScore} max={listScore.maxScore} />
                             </span>
                           )}
                         </div>
@@ -2633,8 +2756,14 @@ export function RecordingScreen({
                           </span>
                         )}
                         {rec.tasks.length > 0 && (
-                          <span className="rounded bg-appo-soft px-1.5 py-0.5 text-[11px] font-semibold text-appo-text">
-                            タスク {doneCount}/{rec.tasks.length}
+                          <span className="inline-flex items-center gap-1.5 rounded bg-appo-soft px-1.5 py-0.5 text-[11px] font-semibold text-appo-text">
+                            <span>タスク {doneCount}/{rec.tasks.length}</span>
+                            <span aria-hidden="true" className="h-1 w-10 overflow-hidden rounded-full bg-white/70">
+                              <span
+                                className="gurupo-bar-grow block h-full rounded-full bg-appo"
+                                style={{ width: `${Math.round((doneCount / rec.tasks.length) * 100)}%` }}
+                              />
+                            </span>
                           </span>
                         )}
                       </div>

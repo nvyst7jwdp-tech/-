@@ -57,4 +57,5 @@ firestore.rules（全承認済みメンバー isActiveApproved() 閲覧可）と
 - 押す場所は44px以上。主なボタンは画面の下半分に置く。
 - 研修タブの「現場」は開く速さを優先し、演出は入れない。
 - 動きを付けるときは、`src/index.css` に transform を足さない（上の必須コードルールのとおり）。
+- 取材タブの例外（利用者が確認済み）：「次の取材予定」カードの黒地（#1C1A16）と左端のオレンジ線、取材一覧カード上端の結果ごとの色線（契約済み=緑・再対応=黄・掲載のみ=紫）、登録店舗カードの押したときの浮き上がり、取り込みボタンの光沢と Sparkles の揺れ、バッジの脈動、600ms の円形スコアゲージ（`.gurupo-rec-pulse` / `.gurupo-check-pop` / `.gurupo-ring-draw` / `.gurupo-shimmer-btn` / `.gurupo-sparkle-wiggle`）。これらも `src/index.css` では transform を使わず、動きを減らす設定では止める。
 - 動きは150〜300ms・ease-out 基調。400msを超える長い演出や大きく弾む動きは入れない。共通の動き（`.gurupo-slide-next` / `.gurupo-slide-prev` / `.gurupo-drop-reveal` / `.gurupo-shake` / `.gurupo-card-stagger` / `.gurupo-toast-pop`）を使い、動きを減らす設定では必ず止める。
