@@ -8,6 +8,7 @@ import {
 } from "../services/storesService";
 import { AdminPanel } from "./AdminPanel";
 import { ModalPortal } from "./ModalPortal";
+import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
 import { Toast, useToast } from "./Toast";
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -64,6 +65,9 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
           ログイン方法：{profile.loginMethod === "google" ? "Google" : "メールアドレス"}
         </p>
       </section>
+
+      {/* 取材の録音（ボイスメモ）用ショートカットの作り方。iPhone・iPad だけに出る */}
+      <ShortcutSetupGuide variant="menu" />
 
       <section className="rounded-card border border-line bg-surface p-4">
         <h2 className="mb-2 text-sm font-semibold">設定</h2>

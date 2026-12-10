@@ -22,7 +22,6 @@ import {
   Store,
   CheckCircle2,
   Camera,
-  Copy,
   MessageSquareText,
   FileText,
   Play,
@@ -55,10 +54,9 @@ import {
   clearProposedNext,
   clearStartedInterview,
   isLateAppointment,
-  pickNearestInterview,
+  pickUpcomingInterview,
   rememberProposedNext,
   rememberStartedInterview,
-  readProposedNextId,
   readStartedInterviewId,
 } from "../lib/interviewNextPick";
 import { getLocalAudio } from "../lib/localAudioCache";
@@ -103,20 +101,8 @@ import {
   updateSessionFields,
   type InterviewStep,
 } from "../services/interviewSessionStore";
-import {
-  GURUPO_RECORD_SHORTCUT_NAME,
-  SCGUIDE_MARKER,
-  copyRecordShortcutName,
-  dismissShortcutGuideForce,
-  isAppleMobileDevice,
-  isRecordShortcutSetupDone,
-  isShortcutGuideForcedOpen,
-  markRecordShortcutSetupDone,
-  cancelShortcutOpenWatch,
-  openGurupoRecordShortcut,
-  openShortcutsApp,
-  subscribeShortcutGuide,
-} from "../lib/externalRecorder";
+import { isAppleMobileDevice, openGurupoRecordShortcut } from "../lib/externalRecorder";
+import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
 
 const INTERVIEW_STEPS = [
   { id: 1, label: "ぐるポについて" },
@@ -133,144 +119,6 @@ const PHOTO_CHECKLIST = [
   "看板メニュー②（ドリンク・サブメニューとの組み合わせ）",
   "店主・スタッフの笑顔カット（許可をいただいた場合）",
 ];
-
-
-
-
-
-function ShortcutSetupGuide({ variant }: { variant: "session" | "list" }) {
-  const apple = isAppleMobileDevice();
-  const [done, setDone] = useState(isRecordShortcutSetupDone);
-  const [forced, setForced] = useState(isShortcutGuideForcedOpen);
-  const [expanded, setExpanded] = useState(() => !isRecordShortcutSetupDone() || isShortcutGuideForcedOpen());
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    return subscribeShortcutGuide(() => {
-      const nextForced = isShortcutGuideForcedOpen();
-      setForced(nextForced);
-      if (nextForced) setExpanded(true);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 2000);
-    return () => window.clearTimeout(t);
-  }, [copied]);
-
-  // タブ切り替えなどでこの案内が画面から外れたら、ショートカットの確認タイマーを止める（gurupo-inapprec）
-  useEffect(() => {
-    return () => cancelShortcutOpenWatch();
-  }, []);
-
-  if (!apple) return null;
-
-  const showPanel = expanded || forced || !done;
-
-  const onCopy = () => {
-    void copyRecordShortcutName().then((ok) => {
-      setCopied(ok);
-    });
-  };
-
-  const onMarkedDone = () => {
-    markRecordShortcutSetupDone();
-    dismissShortcutGuideForce();
-    setDone(true);
-    setForced(false);
-    setExpanded(false);
-  };
-
-  const onClose = () => {
-    dismissShortcutGuideForce();
-    setForced(false);
-    setExpanded(false);
-  };
-
-  if (!showPanel) {
-    return (
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        className="min-h-[44px] w-full text-left text-xs font-semibold text-main-text underline underline-offset-2"
-      >
-        録音ショートカットの作り方
-      </button>
-    );
-  }
-
-  return (
-    <div
-      data-gurupo-scguide={SCGUIDE_MARKER}
-      className={`space-y-2.5 rounded-card border-2 p-3.5 ${
-        forced
-          ? "border-warning bg-warning-soft"
-          : "border-main bg-surface"
-      }`}
-    >
-      <p className="text-sm font-semibold text-ink">録音ショートカットの作り方</p>
-      {forced ? (
-        <p className="text-xs font-medium text-warning-text">
-          ショートカットを開けませんでした。まだ作っていないか、名前が「{GURUPO_RECORD_SHORTCUT_NAME}」と一字でも違う可能性があります。
-        </p>
-      ) : !done ? (
-        <p className="text-xs font-medium text-sub">
-          初回だけ、iPhoneやiPadの「ショートカット」アプリで次の手順を行ってください。1分ほどで終わります。
-        </p>
-      ) : null}
-      <ol className="list-decimal space-y-1.5 pl-5 text-xs font-medium text-sub">
-        <li>「ショートカット」アプリを開いて、右上の「＋」を押す</li>
-        <li>「アクションを追加」で「ボイスメモ」を検索し、「録音」を選ぶ</li>
-        <li>
-          名前を「<span className="font-semibold text-ink">{GURUPO_RECORD_SHORTCUT_NAME}</span>」に変える（一字違うと開けません）
-        </li>
-        <li>「完了」を押す</li>
-      </ol>
-      <div className="grid grid-cols-1 gap-2">
-        <button
-          type="button"
-          onClick={onCopy}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border-2 border-main bg-surface text-xs font-semibold text-main-text active:opacity-80"
-        >
-          <Copy className="h-4 w-4" />
-          <span>{copied ? "コピーしました" : `「${GURUPO_RECORD_SHORTCUT_NAME}」をコピー`}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            openShortcutsApp();
-          }}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-        >
-          <span>ショートカットアプリを開く</span>
-        </button>
-        {!done ? (
-          <button
-            type="button"
-            onClick={onMarkedDone}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
-          >
-            作りました
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub active:opacity-80"
-          >
-            閉じる
-          </button>
-        )}
-      </div>
-      {variant === "session" ? (
-        <p className="text-xs font-medium text-sub">
-          ショートカットを作っておくと、取材を開始すると同時にボイスメモの録音が始まります。
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * ボイスメモの録音を始める（ショートカット「ぐるポ取材録音」を開く）。
@@ -461,8 +309,8 @@ export function RecordingScreen({
   const [startNoticeText, setStartNoticeText] = useState(startNotice ?? "");
   const [sessionViewMode, setSessionViewMode] = useState<"flow" | "list">("flow");
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
-  /** 取材タブの切り替え：取材予定（いちばん近い1件）／登録店舗／取材一覧 */
-  const [storeSourceTab, setStoreSourceTab] = useState<"scheduled" | "customers" | "records">(
+  /** 取材タブの切り替え：取材予定（次の1件）／取材一覧 */
+  const [storeSourceTab, setStoreSourceTab] = useState<"scheduled" | "records">(
     storeFilter ? "records" : "scheduled"
   );
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
@@ -624,7 +472,6 @@ export function RecordingScreen({
     () => dedupeStoresForDisplay([...scheduledStores, ...otherCustomerStores]),
     [scheduledStores, otherCustomerStores]
   );
-  const hiddenDuplicateCount = dedupedStoreList.hiddenDuplicateCount;
   const matchesStoreSearch = (s: ScheduledInterviewStore) =>
     !searchLower ||
     s.name.toLowerCase().includes(searchLower) ||
@@ -641,103 +488,53 @@ export function RecordingScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dedupedStoreList, scheduledIdSet, searchLower]
   );
-  const STORE_LIST_INITIAL = 6;
-  const [showAllScheduled, setShowAllScheduled] = useState(false);
-  const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
-  const resumeDialogRef = useRef<HTMLElement>(null);
-  const [nextAfterDone, setNextAfterDone] = useState<ScheduledInterviewStore | null>(null);
-  const isSearchingStores = searchLower.length > 0;
-  const filteredPendingCustomers = useMemo(
-    () => filteredOtherCustomers.filter((s) => !interviewedStoreIdSet.has(s.id)),
-    [filteredOtherCustomers, interviewedStoreIdSet]
-  );
-  const filteredInterviewedCustomers = useMemo(
-    () =>
-      [...filteredOtherCustomers.filter((s) => interviewedStoreIdSet.has(s.id))].sort((a, b) => {
-        const da =
-          customerStores.find((c) => c.id === a.id)?.lastInterviewDate || a.appointmentDate || "";
-        const db =
-          customerStores.find((c) => c.id === b.id)?.lastInterviewDate || b.appointmentDate || "";
+  // 取材予定の下に出す登録店舗の候補。まだ取材していない店を先に、取材済みは最近の順で後ろに
+  const customerCandidates = useMemo(() => {
+    const lastDate = (st: ScheduledInterviewStore) =>
+      customerStores.find((c) => c.id === st.id)?.lastInterviewDate || st.appointmentDate || "";
+    const pending = filteredOtherCustomers.filter((st) => !interviewedStoreIdSet.has(st.id));
+    const done = filteredOtherCustomers
+      .filter((st) => interviewedStoreIdSet.has(st.id))
+      .sort((a, b) => {
+        const da = lastDate(a);
+        const db = lastDate(b);
         if (da !== db) return db.localeCompare(da);
         return a.name.localeCompare(b.name, "ja");
-      }),
-    [filteredOtherCustomers, interviewedStoreIdSet, customerStores]
-  );
-  const [showAllPending, setShowAllPending] = useState(false);
-  const [showAllInterviewed, setShowAllInterviewed] = useState(false);
-  const visiblePendingCustomers =
-    showAllPending || isSearchingStores
-      ? filteredPendingCustomers
-      : filteredPendingCustomers.slice(0, STORE_LIST_INITIAL);
-  const visibleInterviewedCustomers =
-    showAllInterviewed || isSearchingStores
-      ? filteredInterviewedCustomers
-      : filteredInterviewedCustomers.slice(0, STORE_LIST_INITIAL);
-
-  // 店舗リストを読み終えたら、最初に見せる切り替えを決める（一度だけ）。
-  // 取材予定が無い、または選択済みの店が取材予定に無いときは「登録店舗」を開く。
-  const storeTabDecidedRef = useRef(false);
-  useEffect(() => {
-    if (loadingAppts || storeTabDecidedRef.current) return;
-    storeTabDecidedRef.current = true;
-    const chosenInScheduled = chosenStoreId
-      ? scheduledStores.some((st) => st.id === chosenStoreId)
-      : false;
-    if (scheduledStores.length === 0 || (chosenStoreId && !chosenInScheduled)) {
-      if (customerStores.length > 0) setStoreSourceTab("customers");
-    }
-  }, [loadingAppts, chosenStoreId, scheduledStores, customerStores]);
+      });
+    return [...pending, ...done];
+  }, [filteredOtherCustomers, interviewedStoreIdSet, customerStores]);
+  const CANDIDATE_INITIAL = 6;
+  const [showAllCandidates, setShowAllCandidates] = useState(false);
+  const [confirmStartStore, setConfirmStartStore] = useState<ScheduledInterviewStore | null>(null);
+  const resumeDialogRef = useRef<HTMLElement>(null);
+  const isSearchingStores = searchLower.length > 0;
 
   const startedStoreId =
     (session.isSessionActive && session.sessionStore?.id) ||
     readStartedInterviewId(getLocalTodayYmd(), profile.uid) ||
     "";
-  // 今の時刻にいちばん近い取材予定を選ぶ（gurupo-next-pick3）。取材を始めたら、残りでいちばん近いものが次の取材先
-  const interviewPick = pickNearestInterview(
-    scheduledStores,
-    (s) => ({
-      id: s.id,
-      appointmentDate: s.appointmentDate,
-      appointmentTime: s.appointmentTime,
-      storeName: s.name,
-    }),
-    { nowMs: nowTick, startedId: startedStoreId }
-  );
+  // 先頭に出す取材予定（gurupo-next-pick5）。予定時刻から20分を過ぎたら、取材開始を押していなくても次の予定へ進む。
+  // 取材を始めた店は除き、残りでいちばん早い予定を「次の取材先」にする。
+  const toPickable = (s: ScheduledInterviewStore) => ({
+    id: s.id,
+    appointmentDate: s.appointmentDate,
+    appointmentTime: s.appointmentTime,
+    storeName: s.name,
+  });
+  const interviewPick = pickUpcomingInterview(scheduledStores, toPickable, {
+    nowMs: nowTick,
+    startedId: startedStoreId,
+  });
   const nowHmTick = getLocalNowHm(new Date(nowTick));
 
+  /** 取材を終えたら、ホームの「次は」に出す店を同じ決め方で覚えておく */
   const proposeNextAfter = (finishedStoreId: string) => {
     const remaining = scheduledStores.filter((s) => s.id !== finishedStoreId);
-    const pick = pickNearestInterview(
-      remaining,
-      (s) => ({
-        id: s.id,
-        appointmentDate: s.appointmentDate,
-        appointmentTime: s.appointmentTime,
-        storeName: s.name,
-      }),
-      { nowMs: Date.now() }
-    );
-    const nextStore = pick.current;
-    setNextAfterDone(nextStore);
+    const nextStore = pickUpcomingInterview(remaining, toPickable, { nowMs: Date.now() }).hero;
     if (nextStore) rememberProposedNext(nextStore.id, getLocalTodayYmd(), profile.uid);
     else clearProposedNext(profile.uid);
     clearStartedInterview(profile.uid);
   };
-
-  useEffect(() => {
-    const id = readProposedNextId(getLocalTodayYmd(), profile.uid);
-    if (!id) {
-      setNextAfterDone(null);
-      return;
-    }
-    const found = scheduledStores.find((s) => s.id === id) ?? null;
-    if (found) {
-      setNextAfterDone(found);
-    } else if (scheduledStores.length > 0) {
-      clearProposedNext(profile.uid);
-      setNextAfterDone(null);
-    }
-  }, [scheduledStores, profile.uid]);
 
   useEffect(() => {
     const q = storeSearch.trim();
@@ -2204,12 +2001,9 @@ export function RecordingScreen({
   // 3. 取材トップ画面（予定近い順 ＋ 顧客リスト選択 / 店舗名検索 ＋ 日程別一覧）
   const todayYmd = getLocalTodayYmd();
 
-  // いちばん近い取材予定（取材を始めた・終えたあとは次の取材先）を大きく出す
-  const heroStore: ScheduledInterviewStore | null =
-    nextAfterDone ?? (interviewPick.started ? interviewPick.next : interviewPick.current);
-  const heroIsNext = Boolean(nextAfterDone) || interviewPick.started;
-  // 大きく出した1件以外の取材予定（近い順）。「登録店舗」に並べる
-  const otherScheduledOrdered = interviewPick.ordered.filter((st) => st.id !== heroStore?.id);
+  // これからの取材予定でいちばん早い1件を大きく出す（取材を始めたあとは次の取材先）
+  const heroStore: ScheduledInterviewStore | null = interviewPick.hero;
+  const heroIsNext = interviewPick.started;
 
   /** 店舗を押したら、すぐ「この店舗で取材を始めますか？」を出す */
   const pickStore = (st: ScheduledInterviewStore) => {
@@ -2308,7 +2102,6 @@ export function RecordingScreen({
           予定 {scheduledStores.length}件
         </span>
       </div>
-      <ShortcutSetupGuide variant="list" />
 
       {session.pendingResume && (
         <section
@@ -2515,11 +2308,10 @@ export function RecordingScreen({
           </div>
         ) : (
           <>
-            {/* 切り替え：取材予定（いちばん近い1件）／登録店舗／取材一覧 */}
-            <div role="tablist" aria-label="取材タブの切り替え" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
+            {/* 切り替え：取材予定（次の1件）／取材一覧 */}
+            <div role="tablist" aria-label="取材タブの切り替え" className="grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
               {([
                 { id: "scheduled", label: "取材予定", count: null },
-                { id: "customers", label: "登録店舗", count: scheduledStores.length + otherCustomerStores.length },
                 { id: "records", label: "取材一覧", count: filteredRecordings.length },
               ] as const).map((t) => (
                 <button
@@ -2555,7 +2347,7 @@ export function RecordingScreen({
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-main px-2 py-0.5 font-semibold text-on-main">
-                      {heroIsNext ? "次の取材先" : "いちばん近い取材予定"}
+                      {heroIsNext ? "次の取材先" : "次の取材予定"}
                     </span>
                     {heroStore.appointmentDate === todayYmd && (
                       <span className="gurupo-type-badge gurupo-nowrap rounded-badge bg-surface-2 px-1.5 py-0.5 font-semibold text-ink">
@@ -2594,7 +2386,7 @@ export function RecordingScreen({
               ) : (
                 <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-5 text-center">
                   <p className="text-xs font-medium text-sub">
-                    取材予定はありません。「登録店舗」から選ぶか、上の検索で探してください。
+                    これからの取材予定はありません。下の登録店舗から選ぶか、上の検索で探してください。
                   </p>
                   <button
                     type="button"
@@ -2612,73 +2404,31 @@ export function RecordingScreen({
               )
             )}
 
-            {storeSourceTab === "customers" && (
-              <div className="space-y-3">
-                {hiddenDuplicateCount > 0 && (
-                  <p className="text-xs font-medium text-sub">
-                    同じ店名・住所の重複 {hiddenDuplicateCount} 件をまとめて表示しています
-                  </p>
-                )}
-                {otherScheduledOrdered.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-sub">取材予定のある店舗（近い順・{otherScheduledOrdered.length}件）</p>
-                    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-                      {(showAllScheduled ? otherScheduledOrdered : otherScheduledOrdered.slice(0, STORE_LIST_INITIAL)).map((st) =>
-                        renderStoreRow(st, true)
-                      )}
-                    </div>
-                    {otherScheduledOrdered.length > STORE_LIST_INITIAL && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllScheduled((v) => !v)}
-                        className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                      >
-                        {showAllScheduled ? "閉じる" : `もっと見る（残り${otherScheduledOrdered.length - STORE_LIST_INITIAL}件）`}
-                      </button>
-                    )}
+            {storeSourceTab === "scheduled" && !loadingAppts && customerCandidates.length > 0 && (
+              /* 登録店舗の候補。押すと「取材を始めますか？」 */
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-sub">登録店舗から選ぶ（{customerCandidates.length}件）</p>
+                <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+                  <div className="-mb-px grid md:-mr-px md:grid-cols-2 xl:grid-cols-3">
+                    {(showAllCandidates ? customerCandidates : customerCandidates.slice(0, CANDIDATE_INITIAL)).map((st) => (
+                      <div key={st.id} className="border-b border-line md:border-r">
+                        {renderStoreRow(st, false)}
+                      </div>
+                    ))}
                   </div>
-                )}
-                {filteredPendingCustomers.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-sub">まだ取材していない店舗（{filteredPendingCustomers.length}件）</p>
-                    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-                      {visiblePendingCustomers.map((st) => renderStoreRow(st, false))}
-                    </div>
-                    {filteredPendingCustomers.length > STORE_LIST_INITIAL && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllPending((v) => !v)}
-                        className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                      >
-                        {showAllPending ? "閉じる" : `もっと見る（残り${filteredPendingCustomers.length - STORE_LIST_INITIAL}件）`}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {filteredInterviewedCustomers.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-sub">取材済みの店舗（{filteredInterviewedCustomers.length}件）</p>
-                    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-                      {visibleInterviewedCustomers.map((st) => renderStoreRow(st, false))}
-                    </div>
-                    {filteredInterviewedCustomers.length > STORE_LIST_INITIAL && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllInterviewed((v) => !v)}
-                        className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                      >
-                        {showAllInterviewed ? "閉じる" : `もっと見る（残り${filteredInterviewedCustomers.length - STORE_LIST_INITIAL}件）`}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {!loadingAppts && otherScheduledOrdered.length === 0 && filteredOtherCustomers.length === 0 && (
-                  <p className="rounded-control border border-dashed border-line px-3 py-4 text-center text-xs font-medium text-sub">
-                    登録店舗はまだありません。上の検索で探せます。
-                  </p>
+                </div>
+                {customerCandidates.length > CANDIDATE_INITIAL && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCandidates((v) => !v)}
+                    className="min-h-[44px] w-full rounded-control text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                  >
+                    {showAllCandidates ? "閉じる" : `もっと見る（残り${customerCandidates.length - CANDIDATE_INITIAL}件）`}
+                  </button>
                 )}
               </div>
             )}
+
           </>
         )}
         {confirmStartStore && (
@@ -2733,7 +2483,6 @@ export function RecordingScreen({
                     if (target.id) {
                       rememberStartedInterview(target.id, getLocalTodayYmd(), profile.uid);
                       clearProposedNext(profile.uid);
-                      setNextAfterDone(null);
                     }
                   }}
                   className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
