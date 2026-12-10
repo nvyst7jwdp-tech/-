@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import {
   GURUPO_RECORD_SHORTCUT_NAME,
+  GURUPO_STOP_SHORTCUT_NAME,
   SCGUIDE_MARKER,
   cancelShortcutOpenWatch,
   copyRecordShortcutName,
@@ -119,6 +120,10 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
         </li>
         <li>「完了」を押す</li>
       </ol>
+      <p className="text-xs font-medium text-sub">
+        取材を終えたとき用に、もう1つ「<span className="font-semibold text-ink">{GURUPO_STOP_SHORTCUT_NAME}</span>
+        」（アクションは、ボイスメモの「録音を停止」）も作っておくと、取材を完了したあとに録音を止められます。
+      </p>
       <div className="grid grid-cols-1 gap-2">
         <button
           type="button"

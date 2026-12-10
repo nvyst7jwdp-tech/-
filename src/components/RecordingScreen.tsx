@@ -104,7 +104,12 @@ import {
   updateSessionFields,
   type InterviewStep,
 } from "../services/interviewSessionStore";
-import { isAppleMobileDevice, openGurupoRecordShortcut } from "../lib/externalRecorder";
+import {
+  GURUPO_STOP_SHORTCUT_NAME,
+  isAppleMobileDevice,
+  openGurupoRecordShortcut,
+  openGurupoStopShortcut,
+} from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
 import { getGenreIllust } from "../lib/genreMark";
 
@@ -167,6 +172,49 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
         </button>
       ) : null}
       {apple && first ? <ShortcutSetupGuide variant="session" /> : null}
+    </section>
+  );
+}
+
+/**
+ * 取材を完了して保存したあとの、ボイスメモの録音を止める案内（iPhone / iPad のみ）。
+ * 保存を終えてから出す。保存の途中でショートカットへ移ると、端末の都合で保存が止まるおそれがあるため。
+ * ボタンでショートカット「ぐるポ取材停止」を呼び、戻ってきたら止まったかを利用者がボイスメモで確かめる。
+ */
+function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <section
+      data-gurupo-voicememo-stop="gurupo-voicememo-stop"
+      className="space-y-2 rounded-card border border-line bg-surface p-3.5 shadow-sm"
+    >
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+        <Mic className="h-4 w-4 text-main-text" />
+        <span>ボイスメモの録音を止めてください</span>
+      </p>
+      <p className="text-xs font-medium text-sub">
+        {asked
+          ? "録音が止まったか、ボイスメモを開いて確かめてください。止まっていなければ、ボイスメモの赤い停止ボタンを押してください。確かめたら、下のボタンでこの案内を閉じます。"
+          : "文字起こしを貼る前に、録音を止めます。下のボタンでショートカット「" + GURUPO_STOP_SHORTCUT_NAME + "」が動きます。"}
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          openGurupoStopShortcut();
+          setAsked(true);
+        }}
+        className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control bg-main text-sm font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+      >
+        <Mic className="h-4 w-4" />
+        <span>{asked ? "もう一度、録音を止める" : "録音を止める"}</span>
+      </button>
+      <button
+        type="button"
+        onClick={onDone}
+        className="min-h-[44px] w-full rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+      >
+        録音が止まったことを確かめた
+      </button>
     </section>
   );
 }
@@ -348,6 +396,8 @@ export function RecordingScreen({
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
   const [manusImportOpen, setManusImportOpen] = useState(false);
+  // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
+  const [stopPromptOpen, setStopPromptOpen] = useState(false);
   const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
   const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
   /** Claude の取り込み画面を開く（店舗と取り込み先の記録が分かっていれば選択済みにする） */
@@ -501,6 +551,7 @@ export function RecordingScreen({
   useEffect(() => {
     if (!finishedRecord) return;
     clearFinishedRecord();
+    if (isAppleMobileDevice()) setStopPromptOpen(true);
     setSelectedDetailId(null);
     setManusImportStore({ id: finishedRecord.storeId, name: finishedRecord.storeName });
     setManusImportRecordId(finishedRecord.recordId);
@@ -764,8 +815,12 @@ export function RecordingScreen({
   const displayError = localError || session.errorMsg;
   const displayStatus = localStatus || session.statusMsg;
 
+  const stopPrompt = stopPromptOpen ? <VoiceMemoStopPrompt onDone={() => setStopPromptOpen(false)} /> : null;
+
   if (manusImportOpen) {
     return (
+      <div className="space-y-3">
+        {stopPrompt}
       <ManusAnalysisImportFlow
         profile={profile}
         scheduledStores={scheduledStores}
@@ -786,6 +841,7 @@ export function RecordingScreen({
           setSelectedDetailId(null);
         }}
       />
+      </div>
     );
   }
 
@@ -2284,6 +2340,7 @@ export function RecordingScreen({
           {startNoticeText}
         </p>
       )}
+      {stopPrompt}
       {displayStatus && (
         <p className="rounded-card border border-success/40 bg-success-soft px-3.5 py-2.5 text-xs font-semibold text-success-text">
           {displayStatus}
