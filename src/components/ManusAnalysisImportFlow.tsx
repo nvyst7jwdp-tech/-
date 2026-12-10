@@ -20,6 +20,7 @@ import type {
 import { createRecordingDocId, getLocalTodayYmd, saveManusAnalysisImport } from "../services/recordingService";
 import type { StoreRecord } from "../services/storesService";
 import { buildClaudeAnalysisPrompt, extractJsonText } from "../lib/claudeAnalysisPrompt";
+import { parseSourceLinkData, type SourceRef, type SourceSection } from "../lib/transcriptLink";
 
 type Step = "store" | "paste" | "review" | "done";
 type EditableFields = {
@@ -162,6 +163,41 @@ function parseEditable(fields: EditableFields): ImportAnalysis {
     feedback,
     tasks: fields.tasks.split("\n"),
   });
+}
+
+/** 項目の数（結びつきを使ってよいか確かめるため） */
+function sectionCounts(a: ImportAnalysis): Record<SourceSection, number> {
+  return {
+    summary: a.summaryPoints.length,
+    proposal: a.productProposals.length,
+    out: a.outPoints.length,
+    good: a.feedback.goodPoints.length,
+    improve: a.feedback.improvements.length,
+    next: (a.feedback.nextAdvices ?? []).length,
+    task: a.tasks.length,
+  };
+}
+
+/**
+ * 貼り付けた答えから、話し手ごとの会話と、各項目の元になった会話を読む（gurupo-srclink）。
+ * 確認画面で項目を足したり消したりした種類は、番号がずれるので結びつきを使わない。
+ */
+function sourceLinkFromPaste(
+  pasteText: string,
+  transcript: string,
+  edited: ImportAnalysis | null
+): { turns: { speaker: string; text: string }[]; refs: SourceRef[] } | null {
+  try {
+    const raw: unknown = JSON.parse(extractJsonText(pasteText));
+    const link = parseSourceLinkData(raw, transcript);
+    if (!link) return null;
+    if (!edited) return link;
+    const before = sectionCounts(parseAnalysis(raw));
+    const after = sectionCounts(edited);
+    return { turns: link.turns, refs: link.refs.filter((r) => before[r.section] === after[r.section]) };
+  } catch {
+    return null;
+  }
 }
 
 function loadDraft(uid: string): LocalDraft | null {
@@ -593,6 +629,7 @@ export function ManusAnalysisImportFlow({
             analysis,
             // 記録にまだ文字起こしがないときだけ、貼った文字起こしを残す
             transcript: recordTranscript ? undefined : transcriptText,
+            sourceLink: sourceLinkFromPaste(pasteText, transcriptForPrompt, analysis),
           }),
           timeout,
         ]);
@@ -937,6 +974,17 @@ export function ManusAnalysisImportFlow({
             {selectedStore?.name ?? "店舗未選択"}／{selectedRecord?.title ?? (targetId ? "選択した記録" : "新しい記録")}に保存。取り消せません。
             {selectedRecord ? <p className="mt-1 text-xs font-medium text-sub">既存の自分の記録の5項目を置き換えます。差分を確認してください。</p> : null}
           </div>
+          {(() => {
+            // 話し手ごとの会話と、元の会話の結びつきが読めたか（gurupo-srclink）
+            const link = sourceLinkFromPaste(pasteText, transcriptForPrompt, null);
+            return (
+              <p className="rounded-control bg-canvas px-3 py-2 text-xs font-medium text-sub">
+                {link
+                  ? `話し手を分けた会話（${link.turns.length}件）と、各項目の元になった会話の場所も一緒に保存します。`
+                  : "話し手を分けた会話は読み取れませんでした。5項目だけ保存します（元の会話の場所は、文章の似ている所から表示します）。"}
+              </p>
+            );
+          })()}
           {([
             ["summaryPoints", "要点", "1行に1項目を入力してください。"],
             ["productProposals", "商材提案", ""],

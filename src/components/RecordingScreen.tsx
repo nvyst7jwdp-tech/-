@@ -45,7 +45,6 @@ import {
   type InterviewOutcome,
   type RecordingRecord,
   type ScheduledInterviewStore,
-  type TranscriptTag,
 } from "../services/recordingService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
 import {
@@ -112,6 +111,12 @@ import {
 } from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
 import { GenreTile } from "./GenreTile";
+import {
+  SOURCE_SECTION_LABEL,
+  buildDisplaySegments,
+  findSourceSegments,
+  type SourceSection,
+} from "../lib/transcriptLink";
 import { getGenreIllust } from "../lib/genreMark";
 
 const INTERVIEW_STEPS = [
@@ -414,8 +419,10 @@ export function RecordingScreen({
     setManusImportOpen(true);
   };
   const [detailTab, setDetailTab] = useState<DetailAnalysisTab>("summary");
-  const [transcriptTagFilter, setTranscriptTagFilter] = useState<"すべて" | TranscriptTag>("すべて");
-  const [activeSummaryIdx, setActiveSummaryIdx] = useState<number | null>(null);
+  // 解析結果の項目を押したら、その元になった会話に印を付ける（gurupo-srclink）
+  const [activeSource, setActiveSource] = useState<{ section: SourceSection; index: number } | null>(null);
+  // スマホ（iPad より狭い画面）は、まとめと文字起こしを切り替えて見る
+  const [detailMobileView, setDetailMobileView] = useState<"analysis" | "transcript">("analysis");
   const turnRefs = useRef<Record<number, HTMLDivElement | null>>({});
   /** 要点から飛んだ先の会話を一時的に色付けする（gurupo-quote-flash）。seq で同じ行でも付け直す */
   const [flashTurn, setFlashTurn] = useState<{ idx: number; seq: number } | null>(null);
@@ -1614,18 +1621,62 @@ export function RecordingScreen({
               proposalCount: selectedDetail.productProposals.length,
               durationSec: selectedDetail.durationSec,
             });
-          const TAG_STYLES: Record<TranscriptTag, string> = {
-            要点: "bg-appo-soft text-appo-text border-appo/40",
-            商材提案: "bg-warning-soft text-warning-text border-warning/40",
-            アウト: "bg-error-soft text-error-text border-error/40",
-            フィードバック: "bg-success-soft text-success-text border-success/40",
+          // 文字起こしを会話のまとまりにする（話し手ごと。話し手が無い記録は文の区切りで）（gurupo-srclink）
+          const { segments, hasSpeakers } = buildDisplaySegments({
+            turns: selectedDetail.transcriptTurns,
+            transcript: selectedDetail.transcript || selectedDetail.sourceTranscript || "",
+          });
+          const fb = selectedDetail.feedback;
+          const itemTextOf = (section: SourceSection, index: number): string => {
+            if (section === "summary") return selectedDetail.summaryPoints[index] ?? "";
+            if (section === "out") return selectedDetail.outPoints[index] ?? "";
+            if (section === "task") return selectedDetail.tasks[index]?.text ?? "";
+            if (section === "good") return fb?.goodPoints[index] ?? "";
+            if (section === "improve") return fb?.improvements[index] ?? "";
+            if (section === "next") return fb?.nextAdvices?.[index] ?? fb?.nextAdvice ?? "";
+            const pr = selectedDetail.productProposals[index];
+            return pr ? [pr.productName, ...(pr.evidences ?? []), pr.evidence].filter(Boolean).join(" ") : "";
           };
-          const filteredTurns =
-            transcriptTagFilter === "すべて"
-              ? selectedDetail.transcriptTurns
-              : selectedDetail.transcriptTurns.filter((tr) =>
-                  tr.tags.includes(transcriptTagFilter)
-                );
+          const matchOf = (section: SourceSection, index: number) =>
+            findSourceSegments({
+              section,
+              index,
+              itemText: itemTextOf(section, index),
+              refs: selectedDetail.sourceRefs,
+              segments,
+            });
+          const activeMatch = activeSource ? matchOf(activeSource.section, activeSource.index) : null;
+          const markedSet = new Set(activeMatch?.turns ?? []);
+          const activeLabel = activeSource
+            ? `${SOURCE_SECTION_LABEL[activeSource.section]}${activeSource.index + 1}`
+            : "";
+          const isActive = (section: SourceSection, index: number) =>
+            activeSource?.section === section && activeSource.index === index;
+          const scrollToMarked = (turns: number[]) => {
+            if (turns.length === 0) return;
+            window.setTimeout(() => {
+              const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+              turnRefs.current[turns[0]]?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+              setFlashTurn({ idx: turns[0], seq: Date.now() });
+            }, 80);
+          };
+          /** 項目を押したら、元になった会話に印を付けて見せる。スマホは文字起こしに切り替える */
+          const showSource = (section: SourceSection, index: number) => {
+            setActiveSource({ section, index });
+            if (!window.matchMedia?.("(min-width: 768px)").matches) setDetailMobileView("transcript");
+            scrollToMarked(matchOf(section, index).turns);
+          };
+          const canReanalyze =
+            selectedDetail.ownerUid === profile.uid && Boolean(selectedDetail.storeName);
+          const openReanalyze = () => {
+            setManusImportStore({ id: selectedDetail.storeId ?? "", name: selectedDetail.storeName ?? "" });
+            setManusImportRecordId(selectedDetail.id);
+            setManusImportOpen(true);
+          };
+          /** 項目の右に付ける「会話」の目印 */
+          const sourceHint = (
+            <MessageSquareText aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-line-strong" />
+          );
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
@@ -1696,9 +1747,34 @@ export function RecordingScreen({
               </section>
               )}
 
+              {/* スマホは「まとめ」と「文字起こし」を切り替える（iPad 以上は左右に並べる）（gurupo-srclink） */}
+              <div role="tablist" aria-label="表示の切り替え" className="sticky top-0 z-10 grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1 shadow-card md:hidden">
+                {([
+                  ["analysis", "まとめ"],
+                  ["transcript", "文字起こし"],
+                ] as const).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={detailMobileView === id}
+                    onClick={() => {
+                      setDetailMobileView(id);
+                      if (id === "transcript" && activeMatch) scrollToMarked(activeMatch.turns);
+                    }}
+                    className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-full text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                      detailMobileView === id ? "bg-surface font-semibold text-ink shadow-card" : "font-medium text-sub"
+                    }`}
+                  >
+                    {id === "transcript" ? <MessageSquareText className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+
               {/* iPad横画面・デスクトップでは左右2カラム表示 */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">
-                <div className="space-y-4 md:col-span-7">
+                <div className={`space-y-4 md:col-span-7 ${detailMobileView === "transcript" ? "hidden md:block" : ""}`}>
                   {/* 横切り替えタブ：要点 / 商材提案 / タスク / アウト / フィードバック */}
                   <div role="tablist" aria-label="解析結果" className="gurupo-hscroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
                     {analysisTabs.map((t) => (
@@ -1719,6 +1795,10 @@ export function RecordingScreen({
                     ))}
                   </div>
 
+                  <p className="px-1 text-[11px] font-medium text-sub">
+                    項目を押すと、元になった会話に印が付きます。
+                  </p>
+
                   {/* タブの中身：切り替えたらふわっと出す（opacity だけ） */}
                   <div key={detailTab} className="gurupo-screen-enter space-y-4">
 
@@ -1731,49 +1811,28 @@ export function RecordingScreen({
                       {selectedDetail.summaryPoints.length > 0 ? (
                         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-control border border-line">
                           {selectedDetail.summaryPoints.map((pt, idx) => {
-                            const isLinked = activeSummaryIdx === idx;
+                            const isLinked = isActive("summary", idx);
                             return (
                               <li key={idx}>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setActiveSummaryIdx(idx);
-                                    setTranscriptTagFilter("すべて");
-                                    const turns = selectedDetail.transcriptTurns;
-                                    let targetIdx = turns.findIndex((t) => t.summaryIndex === idx);
-                                    if (targetIdx < 0) {
-                                      const keyTurns = turns
-                                        .map((t, ti) => ({ t, ti }))
-                                        .filter(({ t }) => t.tags.includes("要点"));
-                                      if (keyTurns.length > 0) {
-                                        targetIdx = keyTurns[idx % keyTurns.length].ti;
-                                      }
-                                    }
-                                    if (targetIdx >= 0) {
-                                      setTimeout(() => {
-                                        turnRefs.current[targetIdx]?.scrollIntoView({
-                                          behavior: "smooth",
-                                          block: "center",
-                                        });
-                                        // 飛んだ先の会話を一時的に色付けする（gurupo-quote-flash）
-                                        setFlashTurn({ idx: targetIdx, seq: Date.now() });
-                                      }, 60);
-                                    }
-                                  }}
-                                  className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control px-3 py-2.5 text-left text-xs font-medium leading-relaxed transition-none [-webkit-tap-highlight-color:transparent] ${
+                                  aria-pressed={isLinked}
+                                  onClick={() => showSource("summary", idx)}
+                                  className={`flex min-h-[44px] w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs font-medium leading-relaxed transition-none [-webkit-tap-highlight-color:transparent] ${
                                     isLinked
-                                      ? "bg-appo-soft text-appo-text"
+                                      ? "bg-warning-soft text-ink"
                                       : "text-ink active:bg-surface-2"
                                   }`}
                                 >
                                   <span
                                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white ${
-                                      isLinked ? "bg-appo" : "bg-accent"
+                                      isLinked ? "bg-warning" : "bg-accent"
                                     }`}
                                   >
                                     {idx + 1}
                                   </span>
-                                  <span className="whitespace-pre-line">{pt}</span>
+                                  <span className="min-w-0 flex-1 whitespace-pre-line">{pt}</span>
+                                  {sourceHint}
                                 </button>
                               </li>
                             );
@@ -1848,6 +1907,19 @@ export function RecordingScreen({
                                 <span className="rounded-badge bg-main px-2.5 py-1 text-xs font-semibold text-white">
                                   {pr.productName || "提案商材"}
                                 </span>
+                                <button
+                                  type="button"
+                                  aria-pressed={isActive("proposal", idx)}
+                                  onClick={() => showSource("proposal", idx)}
+                                  className={`flex min-h-[44px] shrink-0 items-center gap-1 rounded-full border px-3 text-[11px] font-medium transition-none [-webkit-tap-highlight-color:transparent] ${
+                                    isActive("proposal", idx)
+                                      ? "border-warning bg-warning-soft text-warning-text"
+                                      : "border-line bg-surface text-sub active:bg-surface-2"
+                                  }`}
+                                >
+                                  <MessageSquareText className="h-3.5 w-3.5" />
+                                  <span>元の会話</span>
+                                </button>
                               </div>
                               {((pr.evidences && pr.evidences.length > 0) || pr.evidence) && (
                                 <div className="rounded-badge bg-white/75 p-2.5">
@@ -1935,9 +2007,9 @@ export function RecordingScreen({
                       </div>
                       {selectedDetail.tasks.length > 0 ? (
                         <div className="mt-2.5 space-y-2">
-                          {selectedDetail.tasks.map((task) => (
+                          {selectedDetail.tasks.map((task, tIdx) => (
+                            <div key={task.id} className="flex items-stretch gap-1.5">
                             <button
-                              key={task.id}
                               type="button"
                               onClick={() => void toggleTaskDone(selectedDetail, task.id)}
                               className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control border-2 px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
@@ -1953,6 +2025,20 @@ export function RecordingScreen({
                               />
                               <span className="leading-relaxed">{task.text}</span>
                             </button>
+                            <button
+                              type="button"
+                              aria-label={`タスク${tIdx + 1}の元になった会話を見る`}
+                              aria-pressed={isActive("task", tIdx)}
+                              onClick={() => showSource("task", tIdx)}
+                              className={`flex w-11 shrink-0 items-center justify-center rounded-control border transition-none [-webkit-tap-highlight-color:transparent] ${
+                                isActive("task", tIdx)
+                                  ? "border-warning bg-warning-soft text-warning-text"
+                                  : "border-line bg-surface text-sub active:bg-surface-2"
+                              }`}
+                            >
+                              <MessageSquareText className="h-4 w-4" />
+                            </button>
+                            </div>
                           ))}
                         </div>
                       ) : (
@@ -1970,11 +2056,20 @@ export function RecordingScreen({
                       {selectedDetail.outPoints.length > 0 ? (
                         <ul className="mt-2.5 space-y-2">
                           {selectedDetail.outPoints.map((op, idx) => (
-                            <li
-                              key={idx}
-                              className="rounded-control border border-error/40 bg-error-soft px-3 py-2.5 text-xs font-semibold leading-relaxed text-error-text"
-                            >
-                              ・{op}
+                            <li key={idx}>
+                              <button
+                                type="button"
+                                aria-pressed={isActive("out", idx)}
+                                onClick={() => showSource("out", idx)}
+                                className={`flex min-h-[44px] w-full items-start gap-2 rounded-control border px-3 py-2.5 text-left text-xs font-semibold leading-relaxed text-error-text transition-none [-webkit-tap-highlight-color:transparent] ${
+                                  isActive("out", idx)
+                                    ? "border-warning bg-warning-soft"
+                                    : "border-error/40 bg-error-soft active:bg-surface-2"
+                                }`}
+                              >
+                                <span className="min-w-0 flex-1">・{op}</span>
+                                {sourceHint}
+                              </button>
                             </li>
                           ))}
                         </ul>
@@ -1994,7 +2089,19 @@ export function RecordingScreen({
                         </p>
                         <ul className="mt-1.5 space-y-1 text-xs font-semibold leading-relaxed text-success-text">
                           {selectedDetail.feedback.goodPoints.map((g, i) => (
-                            <li key={i}>・{g}</li>
+                            <li key={i}>
+                              <button
+                                type="button"
+                                aria-pressed={isActive("good", i)}
+                                onClick={() => showSource("good", i)}
+                                className={`flex min-h-[44px] w-full items-start gap-2 rounded-control px-2 py-1.5 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
+                                  isActive("good", i) ? "bg-warning-soft text-ink" : "active:bg-surface/70"
+                                }`}
+                              >
+                                <span className="min-w-0 flex-1">・{g}</span>
+                                {sourceHint}
+                              </button>
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -2007,8 +2114,20 @@ export function RecordingScreen({
                           </p>
                           <ul className="mt-1.5 space-y-1 text-xs font-semibold leading-relaxed text-warning-text">
                             {selectedDetail.feedback.improvements.map((imp, i) => (
-                              <li key={i}>・{imp}</li>
-                            ))}
+                            <li key={i}>
+                              <button
+                                type="button"
+                                aria-pressed={isActive("improve", i)}
+                                onClick={() => showSource("improve", i)}
+                                className={`flex min-h-[44px] w-full items-start gap-2 rounded-control px-2 py-1.5 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
+                                  isActive("improve", i) ? "bg-warning-soft text-ink" : "active:bg-surface/70"
+                                }`}
+                              >
+                                <span className="min-w-0 flex-1">・{imp}</span>
+                                {sourceHint}
+                              </button>
+                            </li>
+                          ))}
                           </ul>
                         </div>
                       )}
@@ -2020,9 +2139,21 @@ export function RecordingScreen({
                         </p>
                         {selectedDetail.feedback.nextAdvices && selectedDetail.feedback.nextAdvices.length > 0 ? (
                           <ul className="mt-1.5 space-y-1 text-xs font-semibold leading-relaxed text-ink">
-                            {selectedDetail.feedback.nextAdvices.map((na, i) => (
-                              <li key={i}>・{na}</li>
-                            ))}
+                            {(selectedDetail.feedback.nextAdvices ?? []).map((na, i) => (
+                            <li key={i}>
+                              <button
+                                type="button"
+                                aria-pressed={isActive("next", i)}
+                                onClick={() => showSource("next", i)}
+                                className={`flex min-h-[44px] w-full items-start gap-2 rounded-control px-2 py-1.5 text-left transition-none [-webkit-tap-highlight-color:transparent] ${
+                                  isActive("next", i) ? "bg-warning-soft text-ink" : "active:bg-surface/70"
+                                }`}
+                              >
+                                <span className="min-w-0 flex-1">・{na}</span>
+                                {sourceHint}
+                              </button>
+                            </li>
+                          ))}
                           </ul>
                         ) : (
                           <p className="mt-1 text-xs font-semibold leading-relaxed text-ink">
@@ -2035,43 +2166,64 @@ export function RecordingScreen({
                   </div>
                 </div>
 
-                {/* 右カラム（縦画面では下部）：話者分離・ハイライト付き文字起こし */}
+                {/* 右カラム（スマホは「文字起こし」に切り替えたとき）：話し手ごとの会話。押した項目の元の会話に印を付ける（gurupo-srclink） */}
                 <section
                   data-gurupo-transcriptfix={GURUPO_TRANSCRIPTFIX} data-gurupo-transcriptfix2={GURUPO_TRANSCRIPTFIX2}
-                  className="rounded-card border border-line bg-surface p-4 md:col-span-5"
+                  className={`rounded-card border border-line bg-surface p-4 md:col-span-5 ${detailMobileView === "analysis" ? "hidden md:block" : ""}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-ink">文字起こし（話者分離）</h3>
+                    <h3 className="text-sm font-semibold text-ink">文字起こし</h3>
+                    {hasSpeakers && (
+                      <span className="flex items-center gap-2 text-[11px] font-medium text-sub">
+                        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-accent" />営業</span>
+                        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-main" />お店</span>
+                      </span>
+                    )}
                   </div>
 
-                  {selectedDetail.transcriptTurns.length > 0 && (
-                    <div className="mt-2 flex gap-1 overflow-x-auto gurupo-hscroll pb-1">
-                      {(["すべて", "要点", "商材提案", "アウト", "フィードバック"] as const).map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => setTranscriptTagFilter(tag)}
-                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                            transcriptTagFilter === tag
-                              ? "border-main bg-main text-on-main"
-                              : "border-line bg-surface text-sub"
-                          }`}
-                        >
-                          {tag}
-                        </button>
-                      ))}
+                  {activeSource && (
+                    <div className="mt-2 flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-xs font-medium text-warning-text">
+                      <span className="min-w-0 flex-1">
+                        {activeMatch && activeMatch.turns.length > 0
+                          ? `「${activeLabel}」の元になった会話に印を付けています${activeMatch.guessed ? "（文章が似ている所からの推定）" : ""}。`
+                          : `「${activeLabel}」の元になった会話は見つかりませんでした。`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSource(null);
+                          setDetailMobileView("analysis");
+                        }}
+                        className="-my-1 min-h-[32px] shrink-0 rounded-full border border-warning/40 bg-surface px-2.5 text-[11px] font-semibold text-warning-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      >
+                        <span className="md:hidden">まとめに戻る</span>
+                        <span className="hidden md:inline">印を消す</span>
+                      </button>
                     </div>
                   )}
 
-                  {filteredTurns.length > 0 ? (
-                    <div className="mt-3 max-h-[580px] space-y-3 overflow-y-auto pr-1">
-                      {filteredTurns.map((turn, idx) => {
-                        const isStaff = /担当|営業|スタッフ/.test(turn.speaker);
-                        const hasHighlight = turn.tags.length > 0;
-                        const isSummaryMatch =
-                          activeSummaryIdx !== null && turn.summaryIndex === activeSummaryIdx;
-                        const quote = turn.evidenceQuote?.trim();
-                        const quoteIdx = quote ? turn.text.indexOf(quote) : -1;
+                  {segments.length > 0 && !hasSpeakers && (
+                    <div className="mt-2 space-y-2 rounded-control bg-canvas px-3 py-2 text-[11px] font-medium text-sub">
+                      <p>この文字起こしには話し手の区別がありません。Claudeで解析し直すと、営業とお店の発言に分けて表示します。</p>
+                      {canReanalyze && (
+                        <button
+                          type="button"
+                          onClick={openReanalyze}
+                          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-accent/40 bg-surface text-xs font-semibold text-accent-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                        >
+                          <FileText className="h-4 w-4" />
+                          <span>Claudeで解析し直して話し手を分ける</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {segments.length > 0 ? (
+                    <div className="mt-3 space-y-4 md:max-h-[640px] md:overflow-y-auto md:pr-1">
+                      {segments.map((seg, idx) => {
+                        const sales = seg.speaker === "営業";
+                        const shop = seg.speaker === "お店";
+                        const marked = markedSet.has(idx);
                         const isFlash = flashTurn?.idx === idx;
                         return (
                           <div
@@ -2079,66 +2231,45 @@ export function RecordingScreen({
                             ref={(el) => {
                               turnRefs.current[idx] = el;
                             }}
-                            className={`rounded-card border p-3.5 text-xs ${
-                              isSummaryMatch
-                                ? "border-appo/50 bg-appo-soft/80"
-                                : isStaff
-                                ? "border-line bg-surface"
-                                : "border-line bg-main-soft/60"
+                            className={`scroll-mt-24 rounded-control px-3 py-2.5 ${
+                              marked
+                                ? "bg-warning-soft ring-2 ring-warning"
+                                : shop
+                                ? "bg-main-soft/50"
+                                : sales
+                                ? "bg-accent-soft/50"
+                                : "bg-canvas"
                             }${isFlash ? " gurupo-quote-flash" : ""}`}
                           >
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`rounded-badge px-2 py-0.5 text-[11px] font-semibold ${
-                                  isStaff
-                                    ? "bg-accent text-white"
-                                    : "bg-main text-white"
-                                }`}
-                              >
-                                {turn.speaker}
-                              </span>
-                              {turn.tags.map((tg) => (
-                                <span
-                                  key={tg}
-                                  className={`rounded-full border px-1.5 py-0.5 text-[11px] font-semibold ${
-                                    TAG_STYLES[tg] ?? "border-line bg-surface text-sub"
-                                  }`}
-                                >
-                                  {tg}
-                                </span>
-                              ))}
-                            </div>
-                            <p className="mt-2 whitespace-pre-line font-medium leading-relaxed text-ink">
-                              {quoteIdx >= 0 && quote ? (
-                                <>
-                                  {turn.text.slice(0, quoteIdx)}
-                                  <span className="rounded bg-appo-soft/80 px-1 py-0.5 font-semibold text-appo-text underline decoration-appo-text decoration-2 underline-offset-4">
-                                    {quote}
+                            {(seg.speaker || marked) && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {seg.speaker && (
+                                  <span
+                                    className={`text-[11px] font-semibold ${
+                                      sales ? "text-accent-text" : shop ? "text-main-text" : "text-sub"
+                                    }`}
+                                  >
+                                    {seg.speaker}
                                   </span>
-                                  {turn.text.slice(quoteIdx + quote.length)}
-                                </>
-                              ) : hasHighlight ? (
-                                <span className="underline decoration-main-text/60 decoration-2 underline-offset-4">
-                                  {turn.text}
-                                </span>
-                              ) : (
-                                turn.text
-                              )}
-                            </p>
-                            {turn.highlightReason && (
-                              <p className="mt-1.5 rounded-badge bg-white/80 px-2 py-1 text-[11px] font-semibold text-main-text">
-                                → {turn.highlightReason}
-                              </p>
+                                )}
+                                {marked && (
+                                  <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-white">
+                                    {activeLabel}
+                                  </span>
+                                )}
+                              </div>
                             )}
+                            <p
+                              className={`whitespace-pre-line text-[13px] font-medium leading-relaxed text-ink ${
+                                seg.speaker || marked ? "mt-1" : ""
+                              } ${marked ? "underline decoration-warning decoration-2 underline-offset-4" : ""}`}
+                            >
+                              {seg.text}
+                            </p>
                           </div>
                         );
                       })}
                     </div>
-                  ) : selectedDetail.transcript || selectedDetail.sourceTranscript ? (
-                    // 取り込んだ原文は sourceTranscript にだけ保存する（gurupo-transcriptfix）
-                    <p className="mt-2 whitespace-pre-wrap rounded-control bg-surface p-3 text-xs font-medium leading-relaxed text-sub">
-                      {selectedDetail.transcript || selectedDetail.sourceTranscript}
-                    </p>
                   ) : (
                     <p className="mt-2 text-xs font-medium text-sub">文字起こしデータはありません。</p>
                   )}
@@ -2906,6 +3037,8 @@ export function RecordingScreen({
                   onClick={() => {
                     if (!isUploadingTemp) {
                       setDetailTab("summary");
+                      setActiveSource(null);
+                      setDetailMobileView("analysis");
                       setSelectedDetailId(rec.id);
                     }
                   }}
