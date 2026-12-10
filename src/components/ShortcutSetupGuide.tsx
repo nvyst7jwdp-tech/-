@@ -122,7 +122,7 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
       </ol>
       <p className="text-xs font-medium text-sub">
         取材を終えたとき用に、もう1つ「<span className="font-semibold text-ink">{GURUPO_STOP_SHORTCUT_NAME}</span>
-        」（アクションは、ボイスメモの「録音を停止」）も作っておくと、取材を完了したあとに録音を止められます。
+        」（アクションは「App を開く」で「ボイスメモ」を選ぶ）も作っておくと、取材を完了したあとにボイスメモが開きます。
       </p>
       <div className="grid grid-cols-1 gap-2">
         <button
