@@ -22,6 +22,7 @@ import {
   type CalendarVisitEvent,
 } from "../services/visitCalendarService";
 import { fetchStores, type StoreRecord } from "../services/storesService";
+import { GenreTile } from "./GenreTile";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { ModalPortal } from "./ModalPortal";
 import {
@@ -604,10 +605,19 @@ export function VisitScreen({
                   )}
                 </div>
 
-                <h3 className="text-sm font-semibold text-ink">{ev.storeName}</h3>
-                <p className="text-xs font-medium text-sub">
-                  取材担当：{ev.interviewerName}
-                </p>
+                <div className="flex items-center gap-3">
+                  <GenreTile
+                    genre={((ev.storeId && storesMap[ev.storeId]) || storesMap[`name:${ev.storeName}`])?.genre}
+                    name={ev.storeName}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-semibold text-ink">{ev.storeName}</h3>
+                    <p className="text-xs font-medium text-sub">
+                      取材担当：{ev.interviewerName}
+                    </p>
+                  </div>
+                </div>
                 {ev.address && (
                   <p className="flex items-center gap-1 text-xs text-sub">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
