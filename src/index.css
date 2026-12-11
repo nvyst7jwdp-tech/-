@@ -793,8 +793,35 @@ details[open] > .sd-notes {
   transition: left 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 顧客タブの一覧カード（A＋C）：写真が上から現れる（切り抜き）・道のりの線が伸びる（幅）・輪が描かれる（線の長さ）。transform は使わない */
+@keyframes gurupoPhotoReveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.gurupo-photo-reveal {
+  animation: gurupoPhotoReveal 280ms ease-out backwards;
+}
+@keyframes gurupoLineGrow {
+  from {
+    width: 0;
+  }
+}
+.gurupo-line-grow {
+  animation: gurupoLineGrow 280ms ease-out backwards;
+}
+.gurupo-ring-in {
+  animation: gurupoRingDraw 300ms ease-out backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gurupo-brand-band,
+  .gurupo-photo-reveal,
+  .gurupo-line-grow,
+  .gurupo-ring-in,
   .gurupo-sheet-rise,
   .gurupo-skeleton,
   .gurupo-tab-slider,

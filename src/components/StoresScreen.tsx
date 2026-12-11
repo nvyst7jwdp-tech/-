@@ -10,12 +10,9 @@ import {
   AlertTriangle,
   LocateFixed,
   UserPlus,
-  Sparkles,
-  Trash2,
   ChevronDown,
   ChevronUp,
   ChevronRight,
-  Calendar,
   ClipboardList,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
@@ -81,6 +78,8 @@ import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
+import { CustomerListCard } from "./CustomerListCard";
+import { getLocalTodayYmd } from "../services/recordingService";
 import { CustomerFilterBar } from "./CustomerFilterBar";
 import { useSheetDrag } from "../lib/useSheetDrag";
 import type { SheetLevel } from "../lib/useSheetDrag";
@@ -129,6 +128,7 @@ export function StoresScreen({
 
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const nowTick = useNowTick(60000);
+  const todayYmd = getLocalTodayYmd(new Date(nowTick));
   // コピーで対応中を記録した直後に、この画面の店舗データへ反映する（再取得なし）
   const handleHandlingClaimed = (storeId: string, handling: HandlingInfo) => {
     setStores((prev) => prev.map((s) => (s.id === storeId ? { ...s, ...handling } : s)));
@@ -159,6 +159,8 @@ export function StoresScreen({
   // この画面で、推し量ったジャンルの保存をすでに試した店
   const genreSaveTriedRef = useRef<Set<string>>(new Set());
   const [selectedListStoreId, setSelectedListStoreId] = useState<string | null>(null);
+  // 一覧カードで「メモと提案中の商材」を開いているお店
+  const [memoListStoreId, setMemoListStoreId] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<{
     id: string;
     lat: number;
@@ -1265,186 +1267,80 @@ export function StoresScreen({
                 : "絞り込み条件に合う顧客がありません。"}
             </div>
           ) : (
-            <div className="space-y-3">
-              {filteredCustomers.map((store) => (
-                <article key={store.id} className="rounded-card bg-surface p-4 shadow-card">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-1">
-                      <span className={`rounded-badge px-2 py-1 text-xs font-semibold ${getStatusToken(store.status).badgeClass}`}>
-                        {statusWithSymbol(store.status)}
-                      </span>
-                      <HandlingBadge store={store} now={nowTick} />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-sub">
-                        登録者：{resolveOwnerName(store)}
-                      </span>
-                      {(isLeader || store.ownerUid === profile.uid) && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDeletingStore({ id: store.id, name: store.name.trim() || "店名未設定の店舗" })
-                          }
-                          aria-label={`${store.name.trim() || "店名未設定の店舗"}を削除`}
-                          className="flex h-7 w-7 items-center justify-center rounded-full border border-error/40 bg-error-soft text-error-text active:opacity-80"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-2 flex items-center gap-3">
-                    <GenreTile genre={store.genre} name={store.name} />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-base font-semibold text-ink">
-                        {store.name.trim() || (
-                          <span className="text-sub">（店名未設定）</span>
-                        )}
-                      </h2>
-                      <StoreGenreLine genre={store.genre} name={store.name} inferred={store.genreInferred} />
-                    </div>
-                  </div>
-                  {store.status === "アポ獲得" &&
-                    (store.appointmentDate ||
-                      store.appointmentTime ||
-                      store.interviewerName) && (
-                      <div className="mt-1 space-y-0.5 text-xs font-semibold text-appo-text">
-                        {(store.appointmentDate || store.appointmentTime) && (
-                          <p className="flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5 shrink-0" />
-                            <span>
-                              {store.isFollowUp ? "再対応日時：" : "アポ日時："}{store.appointmentDate} {store.appointmentTime}
-                            </span>
-                          </p>
-                        )}
-                        {(store.interviewerUid || store.interviewerName) && (
-                          <p className="pl-4.5 text-xs">
-                            取材担当：
-                            {(store.interviewerUid && userNameMap.get(store.interviewerUid)) ||
-                              store.interviewerName}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  {store.address && (
-                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-sub">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
-                      <span>{store.address}</span>
-                    </p>
-                  )}
-                  {(store.lastInterviewDate || store.lastInterviewOutcome) && (
-                    <p className="mt-1 inline-flex items-center gap-1 rounded-badge bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink">
-                      <span>最終取材：{store.lastInterviewDate || "—"}</span>
-                      {store.lastInterviewOutcome && (
-                        <span className="text-main-text">（{store.lastInterviewOutcome}）</span>
-                      )}
-                    </p>
-                  )}
-                  {store.contractProducts && store.contractProducts.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {store.contractProducts.map((cp) => (
-                        <span
-                          key={cp}
-                          className="rounded-badge bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text"
-                        >
-                          契約：{cp}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    aria-expanded={trainingStoreId === store.id}
-                    onClick={() => setTrainingStoreId((cur) => (cur === store.id ? null : store.id))}
-                    className="mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-control border border-accent bg-surface px-3 text-[12px] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                  >
-                    <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                    {trainingStoreId === store.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}
-                  </button>
-                  {trainingStoreId === store.id && (
-                    <StoreTrainingShortcuts
-                      storeId={store.id}
-                      uid={profile.uid}
-                      contractProducts={store.contractProducts}
-                      onLearnMore={onOpenTraining}
-                    />
-                  )}
-                  {renderMemoPanel(store.id)}
-                  <div
-                    className={`mt-3 grid gap-1.5 ${canChangeStatus(store) ? "grid-cols-4" : "grid-cols-3"}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleFocusOnMap(store)}
-                      className="flex min-h-[44px] items-center justify-center gap-1 rounded-control border border-line-strong bg-surface text-xs font-semibold text-ink active:opacity-80"
-                    >
-                      <MapPin className="h-3.5 w-3.5 text-main-text" />
-                      <span>地図</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedListStoreId((prev) => (prev === store.id ? null : store.id))
-                      }
-                      className={`flex min-h-[44px] items-center justify-center gap-1 rounded-control border text-xs font-semibold active:opacity-80 ${
-                        selectedListStoreId === store.id
-                          ? "border-main bg-main-soft text-main-text"
-                          : "border-line-strong bg-surface text-ink"
-                      }`}
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-main-text" />
-                      <span>営業情報</span>
-                    </button>
-                    {canChangeStatus(store) && (
-                      <button
-                        type="button"
-                        onClick={() => openEditor(store)}
-                        className="min-h-[44px] rounded-control border border-line-strong bg-surface text-xs font-semibold text-ink active:opacity-80"
-                      >
-                        ステータス
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenStoreRecords
-                          ? onOpenStoreRecords({ id: store.id, name: store.name })
-                          : onNavigateTab("recording")
-                      }
-                      className="min-h-[44px] rounded-control bg-main text-xs font-semibold text-on-main motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-                    >
-                      訪問記録
-                    </button>
-                  </div>
-                  {isHandlingActive(store, nowTick) &&
-                    store.handlingUid === profile.uid &&
-                    !canChangeStatus(store) && (
-                      <p className="mt-1.5 text-[11px] text-sub">
-                        ステータスの変更は担当者のみです
-                      </p>
-                    )}
-                  {selectedListStoreId === store.id && (
-                    <div className="mt-3">
-                      <SalesInsightPanel
-                        key={`list-${store.id}`}
-                        target={{
-                          id: store.id,
-                          name: store.name,
-                          address: store.address,
-                          placeId: store.placeId,
-                        }}
-                        mapsApiKey={mapsApiKey}
-                        geminiApiKey={geminiApiKey}
-                        salesRepName={profile.name}
-                        profile={{ uid: profile.uid, name: profile.name }}
-                        registeredStoreId={store.id}
-                        registeredStoreStatus={store.status}
-                        onHandlingClaimed={handleHandlingClaimed}
-                      />
-                    </div>
-                  )}
-                </article>
-              ))}
+            <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
+              {filteredCustomers.map((store, idx) => {
+                const salesOpen = selectedListStoreId === store.id;
+                const memoOpen = memoListStoreId === store.id;
+                const rich = candidateRichMap[customerRichKey(store)];
+                return (
+                  <CustomerListCard
+                    key={store.id}
+                    store={store}
+                    index={idx}
+                    today={todayYmd}
+                    nowTick={nowTick}
+                    photoUrl={rich?.photos[0]?.url}
+                    ownerName={resolveOwnerName(store)}
+                    interviewerName={(store.interviewerUid && userNameMap.get(store.interviewerUid)) || store.interviewerName}
+                    canDelete={isLeader || store.ownerUid === profile.uid}
+                    onDelete={() => setDeletingStore({ id: store.id, name: store.name.trim() || "店名未設定の店舗" })}
+                    canChangeStatus={canChangeStatus(store)}
+                    onChangeStatus={() => openEditor(store)}
+                    onMap={() => handleFocusOnMap(store)}
+                    salesOpen={salesOpen}
+                    onToggleSales={() => setSelectedListStoreId((prev) => (prev === store.id ? null : store.id))}
+                    memoOpen={memoOpen}
+                    onToggleMemo={() => setMemoListStoreId((prev) => (prev === store.id ? null : store.id))}
+                    onOpenRecords={() =>
+                      onOpenStoreRecords ? onOpenStoreRecords({ id: store.id, name: store.name }) : onNavigateTab("recording")
+                    }
+                    expanded={
+                      memoOpen || salesOpen ? (
+                        <>
+                          {memoOpen && (
+                            <>
+                              <button
+                                type="button"
+                                aria-expanded={trainingStoreId === store.id}
+                                onClick={() => setTrainingStoreId((cur) => (cur === store.id ? null : store.id))}
+                                className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-accent bg-surface px-3 text-[12px] font-bold text-accent"
+                              >
+                                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                                {trainingStoreId === store.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}
+                              </button>
+                              {trainingStoreId === store.id && (
+                                <StoreTrainingShortcuts
+                                  storeId={store.id}
+                                  uid={profile.uid}
+                                  contractProducts={store.contractProducts}
+                                  onLearnMore={onOpenTraining}
+                                />
+                              )}
+                              {renderMemoPanel(store.id)}
+                            </>
+                          )}
+                          {salesOpen && (
+                            <SalesInsightPanel
+                              key={`list-${store.id}`}
+                              target={{ id: store.id, name: store.name, address: store.address, placeId: store.placeId }}
+                              mapsApiKey={mapsApiKey}
+                              geminiApiKey={geminiApiKey}
+                              salesRepName={profile.name}
+                              profile={{ uid: profile.uid, name: profile.name }}
+                              registeredStoreId={store.id}
+                              registeredStoreStatus={store.status}
+                              onHandlingClaimed={handleHandlingClaimed}
+                            />
+                          )}
+                          {isHandlingActive(store, nowTick) && store.handlingUid === profile.uid && !canChangeStatus(store) && (
+                            <p className="text-[11px] text-sub">ステータスの変更は担当者のみです</p>
+                          )}
+                        </>
+                      ) : undefined
+                    }
+                  />
+                );
+              })}
             </div>
           )}
         </div>
@@ -2358,19 +2254,5 @@ export function StoresScreen({
         </ModalPortal>
       )}
     </div>
-  );
-}
-
-/** 一覧のジャンルの文字。店名や AI から決めたものには「推定」を付ける */
-function StoreGenreLine({ genre, name, inferred }: { genre?: string; name?: string; inferred?: boolean }) {
-  const resolved = resolveStoreGenre(genre, name);
-  if (!resolved.genre) {
-    return <p className="mt-0.5 text-xs font-medium text-sub">ジャンル判定中</p>;
-  }
-  return (
-    <p className="mt-0.5 text-xs font-medium text-sub">
-      {resolved.genre}
-      {(resolved.source !== "registered" || inferred) && <span className="ml-1 text-[11px] text-sub/80">（推定）</span>}
-    </p>
   );
 }
