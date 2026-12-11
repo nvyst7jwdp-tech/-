@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの見本：チーム成績の見せ方（③の色）</title>
+<style>
+  :root{--bg:#F6F2EC;--card:#FFFDF9;--ink:#2B2723;--sub:#8A8278;--div:#EDE6DC;--main:#C2532B;--blue:#6E8BA8;--purple:#9C7AA8;--green:#6E8F6A;--gold:#C9963F;--grey:#B9B0A4;--track:#EFE8DE}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;background:#E4E0DA;color:var(--ink);padding:24px;-webkit-font-smoothing:antialiased}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:#6B645C;margin-bottom:18px;line-height:1.7}
+  .row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .col{width:375px}
+  .tag{font-size:15px;font-weight:700;margin-bottom:6px;min-height:58px} .tag small{display:block;font-size:12px;font-weight:500;color:#6B645C;margin-top:2px;line-height:1.6}
+  .note{margin-top:10px;font-size:12px;color:#6B645C;line-height:1.7}
+  .stage{background:var(--bg);border-radius:28px;padding:16px}
+  .card{background:var(--card);border-radius:20px;padding:14px}
+  .hd{display:flex;justify-content:space-between;align-items:center}
+  .ttl{font-size:20px;font-weight:700}
+  .per{display:flex;background:var(--track);border-radius:9px;padding:2px}
+  .per span{font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;color:var(--ink)}
+  .per .on{background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.12)}
+  .s{font-size:13px;color:var(--sub)} .t{font-size:15px;font-weight:500} .b{font-weight:700}
+  .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;flex-shrink:0}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-top:12px}
+  .pd{width:88px;text-align:center;font-size:12px;color:var(--sub)}
+  .pd .av{margin:0 auto 3px;width:34px;height:34px}
+  .pd .st{border-radius:10px 10px 4px 4px;color:#fff;font-weight:700;font-size:16px;padding-top:5px;margin-top:3px}
+  .lr{display:flex;align-items:center;gap:10px;min-height:44px;position:relative}
+  .lr+.lr:before{content:"";position:absolute;top:0;right:0;left:40px;border-top:1px solid var(--div)}
+  .rk{width:18px;font-size:13px;font-weight:600;color:var(--sub);text-align:center;font-variant-numeric:tabular-nums}
+  .trk{flex:1;height:8px;border-radius:8px;background:var(--track);overflow:hidden;display:flex}
+  .trk i{display:block;height:100%}
+  .me{background:#F7E3DA55;border-radius:12px;margin:0 -8px;padding:0 8px}
+  .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:10px}
+  .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  .cols{display:flex;align-items:flex-end;justify-content:space-between;height:150px;margin-top:14px;padding:0 4px;position:relative;border-bottom:1px solid var(--div)}
+  .cols .c{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .cols .c b{font-size:13px;margin-bottom:4px}
+  .cols .c i{display:block;width:30px;border-radius:8px 8px 3px 3px}
+  .avg{position:absolute;left:0;right:0;border-top:1.5px dashed #C9BFB2}
+  .avg span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--sub)}
+  .names{display:flex;justify-content:space-between;padding:6px 4px 0}
+  .names span{width:44px;text-align:center;font-size:11px;color:var(--sub)}
+  .vs{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .vs .big{font-size:26px;font-weight:700;width:34px;text-align:right}
+  .gap{margin-top:12px;background:var(--track);border-radius:12px;padding:10px 12px;font-size:14px}
+  .hs{display:flex;gap:10px;overflow:hidden;margin:12px -14px 0;padding:0 14px}
+  .pc{flex:0 0 132px;background:var(--bg);border-radius:16px;padding:12px;text-align:center}
+  .pc.me2{background:#F7E3DA}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--track);border-radius:9px;padding:2px;margin-top:12px}
+  .seg div{text-align:center;font-size:13px;font-weight:600;padding:6px 0;border-radius:7px}
+  .seg .on{background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.12)}
+</style>
+</head>
+<body>
+<h1>ホームの見本：チーム成績の見せ方 5案（色は③）</h1>
+<p class="lead">どれもホームの下に置くカード1枚分です。上の「今日・週間・月間」の切り替えはどの案にも付けます。並び順は今と同じ「契約 → 掲載のみ → アポ獲得 → キック」の多い順です。<br>色は ● 契約＝オレンジ　● 掲載のみ＝金　● アポ獲得＝青　● キック＝灰色 で、どの案でもそろえます。</p>
+<div class="row">
+
+<!-- ① -->
+<div class="col">
+  <p class="tag">① 表彰台＋棒（今の形をすっきり）<small>上位3人を表彰台、4位からは細い棒で。今のホームと同じ考え方を、Appleらしく静かにしたもの。</small></p>
+  <div class="stage"><div class="card">
+    <div class="hd"><p class="ttl">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+    <div class="podium">
+      <div class="pd"><div class="av" style="background:var(--blue)">キ</div>キムラ<div class="st" style="height:50px;background:var(--blue)">2</div></div>
+      <div class="pd"><div class="av" style="background:var(--main)">中</div>中嶋<div class="st" style="height:70px;background:var(--gold)">1</div></div>
+      <div class="pd"><div class="av" style="background:var(--purple)">ア</div>アプリ<div class="st" style="height:36px;background:var(--purple)">3</div></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="lr"><span class="rk">4</span><span class="av" style="background:var(--green)">山</span><span class="t" style="width:64px">山脇</span><span class="trk"><i style="width:25%;background:var(--green)"></i></span><span class="s">計1</span></div>
+      <div class="lr"><span class="rk">5</span><span class="av" style="background:var(--grey)">佐</span><span class="t" style="width:64px">佐藤</span><span class="trk"><i style="width:15%;background:var(--grey)"></i></span><span class="s">計3</span></div>
+    </div>
+  </div></div>
+  <p class="note">・ひと目で1〜3位が分かる。今のホームから変わりが少ない。<br>・人数が増えても、4位から下は棒が並ぶだけで崩れない。</p>
+</div>
+
+<!-- ② -->
+<div class="col">
+  <p class="tag">② 内訳つきの横棒（全員を1列に）<small>1人1行で、棒の中を契約・掲載・アポ・キックの色で分ける。誰が何を何件取ったかまで見える。</small></p>
+  <div class="stage"><div class="card">
+    <div class="hd"><p class="ttl">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+    <div style="margin-top:8px">
+      <div class="lr"><span class="rk">🥇</span><span class="t" style="width:62px">中嶋</span><span class="trk"><i style="width:20%;background:var(--main)"></i><i style="width:10%;background:var(--gold)"></i><i style="width:30%;background:var(--blue)"></i><i style="width:40%;background:var(--grey)"></i></span><span class="s b" style="width:54px;text-align:right;white-space:nowrap;color:var(--ink)">契約2</span></div>
+      <div class="lr me"><span class="rk">🥈</span><span class="t" style="width:62px">あなた</span><span class="trk"><i style="width:10%;background:var(--gold)"></i><i style="width:10%;background:var(--blue)"></i><i style="width:20%;background:var(--grey)"></i></span><span class="s" style="width:54px;text-align:right;white-space:nowrap">掲載1</span></div>
+      <div class="lr"><span class="rk">🥉</span><span class="t" style="width:62px">アプリ</span><span class="trk"><i style="width:20%;background:var(--blue)"></i><i style="width:10%;background:var(--grey)"></i></span><span class="s" style="width:54px;text-align:right;white-space:nowrap">アポ2</span></div>
+      <div class="lr"><span class="rk">4</span><span class="t" style="width:62px">山脇</span><span class="trk"><i style="width:10%;background:var(--blue)"></i></span><span class="s" style="width:54px;text-align:right;white-space:nowrap">アポ1</span></div>
+      <div class="lr"><span class="rk">5</span><span class="t" style="width:62px">佐藤</span><span class="trk"><i style="width:30%;background:var(--grey)"></i></span><span class="s" style="width:54px;text-align:right;white-space:nowrap">キック3</span></div>
+    </div>
+    <div class="lg"><span><i style="background:var(--main)"></i>契約</span><span><i style="background:var(--gold)"></i>掲載のみ</span><span><i style="background:var(--blue)"></i>アポ獲得</span><span><i style="background:var(--grey)"></i>キック</span></div>
+  </div></div>
+  <p class="note">・中身の違いまで分かる（同じ件数でも、契約が多いか、キックが多いか）。<br>・表彰台はなくなるので、1〜3位はメダルで示す。</p>
+</div>
+
+<!-- ③ -->
+<div class="col">
+  <p class="tag">③ 縦の柱（ヘルスケアの週グラフ風）<small>1人1本の柱を並べ、高さは契約と掲載の合計。点線はチームの平均。あなたの柱だけ濃い色。</small></p>
+  <div class="stage"><div class="card">
+    <div class="hd"><p class="ttl">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+    <p class="s" style="margin-top:8px">契約＋掲載　<b style="font-size:22px;color:var(--ink)">4</b> 件（チーム）</p>
+    <div class="cols">
+      <div class="avg" style="bottom:36px"><span>平均 0.8</span></div>
+      <div class="c"><b>3</b><i style="height:110px;background:linear-gradient(var(--gold),#E2C08A)"></i></div>
+      <div class="c"><b style="color:var(--main)">1</b><i style="height:38px;background:var(--main)"></i></div>
+      <div class="c"><b>0</b><i style="height:4px;background:var(--grey)"></i></div>
+      <div class="c"><b>0</b><i style="height:4px;background:var(--grey)"></i></div>
+      <div class="c"><b>0</b><i style="height:4px;background:var(--grey)"></i></div>
+    </div>
+    <div class="names"><span>1 中嶋</span><span style="color:var(--main);font-weight:700">2 あなた</span><span>3 アプリ</span><span>4 山脇</span><span>5 佐藤</span></div>
+  </div></div>
+  <p class="note">・Appleのヘルスケアの棒グラフと同じ見え方で、落ち着いている。<br>・平均の線で、自分がチームの中でどのあたりかが分かる。</p>
+</div>
+
+<!-- ④ -->
+<div class="col">
+  <p class="tag">④ 1位とあなたを比べる（フィットネスの競争風）<small>上に小さな表彰台。その下で「1位」と「あなた」を2本の棒で比べ、あと何件で並ぶかを出す。</small></p>
+  <div class="stage"><div class="card">
+    <div class="hd"><p class="ttl">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+    <div style="display:flex;justify-content:center;gap:18px;margin-top:14px;align-items:flex-end">
+      <div style="text-align:center"><div class="av" style="background:var(--blue);margin:0 auto">キ</div><p class="s" style="margin-top:4px">2位</p></div>
+      <div style="text-align:center"><div class="av" style="background:var(--main);width:42px;height:42px;margin:0 auto;box-shadow:0 0 0 3px #F0D9A8">中</div><p class="s" style="margin-top:4px;color:var(--gold);font-weight:700">1位</p></div>
+      <div style="text-align:center"><div class="av" style="background:var(--purple);margin:0 auto">ア</div><p class="s" style="margin-top:4px">3位</p></div>
+    </div>
+    <div class="vs"><span class="av" style="background:var(--main)">中</span><span class="t" style="width:64px">中嶋</span><span class="trk" style="height:12px"><i style="width:100%;background:var(--gold)"></i></span><span class="big">2</span></div>
+    <div class="vs"><span class="av" style="background:var(--blue)">キ</span><span class="t" style="width:64px">あなた</span><span class="trk" style="height:12px"><i style="width:4%;background:var(--main)"></i></span><span class="big" style="color:var(--main)">0</span></div>
+    <p class="s" style="text-align:right;margin-top:2px">契約の件数</p>
+    <div class="gap">🔥 あと<b>契約2件</b>で1位に並びます</div>
+    <p class="s" style="text-align:center;margin-top:10px;color:var(--main)">全員（5人）を見る ›</p>
+  </div></div>
+  <p class="note">・やる気につながる見せ方。目標がはっきりする。<br>・全員の並びは「全員を見る」で開く。</p>
+</div>
+
+<!-- ⑤ -->
+<div class="col">
+  <p class="tag">⑤ 横に流れる人のカード<small>1人1枚の小さなカードを横に並べ、指で横に流して見る。カードの中に順位・輪・契約数。</small></p>
+  <div class="stage"><div class="card">
+    <div class="hd"><p class="ttl">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+    <div class="hs">
+      <div class="pc"><p class="s" style="color:var(--gold);font-weight:700">🥇 1位</p>
+        <svg width="70" height="70" viewBox="0 0 70 70" style="margin-top:6px"><circle cx="35" cy="35" r="28" fill="none" stroke="#EFE8DE" stroke-width="8"/><circle cx="35" cy="35" r="28" fill="none" stroke="#C2532B" stroke-width="8" stroke-linecap="round" stroke-dasharray="44 176" transform="rotate(-90 35 35)"/><circle cx="35" cy="35" r="28" fill="none" stroke="#C9963F" stroke-width="8" stroke-dasharray="18 176" stroke-dashoffset="-48" transform="rotate(-90 35 35)"/><circle cx="35" cy="35" r="28" fill="none" stroke="#6E8BA8" stroke-width="8" stroke-dasharray="50 176" stroke-dashoffset="-70" transform="rotate(-90 35 35)"/><text x="35" y="41" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2723">中</text></svg>
+        <p class="t b" style="margin-top:4px">中嶋</p><p class="s">契約 2</p></div>
+      <div class="pc me2"><p class="s" style="color:var(--main);font-weight:700">🥈 2位・あなた</p>
+        <svg width="70" height="70" viewBox="0 0 70 70" style="margin-top:6px"><circle cx="35" cy="35" r="28" fill="none" stroke="#EFE8DE" stroke-width="8"/><circle cx="35" cy="35" r="28" fill="none" stroke="#C9963F" stroke-width="8" stroke-linecap="round" stroke-dasharray="18 176" transform="rotate(-90 35 35)"/><circle cx="35" cy="35" r="28" fill="none" stroke="#6E8BA8" stroke-width="8" stroke-dasharray="18 176" stroke-dashoffset="-22" transform="rotate(-90 35 35)"/><text x="35" y="41" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2723">キ</text></svg>
+        <p class="t b" style="margin-top:4px">キムラ</p><p class="s">契約 0・掲載 1</p></div>
+      <div class="pc"><p class="s" style="font-weight:700">🥉 3位</p>
+        <svg width="70" height="70" viewBox="0 0 70 70" style="margin-top:6px"><circle cx="35" cy="35" r="28" fill="none" stroke="#EFE8DE" stroke-width="8"/><circle cx="35" cy="35" r="28" fill="none" stroke="#6E8BA8" stroke-width="8" stroke-linecap="round" stroke-dasharray="36 176" transform="rotate(-90 35 35)"/><text x="35" y="41" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2723">ア</text></svg>
+        <p class="t b" style="margin-top:4px">アプリ</p><p class="s">アポ 2</p></div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:5px;margin-top:12px"><i style="width:6px;height:6px;border-radius:50%;background:var(--ink)"></i><i style="width:6px;height:6px;border-radius:50%;background:var(--grey)"></i></div>
+  </div></div>
+  <p class="note">・1人ずつの中身（輪の色の割合）が見やすい。<br>・スマホでは横に流す。iPadでは全員が1列に並ぶので流さなくてよい。</p>
+</div>
+
+</div>
+</body>
+</html>

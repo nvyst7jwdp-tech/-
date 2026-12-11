@@ -62,11 +62,17 @@
   .tile p{font-size:14px;font-weight:600;color:var(--sub);margin-top:4px}
   .w{background:var(--card);border-radius:22px;padding:14px}
   .wl{font-size:12px;font-weight:700;letter-spacing:.04em}
+
+  .tg{padding:8px 0}.tg+.tg{border-top:1px solid var(--div)}
+  .tgh{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .ck{padding:8px 0 0!important;min-height:38px}.ck .t{font-size:14px}
+  .tr2{display:flex;gap:10px;align-items:baseline}.tm{font-size:13px;font-weight:600;color:var(--sub);width:40px;flex-shrink:0;font-variant-numeric:tabular-nums}
+  .tind{padding-left:50px}
 </style>
 </head>
 <body>
 <h1>ホームの見本：Appleのような3案（色は③）</h1>
-<p class="lead">③の色（明るいベージュの地・生成りのカード・くすんだ色）で、iPhoneの標準アプリのような作りにしました。どの案にも、決めてもらった4つ（日付の並び・時間割の色の線・チームの表彰台と棒・自分の輪と1位までの差）を形を変えて入れています。<br>太字を減らし、枠線や影をほぼなくして、大きな見出し・余白・細い区切り線で整理するのがAppleらしさの中心です。</p>
+<p class="lead">③の色（明るいベージュの地・生成りのカード・くすんだ色）で、iPhoneの標準アプリのような作りにしました。どの案にも、決めてもらった4つ（日付の並び・時間割の色の線・チームの表彰台と棒・自分の輪と1位までの差）を形を変えて入れています。<br><b>今回の直し：</b>タスクと時間割を分けました。タスクは「お店ごと＋丸いチェック」のまとまり、時間割は「時刻と色の線」で予定と再対応だけを並べます。<br>太字を減らし、枠線や影をほぼなくして、大きな見出し・余白・細い区切り線で整理するのがAppleらしさの中心です。</p>
 <div class="row">
 
 <!-- ================= A ================= -->
@@ -79,14 +85,21 @@
     </div>
     <div class="week"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
     <p class="gh">よく見る項目 <a>編集</a></p>
-    <div class="hc"><p class="h" style="color:var(--main)">● 取材のあとのタスク<span>期限切れ ›</span></p>
+    <div class="hc"><p class="h" style="color:var(--main)">● 取材のあとのタスク<span>すべて ›</span></p>
       <p class="big" style="margin-top:4px">2<small>件 残り</small></p>
+      <div class="tg"><div class="tgh"><span class="dot" style="background:var(--main)"></span><span class="t b">食と酒 なかむた 薬院</span><span class="s" style="margin-left:auto;color:var(--main)">期限切れ 9日</span></div>
+          <div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+          <div class="cell ck"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
+          <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+        <div class="tg"><div class="tgh"><span class="dot" style="background:var(--purple)"></span><span class="t b">おかしはかがく</span><span class="s" style="margin-left:auto;color:var(--purple)">期限切れ 6日</span></div>
+          <div class="bar"><i style="width:50%;background:var(--purple)"></i></div>
+          <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+    </div>
+    <div class="hc"><p class="h" style="color:var(--blue)">● 時間割<span>3件 ›</span></p>
       <div class="tl">
-        <div class="tn" style="--c:var(--main)"><p class="t">食と酒 なかむた 薬院</p><div class="bar"><i style="width:50%;background:var(--main)"></i></div>
-          <div class="cell" style="padding:8px 0 0"><span class="radio on">✓</span><span class="t strike" style="font-size:14px">お礼メッセージを伝える</span></div>
-          <div class="cell" style="padding:8px 0 0"><span class="radio"></span><span class="t" style="font-size:14px">写真・素材をオーナー様へ</span></div></div>
-        <div class="tn" style="--c:var(--purple)"><p class="t">おかしはかがく</p><div class="bar"><i style="width:50%;background:var(--purple)"></i></div></div>
-        <div class="tn" style="--c:var(--blue)"><p class="t">15:00　医療記事編集長 商談</p><p class="s">予定</p></div>
+        <div class="tn" style="--c:var(--main)"><div class="tr2"><span class="tm">10:30</span><span class="t b">キッチン田中　訪問</span></div><p class="s tind">博多区・店舗まわり</p></div>
+        <div class="tn" style="--c:var(--purple)"><div class="tr2"><span class="tm">13:00</span><span class="t b">追いメール　カフェ ルポ</span></div><p class="s tind">返事待ち 5日</p></div>
+        <div class="tn" style="--c:var(--blue)"><div class="tr2"><span class="tm">15:00</span><span class="t b">医療記事編集長　商談</span></div><p class="s tind">オンライン</p></div>
       </div>
     </div>
     <div class="hc"><p class="h" style="color:var(--blue)">● 次の取材<span>12/14 10:00 ›</span></p>
@@ -116,15 +129,22 @@
       <div class="tile"><div class="top"><span class="ic" style="background:var(--blue);border-radius:50%">🗓</span><span class="n">1</span></div><p>予定</p></div>
       <div class="tile"><div class="top"><span class="ic" style="background:var(--gold);border-radius:50%">★</span><span class="n">2<small style="font-size:14px">位</small></span></div><p>今月の順位</p></div>
     </div>
+    <p class="gh">タスク <a>すべて</a></p>
+    <div class="group" style="padding:2px 14px">
+      <div class="tg"><div class="tgh"><span class="dot" style="background:var(--main)"></span><span class="t b">食と酒 なかむた 薬院</span><span class="s" style="margin-left:auto;color:var(--main)">期限切れ 9日</span></div>
+          <div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+          <div class="cell ck"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
+          <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+        <div class="tg"><div class="tgh"><span class="dot" style="background:var(--purple)"></span><span class="t b">おかしはかがく</span><span class="s" style="margin-left:auto;color:var(--purple)">期限切れ 6日</span></div>
+          <div class="bar"><i style="width:50%;background:var(--purple)"></i></div>
+          <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+    </div>
     <p class="gh">時間割</p>
-    <div class="group" style="padding:4px 0 4px 6px">
-      <div class="tl" style="margin:0 12px 0 8px">
-        <div class="tn" style="--c:var(--main)"><p class="s" style="color:var(--main);font-weight:600">期限切れ 9日</p><p class="t b">食と酒 なかむた 薬院</p>
-          <div class="cell" style="padding:8px 0 0"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
-          <div class="cell" style="padding:8px 0 4px"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
-        <div class="tn" style="--c:var(--purple)"><p class="s" style="color:var(--purple);font-weight:600">期限切れ 6日</p><p class="t b">おかしはかがく</p>
-          <div class="cell" style="padding:8px 0 4px"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
-        <div class="tn" style="--c:var(--blue)"><p class="s" style="color:var(--blue);font-weight:600">15:00</p><p class="t b">医療記事編集長 商談</p></div>
+    <div class="group" style="padding:6px 14px 6px 8px">
+      <div class="tl" style="margin-top:0">
+        <div class="tn" style="--c:var(--main)"><div class="tr2"><span class="tm">10:30</span><span class="t b">キッチン田中　訪問</span></div><p class="s tind">博多区・店舗まわり</p></div>
+        <div class="tn" style="--c:var(--purple)"><div class="tr2"><span class="tm">13:00</span><span class="t b">追いメール　カフェ ルポ</span></div><p class="s tind">返事待ち 5日</p></div>
+        <div class="tn" style="--c:var(--blue)"><div class="tr2"><span class="tm">15:00</span><span class="t b">医療記事編集長　商談</span></div><p class="s tind">オンライン</p></div>
       </div>
     </div>
     <p class="gh">成績 <a>すべて表示</a></p>
@@ -143,7 +163,7 @@
 
 <!-- ================= C ================= -->
 <div class="col">
-  <p class="tag">C案　ウィジェット風<small>iPhoneのホーム画面のウィジェットのように、大小のカードを組み合わせる。小さい2つ（次の取材・あなたの輪）を並べ、下に大きい時間割とチーム。</small></p>
+  <p class="tag">C案　ウィジェット風<small>iPhoneのホーム画面のウィジェットのように、大小のカードを組み合わせる。小さい2つ（次の取材・あなたの輪）を並べ、下に大きいタスク・時間割・チーム。</small></p>
   <div class="phone">
     <div style="display:flex;justify-content:space-between;align-items:flex-end">
       <div><p class="eyebrow">土曜日</p><p class="large">12月12日</p></div>
@@ -156,13 +176,20 @@
         <div style="display:flex;justify-content:center;margin-top:6px;position:relative"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="#EFE8DE" stroke-width="10"/><circle cx="42" cy="42" r="34" fill="none" stroke="#6E8BA8" stroke-width="10" stroke-linecap="round" stroke-dasharray="90 214" transform="rotate(-90 42 42)"/><circle cx="42" cy="42" r="34" fill="none" stroke="#C2532B" stroke-width="10" stroke-linecap="round" stroke-dasharray="40 214" stroke-dashoffset="-100" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#2B2723">2位</text></svg></div>
         <p class="s" style="text-align:center;margin-top:2px">1位まで 契約2件</p></div>
     </div>
-    <div class="w" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><p class="wl" style="color:var(--main)">時間割</p><p class="s">タスク 残り2</p></div>
+    <div class="w" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><p class="wl" style="color:var(--main)">タスク</p><p class="s">残り2</p></div>
+      <div class="tg"><div class="tgh"><span class="dot" style="background:var(--main)"></span><span class="t b">食と酒 なかむた 薬院</span><span class="s" style="margin-left:auto;color:var(--main)">期限切れ 9日</span></div>
+          <div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+          <div class="cell ck"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
+          <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+        <div class="tg"><div class="tgh"><span class="dot" style="background:var(--purple)"></span><span class="t b">おかしはかがく</span><span class="s" style="margin-left:auto;color:var(--purple)">期限切れ 6日</span></div>
+          <div class="bar"><i style="width:50%;background:var(--purple)"></i></div>
+          <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+    </div>
+    <div class="w" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><p class="wl" style="color:var(--blue)">時間割</p><p class="s">3件</p></div>
       <div class="tl">
-        <div class="tn" style="--c:var(--main)"><div style="display:flex;justify-content:space-between"><p class="t b">食と酒 なかむた 薬院</p><span class="s" style="color:var(--main)">期限切れ</span></div><div class="bar"><i style="width:50%;background:var(--main)"></i></div>
-          <div class="cell" style="padding:8px 0 0"><span class="radio on">✓</span><span class="t strike" style="font-size:14px">お礼メッセージを伝える</span></div>
-          <div class="cell" style="padding:8px 0 2px"><span class="radio"></span><span class="t" style="font-size:14px">写真・素材をオーナー様へ</span></div></div>
-        <div class="tn" style="--c:var(--purple)"><div style="display:flex;justify-content:space-between"><p class="t b">おかしはかがく</p><span class="s" style="color:var(--purple)">期限切れ</span></div><div class="bar"><i style="width:50%;background:var(--purple)"></i></div></div>
-        <div class="tn" style="--c:var(--blue)"><div style="display:flex;justify-content:space-between"><p class="t b">医療記事編集長 商談</p><span class="s">15:00</span></div></div>
+        <div class="tn" style="--c:var(--main)"><div class="tr2"><span class="tm">10:30</span><span class="t b">キッチン田中　訪問</span></div><p class="s tind">博多区・店舗まわり</p></div>
+        <div class="tn" style="--c:var(--purple)"><div class="tr2"><span class="tm">13:00</span><span class="t b">追いメール　カフェ ルポ</span></div><p class="s tind">返事待ち 5日</p></div>
+        <div class="tn" style="--c:var(--blue)"><div class="tr2"><span class="tm">15:00</span><span class="t b">医療記事編集長　商談</span></div><p class="s tind">オンライン</p></div>
       </div></div>
     <div class="w" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><p class="wl" style="color:var(--purple)">チーム・12月</p><p class="s">契約の多い順</p></div>
       <div class="podium" style="margin-top:8px"><div class="pd"><div class="av" style="background:var(--blue)">キ</div><div class="st" style="height:46px;background:var(--blue)">2</div></div><div class="pd"><div class="av" style="background:var(--main)">中</div><div class="st" style="height:64px;background:var(--gold)">1</div></div><div class="pd"><div class="av" style="background:var(--purple)">ア</div><div class="st" style="height:34px;background:var(--purple)">3</div></div></div>
