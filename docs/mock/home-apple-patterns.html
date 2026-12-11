@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの見本：Appleのような3案（③の色）</title>
+<style>
+  :root{--bg:#F6F2EC;--card:#FFFDF9;--ink:#2B2723;--sub:#8A8278;--div:#EDE6DC;--main:#C2532B;--main-s:#F7E3DA;--blue:#6E8BA8;--blue-s:#E7EDF3;--purple:#9C7AA8;--purple-s:#F0E8F2;--green:#6E8F6A;--green-s:#E5EDE3;--gold:#C9963F;--gold-s:#F6EBD6;--track:#EFE8DE}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;background:#E4E0DA;color:var(--ink);padding:24px;-webkit-font-smoothing:antialiased}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:#6B645C;margin-bottom:18px;line-height:1.7}
+  .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .col{width:375px}
+  .tag{font-size:15px;font-weight:700;margin-bottom:4px;min-height:64px} .tag small{display:block;font-size:12px;font-weight:500;color:#6B645C;margin-top:2px;line-height:1.6}
+  .note{margin-top:10px;font-size:12px;color:#6B645C;line-height:1.7}
+  .phone{width:375px;background:var(--bg);border-radius:40px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:18px 16px 26px}
+  .eyebrow{font-size:13px;font-weight:600;color:var(--main);letter-spacing:.02em}
+  .large{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#D9A57E,#C2532B);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .group{background:var(--card);border-radius:18px;overflow:hidden}
+  .gh{font-size:20px;font-weight:700;margin:22px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+  .gh a{font-size:15px;font-weight:500;color:var(--main);text-decoration:none}
+  .cell{display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:46px;position:relative}
+  .cell+.cell:before{content:"";position:absolute;top:0;right:0;left:52px;border-top:1px solid var(--div)}
+  .cell .chev{margin-left:auto;color:#C4BBB0;font-size:18px}
+  .ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;flex-shrink:0}
+  .t{font-size:15px;font-weight:500} .s{font-size:13px;color:var(--sub)}
+  .b{font-weight:700}
+  .radio{width:22px;height:22px;border-radius:50%;border:1.5px solid #C4BBB0;flex-shrink:0}
+  .radio.on{border:none;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .strike{color:var(--sub);text-decoration:line-through}
+  .week{display:flex;justify-content:space-between;margin-top:14px}
+  .week div{width:44px;text-align:center;font-size:11px;color:var(--sub);font-weight:600}
+  .week b{display:flex;margin:4px auto 0;width:36px;height:36px;border-radius:50%;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink)}
+  .week .on b{background:var(--main);color:#fff}
+  .week .today b{color:var(--main)}
+  .weekchips{display:flex;gap:6px;margin-top:14px}
+  .weekchips div{flex:1;height:56px;border-radius:14px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
+  .weekchips b{font-size:17px;color:var(--ink)} .weekchips .on{background:var(--ink);color:#fff} .weekchips .on b{color:#fff}
+  .hc{background:var(--card);border-radius:18px;padding:13px 14px;margin-bottom:10px}
+  .hc .h{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+  .hc .h span{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
+  .big{font-size:30px;font-weight:700;letter-spacing:-.01em} .big small{font-size:15px;font-weight:600;color:var(--sub);margin-left:3px}
+  .tl{position:relative;padding-left:20px;margin-top:8px}
+  .tl:before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--main),var(--purple),var(--blue));border-radius:2px}
+  .tn{position:relative;padding:6px 0}
+  .tn:before{content:"";position:absolute;left:-19px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--card)}
+  .bar{height:5px;border-radius:5px;background:var(--track);margin-top:6px} .bar i{display:block;height:100%;border-radius:5px}
+  .rings{position:relative;width:96px;height:96px;flex-shrink:0}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:6px}
+  .pd{width:84px;text-align:center;font-size:12px;color:var(--sub)}
+  .pd .av{width:32px;height:32px;border-radius:50%;margin:0 auto 3px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+  .pd .st{border-radius:10px 10px 4px 4px;color:#fff;font-weight:700;font-size:16px;padding-top:5px;margin-top:3px}
+  .mb{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px}
+  .mb .tr{flex:1;height:8px;border-radius:8px;background:var(--track);overflow:hidden} .mb .tr i{display:block;height:100%;border-radius:8px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--track);border-radius:9px;padding:2px}
+  .seg div{text-align:center;font-size:13px;font-weight:600;padding:6px 0;border-radius:7px;color:var(--ink)}
+  .seg .on{background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.12)}
+  .tile{background:var(--card);border-radius:16px;padding:11px 12px}
+  .tile .top{display:flex;justify-content:space-between;align-items:flex-start}
+  .tile .n{font-size:26px;font-weight:700}
+  .tile p{font-size:14px;font-weight:600;color:var(--sub);margin-top:4px}
+  .w{background:var(--card);border-radius:22px;padding:14px}
+  .wl{font-size:12px;font-weight:700;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<h1>ホームの見本：Appleのような3案（色は③）</h1>
+<p class="lead">③の色（明るいベージュの地・生成りのカード・くすんだ色）で、iPhoneの標準アプリのような作りにしました。どの案にも、決めてもらった4つ（日付の並び・時間割の色の線・チームの表彰台と棒・自分の輪と1位までの差）を形を変えて入れています。<br>太字を減らし、枠線や影をほぼなくして、大きな見出し・余白・細い区切り線で整理するのがAppleらしさの中心です。</p>
+<div class="row">
+
+<!-- ================= A ================= -->
+<div class="col">
+  <p class="tag">A案　ヘルスケア風（概要）<small>上に小さな日付と大きな「今日」。カードの左上に色つきの小さな見出しと時刻、中に大きな数字。Appleのヘルスケアの「概要」の形。</small></p>
+  <div class="phone">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><p class="eyebrow">12月12日 土曜日</p><p class="large">今日</p></div>
+      <div class="avatar">キ</div>
+    </div>
+    <div class="week"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <p class="gh">よく見る項目 <a>編集</a></p>
+    <div class="hc"><p class="h" style="color:var(--main)">● 取材のあとのタスク<span>期限切れ ›</span></p>
+      <p class="big" style="margin-top:4px">2<small>件 残り</small></p>
+      <div class="tl">
+        <div class="tn" style="--c:var(--main)"><p class="t">食と酒 なかむた 薬院</p><div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+          <div class="cell" style="padding:8px 0 0"><span class="radio on">✓</span><span class="t strike" style="font-size:14px">お礼メッセージを伝える</span></div>
+          <div class="cell" style="padding:8px 0 0"><span class="radio"></span><span class="t" style="font-size:14px">写真・素材をオーナー様へ</span></div></div>
+        <div class="tn" style="--c:var(--purple)"><p class="t">おかしはかがく</p><div class="bar"><i style="width:50%;background:var(--purple)"></i></div></div>
+        <div class="tn" style="--c:var(--blue)"><p class="t">15:00　医療記事編集長 商談</p><p class="s">予定</p></div>
+      </div>
+    </div>
+    <div class="hc"><p class="h" style="color:var(--blue)">● 次の取材<span>12/14 10:00 ›</span></p>
+      <p style="font-size:20px;font-weight:700;margin-top:4px">NewYork Sakuraya</p><p class="s">あと2日</p></div>
+    <div class="hc"><p class="h" style="color:var(--gold)">● あなたの成績<span>12月 ›</span></p>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:6px">
+        <svg class="rings" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="40" fill="none" stroke="#C2532B" stroke-width="9" stroke-linecap="round" stroke-dasharray="120 252" transform="rotate(-90 48 48)"/><circle cx="48" cy="48" r="28" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="28" fill="none" stroke="#6E8BA8" stroke-width="9" stroke-linecap="round" stroke-dasharray="80 176" transform="rotate(-90 48 48)"/><circle cx="48" cy="48" r="16" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="16" fill="none" stroke="#6E8F6A" stroke-width="9" stroke-linecap="round" stroke-dasharray="20 101" transform="rotate(-90 48 48)"/></svg>
+        <div><p class="big">2<small>位</small></p><p class="s"><span style="color:var(--main)">●</span> 掲載1　<span style="color:var(--blue)">●</span> アポ1</p><p class="s">1位まで 契約2件</p></div>
+      </div></div>
+    <div class="hc"><p class="h" style="color:var(--purple)">● チーム成績<span>12月 ›</span></p>
+      <div class="podium" style="margin-top:8px"><div class="pd"><div class="av" style="background:var(--blue)">キ</div>キムラ<div class="st" style="height:46px;background:var(--blue)">2</div></div><div class="pd"><div class="av" style="background:var(--main)">中</div>中嶋<div class="st" style="height:64px;background:var(--gold)">1</div></div><div class="pd"><div class="av" style="background:var(--purple)">ア</div>アプリ<div class="st" style="height:34px;background:var(--purple)">3</div></div></div>
+      <div class="mb"><span style="width:56px">4 山脇</span><span class="tr"><i style="width:20%;background:var(--green)"></i></span><span class="b">1</span></div>
+    </div>
+  </div>
+  <p class="note">・iPhoneのヘルスケアに近く、見慣れた形。<br>・カードごとに色の見出しで、何のカードかすぐ分かる。</p>
+</div>
+
+<!-- ================= B ================= -->
+<div class="col">
+  <p class="tag">B案　リマインダー風（まとめのタイル＋リスト）<small>上に数字のタイルを4つ。下は角の丸いリストに、丸いチェックで並べる。Appleのリマインダーの形。</small></p>
+  <div class="phone">
+    <p class="large">ホーム</p>
+    <div class="weekchips"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+      <div class="tile"><div class="top"><span class="ic" style="background:var(--main);border-radius:50%">✓</span><span class="n">2</span></div><p>タスク</p></div>
+      <div class="tile"><div class="top"><span class="ic" style="background:#B65A4B;border-radius:50%">!</span><span class="n">2</span></div><p>期限切れ</p></div>
+      <div class="tile"><div class="top"><span class="ic" style="background:var(--blue);border-radius:50%">🗓</span><span class="n">1</span></div><p>予定</p></div>
+      <div class="tile"><div class="top"><span class="ic" style="background:var(--gold);border-radius:50%">★</span><span class="n">2<small style="font-size:14px">位</small></span></div><p>今月の順位</p></div>
+    </div>
+    <p class="gh">時間割</p>
+    <div class="group" style="padding:4px 0 4px 6px">
+      <div class="tl" style="margin:0 12px 0 8px">
+        <div class="tn" style="--c:var(--main)"><p class="s" style="color:var(--main);font-weight:600">期限切れ 9日</p><p class="t b">食と酒 なかむた 薬院</p>
+          <div class="cell" style="padding:8px 0 0"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
+          <div class="cell" style="padding:8px 0 4px"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+        <div class="tn" style="--c:var(--purple)"><p class="s" style="color:var(--purple);font-weight:600">期限切れ 6日</p><p class="t b">おかしはかがく</p>
+          <div class="cell" style="padding:8px 0 4px"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+        <div class="tn" style="--c:var(--blue)"><p class="s" style="color:var(--blue);font-weight:600">15:00</p><p class="t b">医療記事編集長 商談</p></div>
+      </div>
+    </div>
+    <p class="gh">成績 <a>すべて表示</a></p>
+    <div class="group" style="padding:12px 14px">
+      <div class="seg"><div class="on">チーム</div><div>あなた</div></div>
+      <div class="podium" style="margin-top:12px"><div class="pd"><div class="av" style="background:var(--blue)">キ</div>キムラ<div class="st" style="height:46px;background:var(--blue)">2</div></div><div class="pd"><div class="av" style="background:var(--main)">中</div>中嶋<div class="st" style="height:64px;background:var(--gold)">1</div></div><div class="pd"><div class="av" style="background:var(--purple)">ア</div>アプリ<div class="st" style="height:34px;background:var(--purple)">3</div></div></div>
+    </div>
+    <div class="group" style="margin-top:10px">
+      <div class="cell"><span class="ic" style="background:var(--main)">中</span><span class="t">中嶋 虎太郎</span><span class="s" style="margin-left:auto">契約 2</span></div>
+      <div class="cell"><span class="ic" style="background:var(--blue)">キ</span><span class="t">キムラ（あなた）</span><span class="s" style="margin-left:auto">契約 0</span></div>
+      <div class="cell"><span class="ic" style="background:var(--purple)">ア</span><span class="t">アプリエンジニア</span><span class="s" style="margin-left:auto">契約 0</span></div>
+    </div>
+  </div>
+  <p class="note">・上のタイルで今日の状態がひと目で分かる。<br>・リストが中心なので、件数が増えても崩れにくい。</p>
+</div>
+
+<!-- ================= C ================= -->
+<div class="col">
+  <p class="tag">C案　ウィジェット風<small>iPhoneのホーム画面のウィジェットのように、大小のカードを組み合わせる。小さい2つ（次の取材・あなたの輪）を並べ、下に大きい時間割とチーム。</small></p>
+  <div class="phone">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><p class="eyebrow">土曜日</p><p class="large">12月12日</p></div>
+      <div class="avatar">🔔</div>
+    </div>
+    <div class="week"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+      <div class="w" style="background:linear-gradient(160deg,#C2532B,#D9905F);color:#fff;min-height:150px"><p class="wl" style="opacity:.85">次の取材</p><p style="font-size:19px;font-weight:700;margin-top:8px;line-height:1.25">NewYork<br>Sakuraya</p><p style="font-size:13px;opacity:.9;margin-top:6px">12/14 10:00<br>あと2日</p></div>
+      <div class="w" style="min-height:150px"><p class="wl" style="color:var(--gold)">あなた・12月</p>
+        <div style="display:flex;justify-content:center;margin-top:6px;position:relative"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="#EFE8DE" stroke-width="10"/><circle cx="42" cy="42" r="34" fill="none" stroke="#6E8BA8" stroke-width="10" stroke-linecap="round" stroke-dasharray="90 214" transform="rotate(-90 42 42)"/><circle cx="42" cy="42" r="34" fill="none" stroke="#C2532B" stroke-width="10" stroke-linecap="round" stroke-dasharray="40 214" stroke-dashoffset="-100" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#2B2723">2位</text></svg></div>
+        <p class="s" style="text-align:center;margin-top:2px">1位まで 契約2件</p></div>
+    </div>
+    <div class="w" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><p class="wl" style="color:var(--main)">時間割</p><p class="s">タスク 残り2</p></div>
+      <div class="tl">
+        <div class="tn" style="--c:var(--main)"><div style="display:flex;justify-content:space-between"><p class="t b">食と酒 なかむた 薬院</p><span class="s" style="color:var(--main)">期限切れ</span></div><div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+          <div class="cell" style="padding:8px 0 0"><span class="radio on">✓</span><span class="t strike" style="font-size:14px">お礼メッセージを伝える</span></div>
+          <div class="cell" style="padding:8px 0 2px"><span class="radio"></span><span class="t" style="font-size:14px">写真・素材をオーナー様へ</span></div></div>
+        <div class="tn" style="--c:var(--purple)"><div style="display:flex;justify-content:space-between"><p class="t b">おかしはかがく</p><span class="s" style="color:var(--purple)">期限切れ</span></div><div class="bar"><i style="width:50%;background:var(--purple)"></i></div></div>
+        <div class="tn" style="--c:var(--blue)"><div style="display:flex;justify-content:space-between"><p class="t b">医療記事編集長 商談</p><span class="s">15:00</span></div></div>
+      </div></div>
+    <div class="w" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><p class="wl" style="color:var(--purple)">チーム・12月</p><p class="s">契約の多い順</p></div>
+      <div class="podium" style="margin-top:8px"><div class="pd"><div class="av" style="background:var(--blue)">キ</div><div class="st" style="height:46px;background:var(--blue)">2</div></div><div class="pd"><div class="av" style="background:var(--main)">中</div><div class="st" style="height:64px;background:var(--gold)">1</div></div><div class="pd"><div class="av" style="background:var(--purple)">ア</div><div class="st" style="height:34px;background:var(--purple)">3</div></div></div>
+      <div class="mb"><span style="width:56px">4 山脇</span><span class="tr"><i style="width:20%;background:var(--green)"></i></span><span class="b">1</span></div>
+    </div>
+  </div>
+  <p class="note">・iPadでは横に並べやすく、広い画面でも空きにくい。<br>・小さなカードは押すと詳しい画面が開く形にする。</p>
+</div>
+
+</div>
+</body>
+</html>
