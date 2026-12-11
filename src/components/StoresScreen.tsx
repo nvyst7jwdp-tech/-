@@ -14,6 +14,7 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Calendar,
   ClipboardList,
 } from "lucide-react";
@@ -181,7 +182,6 @@ export function StoresScreen({
     lng: number;
     nonce: number;
   } | null>(null);
-  const [expandedCandidateIds, setExpandedCandidateIds] = useState<Record<string, boolean>>({});
   const [detailTabMap, setDetailTabMap] = useState<Record<string, "status" | "sales" | "photos" | "reviews">>({});
   const [liveSheetHeight, setLiveSheetHeight] = useState<number | null>(null);
   const [sheetDragStartHeight, setSheetDragStartHeight] = useState<number>(64);
@@ -461,6 +461,15 @@ export function StoresScreen({
     return [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
   }, [candidates, registeredPlaceIds, prospectFilterText, activeCandidateId]);
 
+  // 地図のピンや一覧で選んだ候補（登録済みになったら一覧に戻る）
+  const activeCandidate = useMemo(
+    () =>
+      activeCandidateId
+        ? candidates.find((c) => c.placeId === activeCandidateId && !registeredPlaceIds.has(c.placeId)) ?? null
+        : null,
+    [candidates, activeCandidateId, registeredPlaceIds]
+  );
+
   // 店舗検索が0件のときに「なぜ0件か」と「次に何をすればいいか」を出す
   const prospectEmptyMessage = searchingPlaces
     ? "周辺の店舗を検索しています..."
@@ -488,7 +497,6 @@ export function StoresScreen({
   const handleSelectCandidateOnList = (cand: PlaceCandidatePin) => {
     setActiveCandidateId(cand.placeId);
     setProspectSheetLevel((lv) => (lv === 0 ? 1 : lv));
-    setExpandedCandidateIds((prev) => ({ ...prev, [cand.placeId]: true }));
     ensureCandidateRichDetails(cand);
     setFocusCandidateTarget({
       placeId: cand.placeId,
@@ -504,7 +512,6 @@ export function StoresScreen({
     );
     setActiveCandidateId(cand.placeId);
     setProspectSheetLevel((lv) => (lv === 0 ? 1 : lv));
-    setExpandedCandidateIds((prev) => ({ ...prev, [cand.placeId]: true }));
     ensureCandidateRichDetails(cand);
   };
 
@@ -1595,13 +1602,13 @@ export function StoresScreen({
                         : "周辺候補：0件（タップで理由を表示）"
                       : `周辺候補 ${Math.min(unregisteredCandidates.length, visibleCandidateCount)} / ${unregisteredCandidates.length}件`}
                   </button>
-                  {activeCandidateId && prospectSheetLevel > 0 && (
+                  {activeCandidate && prospectSheetLevel > 0 && (
                     <button
                       type="button"
                       onClick={() => setActiveCandidateId(null)}
-                      className="rounded-badge border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-sub"
+                      className="min-h-[32px] rounded-full border border-line bg-surface px-3 text-[11px] font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                     >
-                      ← 一覧へ
+                      一覧に戻る
                     </button>
                   )}
                 </div>
@@ -1629,486 +1636,377 @@ export function StoresScreen({
                   ) : (
                     <div
                       onScroll={(e) => {
+                        if (activeCandidate) return;
                         const el = e.currentTarget;
                         if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
                           void loadMoreCandidates();
                         }
                       }}
-                      className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-4 pr-0.5"
+                      className="min-h-0 flex-1 overflow-y-auto pb-4 pr-0.5"
                     >
-                      {(prospectSheetLevel === 1 && activeCandidateId
-                        ? unregisteredCandidates.filter((c) => c.placeId === activeCandidateId)
-                        : unregisteredCandidates.slice(0, visibleCandidateCount)
-                      ).map((cand, idx) => {
-                    const activeDetailTab = detailTabMap[cand.placeId] ?? "status";
-                    const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
-                    const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
-                    const candErr = candidateErrorMap[cand.placeId] ?? "";
-                    const isExpanded = Boolean(expandedCandidateIds[cand.placeId]);
-                    const isActive = activeCandidateId === cand.placeId;
-                    const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
-
-                    return (
-                      <article
-                        key={cand.placeId}
-                        className={`space-y-2 border-b-2 border-line bg-surface p-3 transition-colors ${prospectSheetLevel === 2 ? "rounded-none" : "rounded-card border-2"} ${
-                          isActive ? "border-main bg-surface" : "border-line"
-                        }`}
-                      >
-                        {/* 店舗名タップで地図移動＆ピン強調 */}
-                        <button
-                          type="button"
-                          onClick={() => handleSelectCandidateOnList(cand)}
-                          className="w-full text-left"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-semibold text-white">
-                                {idx + 1}
-                              </span>
-                              {distLabel && (
-                                <span className="rounded-badge bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-main-text">
-                                  {distLabel}
-                                </span>
-                              )}
-                              {cand.genre && (
-                                <span className="rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-sub">
-                                  {cand.genre}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-xs font-medium text-sub">
-                              {cand.rating ? `★ ${cand.rating} ・ ` : ""}地図で強調
-                            </span>
-                          </div>
-                          <h2 className="mt-1 text-sm font-semibold text-ink">
-                            {cand.name}
-                          </h2>
-                          <div className="mt-1 flex items-center justify-between gap-2">
-                            <p className="flex min-w-0 items-center gap-1 text-xs font-medium text-sub">
-                              <MapPin className="h-3 w-3 shrink-0 text-main-text" />
-                              <span className="truncate">{cand.address}</span>
-                            </p>
-                            <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${cand.lat},${cand.lng}&destination_place_id=${encodeURIComponent(cand.placeId)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink active:opacity-80"
-                            >
-                              <Navigation className="h-3 w-3 text-main-text" />
-                              <span>経路</span>
-                            </a>
-                          </div>
-                        </button>
-                        {(cand.phone || candidateRichMap[cand.placeId]?.phone) && (
-                          <a
-                            href={`tel:${cand.phone || candidateRichMap[cand.placeId]?.phone}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-ink underline"
-                          >
-                            <Phone className="h-3 w-3 text-main-text" />
-                            <span>{cand.phone || candidateRichMap[cand.placeId]?.phone}</span>
-                          </a>
-                        )}
-                        {(() => {
-                          const richPhotos = candidateRichMap[cand.placeId]?.photos ?? [];
-                          const picked: string[] = [];
-                          const addUnique = (u?: string) => {
-                            if (u && !picked.includes(u) && picked.length < 5) picked.push(u);
+                      {activeCandidate ? (
+                        (() => {
+                          const cand = activeCandidate;
+                          const activeDetailTab = detailTabMap[cand.placeId] ?? "status";
+                          const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
+                          const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
+                          const candErr = candidateErrorMap[cand.placeId] ?? "";
+                          const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
+                          const rich = candidateRichMap[cand.placeId];
+                          const phone = cand.phone || rich?.phone || "";
+                          const genreInfo = resolveStoreGenre(cand.genre, cand.name);
+                          const meta = [genreInfo.bucket?.label ?? "", cand.rating ? `★ ${cand.rating}` : "", distLabel ?? ""].filter(Boolean);
+                          const photos: string[] = [];
+                          const addPhoto = (u?: string) => {
+                            if (u && !photos.includes(u) && photos.length < 8) photos.push(u);
                           };
-                          if (richPhotos.length > 0) {
-                            addUnique(richPhotos.find((rp) => rp.category === "料理")?.url);
-                            addUnique(richPhotos.find((rp) => rp.category === "内装")?.url);
-                            addUnique(richPhotos.find((rp) => rp.category === "外観")?.url);
-                            for (const rp of richPhotos) addUnique(rp.url);
-                          }
-                          for (const u of cand.previewPhotos ?? []) addUnique(u);
-                          if (picked.length === 0) return null;
+                          (rich?.photos ?? []).forEach((rp) => addPhoto(rp.url));
+                          (cand.previewPhotos ?? []).forEach((u) => addPhoto(u));
+                          const links = [
+                            ...(rich?.websiteUrl ? [{ label: "公式サイト", url: rich.websiteUrl }] : []),
+                            ...(rich?.gourmetLinks ?? []),
+                            ...(rich?.snsLinks ?? []),
+                          ];
+                          const actionClass =
+                            "flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-line bg-surface text-[11px] font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2";
                           return (
-                            <div className="grid grid-cols-5 gap-1">
-                              {picked.map((url, pIdx) => (
-                                <img
-                                  key={pIdx}
-                                  src={url}
-                                  alt={`${cand.name} 写真${pIdx + 1}`}
-                                  loading="lazy"
-                                  className="aspect-[4/3] w-full rounded-badge border border-line object-cover"
-                                />
-                              ))}
-                            </div>
-                          );
-                        })()}
-
-                        {/* ▼詳細ボタン：押すと左から ステータス / 営業情報パネル / 写真 / 口コミ の4タブを展開 */}
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          onClick={() => {
-                            const next = !isExpanded;
-                            setExpandedCandidateIds((prev) => ({
-                              ...prev,
-                              [cand.placeId]: next,
-                            }));
-                            if (next) ensureCandidateRichDetails(cand);
-                          }}
-                          className="flex min-h-[34px] w-full items-center justify-center gap-1 rounded-control border border-line bg-surface text-xs font-semibold text-ink active:opacity-80"
-                        >
-                          <span>{isExpanded ? "▲ 閉じる" : "▼ 詳細"}</span>
-                        </button>
-
-                        {isExpanded && (
-                          <div className="space-y-3 pt-1">
-                            {/* リンク3分類：ウェブサイト / グルメサイト / 公式SNS */}
-                            {(() => {
-                              const rich = candidateRichMap[cand.placeId];
-                              const websiteUrl = rich?.websiteUrl;
-                              const gourmetLinks = rich?.gourmetLinks ?? [];
-                              const snsLinks = rich?.snsLinks ?? [];
-                              const hasAny = Boolean(websiteUrl || gourmetLinks.length > 0 || snsLinks.length > 0);
-                              if (!hasAny && !rich?.loading) return null;
-                              return (
-                                <div className="space-y-1.5 rounded-control border border-line bg-surface p-2.5 text-xs">
-                                  {rich?.loading && !hasAny ? (
-                                    <p className="font-medium text-sub">リンク情報を取得中...</p>
-                                  ) : (
-                                    <>
-                                      {websiteUrl && (
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-medium text-sub">ウェブサイト:</span>
-                                          <a
-                                            href={websiteUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="rounded-badge border border-line bg-surface px-2 py-0.5 font-semibold text-ink underline"
-                                          >
-                                            公式サイト
-                                          </a>
-                                        </div>
-                                      )}
-                                      {gourmetLinks.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-medium text-sub">グルメサイト:</span>
-                                          {gourmetLinks.map((gl, gi) => (
-                                            <a
-                                              key={gi}
-                                              href={gl.url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="rounded-badge border border-warning/40 bg-warning-soft px-2 py-0.5 font-semibold text-warning-text underline"
-                                            >
-                                              {gl.label}
-                                            </a>
-                                          ))}
-                                        </div>
-                                      )}
-                                      {snsLinks.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-medium text-sub">公式SNS:</span>
-                                          {snsLinks.map((sl, si) => (
-                                            <a
-                                              key={si}
-                                              href={sl.url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className={`rounded-badge border px-2 py-0.5 font-semibold underline ${
-                                                /instagram/i.test(sl.label) || /instagram\.com/i.test(sl.url)
-                                                  ? "border-listing/40 bg-listing-soft text-listing-text"
-                                                  : "border-appo/40 bg-appo-soft text-appo-text"
-                                              }`}
-                                            >
-                                              {sl.label}
-                                            </a>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </>
+                            <article aria-label={`${cand.name}の詳細`} className="space-y-4 pt-1 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0">
+                              <div className="space-y-4">
+                              {/* 店の名前と目印 */}
+                              <div className="flex items-start gap-3">
+                                <GenreTile genre={cand.genre} name={cand.name} />
+                                <div className="min-w-0 flex-1">
+                                  <h2 className="text-base font-semibold leading-snug text-ink">{cand.name}</h2>
+                                  {meta.length > 0 && (
+                                    <p className="mt-0.5 text-xs text-sub">{meta.join("・")}</p>
+                                  )}
+                                  {cand.address && (
+                                    <p className="mt-1 flex items-start gap-1 text-xs text-sub">
+                                      <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                                      <span>{cand.address}</span>
+                                    </p>
                                   )}
                                 </div>
-                              );
-                            })()}
-
-                            {/* 左から 1.ステータス / 2.営業情報パネル / 3.写真 / 4.口コミ の独立タブ */}
-                            <div
-                              role="tablist"
-                              className="grid grid-cols-4 gap-1 rounded-control border border-line bg-surface-2 p-1"
-                            >
-                              {([
-                                { id: "status", label: "ステータス" },
-                                { id: "sales", label: "営業情報パネル" },
-                                { id: "photos", label: "写真" },
-                                { id: "reviews", label: "口コミ" },
-                              ] as const).map((t) => (
                                 <button
-                                  key={t.id}
                                   type="button"
-                                  role="tab"
-                                  aria-selected={activeDetailTab === t.id}
-                                  onClick={() => {
-                                    setDetailTabMap((prev) => ({ ...prev, [cand.placeId]: t.id }));
-                                    if (t.id === "photos" || t.id === "reviews") {
-                                      ensureCandidateRichDetails(cand);
-                                    }
-                                  }}
-                                  className={`min-h-[30px] truncate rounded-badge px-1 text-[11px] font-semibold transition ${
-                                    activeDetailTab === t.id
-                                      ? "bg-accent text-white"
-                                      : "text-sub hover:bg-white/60"
-                                  }`}
+                                  onClick={() => setActiveCandidateId(null)}
+                                  aria-label="候補の一覧に戻る"
+                                  className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                                 >
-                                  {t.label}
+                                  <X className="h-5 w-5" />
                                 </button>
-                              ))}
-                            </div>
+                              </div>
 
-                            {activeDetailTab === "status" && (
-                              <div className="rounded-control border border-line bg-surface p-2.5">
-{/* ステータス選択画面 */}
-                        <div className="space-y-1.5">
-                          <div className="grid grid-cols-3 gap-1">
-                            {REGISTRATION_STATUS_LIST.map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                onClick={() => {
-                                  setCandidateStatusMap((prev) => ({
-                                    ...prev,
-                                    [cand.placeId]: st,
-                                  }));
-                                  setCandidateErrorMap((prev) => ({
-                                    ...prev,
-                                    [cand.placeId]: "",
-                                  }));
-                                  if (st === "アポ獲得") {
-                                    const def = getDefaultApptDateTime();
-                                    const nextDate = appt.date || def.date;
-                                    const nextTime = appt.time || def.time;
-                                    if (!appt.date || !appt.time) {
-                                      setCandidateApptMap((prev) => ({
-                                        ...prev,
-                                        [cand.placeId]: {
-                                          ...appt,
-                                          date: nextDate,
-                                          time: nextTime,
-                                        },
-                                      }));
-                                    }
-                                    runCandidateBufferCheck(
-                                      cand,
-                                      nextDate,
-                                      nextTime,
-                                      appt.interviewerUid || profile.uid
-                                    );
-                                  }
-                                }}
-                                className={`min-h-[32px] rounded-badge border-2 px-1 text-[11px] font-semibold active:opacity-80 ${
-                                  chosenStatus === st
-                                    ? "border-main bg-main text-on-main"
-                                    : "border-line bg-surface text-sub"
-                                }`}
-                              >
-                                {st}
-                              </button>
-                            ))}
-                          </div>
-
-                          {chosenStatus === "アポ獲得" && (
-                            <div className="space-y-1.5">
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <input
-                                  type="date"
-                                  aria-label={`${cand.name}のアポ日付`}
-                                  value={appt.date}
-                                  onChange={(e) => {
-                                    const nextDate = e.target.value;
-                                    setCandidateApptMap((prev) => ({
-                                      ...prev,
-                                      [cand.placeId]: { ...appt, date: nextDate },
-                                    }));
-                                    setCandidateErrorMap((prev) => ({
-                                      ...prev,
-                                      [cand.placeId]: "",
-                                    }));
-                                    runCandidateBufferCheck(
-                                      cand,
-                                      nextDate,
-                                      appt.time,
-                                      appt.interviewerUid || profile.uid
-                                    );
-                                  }}
-                                  className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
-                                />
-                                <select
-                                  aria-label={`${cand.name}のアポ時間（5分刻み）`}
-                                  value={appt.time || getDefaultApptDateTime().time}
-                                  onChange={(e) => {
-                                    const nextTime = e.target.value;
-                                    setCandidateApptMap((prev) => ({
-                                      ...prev,
-                                      [cand.placeId]: { ...appt, time: nextTime },
-                                    }));
-                                    setCandidateErrorMap((prev) => ({
-                                      ...prev,
-                                      [cand.placeId]: "",
-                                    }));
-                                    runCandidateBufferCheck(
-                                      cand,
-                                      appt.date,
-                                      nextTime,
-                                      appt.interviewerUid || profile.uid
-                                    );
-                                  }}
-                                  className="min-h-[36px] rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
+                              {/* すぐ使う操作 */}
+                              <div className="grid grid-cols-3 gap-2">
+                                {phone ? (
+                                  <a href={`tel:${phone}`} className={actionClass}>
+                                    <Phone className="h-4 w-4 text-main-text" />
+                                    <span>電話</span>
+                                  </a>
+                                ) : (
+                                  <span className={`${actionClass} text-sub`} aria-disabled="true">
+                                    <Phone className="h-4 w-4" />
+                                    <span>電話なし</span>
+                                  </span>
+                                )}
+                                <a
+                                  href={`https://www.google.com/maps/dir/?api=1&destination=${cand.lat},${cand.lng}&destination_place_id=${encodeURIComponent(cand.placeId)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={actionClass}
                                 >
-                                  {TIME_OPTIONS_5MIN.map((tm) => (
-                                    <option key={tm} value={tm}>
-                                      {tm}
-                                    </option>
+                                  <Navigation className="h-4 w-4 text-main-text" />
+                                  <span>経路</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setProspectSheetLevel(1);
+                                    setFocusCandidateTarget({ placeId: cand.placeId, lat: cand.lat, lng: cand.lng, nonce: Date.now() });
+                                  }}
+                                  className={actionClass}
+                                >
+                                  <LocateFixed className="h-4 w-4 text-main-text" />
+                                  <span>地図で見る</span>
+                                </button>
+                              </div>
+
+                              {/* 写真（横に流して見る） */}
+                              {photos.length > 0 && (
+                                <div className="-mx-3 flex gap-2 overflow-x-auto px-3 gurupo-hscroll">
+                                  {photos.map((url, pIdx) => (
+                                    <img
+                                      key={url}
+                                      src={url}
+                                      alt={`${cand.name} 写真${pIdx + 1}`}
+                                      loading="lazy"
+                                      className="h-24 w-32 shrink-0 rounded-control bg-surface-2 object-cover"
+                                    />
                                   ))}
-                                </select>
+                                </div>
+                              )}
+
                               </div>
-                              <select
-                                aria-label={`${cand.name}の取材担当`}
-                                value={appt.interviewerUid || profile.uid}
-                                onChange={(e) => {
-                                  const nextIv = e.target.value;
-                                  setCandidateApptMap((prev) => ({
-                                    ...prev,
-                                    [cand.placeId]: {
-                                      ...appt,
-                                      interviewerUid: nextIv,
-                                    },
-                                  }));
-                                  runCandidateBufferCheck(
-                                    cand,
-                                    appt.date,
-                                    appt.time,
-                                    nextIv
+                              <div className="space-y-4">
+                              {/* 切り替え：登録 / 営業情報 / 写真 / 口コミ */}
+                              <div role="tablist" className="flex border-b border-line">
+                                {([
+                                  { id: "status", label: "登録する" },
+                                  { id: "sales", label: "営業情報" },
+                                  { id: "photos", label: "写真" },
+                                  { id: "reviews", label: "口コミ" },
+                                ] as const).map((t) => {
+                                  const on = activeDetailTab === t.id;
+                                  return (
+                                    <button
+                                      key={t.id}
+                                      type="button"
+                                      role="tab"
+                                      aria-selected={on}
+                                      onClick={() => {
+                                        setDetailTabMap((prev) => ({ ...prev, [cand.placeId]: t.id }));
+                                        if (t.id !== "status") ensureCandidateRichDetails(cand);
+                                      }}
+                                      className={`relative min-h-[44px] flex-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                                        on ? "font-semibold text-main-text" : "font-medium text-sub"
+                                      }`}
+                                    >
+                                      {t.label}
+                                      {on && <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-main" />}
+                                    </button>
                                   );
-                                }}
-                                className="min-h-[36px] w-full rounded-badge border-2 border-line-strong bg-surface px-2 text-xs font-semibold"
-                              >
-                                {teamMembers.map((m) => (
-                                  <option key={m.uid} value={m.uid}>
-                                    取材担当：{m.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
-
-                          {chosenStatus === "アポ獲得" && candidateWarningMap[cand.placeId] && (
-                            <div
-                              role="alert"
-                              className="space-y-1 rounded-control border-2 border-warning bg-warning-soft p-2.5 text-xs text-warning-text"
-                            >
-                              <p className="flex items-start gap-1.5 font-semibold">
-                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                                <span>{candidateWarningMap[cand.placeId]?.message}</span>
-                              </p>
-                              <p className="pl-5 text-xs font-medium text-warning-text">
-                                {candidateWarningMap[cand.placeId]?.detail}
-                              </p>
-                            </div>
-                          )}
-                          <div className="mt-2">
-                        <label
-                          htmlFor={`cand-note-${cand.placeId}`}
-                          className="mb-1 block text-xs font-semibold text-sub"
-                        >
-                          メモ（任意）
-                        </label>
-                        <textarea
-                          id={`cand-note-${cand.placeId}`}
-                          rows={2}
-                          maxLength={MEMO_MAX_LENGTH}
-                          value={candidateNoteMap[cand.placeId] ?? ""}
-                          onChange={(e) =>
-                            setCandidateNoteMap((prev) => ({
-                              ...prev,
-                              [cand.placeId]: e.target.value,
-                            }))
-                          }
-                          placeholder="担当者名や、次に行く人への注意など。あとからも足せます"
-                          className="w-full rounded-badge border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink focus:border-main focus:outline-none"
-                        />
-                      </div>
-                      {candErr && (
-                            <p className="text-xs font-semibold text-error-text">{candErr}</p>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={registeringPlaceId === cand.placeId}
-                            onClick={() => {
-                              const ivUid = appt.interviewerUid || profile.uid;
-                              void handleRegisterCandidate(cand, chosenStatus, {
-                                date: appt.date,
-                                time: appt.time,
-                                interviewerUid: ivUid,
-                                interviewerName: userNameMap.get(ivUid) || profile.name,
-                              });
-                            }}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80 disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-                          >
-                            <UserPlus className="h-3.5 w-3.5" />
-                            <span>
-                              {registeringPlaceId === cand.placeId
-                                ? "登録中..."
-                                : `「${chosenStatus}」で顧客登録`}
-                            </span>
-                          </button>
-                        </div>
-
-
-
+                                })}
                               </div>
-                            )}
 
-                            {activeDetailTab === "sales" && (
-                              <SalesInsightPanel
-                                key={`cand-list-${cand.placeId}`}
-                                target={{
-                                  id: cand.placeId,
-                                  name: cand.name,
-                                  address: cand.address,
-                                  placeId: cand.placeId,
-                                }}
-                                mapsApiKey={mapsApiKey}
-                                geminiApiKey={geminiApiKey}
-                                salesRepName={profile.name}
-                              />
-                            )}
+                              {activeDetailTab === "status" && (
+                                <div className="space-y-4">
+                                  <div className="space-y-2">
+                                    <p className="text-xs font-medium text-sub">訪問の結果</p>
+                                    <div className="grid grid-cols-3 gap-2">
+                                      {REGISTRATION_STATUS_LIST.map((st) => (
+                                        <button
+                                          key={st}
+                                          type="button"
+                                          aria-pressed={chosenStatus === st}
+                                          onClick={() => {
+                                            setCandidateStatusMap((prev) => ({ ...prev, [cand.placeId]: st }));
+                                            setCandidateErrorMap((prev) => ({ ...prev, [cand.placeId]: "" }));
+                                            if (st === "アポ獲得") {
+                                              const def = getDefaultApptDateTime();
+                                              const nextDate = appt.date || def.date;
+                                              const nextTime = appt.time || def.time;
+                                              if (!appt.date || !appt.time) {
+                                                setCandidateApptMap((prev) => ({
+                                                  ...prev,
+                                                  [cand.placeId]: { ...appt, date: nextDate, time: nextTime },
+                                                }));
+                                              }
+                                              runCandidateBufferCheck(cand, nextDate, nextTime, appt.interviewerUid || profile.uid);
+                                            }
+                                          }}
+                                          className={`min-h-[44px] rounded-control border text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                                            chosenStatus === st
+                                              ? "border-main bg-main font-semibold text-on-main"
+                                              : "border-line bg-surface font-medium text-ink active:bg-surface-2"
+                                          }`}
+                                        >
+                                          {st}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
 
-                            {activeDetailTab === "photos" && (
-                              <StoreRichMediaSection
-                                mode="photos"
-                                photos={candidateRichMap[cand.placeId]?.photos ?? []}
-                                reviewSources={[]}
-                                loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
-                              />
-                            )}
+                                  {chosenStatus === "アポ獲得" && (
+                                    <div className="space-y-2">
+                                      <p className="text-xs font-medium text-sub">アポの日時と取材担当</p>
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <input
+                                          type="date"
+                                          aria-label={`${cand.name}のアポ日付`}
+                                          value={appt.date}
+                                          onChange={(e) => {
+                                            const nextDate = e.target.value;
+                                            setCandidateApptMap((prev) => ({ ...prev, [cand.placeId]: { ...appt, date: nextDate } }));
+                                            setCandidateErrorMap((prev) => ({ ...prev, [cand.placeId]: "" }));
+                                            runCandidateBufferCheck(cand, nextDate, appt.time, appt.interviewerUid || profile.uid);
+                                          }}
+                                          className="min-h-[44px] rounded-control border border-line-strong bg-surface px-2 text-sm text-ink focus:border-main focus:outline-none"
+                                        />
+                                        <select
+                                          aria-label={`${cand.name}のアポ時間（5分刻み）`}
+                                          value={appt.time || getDefaultApptDateTime().time}
+                                          onChange={(e) => {
+                                            const nextTime = e.target.value;
+                                            setCandidateApptMap((prev) => ({ ...prev, [cand.placeId]: { ...appt, time: nextTime } }));
+                                            setCandidateErrorMap((prev) => ({ ...prev, [cand.placeId]: "" }));
+                                            runCandidateBufferCheck(cand, appt.date, nextTime, appt.interviewerUid || profile.uid);
+                                          }}
+                                          className="min-h-[44px] rounded-control border border-line-strong bg-surface px-2 text-sm text-ink focus:border-main focus:outline-none"
+                                        >
+                                          {TIME_OPTIONS_5MIN.map((tm) => (
+                                            <option key={tm} value={tm}>
+                                              {tm}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+                                      <select
+                                        aria-label={`${cand.name}の取材担当`}
+                                        value={appt.interviewerUid || profile.uid}
+                                        onChange={(e) => {
+                                          const nextIv = e.target.value;
+                                          setCandidateApptMap((prev) => ({ ...prev, [cand.placeId]: { ...appt, interviewerUid: nextIv } }));
+                                          runCandidateBufferCheck(cand, appt.date, appt.time, nextIv);
+                                        }}
+                                        className="min-h-[44px] w-full rounded-control border border-line-strong bg-surface px-2 text-sm text-ink focus:border-main focus:outline-none"
+                                      >
+                                        {teamMembers.map((m) => (
+                                          <option key={m.uid} value={m.uid}>
+                                            取材担当：{m.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      {candidateWarningMap[cand.placeId] && (
+                                        <div role="alert" className="space-y-1 rounded-control bg-warning-soft p-3 text-xs text-warning-text">
+                                          <p className="flex items-start gap-1.5 font-semibold">
+                                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                                            <span>{candidateWarningMap[cand.placeId]?.message}</span>
+                                          </p>
+                                          <p className="pl-5">{candidateWarningMap[cand.placeId]?.detail}</p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
 
-                            {activeDetailTab === "reviews" && (
-                              <StoreRichMediaSection
-                                mode="reviews"
-                                photos={[]}
-                                reviewSources={candidateRichMap[cand.placeId]?.reviewSources ?? []}
-                                loading={Boolean(candidateRichMap[cand.placeId]?.loading)}
-                              />
-                            )}
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                      {visibleCandidateCount < unregisteredCandidates.length && (
-                        <button
-                          type="button"
-                          onClick={() => void loadMoreCandidates()}
-                          className="min-h-[40px] w-full rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink"
-                        >
-                          {loadingMoreCandidates ? "読み込み中..." : "さらに読み込む"}
-                        </button>
+                                  <div className="space-y-2">
+                                    <label htmlFor={`cand-note-${cand.placeId}`} className="block text-xs font-medium text-sub">
+                                      メモ（任意）
+                                    </label>
+                                    <textarea
+                                      id={`cand-note-${cand.placeId}`}
+                                      rows={2}
+                                      maxLength={MEMO_MAX_LENGTH}
+                                      value={candidateNoteMap[cand.placeId] ?? ""}
+                                      onChange={(e) => setCandidateNoteMap((prev) => ({ ...prev, [cand.placeId]: e.target.value }))}
+                                      placeholder="担当者名や、次に行く人への注意など。あとからも足せます"
+                                      className="w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-main focus:outline-none"
+                                    />
+                                  </div>
+
+                                  {candErr && <p className="text-xs font-semibold text-error-text">{candErr}</p>}
+
+                                  <button
+                                    type="button"
+                                    disabled={registeringPlaceId === cand.placeId}
+                                    onClick={() => {
+                                      const ivUid = appt.interviewerUid || profile.uid;
+                                      void handleRegisterCandidate(cand, chosenStatus, {
+                                        date: appt.date,
+                                        time: appt.time,
+                                        interviewerUid: ivUid,
+                                        interviewerName: userNameMap.get(ivUid) || profile.name,
+                                      });
+                                    }}
+                                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-control bg-main px-3 text-sm font-semibold text-on-main disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                                  >
+                                    <UserPlus className="h-4 w-4" />
+                                    <span>
+                                      {registeringPlaceId === cand.placeId ? "登録中..." : `「${chosenStatus}」で顧客に登録`}
+                                    </span>
+                                  </button>
+                                </div>
+                              )}
+
+                              {activeDetailTab === "sales" && (
+                                <div className="space-y-3">
+                                  {(links.length > 0 || rich?.loading) && (
+                                    <div className="flex flex-wrap gap-2">
+                                      {rich?.loading && links.length === 0 ? (
+                                        <p className="text-xs text-sub">リンクを取得中...</p>
+                                      ) : (
+                                        links.map((l, li) => (
+                                          <a
+                                            key={li}
+                                            href={l.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex min-h-[36px] items-center rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                                          >
+                                            {l.label}
+                                          </a>
+                                        ))
+                                      )}
+                                    </div>
+                                  )}
+                                  <SalesInsightPanel
+                                    key={`cand-list-${cand.placeId}`}
+                                    target={{ id: cand.placeId, name: cand.name, address: cand.address, placeId: cand.placeId }}
+                                    mapsApiKey={mapsApiKey}
+                                    geminiApiKey={geminiApiKey}
+                                    salesRepName={profile.name}
+                                  />
+                                </div>
+                              )}
+
+                              {activeDetailTab === "photos" && (
+                                <StoreRichMediaSection
+                                  mode="photos"
+                                  photos={rich?.photos ?? []}
+                                  reviewSources={[]}
+                                  loading={Boolean(rich?.loading)}
+                                />
+                              )}
+
+                              {activeDetailTab === "reviews" && (
+                                <StoreRichMediaSection
+                                  mode="reviews"
+                                  photos={[]}
+                                  reviewSources={rich?.reviewSources ?? []}
+                                  loading={Boolean(rich?.loading)}
+                                />
+                              )}
+                              </div>
+                            </article>
+                          );
+                        })()
+                      ) : (
+                        <>
+                          <ul className="divide-y divide-line">
+                            {unregisteredCandidates.slice(0, visibleCandidateCount).map((cand) => {
+                              const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
+                              const genreLabel = resolveStoreGenre(cand.genre, cand.name).bucket?.label ?? "";
+                              const meta = [genreLabel, cand.rating ? `★ ${cand.rating}` : "", distLabel ?? ""].filter(Boolean);
+                              return (
+                                <li key={cand.placeId}>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSelectCandidateOnList(cand)}
+                                    className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                                  >
+                                    <GenreTile genre={cand.genre} name={cand.name} size="sm" />
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-sm font-medium text-ink">{cand.name}</span>
+                                      {meta.length > 0 && (
+                                        <span className="mt-0.5 block truncate text-xs text-sub">{meta.join("・")}</span>
+                                      )}
+                                    </span>
+                                    <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          {visibleCandidateCount < unregisteredCandidates.length && (
+                            <button
+                              type="button"
+                              onClick={() => void loadMoreCandidates()}
+                              className="mt-2 min-h-[44px] w-full rounded-control border border-line bg-surface text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                            >
+                              {loadingMoreCandidates ? "読み込み中..." : "さらに読み込む"}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   )}
