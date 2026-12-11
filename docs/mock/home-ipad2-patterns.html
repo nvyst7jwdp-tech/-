@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの見本：C案をもとにした形（③の色）</title>
+<style>
+  :root{--bg:#F6F2EC;--card:#FFFDF9;--ink:#2B2723;--sub:#8A8278;--div:#EDE6DC;--main:#C2532B;--blue:#6E8BA8;--purple:#9C7AA8;--green:#6E8F6A;--gold:#C9963F;--grey:#B9B0A4;--track:#EFE8DE}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;background:#E4E0DA;color:var(--ink);padding:24px;-webkit-font-smoothing:antialiased}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:#6B645C;margin-bottom:18px;line-height:1.7}
+  .row{display:flex;gap:28px;align-items:flex-start}
+  .tag{font-size:15px;font-weight:700;margin-bottom:8px}
+  .note{margin-top:10px;font-size:12px;color:#6B645C;line-height:1.7}
+  .phone{width:375px;background:var(--bg);border-radius:40px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:22px 16px 26px;flex-shrink:0}
+  .pad{width:1194px;height:834px;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:22px 24px}
+  .s{font-size:13px;color:var(--sub)} .t{font-size:15px;font-weight:500} .b{font-weight:700}
+  /* カレンダー（点線の枠） */
+  .cal{outline:2px dashed rgba(156,122,168,.55);outline-offset:6px;border-radius:20px;margin:6px 6px 0;display:flex;justify-content:space-between}
+  .cal div{flex:1;text-align:center;font-size:11px;color:var(--sub);font-weight:600;padding:2px 0}
+  .cal b{display:flex;margin:4px auto 0;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink);position:relative}
+  .cal .on b{background:var(--main);color:#fff}
+  .cal .has b:after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--blue)}
+  .cal .on.has b:after{background:#fff}
+  /* ウィジェット */
+  .w{background:var(--card);border-radius:22px;padding:14px}
+  .wl{font-size:12px;font-weight:700;letter-spacing:.04em}
+  .wh{display:flex;justify-content:space-between;align-items:center}
+  .cell{display:flex;align-items:center;gap:12px;min-height:44px;position:relative}
+  .radio{width:22px;height:22px;border-radius:50%;border:1.5px solid #C4BBB0;flex-shrink:0}
+  .radio.on{border:none;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .strike{color:var(--sub);text-decoration:line-through}
+  .tg{padding:8px 0}.tg+.tg{border-top:1px solid var(--div)}
+  .tgh{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .ck{padding-top:4px}.ck .t{font-size:14px}
+  .ck+.ck{border-top:1px solid var(--div);margin-left:34px;padding-left:0}
+  .ck+.ck .radio{margin-left:-34px}
+  .bar{height:5px;border-radius:5px;background:var(--track);margin-top:6px} .bar i{display:block;height:100%;border-radius:5px}
+  .tl{position:relative;padding-left:20px;margin-top:8px}
+  .tl:before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--main),var(--purple),var(--blue));border-radius:2px}
+  .tn{position:relative;padding:6px 0}
+  .tn:before{content:"";position:absolute;left:-19px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--card)}
+  .tr2{display:flex;gap:10px;align-items:baseline}.tm{font-size:13px;font-weight:600;color:var(--sub);width:40px;flex-shrink:0;font-variant-numeric:tabular-nums}
+  .tind{padding-left:50px}
+  .big{font-size:30px;font-weight:700;letter-spacing:-.01em} .big small{font-size:15px;font-weight:600;color:var(--sub);margin-left:3px}
+  .per{display:flex;background:var(--track);border-radius:9px;padding:2px}
+  .per span{font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px}
+  .per .on{background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.12)}
+  .lr{display:flex;align-items:center;gap:10px;min-height:44px;position:relative}
+  .lr+.lr:before{content:"";position:absolute;top:0;right:0;left:28px;border-top:1px solid var(--div)}
+  .rk{width:18px;font-size:13px;font-weight:600;color:var(--sub);text-align:center}
+  .trk{flex:1;height:8px;border-radius:8px;background:var(--track);overflow:hidden;display:flex} .trk i{display:block;height:100%}
+  .me{background:#F7E3DA66;border-radius:12px;margin:0 -8px;padding:0 8px}
+  .num{width:54px;text-align:right;white-space:nowrap}
+  .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:10px}
+  .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  .stack>*+*{margin-top:12px}
+
+  .grp{margin-bottom:34px}
+  .fz{zoom:.8}
+  .land{width:1194px;height:834px;background:var(--bg);border-radius:30px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:20px 22px}
+  .g{display:grid;gap:16px;align-items:stretch}
+  .cal.sm b{width:34px;height:34px;font-size:15px}
+  .fill{height:100%;display:flex;flex-direction:column}
+  /* 1日の目盛り */
+  .day{position:relative;margin-top:10px;flex:1}
+  .hr{position:absolute;left:0;right:0;border-top:1px solid var(--div);font-size:11px;color:var(--sub)}
+  .hr span{position:absolute;top:-8px;left:0;background:var(--card);padding-right:6px;font-variant-numeric:tabular-nums}
+  .ev{position:absolute;left:44px;right:4px;border-radius:10px;padding:6px 10px;font-size:13px;overflow:hidden}
+  .ev b{display:block;font-size:14px}
+  .now{position:absolute;left:38px;right:0;border-top:2px solid var(--main)}
+  .now:before{content:"";position:absolute;left:-5px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--main)}
+  /* 月のカレンダー */
+  .mon{outline:2px dashed rgba(156,122,168,.55);outline-offset:6px;border-radius:20px;margin:6px}
+  .mon .mh{display:flex;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:6px}
+  .mg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px}
+  .mg i{font-style:normal;font-size:11px;color:var(--sub);font-weight:600;padding-bottom:4px}
+  .mg b{display:flex;margin:0 auto;width:36px;height:36px;border-radius:50%;align-items:center;justify-content:center;font-size:15px;font-weight:500;position:relative}
+  .mg b.on{background:var(--main);color:#fff;font-weight:700}
+  .mg b.wk{background:#F7E3DA}
+  .mg b.has:after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--blue)}
+  .mg b.on.has:after{background:#fff}
+  .mg b.past{color:#C4BBB0}
+  /* 予定一覧 */
+  .ag{display:flex;gap:12px;padding:9px 0;align-items:flex-start}.ag+.ag{border-top:1px solid var(--div)}
+  .agd{width:42px;text-align:center;flex-shrink:0}.agd p{font-size:11px;color:var(--sub);font-weight:600}.agd b{font-size:20px;font-weight:700}
+  /* 推移 */
+  .tb{display:flex;align-items:flex-end;justify-content:space-around;height:120px;margin-top:12px;border-bottom:1px solid var(--div)}
+  .tb .c{display:flex;flex-direction:column-reverse;width:34px;border-radius:7px 7px 3px 3px;overflow:hidden}
+  .tb .c i{display:block}
+  .tbn{display:flex;justify-content:space-around;font-size:11px;color:var(--sub);margin-top:5px}
+</style></head><body>
+<h1>ホームの見本：iPad横がスカスカにならない4案</h1>
+<p class="lead">iPad縦は③（ウィジェットの格子）で決まり。スマホも決まった形のまま。ここではiPad横（1194×834）だけを考えました（少し縮めて表示）。<br>スカスカになる理由：横長の画面は高さが低いのに、タスクや予定が少ない日はカードが短く、下が空く。→ <b>中身の量に関係なく高さを使い切る部品</b>を入れるのが4案の考え方です。</p>
+<div class="grp"><p class="tag">ア　時間割を「1日の目盛り」にする（iPadのカレンダーの1日表示）</p><p class="s" style="margin:-4px 0 8px">真ん中の列を、9時〜20時の目盛りに予定を置く形にして縦いっぱいに使う。予定が少ない日でも、空いている時間が見えるので「空き」ではなく「情報」になる。赤い線は今の時刻。</p><div class="fz"><div class="land" id="a"></div></div></div>
+<div class="grp"><p class="tag">イ　カレンダーを「ひと月」にする</p><p class="s" style="margin:-4px 0 8px">横のときだけ、点線の枠のカレンダーをひと月分に広げて左の列に置く。予定のある日に点が付き、選んだ週はうすく色が付く。ひと月の予定の入り方が見えて、左の列が埋まる。</p><div class="fz"><div class="land" id="b"></div></div></div>
+<div class="grp"><p class="tag">ウ　「これからの予定」と「成績の推移」を足す</p><p class="s" style="margin:-4px 0 8px">横のときだけ出るカードを2つ足す。「これからの予定」（明日から1週間の取材・訪問）と「成績の推移」（週ごとの棒グラフ）。縦やスマホでは出さない。</p><div class="fz"><div class="land" id="c"></div></div></div>
+<div class="grp"><p class="tag">エ　アとウを合わせる</p><p class="s" style="margin:-4px 0 8px">真ん中は「1日の目盛り」の時間割で縦いっぱい。左はタスクの下に「これからの予定」、右は成績の間に「成績の推移」。3列とも下まで埋まる。</p><div class="fz"><div class="land" id="d"></div></div></div>
+<script>
+const cal = `<div class="cal">${[['水',9,0],['木',10,1],['金',11,0],['土',12,2],['日',13,0],['月',14,1],['火',15,0]].map(([w,d,f])=>`<div class="${f==2?'on has':f==1?'has':''}">${w}<b>${d}</b></div>`).join('')}</div>`;
+
+const next = `<div class="w" style="background:linear-gradient(160deg,#C2532B,#D9905F);color:#fff;min-height:138px"><p class="wl" style="opacity:.85">次の取材</p><p style="font-size:19px;font-weight:700;margin-top:8px;line-height:1.25">NewYork<br>Sakuraya</p><p style="font-size:13px;opacity:.9;margin-top:6px">12/14 10:00・あと2日</p></div>`;
+const news = `<div class="w" style="min-height:138px"><div class="wh"><p class="wl" style="color:var(--purple)">お知らせ</p><span style="background:var(--main);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px">2</span></div><p class="t" style="margin-top:8px;line-height:1.4">年末年始の訪問予定の出し方について</p><p class="s" style="margin-top:6px">きのう・ほか1件</p></div>`;
+
+const tasks = `<div class="w"><div class="wh"><p class="wl" style="color:var(--main)">タスク</p><p class="s">残り2</p></div>
+  <div class="tg"><div class="tgh"><span class="dot" style="background:var(--main)"></span><span class="t b">食と酒 なかむた 薬院</span><span class="s" style="margin-left:auto;color:var(--main)">期限切れ 9日</span></div>
+    <div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+    <div class="cell ck"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
+    <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+  <div class="tg"><div class="tgh"><span class="dot" style="background:var(--purple)"></span><span class="t b">おかしはかがく</span><span class="s" style="margin-left:auto;color:var(--purple)">期限切れ 6日</span></div>
+    <div class="bar"><i style="width:50%;background:var(--purple)"></i></div>
+    <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div></div>`;
+
+const tl = `<div class="w"><div class="wh"><p class="wl" style="color:var(--blue)">時間割</p><p class="s">3件</p></div>
+  <div class="tl">
+    <div class="tn" style="--c:var(--main)"><div class="tr2"><span class="tm">10:30</span><span class="t b">キッチン田中　訪問</span></div><p class="s tind">博多区・店舗まわり</p></div>
+    <div class="tn" style="--c:var(--purple)"><div class="tr2"><span class="tm">13:00</span><span class="t b">追いメール　カフェ ルポ</span></div><p class="s tind">返事待ち 5日</p></div>
+    <div class="tn" style="--c:var(--blue)"><div class="tr2"><span class="tm">15:00</span><span class="t b">医療記事編集長　商談</span></div><p class="s tind">オンライン</p></div>
+  </div></div>`;
+
+const me = `<div class="w"><div class="wh"><p class="wl" style="color:var(--gold)">あなたの成績</p><p class="s">12月 ›</p></div>
+  <div style="display:flex;align-items:center;gap:16px;margin-top:8px">
+    <svg width="100" height="100" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="40" fill="none" stroke="#C2532B" stroke-width="9" stroke-linecap="round" stroke-dasharray="80 252" transform="rotate(-90 48 48)"/><circle cx="48" cy="48" r="28" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="28" fill="none" stroke="#C9963F" stroke-width="9" stroke-linecap="round" stroke-dasharray="80 176" transform="rotate(-90 48 48)"/><circle cx="48" cy="48" r="16" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="16" fill="none" stroke="#6E8BA8" stroke-width="9" stroke-linecap="round" stroke-dasharray="40 101" transform="rotate(-90 48 48)"/></svg>
+    <div><p class="big">2<small>位</small></p>
+      <p class="s" style="display:flex;flex-wrap:wrap;column-gap:10px"><span style="white-space:nowrap"><span style="color:var(--main)">●</span> 契約 1</span><span style="white-space:nowrap"><span style="color:var(--gold)">●</span> 掲載 1</span><span style="white-space:nowrap"><span style="color:var(--blue)">●</span> アポ 1</span></p>
+      <p class="s" style="margin-top:4px">🔥 1位まで 契約1件</p></div>
+  </div></div>`;
+
+const team = `<div class="w"><div class="wh"><p class="wl" style="color:var(--purple)">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+  <div style="margin-top:8px">
+    <div class="lr"><span class="rk">🥇</span><span class="t" style="width:62px">中嶋</span><span class="trk"><i style="width:20%;background:var(--main)"></i><i style="width:10%;background:var(--gold)"></i><i style="width:30%;background:var(--blue)"></i><i style="width:40%;background:var(--grey)"></i></span><span class="s b num" style="color:var(--ink)">契約2</span></div>
+    <div class="lr me"><span class="rk">🥈</span><span class="t" style="width:62px">あなた</span><span class="trk"><i style="width:10%;background:var(--main)"></i><i style="width:10%;background:var(--gold)"></i><i style="width:10%;background:var(--blue)"></i><i style="width:20%;background:var(--grey)"></i></span><span class="s num">契約1</span></div>
+    <div class="lr"><span class="rk">🥉</span><span class="t" style="width:62px">アプリ</span><span class="trk"><i style="width:20%;background:var(--blue)"></i><i style="width:10%;background:var(--grey)"></i></span><span class="s num">アポ2</span></div>
+    <div class="lr"><span class="rk">4</span><span class="t" style="width:62px">山脇</span><span class="trk"><i style="width:10%;background:var(--blue)"></i></span><span class="s num">アポ1</span></div>
+    <div class="lr"><span class="rk">5</span><span class="t" style="width:62px">佐藤</span><span class="trk"><i style="width:30%;background:var(--grey)"></i></span><span class="s num">キック3</span></div>
+  </div>
+  <div class="lg"><span><i style="background:var(--main)"></i>契約</span><span><i style="background:var(--gold)"></i>掲載のみ</span><span><i style="background:var(--blue)"></i>アポ獲得</span><span><i style="background:var(--grey)"></i>キック</span></div></div>`;
+
+
+const calSm = cal.replace('class="cal"','class="cal sm"');
+const pair = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${next}${news}</div>`;
+const tlMore = tl.replace('3件','5件').replace('</div>\n  </div></div>',`</div>
+    <div class="tn" style="--c:var(--green)"><div class="tr2"><span class="tm">17:00</span><span class="t b">焼鳥 とりまさ　訪問</span></div><p class="s tind">中央区・店舗まわり</p></div>
+    <div class="tn" style="--c:var(--gold)"><div class="tr2"><span class="tm">18:30</span><span class="t b">電話　ラーメン 一心</span></div><p class="s tind">掲載のご案内</p></div>
+  </div></div>`);
+// 1日の目盛り
+const H0=9,H1=20; const hp=(h)=>((h-H0)/(H1-H0)*100).toFixed(2)+'%';
+let hrs=''; for(let h=H0;h<=H1;h++) hrs+=`<div class="hr" style="top:${hp(h)}"><span>${h}:00</span></div>`;
+const ev=(a,b,c,soft,t,sub)=>`<div class="ev" style="top:${hp(a)};height:calc(${hp(b)} - ${hp(a)} - 3px);background:${soft};color:${c}"><b style="color:var(--ink)">${t}</b>${sub}</div>`;
+const dayView = `<div class="w fill"><div class="wh"><p class="wl" style="color:var(--blue)">時間割</p><p class="s">5件</p></div>
+  <div class="day">${hrs}
+   ${ev(10.5,11.5,'var(--main)','#F7E3DA','キッチン田中　訪問','10:30・博多区')}
+   ${ev(13,13.75,'var(--purple)','#F0E8F2','追いメール　カフェ ルポ','13:00・返事待ち 5日')}
+   ${ev(15,16,'var(--blue)','#E7EDF3','医療記事編集長　商談','15:00・オンライン')}
+   ${ev(17,18,'var(--green)','#E5EDE3','焼鳥 とりまさ　訪問','17:00・中央区')}
+   ${ev(18.5,19.25,'var(--gold)','#F6EBD6','電話　ラーメン 一心','18:30')}
+   <div class="now" style="top:${hp(11.67)}"></div></div></div>`;
+// ア
+document.getElementById('a').innerHTML = `<div class="g" style="grid-template-columns:1fr 1fr 1fr;height:100%">
+  <div class="stack"><div class="w" style="padding:16px 12px 14px">${calSm}</div>${pair}${tasks}</div>
+  ${dayView}
+  <div class="stack">${me}${team}</div></div>`;
+// 月
+const has=[3,5,8,10,12,14,17,18,22,24]; let mg='<i>月</i><i>火</i><i>水</i><i>木</i><i>金</i><i>土</i><i>日</i><b></b>';
+for(let d=1;d<=31;d++){const c=[]; if(d==12)c.push('on'); else if(d>=9&&d<=15)c.push('wk'); if(has.includes(d))c.push('has'); if(d<9)c.push('past'); mg+=`<b class="${c.join(' ')}">${d}</b>`;}
+const month = `<div class="w" style="padding:18px 14px 16px"><div class="mon"><div style="padding:8px 6px 6px"><div class="mh"><span>2026年12月</span><span class="s">‹　›</span></div><div class="mg">${mg}</div></div></div></div>`;
+document.getElementById('b').innerHTML = `<div class="g" style="grid-template-columns:1fr 1fr 1fr;height:100%;align-items:start">
+  <div class="stack">${month}${pair}</div>
+  <div class="stack">${tasks}${tlMore}</div>
+  <div class="stack">${me}${team}</div></div>`;
+// ウ
+const ag=(w,d,c,t,sub)=>`<div class="ag"><div class="agd"><p>${w}</p><b>${d}</b></div><div><p class="t"><span class="dot" style="display:inline-block;background:${c};margin-right:6px;vertical-align:2px"></span>${t}</p><p class="s">${sub}</p></div></div>`;
+const agenda = `<div class="w"><div class="wh"><p class="wl" style="color:var(--green)">これからの予定</p><p class="s">1週間</p></div>
+  ${ag('月',14,'var(--main)','NewYork Sakuraya　取材','10:00・天神')}${ag('火',15,'var(--blue)','とんかつ まる　訪問','14:00・博多区')}${ag('木',17,'var(--purple)','追いメール　ぱん工房','返事待ち 7日')}${ag('金',18,'var(--blue)','居酒屋 さくら　商談','16:00・オンライン')}</div>`;
+const col=(a,b,c,d)=>`<div class="c"><i style="height:${a*12}px;background:var(--main)"></i><i style="height:${b*12}px;background:var(--gold)"></i><i style="height:${c*12}px;background:var(--blue)"></i><i style="height:${d*12}px;background:var(--grey)"></i></div>`;
+const trend = `<div class="w"><div class="wh"><p class="wl" style="color:var(--gold)">成績の推移</p><p class="s">あなた・週ごと</p></div>
+  <div class="tb">${col(0,1,1,2)}${col(1,0,2,1)}${col(0,1,2,3)}${col(1,1,1,2)}</div>
+  <div class="tbn"><span>11/23</span><span>11/30</span><span>12/7</span><span>今週</span></div></div>`;
+document.getElementById('c').innerHTML = `<div class="g" style="grid-template-columns:1fr 1fr 1fr;height:100%;align-items:start">
+  <div class="stack"><div class="w" style="padding:16px 12px 14px">${calSm}</div>${pair}${tasks}</div>
+  <div class="stack">${tl}${agenda}</div>
+  <div class="stack">${me}${trend}${team}</div></div>`;
+
+document.getElementById('d').innerHTML = `<div class="g" style="grid-template-columns:1fr 1fr 1fr;height:100%">
+  <div class="stack"><div class="w" style="padding:16px 12px 14px">${calSm}</div>${pair}${tasks}${agenda.split('<div class="ag">').slice(0,3).join('<div class="ag">')+'</div>'}</div>
+  ${dayView}
+  <div class="stack">${me}${trend}${team}</div></div>`;
+</script></body></html>
