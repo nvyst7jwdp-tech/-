@@ -65,6 +65,13 @@ import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster"
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 import { matchRegisteredStores } from "../lib/registeredMatch";
+import {
+  GEO_DENIED_MESSAGE,
+  getCurrentLocation,
+  isGeolocationDenied,
+  loadLastLocation,
+  metersBetween,
+} from "../lib/geoLocation";
 import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
@@ -164,7 +171,10 @@ export function StoresScreen({
   const [allAreaCandidates, setAllAreaCandidates] = useState<PlaceCandidatePin[]>([]);
   const [customerSheetLevel, setCustomerSheetLevel] = useState<0 | 1>(0);
   const [prospectFilterText, setProspectFilterText] = useState("");
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
+    // 前に取れた場所があれば、開いた瞬間からその周りを地図に出す
+    () => loadLastLocation(),
+  );
   const [prospectSheetLevel, setProspectSheetLevel] = useState<0 | 1 | 2>(0);
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [genreDrawerOpen, setGenreDrawerOpen] = useState(false);
@@ -231,28 +241,48 @@ export function StoresScreen({
         if (active) setLoading(false);
       });
 
-    if (typeof navigator !== "undefined" && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
+    // 開いたらすぐお店を出す：前に取れた場所があればそれで探し、現在地が取れたら（離れていれば）探し直す。
+    // 失敗しても黙らず、1回だけやり直し、それでもだめなら理由と次の操作を出す
+    const searchAround = async (loc: { lat: number; lng: number }) => {
+      if (!mapsApiKey.trim()) return;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const list = await searchRestaurantsNearby(loc.lat, loc.lng, mapsApiKey, "すべて", { targetCount: 60 });
           if (!active) return;
-          const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          setUserLocation(loc);
-          if (mapsApiKey.trim()) {
-            void searchRestaurantsNearby(loc.lat, loc.lng, mapsApiKey, "すべて", {
-              targetCount: 60,
-            })
-              .then((list) => {
-                if (!active) return;
-                setCandidates(list);
-                setVisibleCandidateCount(50);
-              })
-              .catch(() => {});
-          }
-        },
-        () => {},
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
+          setCandidates(list);
+          setVisibleCandidateCount(50);
+          setPlaceError("");
+          return;
+        } catch {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
+      if (active) setPlaceError("お店を読み込めませんでした。「現在地」か場所名の検索で、もう一度探してください。");
+    };
+
+    const last = loadLastLocation();
+    if (last) {
+      setUserLocation(last);
+      void searchAround(last);
     }
+    void (async () => {
+      if (await isGeolocationDenied()) {
+        if (active && !last) setPlaceError(GEO_DENIED_MESSAGE);
+        return;
+      }
+      const got = await getCurrentLocation();
+      if (!active) return;
+      if (got.ok) {
+        setUserLocation(got.loc);
+        if (!last || metersBetween(last, got.loc) > 300) void searchAround(got.loc);
+      } else if (!last) {
+        setPlaceError(
+          got.reason === "denied"
+            ? GEO_DENIED_MESSAGE
+            : "現在地を取れませんでした。「現在地」をもう一度押すか、場所名（例：春日駅）で検索してください。"
+        );
+      }
+    })();
 
     return () => {
       active = false;
@@ -647,16 +677,25 @@ export function StoresScreen({
     wasLastNearbySearchIncomplete() ? "。お店が多い場所なので、地図を拡大して「このエリアで検索」を押すと、さらに見つかります" : "";
 
   const handleSearchCurrentLocation = () => {
-    if (!navigator.geolocation) {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
       setPlaceError("お使いの端末では現在地を取得できません。場所名で検索してください。");
       return;
     }
     setPlaceError("");
     setSearchingPlaces(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
+    void getCurrentLocation().then(async (got) => {
+      if (!got.ok) {
+        setSearchingPlaces(false);
+        setPlaceError(
+          got.reason === "denied"
+            ? GEO_DENIED_MESSAGE
+            : "現在地を取れませんでした。少し待ってもう一度押すか、場所名（例：春日駅）で検索してください。"
+        );
+        return;
+      }
+      {
         try {
-          const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const loc = got.loc;
           setUserLocation(loc);
           setRecenterUserTick((t) => t + 1);
           const list = await searchRestaurantsNearby(
@@ -677,13 +716,8 @@ export function StoresScreen({
         } finally {
           setSearchingPlaces(false);
         }
-      },
-      () => {
-        setSearchingPlaces(false);
-        setPlaceError("位置情報の許可がオフです。場所名（例：難波駅）で検索してください。");
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+      }
+    });
   };
 
   const handleSearchMapCenter = async (
