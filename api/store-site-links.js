@@ -1,6 +1,6 @@
-import { findEmail, findInstagramHandle, findTiktokHandle, isFetchableUrl } from "./_lib/siteLinks.js";
+import { findEmail, findInstagramHandle, findSiteImages, findTiktokHandle, isFetchableUrl } from "./_lib/siteLinks.js";
 
-// お店の公式サイトを1ページだけ見て、Instagram・TikTok のアカウントとメールアドレスを返す
+// お店の公式サイトを1ページだけ見て、Instagram・TikTok のアカウント・メールアドレス・お店の写真を返す
 const TIMEOUT_MS = 6000;
 const MAX_BYTES = 1_500_000;
 
@@ -23,7 +23,7 @@ async function readText(res) {
 }
 
 export default async function handler(req, res) {
-  const empty = { instagramUrl: "", tiktokUrl: "", email: "" };
+  const empty = { instagramUrl: "", tiktokUrl: "", email: "", photos: [] };
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -33,6 +33,7 @@ export default async function handler(req, res) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     let html = "";
+    let finalUrl = url;
     try {
       const r = await fetch(url, {
         signal: ctrl.signal,
@@ -43,6 +44,7 @@ export default async function handler(req, res) {
       if (!r.ok || !isFetchableUrl(r.url || url) || !/html/i.test(r.headers.get("content-type") || "html")) {
         return res.status(200).json(empty);
       }
+      finalUrl = r.url || url;
       html = await readText(r);
     } finally {
       clearTimeout(timer);
@@ -54,6 +56,7 @@ export default async function handler(req, res) {
       instagramUrl: ig ? `https://www.instagram.com/${ig}/` : "",
       tiktokUrl: tt ? `https://www.tiktok.com/@${tt}` : "",
       email: findEmail(html),
+      photos: findSiteImages(html, finalUrl),
     });
   } catch {
     return res.status(200).json(empty);
