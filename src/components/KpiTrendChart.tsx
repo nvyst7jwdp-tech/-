@@ -11,10 +11,13 @@ export function KpiTrendChart({
   points,
   granularity,
   onChangeGranularity,
+  embedded = false,
 }: {
   points: TrendPoint[];
   granularity: "weekly" | "monthly";
   onChangeGranularity: (g: "weekly" | "monthly") => void;
+  /** 実績カードの中に置くとき：枠と期間の切り替えを出さない（切り替えはカード側で行う） */
+  embedded?: boolean;
 }) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(
     points.length > 0 ? points.length - 1 : null
@@ -55,10 +58,13 @@ export function KpiTrendChart({
   return (
     <section
       aria-label="KPI推移グラフ"
-      className="space-y-3 rounded-card border border-line bg-surface p-4"
+      className={embedded ? "space-y-3" : "space-y-3 rounded-card border border-line bg-surface p-4"}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-ink">KPI推移（折れ線グラフ）</p>
+        <p className={embedded ? "text-xs font-semibold text-sub" : "text-sm font-semibold text-ink"}>
+          {embedded ? (granularity === "weekly" ? "週ごとの推移" : "月ごとの推移") : "KPI推移（折れ線グラフ）"}
+        </p>
+        {!embedded && (
         <div
           role="tablist"
           aria-label="グラフ期間切り替え"
@@ -93,6 +99,7 @@ export function KpiTrendChart({
             1ヶ月おき
           </button>
         </div>
+        )}
       </div>
 
       {/* 凡例 */}
