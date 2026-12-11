@@ -12,7 +12,6 @@ import {
   UserPlus,
   ChevronDown,
   ChevronUp,
-  ChevronRight,
   ClipboardList,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
@@ -79,6 +78,7 @@ import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerListCard } from "./CustomerListCard";
+import { ProspectListCard } from "./ProspectListCard";
 import { getLocalTodayYmd } from "../services/recordingService";
 import { CustomerFilterBar } from "./CustomerFilterBar";
 import { useSheetDrag } from "../lib/useSheetDrag";
@@ -1288,9 +1288,16 @@ export function StoresScreen({
                     onChangeStatus={() => openEditor(store)}
                     onMap={() => handleFocusOnMap(store)}
                     salesOpen={salesOpen}
-                    onToggleSales={() => setSelectedListStoreId((prev) => (prev === store.id ? null : store.id))}
+                    onToggleSales={() => {
+                      // 開く中身は1つだけ（営業情報とメモを同時に開かない）
+                      setSelectedListStoreId((prev) => (prev === store.id ? null : store.id));
+                      setMemoListStoreId(null);
+                    }}
                     memoOpen={memoOpen}
-                    onToggleMemo={() => setMemoListStoreId((prev) => (prev === store.id ? null : store.id))}
+                    onToggleMemo={() => {
+                      setMemoListStoreId((prev) => (prev === store.id ? null : store.id));
+                      setSelectedListStoreId(null);
+                    }}
                     onOpenRecords={() =>
                       onOpenStoreRecords ? onOpenStoreRecords({ id: store.id, name: store.name }) : onNavigateTab("recording")
                     }
@@ -2003,40 +2010,26 @@ export function StoresScreen({
                         })()
                       ) : (
                         <>
-                          <ul className="divide-y divide-line">
-                            {prospectCandidates.slice(0, visibleCandidateCount).map((cand) => {
+                          <div className="grid grid-cols-1 items-start gap-3 pt-1 md:grid-cols-2 lg:grid-cols-3">
+                            {prospectCandidates.slice(0, visibleCandidateCount).map((cand, idx) => {
                               const done = registeredByPlace.get(cand.placeId);
-                              const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
-                              const genreLabel = resolveStoreGenre(cand.genre, cand.name).bucket?.label ?? "";
-                              const meta = [genreLabel, cand.rating ? `★ ${cand.rating}` : "", distLabel ?? ""].filter(Boolean);
                               return (
-                                <li key={cand.placeId}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSelectCandidateOnList(cand)}
-                                    className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                                  >
-                                    <span className={done ? "opacity-40" : undefined}>
-                                      <GenreTile genre={cand.genre} name={cand.name} size="sm" />
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                      <span className={`block truncate text-sm font-medium ${done ? "text-sub" : "text-ink"}`}>{cand.name}</span>
-                                      {done ? (
-                                        <span className="mt-0.5 block truncate text-xs text-sub">
-                                          登録済み・{done.status}（{done.ownerName || "担当者"}）
-                                        </span>
-                                      ) : (
-                                        meta.length > 0 && (
-                                          <span className="mt-0.5 block truncate text-xs text-sub">{meta.join("・")}</span>
-                                        )
-                                      )}
-                                    </span>
-                                    <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
-                                  </button>
-                                </li>
+                                <ProspectListCard
+                                  key={cand.placeId}
+                                  cand={cand}
+                                  index={idx}
+                                  photoUrl={cand.previewPhotos?.[0] || candidateRichMap[cand.placeId]?.photos[0]?.url}
+                                  travelMinutes={candidateTravelMap[cand.placeId]}
+                                  registered={done ? { status: done.status, ownerName: done.ownerName } : undefined}
+                                  onOpen={() => handleSelectCandidateOnList(cand)}
+                                  onShowOnMap={() => {
+                                    setProspectSheetLevel(1);
+                                    setFocusCandidateTarget({ placeId: cand.placeId, lat: cand.lat, lng: cand.lng, nonce: Date.now() });
+                                  }}
+                                />
                               );
                             })}
-                          </ul>
+                          </div>
                           {visibleCandidateCount < prospectCandidates.length && (
                             <button
                               type="button"
