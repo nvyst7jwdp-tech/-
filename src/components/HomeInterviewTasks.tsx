@@ -6,6 +6,13 @@ import {
   type RecordingRecord,
 } from "../services/recordingService";
 import { GenreTile } from "./GenreTile";
+import {
+  INTERVIEW_TASK_DAYS,
+  deadlineOf,
+  deadlineText,
+  deadlineTone,
+  isEssentialTask,
+} from "../lib/taskDeadline";
 
 /** ホームに出す取材の件数の上限（多すぎると他の情報が下に押し出されるため） */
 const MAX_RECORDS = 6;
@@ -17,7 +24,8 @@ function shortDate(iso: string): string {
 }
 
 /**
- * ホームの「取材のあとのタスク」：自分の取材記録のうち、まだ終わっていないタスクを店ごとに出す。
+ * ホームの「取材のあとのタスク」：自分の取材記録のうち、まだ終わっていない「必ずやること」を店ごとに出す。
+ * 期限は取材した日から2日。期限が近い順に並べ、期限切れは赤い札にする。
  * チェックすると取材タブと同じ記録のタスクが完了になる。この画面で完了にしたものは、取り消せるよう線を引いて残す。
  */
 export function HomeInterviewTasks({
@@ -50,9 +58,13 @@ export function HomeInterviewTasks({
       records
         .map((rec) => ({
           rec,
-          tasks: rec.tasks.filter((t) => !t.done || doneHere.has(`${rec.id}:${t.id}`)),
+          deadline: deadlineOf(rec.recordedAt, INTERVIEW_TASK_DAYS),
+          tasks: rec.tasks.filter(
+            (t) => isEssentialTask(t.text) && (!t.done || doneHere.has(`${rec.id}:${t.id}`))
+          ),
         }))
-        .filter((g) => g.tasks.length > 0),
+        .filter((g) => g.tasks.length > 0)
+        .sort((a, b) => (a.deadline?.daysLeft ?? 99) - (b.deadline?.daysLeft ?? 99)),
     [records, doneHere]
   );
 
@@ -99,8 +111,8 @@ export function HomeInterviewTasks({
 
       {error && <p className="mb-2 text-xs font-medium text-error-text">{error}</p>}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map(({ rec, tasks }) => {
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {shown.map(({ rec, tasks, deadline }) => {
           const name = rec.storeName || "店名なし";
           return (
             <article key={rec.id} className="rounded-card bg-surface p-3.5 shadow-card">
@@ -110,6 +122,13 @@ export function HomeInterviewTasks({
                   <p className="truncate text-sm font-semibold text-ink">{name}</p>
                   <p className="text-xs font-medium tabular-nums text-sub">{shortDate(rec.recordedAt)} の取材</p>
                 </div>
+                {deadline && tasks.some((t) => !t.done) && (
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(deadline)}`}
+                  >
+                    {deadlineText(deadline)}
+                  </span>
+                )}
               </div>
               <ul className="mt-2 divide-y divide-line">
                 {tasks.map((task) => (

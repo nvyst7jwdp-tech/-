@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
+import {
+  INTERVIEW_TASK_DAYS,
+  deadlineOf,
+  deadlineText,
+  deadlineTone,
+  isEssentialTask,
+} from "../lib/taskDeadline";
 import { dedupeStoresForDisplay, isUnnamedStore } from "../lib/storeDedup";
 import { ManusAnalysisImportFlow } from "./ManusAnalysisImportFlow";
 import {
@@ -1447,7 +1454,12 @@ export function RecordingScreen({
 
   // 2. 取材詳細画面（音声再生 ＋ 文字起こし ＋ 横切替5タブ）
   if (selectedDetail) {
-    const doneCount = selectedDetail.tasks.filter((t) => t.done).length;
+    // 取材のあと必ずやることだけを出す（元の番号は、元になった会話を見るのに使うので残す）
+    const essentialTasks = selectedDetail.tasks
+      .map((task, tIdx) => ({ task, tIdx }))
+      .filter(({ task }) => isEssentialTask(task.text));
+    const doneCount = essentialTasks.filter(({ task }) => task.done).length;
+    const taskDeadline = deadlineOf(selectedDetail.recordedAt, INTERVIEW_TASK_DAYS);
     const analysisTabs: { id: DetailAnalysisTab; label: string }[] = [
       { id: "summary", label: "要点" },
       { id: "proposal", label: "商材提案" },
@@ -2013,15 +2025,22 @@ export function RecordingScreen({
                           <ListChecks className="h-4 w-4 text-appo-text" />
                           <span>タスク</span>
                         </h3>
-                        {selectedDetail.tasks.length > 0 && (
-                          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-sub">
-                            {doneCount} / {selectedDetail.tasks.length} 完了
+                        {essentialTasks.length > 0 && (
+                          <span className="flex flex-wrap items-center justify-end gap-1">
+                            {taskDeadline && doneCount < essentialTasks.length && (
+                              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(taskDeadline)}`}>
+                                {deadlineText(taskDeadline)}
+                              </span>
+                            )}
+                            <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-sub">
+                              {doneCount} / {essentialTasks.length} 完了
+                            </span>
                           </span>
                         )}
                       </div>
-                      {selectedDetail.tasks.length > 0 ? (
+                      {essentialTasks.length > 0 ? (
                         <div className="mt-2 divide-y divide-line">
-                          {selectedDetail.tasks.map((task, tIdx) => (
+                          {essentialTasks.map(({ task, tIdx }) => (
                             <div key={task.id} className="flex items-stretch gap-1 py-1">
                             <button
                               type="button"
@@ -2359,7 +2378,10 @@ export function RecordingScreen({
           }, 0) / kpiScored.length
         )
       : null;
-  const kpiOpenTasks = filteredRecordings.reduce((sum, r) => sum + r.tasks.filter((t) => !t.done).length, 0);
+  const kpiOpenTasks = filteredRecordings.reduce(
+    (sum, r) => sum + r.tasks.filter((t) => !t.done && isEssentialTask(t.text)).length,
+    0
+  );
 
   /** 店舗を押したら、すぐ「この店舗で取材を始めますか？」を出す */
   const pickStore = (st: ScheduledInterviewStore) => {
@@ -3039,7 +3061,8 @@ export function RecordingScreen({
           /* 日付ごとに区切らず新しい順に詰めて並べる（iPad で途中に空きができない）。日付はカードの中に出す */
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {groupedByDate.flatMap(([, items]) => items).map((rec, ri) => {
-              const doneCount = rec.tasks.filter((t) => t.done).length;
+              const listTasks = rec.tasks.filter((t) => isEssentialTask(t.text));
+              const doneCount = listTasks.filter((t) => t.done).length;
               const isUploadingTemp = rec.status === "uploading";
               const listScore = rec.scoreCard ?? null;
               const look = rec.outcome ? OUTCOME_LOOK[rec.outcome] : null;
@@ -3109,15 +3132,15 @@ export function RecordingScreen({
                       </span>
                     )}
                   </div>
-                  {rec.tasks.length > 0 && (
+                  {listTasks.length > 0 && (
                     <div className="mt-2.5 flex items-center gap-2">
                       <span className="text-[11px] font-semibold tabular-nums text-sub">
-                        タスク {doneCount}/{rec.tasks.length}
+                        タスク {doneCount}/{listTasks.length}
                       </span>
                       <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
                         <span
                           className="gurupo-bar-grow block h-full rounded-full bg-contract"
-                          style={{ width: `${Math.round((doneCount / rec.tasks.length) * 100)}%` }}
+                          style={{ width: `${Math.round((doneCount / listTasks.length) * 100)}%` }}
                         />
                       </span>
                     </div>
