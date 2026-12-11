@@ -10,7 +10,8 @@ import { getStatusToken } from "../lib/statusTokens";
 import type { HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
-import { getGenreMark } from "../lib/genreMark";
+import { getGenreIllust, getGenreMark } from "../lib/genreMark";
+import { genrePinImage } from "../lib/genrePinImage";
 
 export const REGISTRATION_STATUS_LIST = [
   "キック",
@@ -133,6 +134,7 @@ export type GoogleMapsApi = {
       extend: (pos: { lat: number; lng: number }) => void;
     };
     Point: new (x: number, y: number) => unknown;
+    Size: new (w: number, h: number) => unknown;
     SymbolPath: {
       CIRCLE: unknown;
     };
@@ -202,9 +204,8 @@ export function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
   return googleMapsLoader;
 }
 
-// 地図のピン（しずく型）の path。ピン本体と凡例の両方がこの定数を使うので、形は必ず一致する。
+// 店舗のピン（しずく型）の path。ピン本体と凡例の両方がこの定数を使うので、形は必ず一致する。
 const STORE_PIN_PATH = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z";
-const CANDIDATE_PIN_PATH = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.2c-1.22 0-2.2-.98-2.2-2.2s.98-2.2 2.2-2.2 2.2.98 2.2 2.2-.98 2.2-2.2 2.2z";
 
 function createPinIcon(
   google: GoogleMapsApi,
@@ -219,48 +220,26 @@ function createPinIcon(
     strokeColor: selected ? "#1B2130" : isMine ? "#1B2130" : "#FFFFFF",
     strokeOpacity: isMine || selected ? 1 : 0.75,
     strokeWeight: selected ? 3 : isMine ? 2 : 1.4,
-    scale: selected ? (isMine ? 1.9 : 1.45) : isMine ? 1.55 : 1.05,
+    // 候補ピンを大きくしたので、自分の店舗のピンも少し大きくして埋もれないようにする
+    scale: selected ? (isMine ? 2.15 : 1.7) : isMine ? 1.8 : 1.25,
     anchor: new google.maps.Point(12, 22),
   };
 }
 
-/** 候補ピンの色。自分の店舗ピン（#D2461B）と見誤らないよう赤系は使わず、地図の明るい地面に対して 3:1 以上になる色にする。 */
-function getGenrePinColor(genre?: string): string {
-  const g = genre || "";
-  if (g.includes("カフェ") || g.includes("スイーツ") || g.includes("パン") || g.includes("ベーカリー")) return "#92400E";
-  if (g.includes("居酒屋") || g.includes("バー") || g.includes("焼き鳥")) return "#6D28D9";
-  if (g.includes("ラーメン") || g.includes("うどん") || g.includes("そば")) return "#0E7490";
-  if (g.includes("焼肉") || g.includes("ステーキ")) return "#1D4ED8";
-  if (g.includes("和食") || g.includes("寿司") || g.includes("海鮮") || g.includes("天ぷら")) return "#4F46E5";
-  if (g.includes("イタリアン") || g.includes("フレンチ") || g.includes("ピザ")) return "#047857";
-  return "#0F766E";
-}
-
-const CANDIDATE_LEGEND_DOTS = ["#92400E", "#6D28D9", "#1D4ED8", "#047857"] as const;
-
-function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: string) {
-  const fillColor = getGenrePinColor(genre);
-  if (selected) {
-    return {
-      path: CANDIDATE_PIN_PATH,
-      fillColor,
-      fillOpacity: 1,
-      strokeColor: "#1B2130",
-      strokeWeight: 2.5,
-      scale: 1.8,
-      anchor: new google.maps.Point(12, 22),
-    };
-  }
+/** 候補ピン：ジャンルの線のイラストを白い丸に入れた画像（取材タブの札と同じイラスト）。店名からもジャンルを推し量る */
+function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: string, name?: string) {
+  const img = genrePinImage(genre, name, selected);
   return {
-    path: CANDIDATE_PIN_PATH,
-    fillColor,
-    fillOpacity: 0.92,
-    strokeColor: "#FFFFFF",
-    strokeWeight: 1.5,
-    scale: 1.15,
-    anchor: new google.maps.Point(12, 22),
+    url: img.url,
+    scaledSize: new google.maps.Size(img.width, img.height),
+    anchor: new google.maps.Point(img.anchorX, img.anchorY),
+    // 評価（★）は丸の下に出す
+    labelOrigin: new google.maps.Point(img.anchorX, img.height + 8),
   };
 }
+
+/** 凡例に並べる候補ピンの例 */
+const LEGEND_GENRES = ["カフェ", "居酒屋", "ラーメン", "焼肉"] as const;
 
 /** 凡例用のしずく型ピン。地図のピンと同じ path を使い、生成り背景の上でもふちが見えるようにふち色を指定する。 */
 function LegendPin({
@@ -386,6 +365,7 @@ export function CustomerMap({
         status?: CustomerStatus;
         isMine?: boolean;
         genre?: string;
+        name?: string;
       }
     >
   >(new Map());
@@ -675,19 +655,17 @@ export function CustomerMap({
       const isSelected = selectedKey?.kind === "candidate" && selectedKey.id === cand.placeId;
       const mark = getGenreMark(cand.genre);
       const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
-      const labelText = isSelected
-        ? `${mark} ${cand.name} ${ratingStr}`.trim()
-        : `${mark}${ratingStr ? ` ${ratingStr}` : ""}`;
+      const labelText = isSelected ? `${cand.name} ${ratingStr}`.trim() : ratingStr || " ";
       const marker = new google.maps.Marker({
         position: { lat: cand.lat, lng: cand.lng },
         map,
         title: `${mark} ${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
-        icon: createCandidateIcon(google, isSelected, cand.genre),
+        icon: createCandidateIcon(google, isSelected, cand.genre, cand.name),
         label: {
           text: labelText,
           color: "#1B2130",
-          fontSize: "11px",
-          fontWeight: "800",
+          fontSize: isSelected ? "13px" : "12px",
+          fontWeight: "700",
         },
       });
       marker.addListener("click", () => {
@@ -702,6 +680,7 @@ export function CustomerMap({
         kind: "candidate",
         marker,
         genre: cand.genre,
+        name: cand.name,
       });
       bounds.extend({ lat: cand.lat, lng: cand.lng });
     });
@@ -735,7 +714,7 @@ export function CustomerMap({
           createPinIcon(google, style.pinColor, isSelected, entry.isMine !== false)
         );
       } else {
-        entry.marker.setIcon(createCandidateIcon(google, isSelected, entry.genre));
+        entry.marker.setIcon(createCandidateIcon(google, isSelected, entry.genre, entry.name));
       }
     });
   }, [selectedKey, mapReady]);
@@ -775,14 +754,17 @@ export function CustomerMap({
           </span>
           {candidates.length > 0 && (
             <span className="inline-flex items-center gap-1.5 text-ink">
-              <span aria-hidden="true" className="inline-flex items-center">
-                {CANDIDATE_LEGEND_DOTS.map((color, i) => (
-                  <span key={color} className={i > 0 ? "-ml-1.5" : ""}>
-                    <LegendPin path={CANDIDATE_PIN_PATH} fill={color} stroke="#8B93A1" strokeWidth={1.2} />
-                  </span>
-                ))}
+              <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+                {LEGEND_GENRES.map((g) => {
+                  const { Icon, tint } = getGenreIllust(g);
+                  return (
+                    <span key={g} className={`flex h-6 w-6 items-center justify-center rounded-full ${tint}`}>
+                      <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+                    </span>
+                  );
+                })}
               </span>
-              <span>店舗候補（ジャンルで色が変わる）</span>
+              <span>店舗候補（ジャンルのイラスト）</span>
             </span>
           )}
           <span className="ml-auto text-sub">
