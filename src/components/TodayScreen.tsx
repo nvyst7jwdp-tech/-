@@ -46,6 +46,7 @@ import {
 } from "../services/recordingService";
 import { Toast, useToast } from "./Toast";
 import { GenreTile } from "./GenreTile";
+import { CONTACT_WAIT_DAYS, deadlineOf, deadlineText, deadlineTone } from "../lib/taskDeadline";
 import { HomeInterviewTasks } from "./HomeInterviewTasks";
 
 /** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
@@ -827,27 +828,40 @@ export function TodayScreen({
                     <span className="shrink-0 text-xs font-medium text-sub">店舗へ</span>
                   </button>
                 ))}
-                {data.copyFollowUps.map((st) => (
-                  <button
-                    key={`copy-${st.id}`}
-                    type="button"
-                    onClick={() => onNavigateTab("stores")}
-                    className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
-                  >
-                    <div className="min-w-0">
-                      <span className="rounded bg-kick-soft px-1.5 py-0.5 text-[11px] font-semibold text-kick-text">
-                        追客（コピーから3日）
-                      </span>
-                      <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
-                      {st.handlingName && (
+                {data.copyFollowUps.map((st) => {
+                  // メール・DM を送ってから3日が期限。過ぎたら、返事がなければ追いメールなどで対応する
+                  const dl = deadlineOf(st.handlingStartedAt, CONTACT_WAIT_DAYS);
+                  return (
+                    <button
+                      key={`copy-${st.id}`}
+                      type="button"
+                      onClick={() => onNavigateTab("customers")}
+                      className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-progress-soft px-1.5 py-0.5 text-[11px] font-semibold text-progress-text">
+                            {st.due ? "返事がなければ追いメール" : "メール・DMの返事待ち"}
+                          </span>
+                          {dl && (
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(dl)}`}>
+                              {deadlineText(dl)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
                         <p className="mt-0.5 truncate text-xs font-medium text-sub">
-                          {st.handlingName}さんがコピー
+                          {st.due
+                            ? "反応がなければ、追いメールを送るか電話で対応してください"
+                            : st.handlingName
+                            ? `${st.handlingName}さんが送信`
+                            : "送信済み"}
                         </p>
-                      )}
-                    </div>
-                    <span className="shrink-0 text-xs font-medium text-sub">店舗へ</span>
-                  </button>
-                ))}
+                      </div>
+                      <span className="shrink-0 text-xs font-medium text-sub">顧客へ</span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           )}

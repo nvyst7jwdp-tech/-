@@ -77,6 +77,10 @@ export type HomeActionStore = {
 
 export type HomeCopyFollowUp = HomeActionStore & {
   handlingName: string;
+  /** メール・DM をコピーして対応中にした日時（ISO）。期限（3日）の起点 */
+  handlingStartedAt: string;
+  /** 3日たって、追いメールなどの対応が要るか */
+  due: boolean;
 };
 
 export type HomeData = {
@@ -434,10 +438,14 @@ export async function fetchHomeData(
     const handlingUid = typeof data.handlingUid === "string" ? data.handlingUid : "";
     const handlingStartedAt =
       typeof data.handlingStartedAt === "string" ? data.handlingStartedAt : undefined;
-    if (
-      (isLeader || handlingUid === profile.uid) &&
-      isCopyFollowUpDue({ handlingUid, handlingStartedAt, status })
-    ) {
+    // 自分が送ったお店は、3日の期限が来る前から「返事待ち」として出す（期限が来たら追いメールの対応へ）
+    const copyDue = isCopyFollowUpDue({ handlingUid, handlingStartedAt, status });
+    const copyWaiting =
+      handlingUid === profile.uid &&
+      Boolean(handlingStartedAt) &&
+      status !== "アポ獲得" &&
+      status !== "契約済み";
+    if (((isLeader || handlingUid === profile.uid) && copyDue) || copyWaiting) {
       copyFollowUps.push({
         id: d.id,
         name: String(data.name ?? ""),
@@ -447,6 +455,8 @@ export async function fetchHomeData(
         situation: String(data.situation ?? ""),
         isFollowUp: false,
         handlingName: typeof data.handlingName === "string" ? data.handlingName.trim() : "",
+        handlingStartedAt: handlingStartedAt ?? "",
+        due: copyDue,
       });
     }
 
@@ -527,7 +537,10 @@ export async function fetchHomeData(
   // 既存の「今日の再対応」「キック後フォロー」に出る店は追客から除く（重複防止）
   const shownKickFollowUps = kickFollowUps.slice(0, 4);
   const shownIds = new Set([...todayFollowUps, ...shownKickFollowUps].map((x) => x.id));
-  const dedupedCopyFollowUps = copyFollowUps.filter((x) => !shownIds.has(x.id));
+  // 期限が来たもの（追いメール）を先に、返事待ちは期限が近い順に並べる
+  const dedupedCopyFollowUps = copyFollowUps
+    .filter((x) => !shownIds.has(x.id))
+    .sort((a, b) => Number(b.due) - Number(a.due) || a.handlingStartedAt.localeCompare(b.handlingStartedAt));
 
   return {
     selectedDate: targetDate,
