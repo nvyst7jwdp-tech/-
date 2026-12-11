@@ -1764,17 +1764,51 @@ export function StoresScreen({
 
                               {/* 写真（横に流して見る） */}
                               {photos.length > 0 && (
-                                <div className="-mx-3 flex gap-2 overflow-x-auto px-3 gurupo-hscroll">
-                                  {photos.map((url, pIdx) => (
-                                    <img
-                                      key={url}
-                                      src={url}
-                                      alt={`${cand.name} 写真${pIdx + 1}`}
-                                      loading="lazy"
-                                      className="h-24 w-32 shrink-0 rounded-control bg-surface-2 object-cover"
-                                    />
-                                  ))}
-                                </div>
+                                <>
+                                  {/* スマホ：横に流して見る */}
+                                  <div className="-mx-3 flex gap-2 overflow-x-auto px-3 gurupo-hscroll md:hidden">
+                                    {photos.map((url, pIdx) => (
+                                      <img
+                                        key={url}
+                                        src={url}
+                                        alt={`${cand.name} 写真${pIdx + 1}`}
+                                        loading="lazy"
+                                        className="h-24 w-32 shrink-0 rounded-control bg-surface-2 object-cover"
+                                      />
+                                    ))}
+                                  </div>
+                                  {/* iPad・PC：1枚目を大きく、残りを3列で並べて左側を埋める（端数が出ないよう 1＋3の倍数枚。2〜3枚のときは並べ方を合わせる） */}
+                                  {(() => {
+                                    const shown = photos.slice(0, photos.length >= 7 ? 7 : photos.length >= 4 ? 4 : photos.length);
+                                    const rest = shown.slice(1);
+                                    const cols = rest.length === 1 ? "grid-cols-1" : rest.length === 2 ? "grid-cols-2" : "grid-cols-3";
+                                    return (
+                                      <div className="hidden space-y-2 md:block">
+                                        <img
+                                          src={shown[0]}
+                                          alt={`${cand.name} 写真1`}
+                                          loading="lazy"
+                                          className="aspect-[16/9] w-full rounded-control bg-surface-2 object-cover"
+                                        />
+                                        {rest.length > 0 && (
+                                          <div className={`grid gap-2 ${cols}`}>
+                                            {rest.map((url, pIdx) => (
+                                              <img
+                                                key={url}
+                                                src={url}
+                                                alt={`${cand.name} 写真${pIdx + 2}`}
+                                                loading="lazy"
+                                                className={`w-full rounded-control bg-surface-2 object-cover ${
+                                                  rest.length === 1 ? "aspect-[16/9]" : "aspect-[4/3]"
+                                                }`}
+                                              />
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })()}
+                                </>
                               )}
 
                               </div>
