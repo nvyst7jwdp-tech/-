@@ -51,9 +51,17 @@ function iconSvg(iconName: string, color: string, size: number, x: number, y: nu
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
 }
 
-export function genrePinImage(genre: string | undefined, name: string | undefined, selected: boolean): GenrePinImage {
+/**
+ * mine: 顧客タブの「自分の店舗」。丸のふちを主な色（オレンジ）にして、ほかの人の店舗と見分ける。
+ */
+export function genrePinImage(
+  genre: string | undefined,
+  name: string | undefined,
+  selected: boolean,
+  mine = false
+): GenrePinImage {
   const { Icon, tint } = getGenreIllust(genre, name);
-  const key = `${Icon.displayName ?? "icon"}|${tint}|${selected ? 1 : 0}`;
+  const key = `${Icon.displayName ?? "icon"}|${tint}|${selected ? 1 : 0}|${mine ? 1 : 0}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
@@ -61,7 +69,8 @@ export function genrePinImage(genre: string | undefined, name: string | undefine
   const softColor = themeColor(soft);
   const inkColor = themeColor(ink);
   const white = themeColor("surface");
-  const edge = selected ? themeColor("ink") : themeColor("line-strong");
+  const edge = selected ? themeColor("ink") : mine ? themeColor("main") : themeColor("line-strong");
+  const edgeWidth = selected ? 2.5 : mine ? 3 : 1;
   const shadow = themeColor("ink");
 
   // 丸の直径：ふだん38px、選んだとき48px（前のピンより大きく、押しやすく）
@@ -79,8 +88,8 @@ export function genrePinImage(genre: string | undefined, name: string | undefine
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
 <defs><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="${shadow}" flood-opacity="0.3"/></filter></defs>
 <g filter="url(#s)">
-<path d="M${cx - 6} ${cy + r - 4} L${cx} ${h - pad} L${cx + 6} ${cy + r - 4} Z" fill="${white}" stroke="${edge}" stroke-width="${selected ? 2.5 : 1}" stroke-linejoin="round"/>
-<circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="${white}" stroke="${edge}" stroke-width="${selected ? 2.5 : 1}"/>
+<path d="M${cx - 6} ${cy + r - 4} L${cx} ${h - pad} L${cx + 6} ${cy + r - 4} Z" fill="${white}" stroke="${edge}" stroke-width="${edgeWidth}" stroke-linejoin="round"/>
+<circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="${white}" stroke="${edge}" stroke-width="${edgeWidth}"/>
 <path d="M${cx - 5.5} ${cy + r - 5} L${cx + 5.5} ${cy + r - 5} L${cx} ${cy + r + 1} Z" fill="${white}"/>
 </g>
 <circle cx="${cx}" cy="${cy}" r="${r - 4.5}" fill="${softColor}"/>
