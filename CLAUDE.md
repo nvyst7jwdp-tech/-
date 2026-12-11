@@ -10,7 +10,7 @@
 - 認証とデータ: Firebase Authentication（Google またはメール）、Cloud Firestore。以前ぐるポの中で録った取材音声の一部が、録った端末の IndexedDB に残る（再生だけ）。
 - ホスト: Vercel（チーム `gurupo`、プロジェクト `gurupo-eigyouportal`）。
 - AI: Gemini は無料枠のまま（店舗検索・営業情報で使う）。取材の録音は iPhone のボイスメモ、解析はその文字起こしを claude.ai に貼る手作業（取材タブの「Claudeで解析して取り込む」）。
-- サーバレス関数（`api/`）: `search-store-candidates.js`、`store-rich-details.js`。共通処理は `api/_lib/`。
+- サーバレス関数（`api/`）: `search-store-candidates.js`、`store-rich-details.js`（お店の写真・口コミ・リンク）、`classify-store-genres.js`（ジャンル未設定の店の区分け）、`store-site-links.js`（公式サイトから Instagram・TikTok・メールを拾う）、`find-instagram.js`（検索結果に出た Instagram を探す）。共通処理は `api/_lib/`。
 - フロントの Firebase / Maps 用環境変数は `VITE_` で始まる。以前のボット中継の関数（`FIREBASE_PROJECT_ID` とボット中継用の URL・シークレットを使っていた）は消したので、それらの環境変数は今は使っていない。値は書かない・増やさない・ログに出さない。
 
 ## データ構造（要点）
