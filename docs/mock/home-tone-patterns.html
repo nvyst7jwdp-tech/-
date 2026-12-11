@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの色の見本（白を減らす／落ち着かせる）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#E9EBF0;color:#1F2430;padding:24px}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:#6B7280;margin-bottom:18px;line-height:1.7}
+  .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .col{width:375px}
+  .tag{font-size:15px;font-weight:700;margin-bottom:4px;min-height:64px} .tag small{display:block;font-size:12px;font-weight:500;color:#6B7280;margin-top:2px;line-height:1.6}
+  .note{margin-top:10px;font-size:12px;color:#6B7280;line-height:1.7}
+  .phone{width:375px;border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(20,30,60,.12);padding:16px 14px 22px;background:var(--bg)}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .date{font-size:26px;font-weight:800;color:var(--ink)}
+  .bell{width:44px;height:44px;border-radius:14px;background:var(--chip);display:flex;align-items:center;justify-content:center}
+  .days{display:flex;gap:6px;margin-top:12px}
+  .days div{flex:1;height:58px;border-radius:16px;background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
+  .days b{font-size:17px;color:var(--ink)}
+  .days .on{background:var(--main);color:#fff} .days .on b{color:#fff}
+  .card{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+  .sec{font-size:15px;font-weight:700;margin:18px 2px 10px;display:flex;justify-content:space-between;color:var(--ink)} .sec span{font-size:12px;font-weight:500;color:var(--sub)}
+  .chip{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:3px 8px}
+  .t{font-size:14px;font-weight:600;color:var(--ink)} .s{font-size:12px;color:var(--sub)}
+  .ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:var(--icobg)}
+  .tl{position:relative;padding-left:22px}
+  .tl:before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line-grad)}
+  .node{position:relative;margin-bottom:10px}
+  .node:before{content:"";position:absolute;left:-20px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
+  .pg{height:6px;border-radius:9px;background:var(--track);margin:8px 0 4px} .pg i{display:block;height:100%;border-radius:9px;width:50%}
+  .task{display:flex;align-items:center;gap:10px;min-height:42px;border-top:1px solid var(--div);font-size:13px;color:var(--ink)}
+  .task .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--boxline);flex-shrink:0}
+  .task.done{color:var(--sub);text-decoration:line-through}
+  .task.done .box{border:none;background:var(--done);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--track);border-radius:999px;padding:3px;margin-top:10px}
+  .seg div{text-align:center;font-size:12px;font-weight:600;padding:8px 0;border-radius:999px;color:var(--sub)}
+  .seg .on{background:var(--card);color:var(--main)}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:12px}
+  .pd{width:92px;text-align:center}
+  .pd .av{width:36px;height:36px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+  .pd .st{border-radius:12px 12px 6px 6px;color:#fff;font-weight:800;font-size:18px;padding-top:6px}
+  .mem{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .mem .av{width:30px;height:30px;border-radius:10px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+  .mem .tr{flex:1;height:30px;border-radius:10px;background:var(--track);position:relative;overflow:hidden}
+  .mem .tr i{position:absolute;inset:0 auto 0 0;border-radius:10px}
+  .mem .tr span{position:absolute;left:10px;top:7px;font-size:12px;font-weight:600;color:var(--ink)}
+  .mem .tr em{position:absolute;right:10px;top:7px;font-size:12px;font-style:normal;font-weight:700;color:var(--ink)}
+
+  /* 今の形 */
+  .now{--bg:#F4F5F7;--card:#fff;--chip:#fff;--ink:#1F2430;--sub:#6B7280;--main:#D2461B;--icobg:#F1F2F5;--shadow:0 1px 3px rgba(20,30,60,.06);
+    --line-grad:linear-gradient(#D2461B,#6D4FE8,#2563EB);--track:#EEF0F4;--div:#E7E9EE;--boxline:#B8BEC9;--done:#15803D}
+  /* ① 白を減らす */
+  .more{--bg:#F4F5F7;--card:#fff;--chip:#fff;--ink:#1F2430;--sub:#5F6675;--main:#D2461B;--icobg:#fff;--shadow:none;
+    --line-grad:linear-gradient(#D2461B,#6D4FE8,#2563EB);--track:rgba(255,255,255,.7);--div:rgba(0,0,0,.06);--boxline:#A9B0BD;--done:#15803D}
+  /* ② 落ち着かせる */
+  .calm{--bg:#F4F5F7;--card:#fff;--chip:#fff;--ink:#2A2E36;--sub:#7A808C;--main:#D2461B;--icobg:#F4F5F7;--shadow:none;
+    --line-grad:#DADDE3;--track:#F0F1F4;--div:#EDEEF1;--boxline:#C3C8D1;--done:#5B6474}
+  /* ③ 地の色も変える（要確認） */
+  .warm{--bg:#F6F2EC;--card:#FFFDF9;--chip:#FFFDF9;--ink:#2B2723;--sub:#857D73;--main:#C2532B;--icobg:#F3ECE3;--shadow:0 1px 2px rgba(80,60,30,.06);
+    --line-grad:linear-gradient(#C2532B,#9C7AA8,#6E8BA8);--track:#EFE8DE;--div:#EEE7DD;--boxline:#C9BFB2;--done:#6E8F6A}
+</style>
+</head>
+<body>
+<h1>ホームの色の見本：白を減らす・落ち着かせる</h1>
+<p class="lead">並べ方は今のまま（日付・カレンダー・時間割・成績）で、色の付け方だけを変えています。左はくらべるための今の形です。<br>①②は地の色と主な色をそのまま使います。③は地の色も変えるので、選ぶときは確認してから進めます。</p>
+<div class="row">
+
+<!-- ========== 今の形 ========== -->
+<div class="col now">
+  <p class="tag">今の形<small>白いカードが多く、色は札と点・棒だけ。</small></p>
+  <div class="phone">
+    <div class="top"><p class="date">12月12日（土）</p><div class="bell">🔔</div></div>
+    <div class="days"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <p class="sec">今日の時間割 <span>残りのタスク 2件</span></p>
+    <div class="tl">
+      <div class="node" style="--c:#D2461B"><div class="card"><span class="chip" style="background:#FDE8E8;color:#B42318">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><div class="pg"><i style="background:linear-gradient(90deg,#D2461B,#EE8A2E)"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>写真・素材をオーナー様へ</div></div></div>
+      <div class="node" style="--c:#2563EB"><div class="card" style="background:#E8F0FE"><span class="chip" style="background:#2563EB;color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
+    </div>
+    <p class="sec">成績 <span>12月</span></p>
+    <div class="card"><div class="seg"><div class="on">🏆 チーム</div><div>👤 あなた</div></div>
+      <div class="podium"><div class="pd"><div class="av" style="background:#2563EB">キ</div><div class="st" style="height:54px;background:linear-gradient(#9BB4F5,#2563EB)">2</div></div><div class="pd"><div class="av" style="background:#D2461B">中</div><div class="st" style="height:74px;background:linear-gradient(#FFD27A,#EE8A2E)">1</div></div><div class="pd"><div class="av" style="background:#6D4FE8">ア</div><div class="st" style="height:40px;background:linear-gradient(#C3B5FF,#6D4FE8)">3</div></div></div>
+      <div class="mem"><div class="av" style="background:#15803D">山</div><div class="tr"><i style="width:25%;background:#E5F6EB"></i><span>4位 山脇尚也</span><em>1</em></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ① ========== -->
+<div class="col more">
+  <p class="tag">① 白を減らす（色の面）<small>カードを種類ごとのうすい色の面にする。取材のあとは橙、予定は青、成績は紫。白はチェックの行とボタンだけ。</small></p>
+  <div class="phone">
+    <div class="top"><p class="date">12月12日（土）</p><div class="bell">🔔</div></div>
+    <div class="days"><div style="background:#FDEDE6">水<b>9</b></div><div style="background:#FDEDE6">木<b>10</b></div><div style="background:#FDEDE6">金<b>11</b></div><div class="on">土<b>12</b></div><div style="background:#FDEDE6">日<b>13</b></div><div style="background:#FDEDE6">月<b>14</b></div><div style="background:#FDEDE6">火<b>15</b></div></div>
+    <p class="sec">今日の時間割 <span>残りのタスク 2件</span></p>
+    <div class="tl">
+      <div class="node" style="--c:#D2461B"><div class="card" style="background:linear-gradient(135deg,#FFE7D6,#FDEDE6)"><span class="chip" style="background:#fff;color:#B42318">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><div class="pg"><i style="background:linear-gradient(90deg,#D2461B,#EE8A2E)"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box" style="background:#fff"></span>写真・素材をオーナー様へ</div></div></div>
+      <div class="node" style="--c:#2563EB"><div class="card" style="background:linear-gradient(135deg,#DCE8FF,#E8F0FE)"><span class="chip" style="background:#2563EB;color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
+    </div>
+    <p class="sec">成績 <span>12月</span></p>
+    <div class="card" style="background:linear-gradient(160deg,#EFEBFE,#E8F0FE)"><div class="seg"><div class="on">🏆 チーム</div><div>👤 あなた</div></div>
+      <div class="podium"><div class="pd"><div class="av" style="background:#2563EB">キ</div><div class="st" style="height:54px;background:linear-gradient(#9BB4F5,#2563EB)">2</div></div><div class="pd"><div class="av" style="background:#D2461B">中</div><div class="st" style="height:74px;background:linear-gradient(#FFD27A,#EE8A2E)">1</div></div><div class="pd"><div class="av" style="background:#6D4FE8">ア</div><div class="st" style="height:40px;background:linear-gradient(#C3B5FF,#6D4FE8)">3</div></div></div>
+      <div class="mem"><div class="av" style="background:#15803D">山</div><div class="tr"><i style="width:25%;background:#D4EFDD"></i><span>4位 山脇尚也</span><em>1</em></div></div>
+    </div>
+  </div>
+  <p class="note">・明るく、どこに何があるか色で分かる。<br>・色が増えるぶん、にぎやかになる。</p>
+</div>
+
+<!-- ========== ② ========== -->
+<div class="col calm">
+  <p class="tag">② 落ち着かせる（色はオレンジだけ）<small>色は主な色のオレンジ1色にしぼる。線は灰色、点と棒だけオレンジ。影をなくして、細い線で区切る。</small></p>
+  <div class="phone">
+    <div class="top"><p class="date">12月12日（土）</p><div class="bell">🔔</div></div>
+    <div class="days"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <p class="sec">今日の時間割 <span>残りのタスク 2件</span></p>
+    <div class="tl">
+      <div class="node" style="--c:#D2461B"><div class="card"><span class="chip" style="background:#F4F5F7;color:#D2461B">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">食と酒 なかむた 薬院</p><div class="pg"><i style="background:#D2461B"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>写真・素材をオーナー様へ</div></div></div>
+      <div class="node" style="--c:#9AA1AD"><div class="card"><span class="chip" style="background:#F4F5F7;color:#2A2E36">15:00</span><p class="t" style="margin-top:6px">医療記事編集長 商談</p></div></div>
+    </div>
+    <p class="sec">成績 <span>12月</span></p>
+    <div class="card"><div class="seg"><div class="on">チーム</div><div>あなた</div></div>
+      <div class="podium"><div class="pd"><div class="av" style="background:#9AA1AD">キ</div><div class="st" style="height:54px;background:#C9CDD5">2</div></div><div class="pd"><div class="av" style="background:#D2461B">中</div><div class="st" style="height:74px;background:#D2461B">1</div></div><div class="pd"><div class="av" style="background:#9AA1AD">ア</div><div class="st" style="height:40px;background:#DADDE3;color:#5B6474">3</div></div></div>
+      <div class="mem"><div class="av" style="background:#B8BEC9">山</div><div class="tr"><i style="width:25%;background:#E4E6EB"></i><span>4位 山脇尚也</span><em>1</em></div></div>
+    </div>
+  </div>
+  <p class="note">・すっきり、大人っぽい。大事なところだけオレンジで目立つ。<br>・楽しさは減る。絵文字も外す。</p>
+</div>
+
+<!-- ========== ③ ========== -->
+<div class="col warm">
+  <p class="tag">③ 地の色ごと落ち着かせる（要確認）<small>地を明るいベージュ、カードを生成りにして、色はくすませる（くすんだ紫・青・緑）。白が減って、やわらかく落ち着く。</small></p>
+  <div class="phone">
+    <div class="top"><p class="date">12月12日（土）</p><div class="bell">🔔</div></div>
+    <div class="days"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <p class="sec">今日の時間割 <span>残りのタスク 2件</span></p>
+    <div class="tl">
+      <div class="node" style="--c:#C2532B"><div class="card"><span class="chip" style="background:#F7E3DA;color:#A2401F">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><div class="pg"><i style="background:linear-gradient(90deg,#C2532B,#D9905F)"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>写真・素材をオーナー様へ</div></div></div>
+      <div class="node" style="--c:#6E8BA8"><div class="card" style="background:#EAF0F5"><span class="chip" style="background:#6E8BA8;color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
+    </div>
+    <p class="sec">成績 <span>12月</span></p>
+    <div class="card"><div class="seg"><div class="on">🏆 チーム</div><div>👤 あなた</div></div>
+      <div class="podium"><div class="pd"><div class="av" style="background:#6E8BA8">キ</div><div class="st" style="height:54px;background:linear-gradient(#A9BCCF,#6E8BA8)">2</div></div><div class="pd"><div class="av" style="background:#C2532B">中</div><div class="st" style="height:74px;background:linear-gradient(#E2B27F,#C9773F)">1</div></div><div class="pd"><div class="av" style="background:#9C7AA8">ア</div><div class="st" style="height:40px;background:linear-gradient(#C8B4CF,#9C7AA8)">3</div></div></div>
+      <div class="mem"><div class="av" style="background:#6E8F6A">山</div><div class="tr"><i style="width:25%;background:#DFE8DC"></i><span>4位 山脇尚也</span><em>1</em></div></div>
+    </div>
+  </div>
+  <p class="note">・白が減り、落ち着きもある。カフェのようなやわらかさ。<br>・アプリ全体の地の色が変わるので、ほかのタブにも合わせる必要がある。</p>
+</div>
+
+</div>
+</body>
+</html>
