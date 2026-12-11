@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Phone, Navigation, X, AlertCircle, AlertTriangle, UserPlus, Check, Trash2, Calendar, ChevronDown, ChevronUp, LocateFixed } from "lucide-react";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import type { StoreRecord } from "../services/storesService";
@@ -647,6 +647,24 @@ export function CustomerMap({
   }, [recenterUserTick, userLocation, mapReady]);
 
 
+  // ピンは中身（店・候補・位置・選んだ店以外の表示）が変わったときだけ作り直す。
+  // 親の画面が描き直されるたびに新しい配列が渡ってきても、全部のピンを消して作り直さない（チカチカの原因だったため。gurupo-noflicker）
+  const customersKey = useMemo(
+    () => customers.map((c) => `${c.id}:${c.lat}:${c.lng}:${c.status}:${c.isMine !== false}:${c.name}`).join("|"),
+    [customers]
+  );
+  const candidatesKey = useMemo(
+    () => candidates.map((c) => `${c.placeId}:${c.lat}:${c.lng}:${c.genre ?? ""}:${c.rating ?? ""}:${c.name}`).join("|"),
+    [candidates]
+  );
+  const registeredKey = useMemo(
+    () => (registeredPlaceIds ? Array.from(registeredPlaceIds).sort().join("|") : ""),
+    [registeredPlaceIds]
+  );
+  // 選んだ店は、ピンを作り直さずに下の別の処理で絵と文字だけを変える
+  const selectedKeyRef = useRef(selectedKey);
+  selectedKeyRef.current = selectedKey;
+
   useEffect(() => {
     const google = window.google;
     const map = mapInstanceRef.current;
@@ -665,7 +683,7 @@ export function CustomerMap({
 
     customers.forEach((customer) => {
       const style = STATUS_STYLE[customer.status] ?? STATUS_STYLE["キック"];
-      const isSelected = selectedKey?.kind === "customer" && selectedKey.id === customer.id;
+      const isSelected = selectedKeyRef.current?.kind === "customer" && selectedKeyRef.current.id === customer.id;
       const isMine = customer.isMine !== false;
       const marker = new google.maps.Marker({
         position: { lat: customer.lat, lng: customer.lng },
@@ -689,7 +707,7 @@ export function CustomerMap({
 
     candidates.forEach((cand) => {
       if (registeredPlaceIds?.has(cand.placeId)) return;
-      const isSelected = selectedKey?.kind === "candidate" && selectedKey.id === cand.placeId;
+      const isSelected = selectedKeyRef.current?.kind === "candidate" && selectedKeyRef.current.id === cand.placeId;
       const mark = getGenreMark(cand.genre);
       const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
       const marker = new google.maps.Marker({
@@ -732,7 +750,8 @@ export function CustomerMap({
         }
       }
     }
-  }, [customers, candidates, registeredPlaceIds, mapReady, selectedKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customersKey, candidatesKey, registeredKey, mapReady]);
 
   // 地図を寄せたり引いたりしたら、ピンの下の文字（名前・評価）を出し直す
   useEffect(() => {
