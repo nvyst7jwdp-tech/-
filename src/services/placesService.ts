@@ -818,6 +818,8 @@ export interface ExternalReviewSource {
 export interface StoreLinkItem {
   label: string;
   url: string;
+  /** どうやって見つけたか（site：お店の公式サイトに載っていた、search：検索結果に出ていた） */
+  via?: "site" | "search";
 }
 
 export interface StoreRichDetailsResult {
@@ -843,6 +845,24 @@ function classifyPhotoFromHint(
     return "料理";
   // Google Places写真の多くは料理写真であり、明確な手がかりがない場合に「内装」へ誤分類しない
   return "料理";
+}
+
+/** Instagram だけを狙って検索する（api/find-instagram）。見つからなければ空 */
+async function findInstagramBySearch(name: string, address: string): Promise<string> {
+  try {
+    const res = await fetch("/api/find-instagram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, address }),
+    });
+    if (!res.ok) return "";
+    const data = (await res.json()) as { instagramUrl?: string };
+    return typeof data.instagramUrl === "string" && /^https:\/\/www\.instagram\.com\//.test(data.instagramUrl)
+      ? data.instagramUrl
+      : "";
+  } catch {
+    return "";
+  }
 }
 
 /** 公式サイトの中から拾ったリンク（api/store-site-links） */
@@ -1030,7 +1050,11 @@ export async function fetchStoreRichDetails(params: {
   }
   if (siteLinks.instagramUrl) {
     const rest = snsLinks.filter((l) => !/instagram\.com/i.test(l.url));
-    snsLinks.splice(0, snsLinks.length, { label: "Instagram", url: siteLinks.instagramUrl }, ...rest);
+    snsLinks.splice(0, snsLinks.length, { label: "Instagram", url: siteLinks.instagramUrl, via: "site" }, ...rest);
+  } else if (!snsLinks.some((l) => /instagram\.com\/(?!p\/|reel|explore|stories)[A-Za-z0-9._]+/i.test(l.url))) {
+    // 公式サイトにも最初の調べものにも無ければ、Instagram だけを狙ってもう一度検索する
+    const found = await findInstagramBySearch(name, address);
+    if (found) snsLinks.unshift({ label: "Instagram", url: found, via: "search" });
   }
   const webEmail = typeof webData.email === "string" ? webData.email.trim() : "";
   return {

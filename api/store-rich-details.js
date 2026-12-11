@@ -4,6 +4,8 @@ import {
   fetchJsonWithTimeout,
   stripJsonFence,
 } from "./_lib/geminiModels.js";
+import { instagramHandlesFromGrounding, pickStoreHandle } from "./_lib/groundedInstagram.js";
+import { findInstagramHandle } from "./_lib/siteLinks.js";
 
 // 1回のAI呼び出しの上限。検索連携つきなので少し長め。Vercel の既定上限より前に自分で切る
 const PER_CALL_TIMEOUT_MS = 45 * 1000;
@@ -158,11 +160,20 @@ export default async function handler(req, res) {
           .filter((l) => l && /^https?:\/\//i.test(String(l.url || "")))
           .map((l) => ({ label: String(l.label || "グルメサイト").trim(), url: String(l.url).trim() }))
       : [];
-    const snsLinks = Array.isArray(parsed.snsLinks)
+    const rawSns = Array.isArray(parsed.snsLinks)
       ? parsed.snsLinks
           .filter((l) => l && /^https?:\/\//i.test(String(l.url || "")))
           .map((l) => ({ label: String(l.label || "公式SNS").trim(), url: String(l.url).trim() }))
       : [];
+    // Instagram は、検索結果に本当に出たアカウントだけを使う（AI が作ったアカウント名に飛ばさないため）
+    const groundedIg = await instagramHandlesFromGrounding(resp.data);
+    const aiIg = rawSns.map((l) => findInstagramHandle(l.url)).find(Boolean) || "";
+    const igHandle =
+      aiIg && groundedIg.includes(aiIg.toLowerCase()) ? aiIg.toLowerCase() : pickStoreHandle(groundedIg, name);
+    const snsLinks = [
+      ...(igHandle ? [{ label: "Instagram", url: `https://www.instagram.com/${igHandle}/`, via: "search" }] : []),
+      ...rawSns.filter((l) => !/instagram\.com/i.test(l.url)),
+    ];
 
     // メールアドレスは形の正しいものだけ（例の値は使わない）
     const rawEmail = String(parsed.email || "").trim();

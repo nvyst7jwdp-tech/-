@@ -501,8 +501,13 @@ export function SalesInsightPanel({
                 className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
               >
                 <Icon className="h-3.5 w-3.5 shrink-0 text-main-text" />
-                <span className="shrink-0">{l.label}</span>
-                {l.detail && <span className="truncate text-sub">{l.detail}</span>}
+                <span className="flex min-w-0 flex-col py-1">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="shrink-0">{l.label}</span>
+                    {l.detail && <span className="truncate text-sub">{l.detail}</span>}
+                  </span>
+                  {l.note && <span className="truncate text-[10px] text-sub">{l.note}</span>}
+                </span>
               </a>
             );
           })}
