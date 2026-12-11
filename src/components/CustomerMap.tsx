@@ -116,6 +116,7 @@ export type GoogleMapsApi = {
       getCenter: () => { lat: () => number; lng: () => number } | undefined;
       getBounds?: () => { getNorthEast: () => { lat: () => number; lng: () => number }; getSouthWest: () => { lat: () => number; lng: () => number } } | undefined;
       setZoom: (zoom: number) => void;
+      getZoom: () => number | undefined;
       fitBounds: (bounds: unknown) => void;
       addListener: (event: string, handler: (ev?: { placeId?: string; stop?: () => void }) => void) => { remove?: () => void };
     };
@@ -128,6 +129,7 @@ export type GoogleMapsApi = {
     }) => {
       setMap: (map: unknown) => void;
       setIcon: (icon: unknown) => void;
+      setLabel: (label: { text: string; color?: string; fontSize?: string; fontWeight?: string } | null) => void;
       addListener: (event: string, handler: () => void) => void;
     };
     LatLngBounds: new () => {
@@ -223,6 +225,8 @@ function createPinIcon(
     // 候補ピンを大きくしたので、自分の店舗のピンも少し大きくして埋もれないようにする
     scale: selected ? (isMine ? 2.15 : 1.7) : isMine ? 1.8 : 1.25,
     anchor: new google.maps.Point(12, 22),
+    // 名前はピンの下に出す
+    labelOrigin: new google.maps.Point(12, 28),
   };
 }
 
@@ -236,6 +240,26 @@ function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: s
     // 評価（★）は丸の下に出す
     labelOrigin: new google.maps.Point(img.anchorX, img.height + 8),
   };
+}
+
+/** この拡大率から、ピンの下にお店の名前を出す（それより引いた地図では名前が重なって読めないため） */
+const NAME_LABEL_ZOOM = 17;
+
+function shortStoreName(name: string): string {
+  const n = name.replace(/\s+/g, " ").trim();
+  return n.length > 12 ? `${n.slice(0, 12)}…` : n;
+}
+
+/** ピンの下に出す文字。選んだお店は名前と評価、寄せた地図では短い名前と評価、引いた地図では評価だけ */
+function pinLabel(name: string, rating: number | undefined, selected: boolean, zoom: number) {
+  const ratingStr = typeof rating === "number" ? `★${rating.toFixed(1)}` : "";
+  const text = selected
+    ? `${name} ${ratingStr}`.trim()
+    : zoom >= NAME_LABEL_ZOOM
+    ? `${shortStoreName(name)} ${ratingStr}`.trim()
+    : ratingStr;
+  if (!text) return null;
+  return { text, color: "#1B2130", fontSize: selected ? "13px" : "12px", fontWeight: "700" };
 }
 
 /** 凡例に並べる候補ピンの例 */
@@ -366,6 +390,7 @@ export function CustomerMap({
         isMine?: boolean;
         genre?: string;
         name?: string;
+        rating?: number;
       }
     >
   >(new Map());
@@ -376,6 +401,10 @@ export function CustomerMap({
   } | null>(null);
   const [mapError, setMapError] = useState("");
   const [mapReady, setMapReady] = useState(false);
+  // 地図の拡大率（ピンの下に名前を出すかどうかに使う）
+  const [zoomLevel, setZoomLevel] = useState(16);
+  const zoomRef = useRef(16);
+  zoomRef.current = zoomLevel;
   const [draggedCenter, setDraggedCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [candidateStatus, setCandidateStatus] = useState<CustomerStatus>("キック");
   const [candApptDate, setCandApptDate] = useState("");
@@ -496,9 +525,9 @@ export function CustomerMap({
             fullscreenControl: false,
             gestureHandling: "greedy",
             styles: [
-              { featureType: "poi.business", stylers: [{ visibility: "on" }] },
-              // お店の名前は残し、Google の地図のお店の印だけ消す（こちらのピンと重なって見づらいため）
-              { featureType: "poi.business", elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+              // Google の地図のお店の印と名前は出さない。こちらのピンと重なったりずれたりして見づらいため、
+              // お店はこちらのピンだけにし、名前は地図を寄せたときにピンの下に出す（gurupo-ownlabels）
+              { featureType: "poi.business", stylers: [{ visibility: "off" }] },
               { featureType: "poi.medical", stylers: [{ visibility: "off" }] },
               { featureType: "poi.school", stylers: [{ visibility: "off" }] },
               { featureType: "poi.government", stylers: [{ visibility: "off" }] },
@@ -558,6 +587,10 @@ export function CustomerMap({
             if (c && onCenterChanged) {
               onCenterChanged({ lat: c.lat(), lng: c.lng() });
             }
+          });
+          map.addListener("zoom_changed", () => {
+            const z = map.getZoom();
+            if (typeof z === "number") setZoomLevel(z);
           });
           mapInstanceRef.current = map;
         }
@@ -639,6 +672,7 @@ export function CustomerMap({
         map,
         title: `${customer.name}（${customer.status}）`,
         icon: createPinIcon(google, style.pinColor, isSelected, isMine),
+        label: pinLabel(customer.name, undefined, isSelected, zoomRef.current) ?? undefined,
       });
       marker.addListener("click", () => {
         setSelectedKey({ kind: "customer", id: customer.id });
@@ -648,6 +682,7 @@ export function CustomerMap({
         marker,
         status: customer.status,
         isMine,
+        name: customer.name,
       });
       bounds.extend({ lat: customer.lat, lng: customer.lng });
     });
@@ -657,18 +692,12 @@ export function CustomerMap({
       const isSelected = selectedKey?.kind === "candidate" && selectedKey.id === cand.placeId;
       const mark = getGenreMark(cand.genre);
       const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
-      const labelText = isSelected ? `${cand.name} ${ratingStr}`.trim() : ratingStr || " ";
       const marker = new google.maps.Marker({
         position: { lat: cand.lat, lng: cand.lng },
         map,
         title: `${mark} ${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
         icon: createCandidateIcon(google, isSelected, cand.genre, cand.name),
-        label: {
-          text: labelText,
-          color: "#1B2130",
-          fontSize: isSelected ? "13px" : "12px",
-          fontWeight: "700",
-        },
+        label: pinLabel(cand.name, cand.rating, isSelected, zoomRef.current) ?? undefined,
       });
       marker.addListener("click", () => {
         map.panTo({ lat: cand.lat, lng: cand.lng });
@@ -683,6 +712,7 @@ export function CustomerMap({
         marker,
         genre: cand.genre,
         name: cand.name,
+        rating: cand.rating,
       });
       bounds.extend({ lat: cand.lat, lng: cand.lng });
     });
@@ -703,6 +733,15 @@ export function CustomerMap({
       }
     }
   }, [customers, candidates, registeredPlaceIds, mapReady, selectedKey]);
+
+  // 地図を寄せたり引いたりしたら、ピンの下の文字（名前・評価）を出し直す
+  useEffect(() => {
+    if (!mapReady) return;
+    markersRef.current.forEach((entry, key) => {
+      const isSelected = selectedKey !== null && `${selectedKey.kind}:${selectedKey.id}` === key;
+      entry.marker.setLabel(pinLabel(entry.name ?? "", entry.kind === "candidate" ? entry.rating : undefined, isSelected, zoomLevel));
+    });
+  }, [zoomLevel, mapReady, selectedKey]);
 
   useEffect(() => {
     const google = window.google;
