@@ -512,6 +512,29 @@ export async function completeInterviewOutcome(params: {
 }
 
 
+/** 自分の取材記録だけを購読する（ホームの「取材のあとのタスク」用）。 */
+export function subscribeMyRecordings(
+  uid: string,
+  onChange: (items: RecordingRecord[]) => void,
+  onError: (err: Error) => void
+): Unsubscribe {
+  if (!db || !uid) {
+    onChange([]);
+    return () => {};
+  }
+  return onSnapshot(
+    query(collection(db, "recordings"), where("ownerUid", "==", uid)),
+    (snap) => {
+      onChange(
+        snap.docs
+          .map((d) => mapRecordingDoc(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
+      );
+    },
+    (err) => onError(err instanceof Error ? err : new Error("タスクの取得に失敗しました。"))
+  );
+}
+
 export async function updateRecordingProducts(
   recordingId: string,
   selectedProducts: string[]

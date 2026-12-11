@@ -1748,7 +1748,9 @@ export function RecordingScreen({
               )}
 
               {/* スマホは「まとめ」と「文字起こし」を切り替える（iPad 以上は左右に並べる）（gurupo-srclink） */}
-              <div role="tablist" aria-label="表示の切り替え" className="sticky top-0 z-10 grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1 shadow-card md:hidden">
+              {/* 後ろの項目が透けないよう、地の色の帯で覆う */}
+              <div className="sticky top-0 z-10 -mx-3 -mt-2 bg-canvas px-3 pb-2 pt-2 md:hidden">
+              <div role="tablist" aria-label="表示の切り替え" className="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1">
                 {([
                   ["analysis", "まとめ"],
                   ["transcript", "文字起こし"],
@@ -1770,6 +1772,7 @@ export function RecordingScreen({
                     <span>{label}</span>
                   </button>
                 ))}
+              </div>
               </div>
 
               {/* iPad横画面・デスクトップでは左右2カラム表示 */}
@@ -2006,16 +2009,17 @@ export function RecordingScreen({
                         )}
                       </div>
                       {selectedDetail.tasks.length > 0 ? (
-                        <div className="mt-2.5 space-y-2">
+                        <div className="mt-2 divide-y divide-line">
                           {selectedDetail.tasks.map((task, tIdx) => (
-                            <div key={task.id} className="flex items-stretch gap-1.5">
+                            <div key={task.id} className="flex items-stretch gap-1 py-1">
                             <button
                               type="button"
+                              aria-pressed={task.done}
                               onClick={() => void toggleTaskDone(selectedDetail, task.id)}
-                              className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control border-2 px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+                              className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control px-2 py-2.5 text-left text-xs font-medium transition-none [-webkit-tap-highlight-color:transparent] ${
                                 task.done
-                                  ? "border-success/40 bg-success-soft text-success-text line-through opacity-75"
-                                  : "border-line bg-surface text-ink"
+                                  ? "text-sub line-through active:bg-surface-2"
+                                  : "text-ink active:bg-surface-2"
                               }`}
                             >
                               <CheckSquare
@@ -2030,10 +2034,10 @@ export function RecordingScreen({
                               aria-label={`タスク${tIdx + 1}の元になった会話を見る`}
                               aria-pressed={isActive("task", tIdx)}
                               onClick={() => showSource("task", tIdx)}
-                              className={`flex w-11 shrink-0 items-center justify-center rounded-control border transition-none [-webkit-tap-highlight-color:transparent] ${
+                              className={`flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-control transition-none [-webkit-tap-highlight-color:transparent] ${
                                 isActive("task", tIdx)
-                                  ? "border-warning bg-warning-soft text-warning-text"
-                                  : "border-line bg-surface text-sub active:bg-surface-2"
+                                  ? "bg-warning-soft text-warning-text"
+                                  : "text-sub active:bg-surface-2"
                               }`}
                             >
                               <MessageSquareText className="h-4 w-4" />
