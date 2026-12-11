@@ -1,5 +1,6 @@
 import { loadGoogleMapsScript, type PlaceCandidatePin } from "../components/CustomerMap";
 import type { PlaceSalesDetails } from "./geminiSalesService";
+import { cellQuery, initialCells, rectAround, searchAdaptive, type Rect } from "../lib/placeGrid";
 
 export const RESTAURANT_GENRES = [
   "すべて",
@@ -50,7 +51,8 @@ export interface MapAreaBounds {
   west: number;
 }
 
-const DAILY_CACHE_STORAGE_KEY = "gurupo_map_daily_cache_v1";
+// v2：区画を細かく分ける検索に変えたので、前の結果を使い回さない（gurupo-gridsearch）
+const DAILY_CACHE_STORAGE_KEY = "gurupo_map_daily_cache_v2";
 
 function getTodayDateString(): string {
   const d = new Date();
@@ -288,51 +290,10 @@ function mapPlacesResults(
   return rawList;
 }
 
-function runNearbyWithPagination(
-  service: {
-    nearbySearch: (
-      req: { location: { lat: number; lng: number }; radius: number; type?: string; keyword?: string },
-      cb: (
-        results: unknown[] | null,
-        status: string,
-        pagination?: { hasNextPage: boolean; nextPage: () => void }
-      ) => void
-    ) => void;
-  },
-  req: { location: { lat: number; lng: number }; radius: number; type?: string; keyword?: string },
-  genre: RestaurantGenre,
-  anchor: { lat: number; lng: number },
-  maxPages = 2
-): Promise<PlaceCandidatePin[]> {
-  return new Promise((resolve) => {
-    const collected: PlaceCandidatePin[] = [];
-    let pageCount = 0;
-
-    const handlePage = (
-      results: unknown[] | null,
-      status: string,
-      pagination?: { hasNextPage: boolean; nextPage: () => void }
-    ) => {
-      if (status === "OK" && results) {
-        collected.push(...mapPlacesResults(results, genre, anchor));
-        pageCount += 1;
-        if (pagination?.hasNextPage && pageCount < maxPages) {
-          // Places API nextPage requires ~1.8s cooldown
-          setTimeout(() => {
-            try {
-              pagination.nextPage();
-            } catch {
-              resolve(collected);
-            }
-          }, 1850);
-          return;
-        }
-      }
-      resolve(collected);
-    };
-
-    service.nearbySearch(req, handlePage);
-  });
+/** 直前の周辺検索で、お店が多くて調べきれなかった区画が残ったか（画面で「拡大すると増えます」と伝える） */
+let lastNearbyIncomplete = false;
+export function wasLastNearbySearchIncomplete(): boolean {
+  return lastNearbyIncomplete;
 }
 
 export async function searchRestaurantsNearby(
@@ -366,7 +327,10 @@ export async function searchRestaurantsNearby(
 
   if (!options?.forceRefresh) {
     const cached = readDailyCache(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      lastNearbyIncomplete = false;
+      return cached;
+    }
   }
 
   const google = await loadGoogleMapsScript(apiKey.trim());
@@ -385,45 +349,11 @@ export async function searchRestaurantsNearby(
     ) => void;
   };
 
-  // 指定エリア（bounds）内を3x3グリッドで網羅検索し、エリア外へは絶対に拡大しない
-  let gridPoints: { lat: number; lng: number }[] = [{ lat, lng }];
-  let cellRadius = baseRadius;
-
-  if (bounds) {
-    const latSpan = Math.max(0.002, bounds.north - bounds.south);
-    const lngSpan = Math.max(0.002, bounds.east - bounds.west);
-    const latSteps = [-0.28, 0.28];
-    const lngSteps = [-0.28, 0.28];
-    const centerLat = (bounds.north + bounds.south) / 2;
-    const centerLng = (bounds.east + bounds.west) / 2;
-    gridPoints = [{ lat: centerLat, lng: centerLng }];
-    for (const dLatRatio of latSteps) {
-      for (const dLngRatio of lngSteps) {
-        gridPoints.push({
-          lat: centerLat + latSpan * dLatRatio,
-          lng: centerLng + lngSpan * dLngRatio,
-        });
-      }
-    }
-    const halfDiag = calcDistanceMeters(
-      centerLat,
-      centerLng,
-      bounds.north,
-      bounds.east
-    );
-    cellRadius = Math.max(250, Math.min(2500, Math.round(halfDiag * 0.45)));
-  } else {
-    const dLat = Math.min(0.006, (baseRadius / 111000) * 0.5);
-    const dLng = Math.min(0.007, (baseRadius / 91000) * 0.5);
-    gridPoints = [
-      { lat, lng },
-      { lat: lat + dLat, lng },
-      { lat: lat - dLat, lng },
-      { lat, lng: lng + dLng },
-      { lat, lng: lng - dLng },
-    ];
-    cellRadius = Math.max(250, Math.round(baseRadius * 0.65));
-  }
+  // 調べる範囲：エリア検索は画面の範囲、そうでなければ中心から baseRadius の四角
+  const searchRect: Rect = bounds ?? rectAround(lat, lng, baseRadius);
+  const rootCells = initialCells(searchRect);
+  // ジャンル別の補完検索（textSearch）で使う半径：調べる範囲の四すみまで届く大きさ
+  const cellRadius = cellQuery(searchRect).radius;
 
   const map = new Map<string, PlaceCandidatePin>();
 
@@ -445,49 +375,55 @@ export async function searchRestaurantsNearby(
     }
   }
 
-  for (const spec of querySpecs) {
-    const batches = await Promise.all(
-      gridPoints.map((pt) => {
-        const req: {
-          location: { lat: number; lng: number };
-          radius: number;
-          type?: string;
-          keyword?: string;
-        } = {
-          location: pt,
-          radius: cellRadius,
-          type: spec.type,
-        };
-        if (spec.keyword) req.keyword = spec.keyword;
-        // 網羅性を高めるため各グリッドで最大3ページ（最大60件/点）を取得
-        return runNearbyWithPagination(service, req, spec.genre, { lat, lng }, 1);
-      })
+  // 1回の周辺検索は20件まで。20件ちょうど返った区画は4つに分けて調べ直す（gurupo-gridsearch）
+  const PAGE_LIMIT = 20;
+  const TOTAL_BUDGET = 48;
+  const budgetFor = (spec: { type?: string; keyword?: string }, index: number): number => {
+    if (genres[0] === "すべて") {
+      // 飲食店全体に一番多く回数を使い、カフェ・バー・パン屋は少なめ
+      return spec.type === "restaurant" ? 30 : spec.type === "bakery" ? 4 : index === 1 ? 8 : 6;
+    }
+    return Math.max(6, Math.floor(TOTAL_BUDGET / querySpecs.length));
+  };
+  const insideArea = (item: PlaceCandidatePin): boolean =>
+    item.lat <= searchRect.north &&
+    item.lat >= searchRect.south &&
+    item.lng <= searchRect.east &&
+    item.lng >= searchRect.west &&
+    !(
+      !bounds &&
+      options?.strictArea &&
+      typeof item.distanceMeters === "number" &&
+      item.distanceMeters > baseRadius
     );
 
-    for (const list of batches) {
-      for (const item of list) {
-        // エリア検索時は指定エリア内を厳守（範囲外は除外）
-        if (bounds) {
-          if (
-            item.lat > bounds.north ||
-            item.lat < bounds.south ||
-            item.lng > bounds.east ||
-            item.lng < bounds.west
-          ) {
-            continue;
-          }
-        } else if (
-          options?.strictArea &&
-          typeof item.distanceMeters === "number" &&
-          item.distanceMeters > baseRadius
-        ) {
-          continue;
-        }
-
-        if (!map.has(item.placeId)) {
-          map.set(item.placeId, item);
-        }
-      }
+  let incomplete = false;
+  for (const [index, spec] of querySpecs.entries()) {
+    const { items, saturatedLeft } = await searchAdaptive<PlaceCandidatePin>(
+      rootCells,
+      (q) =>
+        new Promise((resolve) => {
+          const req: { location: { lat: number; lng: number }; radius: number; type?: string; keyword?: string } = {
+            location: q.center,
+            radius: q.radius,
+            type: spec.type,
+          };
+          if (spec.keyword) req.keyword = spec.keyword;
+          service.nearbySearch(req, (results, status) => {
+            if (status === "OK" && Array.isArray(results)) {
+              resolve({ items: mapPlacesResults(results, spec.genre, { lat, lng }), full: results.length >= PAGE_LIMIT });
+            } else {
+              resolve({ items: [], full: false });
+            }
+          });
+        }),
+      { budget: budgetFor(spec, index) }
+    );
+    // 飲食店全体（または選んだジャンル）の検索で調べきれなかった区画があれば覚えておく
+    if (saturatedLeft > 0 && (spec.type === "restaurant" || genres[0] !== "すべて")) incomplete = true;
+    for (const item of items) {
+      if (!insideArea(item)) continue;
+      if (!map.has(item.placeId)) map.set(item.placeId, item);
     }
   }
 
@@ -505,7 +441,7 @@ export async function searchRestaurantsNearby(
           (g) =>
             new Promise<void>((resolve) => {
               svcText.textSearch!(
-                { query: g, location: { lat, lng }, radius: bounds ? Math.max(800, cellRadius * 2) : baseRadius },
+                { query: g, location: cellQuery(searchRect).center, radius: bounds ? Math.max(800, cellRadius) : baseRadius },
                 (results, status) => {
                   if (status === "OK" && results) {
                     for (const item of mapPlacesResults(results, g, { lat, lng })) {
@@ -532,6 +468,7 @@ export async function searchRestaurantsNearby(
     (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
   );
   writeDailyCache(cacheKey, finalResults);
+  lastNearbyIncomplete = incomplete;
   return finalResults;
 }
 
@@ -578,7 +515,30 @@ export async function searchRestaurantsByPlaceText(
     )
   );
 
-  return Array.from(map.values());
+  // 「駅名 飲食店」の文字検索は20件までしか返らないため、場所そのものの位置を調べ、
+  // その周り1kmを区画に分けて調べた結果も足す（gurupo-gridsearch）
+  const center = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+    service.textSearch({ query: placeText.trim() }, (results, status) => {
+      const first = status === "OK" && Array.isArray(results) ? (results[0] as PlacesResultRaw | undefined) : undefined;
+      const plat = first?.geometry?.location?.lat?.();
+      const plng = first?.geometry?.location?.lng?.();
+      resolve(typeof plat === "number" && typeof plng === "number" ? { lat: plat, lng: plng } : null);
+    });
+  });
+  if (!center) return Array.from(map.values());
+  const nearby = await searchRestaurantsNearby(center.lat, center.lng, apiKey, genres, {
+    strictArea: true,
+    radiusMeters: 1000,
+  });
+  for (const item of nearby) {
+    if (!map.has(item.placeId)) map.set(item.placeId, item);
+  }
+  return Array.from(map.values())
+    .map((item) => ({
+      ...item,
+      distanceMeters: calcDistanceMeters(center.lat, center.lng, item.lat, item.lng),
+    }))
+    .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
 }
 
 type PlaceDetailsRaw = {

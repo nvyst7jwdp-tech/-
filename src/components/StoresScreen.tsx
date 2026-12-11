@@ -55,6 +55,7 @@ import {
   type MapAreaBounds,
   searchRestaurantsByPlaceText,
   searchRestaurantsNearby,
+  wasLastNearbySearchIncomplete,
   type RestaurantGenre,
 } from "../services/placesService";
 import { SalesInsightPanel } from "./SalesInsightPanel";
@@ -563,6 +564,10 @@ export function StoresScreen({
       });
   };
 
+  /** お店が多くて調べきれなかったときに、検索結果のお知らせへ足す一言 */
+  const moreHint = () =>
+    wasLastNearbySearchIncomplete() ? "。お店が多い場所なので、地図を拡大して「このエリアで検索」を押すと、さらに見つかります" : "";
+
   const handleSearchCurrentLocation = () => {
     if (!navigator.geolocation) {
       setPlaceError("お使いの端末では現在地を取得できません。場所名で検索してください。");
@@ -588,7 +593,7 @@ export function StoresScreen({
           setVisibleCandidateCount(50);
           setActiveCandidateId(list[0]?.placeId ?? null);
           setSectionTab("prospects");
-          showToast(`周辺の${activeGenreLabel}を${list.length}件見つけました`);
+          showToast(`周辺の${activeGenreLabel}を${list.length}件見つけました${moreHint()}`);
         } catch (err) {
           setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
         } finally {
@@ -623,7 +628,7 @@ export function StoresScreen({
       if (selectedGenres.length === 0) setAllAreaCandidates(list);
       setVisibleCandidateCount(50);
       setActiveCandidateId(list[0]?.placeId ?? null);
-      showToast(`指定エリア内の${activeGenreLabel}を${list.length}件見つけました`);
+      showToast(`指定エリア内の${activeGenreLabel}を${list.length}件見つけました${moreHint()}`);
     } catch (err) {
       setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
     } finally {
@@ -645,7 +650,7 @@ export function StoresScreen({
       setCandidates(list);
       setActiveCandidateId(list[0]?.placeId ?? null);
       setSectionTab("prospects");
-      showToast(`「${placeQuery.trim()}」周辺の${activeGenreLabel}を${list.length}件見つけました`);
+      showToast(`「${placeQuery.trim()}」周辺の${activeGenreLabel}を${list.length}件見つけました${moreHint()}`);
     } catch (err) {
       setPlaceError(err instanceof Error ? err.message : "検索に失敗しました。");
     } finally {
