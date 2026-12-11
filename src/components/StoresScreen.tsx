@@ -1288,9 +1288,16 @@ export function StoresScreen({
                     onChangeStatus={() => openEditor(store)}
                     onMap={() => handleFocusOnMap(store)}
                     salesOpen={salesOpen}
-                    onToggleSales={() => setSelectedListStoreId((prev) => (prev === store.id ? null : store.id))}
+                    onToggleSales={() => {
+                      // 開く中身は1つだけ（営業情報とメモを同時に開かない）
+                      setSelectedListStoreId((prev) => (prev === store.id ? null : store.id));
+                      setMemoListStoreId(null);
+                    }}
                     memoOpen={memoOpen}
-                    onToggleMemo={() => setMemoListStoreId((prev) => (prev === store.id ? null : store.id))}
+                    onToggleMemo={() => {
+                      setMemoListStoreId((prev) => (prev === store.id ? null : store.id));
+                      setSelectedListStoreId(null);
+                    }}
                     onOpenRecords={() =>
                       onOpenStoreRecords ? onOpenStoreRecords({ id: store.id, name: store.name }) : onNavigateTab("recording")
                     }

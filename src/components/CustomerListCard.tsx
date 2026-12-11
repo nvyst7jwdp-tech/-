@@ -11,7 +11,7 @@ import { HandlingBadge } from "./HandlingBadge";
    顧客タブの一覧カード（A＋C を合わせた形）
    上：お店の写真（なければジャンルの色と大きなイラスト）・ステータス・登録者
    中：店名・住所・最新のメモ・「キック → アポ → 掲載 → 契約」の道のり ｜ 右に「次にやること」の輪
-   下：地図・営業情報・メモと商材・ステータス、主な「訪問記録」
+   下：地図・営業情報・メモと商材・ステータス、白地に細い線の「訪問記録」（目立たせすぎない）
    動きは index.css の .gurupo-card-stagger / .gurupo-photo-reveal / .gurupo-line-grow / .gurupo-ring-in（transform なし）
    ===================================================================== */
 
@@ -178,7 +178,7 @@ export function CustomerListCard({
           <button
             type="button"
             onClick={onOpenRecords}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-control bg-main px-3 text-xs font-semibold text-on-main motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
             <span>訪問記録</span>

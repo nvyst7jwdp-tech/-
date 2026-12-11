@@ -9,7 +9,7 @@ import { CARD_ICON_BTN, CARD_ICON_OFF, CardPhotoBand, RingBox, StageTrack, stagg
    店舗タブ（周辺検索の候補）の一覧カード。顧客タブの一覧カードと同じ形。
    上：お店の写真（なければジャンルの色と大きなイラスト）・「未登録」か登録済みのステータス・評価
    中：店名・ジャンルと住所・道のり（未登録ならどの段も空き）｜ 右に「ここから」の移動時間の輪
-   下：電話・経路・地図で見る、主な「詳しく見る」（登録は詳しい画面の「登録する」で）
+   下：電話・経路・地図で見る、白地に細い線の「詳しく見る」（登録は詳しい画面の「登録する」で）
    ===================================================================== */
 
 /** 距離からおおよその移動時間（分）。店舗タブの「徒歩約◯分／移動約◯分」と同じ見積もり */
@@ -123,7 +123,7 @@ export function ProspectListCard({
           <button
             type="button"
             onClick={onOpen}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-on-main motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-control border border-line bg-surface px-3 text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
           >
             <span>詳しく見る</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
