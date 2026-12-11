@@ -126,6 +126,7 @@ export type GoogleMapsApi = {
       title?: string;
       icon?: unknown;
       label?: { text: string; color?: string; fontSize?: string; fontWeight?: string };
+      opacity?: number;
     }) => {
       setMap: (map: unknown) => void;
       setIcon: (icon: unknown) => void;
@@ -754,7 +755,8 @@ export function CustomerMap({
     });
 
     candidates.forEach((cand) => {
-      if (registeredPlaceIds?.has(cand.placeId)) return;
+      // 登録済み（ステータスが付いている）お店は、店舗検索では薄く出す
+      const registered = registeredPlaceIds?.has(cand.placeId) ?? false;
       const isSelected = selectedKeyRef.current?.kind === "candidate" && selectedKeyRef.current.id === cand.placeId;
       const mark = getGenreMark(cand.genre);
       const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
@@ -764,6 +766,7 @@ export function CustomerMap({
         title: `${mark} ${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
         icon: createCandidateIcon(google, isSelected, cand.genre, cand.name),
         label: pinLabel(cand.name, cand.rating, isSelected, zoomRef.current) ?? undefined,
+        ...(registered ? { opacity: 0.4 } : {}),
       });
       marker.addListener("click", () => {
         map.panTo({ lat: cand.lat, lng: cand.lng });
