@@ -17,6 +17,7 @@ import { compareAppointments } from "../lib/interviewNextPick";
 import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
 import { deleteLocalAudio } from "../lib/localAudioCache";
 import { sanitizeScoreCard } from "../lib/analysisQuality";
+import { RUBRIC_SCHEME, readRubricCard } from "../lib/interviewRubric";
 import type { UserProfile } from "../types/gurupo";
 import { readSourceRefs, type SourceRef } from "../lib/transcriptLink";
 
@@ -70,6 +71,8 @@ export interface ProductProposalItem {
   planDetails?: string;
   priceRange?: string;
   cautions?: string;
+  /** 次に会ったときの切り出し方（一言目） */
+  pitch?: string;
   storeBenefit: string;
   missingInfo: string;
 }
@@ -231,7 +234,12 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
       : [],
     // 読み取り時に正規化（項目ごとに満点で切り、合計・ランクを再計算）。保存データは書き換えない
     scoreCard: (() => {
-      const sc = sanitizeScoreCard(data.scoreCard);
+      // Claude で解析したときの厳しめの採点（interviewRubric）は、その基準の満点で読み直す
+      const rawCard = data.scoreCard as Record<string, unknown> | null | undefined;
+      const sc =
+        rawCard && typeof rawCard === "object" && rawCard.scheme === RUBRIC_SCHEME
+          ? readRubricCard(rawCard)
+          : sanitizeScoreCard(data.scoreCard);
       return sc && sc.breakdown.length > 0 ? sc : null;
     })(),
     productProposals: Array.isArray(data.productProposals)
@@ -249,6 +257,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
                 planDetails: typeof obj.planDetails === "string" ? obj.planDetails : undefined,
                 priceRange: typeof obj.priceRange === "string" ? obj.priceRange : undefined,
                 cautions: typeof obj.cautions === "string" ? obj.cautions : undefined,
+                pitch: typeof obj.pitch === "string" && obj.pitch ? obj.pitch : undefined,
                 storeBenefit: String(obj.storeBenefit ?? ""),
                 missingInfo: String(obj.missingInfo ?? ""),
               };
@@ -590,6 +599,8 @@ export async function saveManusAnalysisImport(params: {
   transcript?: string;
   /** Claude が話し手ごとに分けた会話と、各項目の元になった会話（gurupo-srclink）。無ければ保存しない。 */
   sourceLink?: { turns: { speaker: string; text: string }[]; refs: SourceRef[] } | null;
+  /** Claude が付けた厳しめの採点（interviewRubric）。無ければ採点なしで保存する。 */
+  scoreCard?: (InterviewScoreCard & { scheme: string }) | null;
 }): Promise<{ id: string }> {
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, store, existingRecordId, newRecordId, analysis } = params;
@@ -605,7 +616,7 @@ export async function saveManusAnalysisImport(params: {
     outPoints: analysis.outPoints,
     feedback: stripUndefinedDeep(analysis.feedback),
     tasks,
-    scoreCard: null,
+    scoreCard: params.scoreCard ? stripUndefinedDeep(params.scoreCard) : null,
     analysisSource: "manus" as const,
     ...(transcript ? { transcript } : {}),
     // 話し手ごとの会話が取れたときだけ、会話と結びつきを入れ替える（取れなければ今のまま残す）

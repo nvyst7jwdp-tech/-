@@ -21,6 +21,7 @@ import { createRecordingDocId, getLocalTodayYmd, saveManusAnalysisImport } from 
 import type { StoreRecord } from "../services/storesService";
 import { buildClaudeAnalysisPrompt, extractJsonText } from "../lib/claudeAnalysisPrompt";
 import { parseSourceLinkData, type SourceRef, type SourceSection } from "../lib/transcriptLink";
+import { parseRubricScore } from "../lib/interviewRubric";
 
 type Step = "store" | "paste" | "review" | "done";
 type EditableFields = {
@@ -92,6 +93,7 @@ function normalizeProposal(value: unknown, index: number): ProductProposalItem {
   if (typeof value.planDetails === "string") item.planDetails = value.planDetails;
   if (typeof value.priceRange === "string") item.priceRange = value.priceRange;
   if (typeof value.cautions === "string") item.cautions = value.cautions;
+  if (typeof value.pitch === "string" && value.pitch.trim()) item.pitch = value.pitch;
   return item;
 }
 
@@ -182,6 +184,16 @@ function sectionCounts(a: ImportAnalysis): Record<SourceSection, number> {
  * 貼り付けた答えから、話し手ごとの会話と、各項目の元になった会話を読む（gurupo-srclink）。
  * 確認画面で項目を足したり消したりした種類は、番号がずれるので結びつきを使わない。
  */
+/** 貼った答えから採点（interviewRubric の基準）を読む。読めなければ null */
+function scoreCardFromPaste(pasteText: string): ReturnType<typeof parseRubricScore> {
+  try {
+    const raw: unknown = JSON.parse(extractJsonText(pasteText));
+    return isRecord(raw) ? parseRubricScore(raw.scoreCard) : null;
+  } catch {
+    return null;
+  }
+}
+
 function sourceLinkFromPaste(
   pasteText: string,
   transcript: string,
@@ -236,6 +248,7 @@ function proposalLines(items: ProductProposalItem[]): string[] {
       ["注意", item.cautions],
       ["店舗メリット", item.storeBenefit],
       ["不足情報", item.missingInfo],
+      ["切り出し方", item.pitch],
     ];
     for (const [label, value] of rows) {
       if (value && value.trim()) lines.push(`${label}：${value.trim()}`);
@@ -630,6 +643,7 @@ export function ManusAnalysisImportFlow({
             // 記録にまだ文字起こしがないときだけ、貼った文字起こしを残す
             transcript: recordTranscript ? undefined : transcriptText,
             sourceLink: sourceLinkFromPaste(pasteText, transcriptForPrompt, analysis),
+            scoreCard: scoreCardFromPaste(pasteText),
           }),
           timeout,
         ]);
@@ -765,6 +779,7 @@ export function ManusAnalysisImportFlow({
       ["cautions", "注意点", true],
       ["storeBenefit", "店舗メリット", true],
       ["missingInfo", "不足情報", true],
+      ["pitch", "切り出し方", true],
     ];
     return (
       <div className="space-y-3">
@@ -977,12 +992,20 @@ export function ManusAnalysisImportFlow({
           {(() => {
             // 話し手ごとの会話と、元の会話の結びつきが読めたか（gurupo-srclink）
             const link = sourceLinkFromPaste(pasteText, transcriptForPrompt, null);
+            const score = scoreCardFromPaste(pasteText);
             return (
-              <p className="rounded-control bg-canvas px-3 py-2 text-xs font-medium text-sub">
-                {link
-                  ? `話し手を分けた会話（${link.turns.length}件）と、各項目の元になった会話の場所も一緒に保存します。`
-                  : "話し手を分けた会話は読み取れませんでした。5項目だけ保存します（元の会話の場所は、文章の似ている所から表示します）。"}
-              </p>
+              <div className="space-y-1 rounded-control bg-canvas px-3 py-2 text-xs font-medium text-sub">
+                <p>
+                  {link
+                    ? `話し手を分けた会話（${link.turns.length}件）と、各項目の元になった会話の場所も一緒に保存します。`
+                    : "話し手を分けた会話は読み取れませんでした。5項目だけ保存します（元の会話の場所は、文章の似ている所から表示します）。"}
+                </p>
+                <p>
+                  {score
+                    ? `採点：${score.totalScore} / ${score.maxScore}点（${score.rank}）も保存します。`
+                    : "採点は読み取れませんでした。採点なしで保存します。"}
+                </p>
+              </div>
             );
           })()}
           {([

@@ -1680,8 +1680,8 @@ export function RecordingScreen({
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
-              {/* 取材採点カード（Manus作成の記録は仮点数になるため出さない） */}
-              {selectedDetail.analysisSource !== "manus" && (
+              {/* 取材採点カード（Claude で取り込んだ記録は、Claude が採点したときだけ出す） */}
+              {(selectedDetail.analysisSource !== "manus" || selectedDetail.scoreCard) && (
               <section className="rounded-card border border-line bg-surface p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -1983,6 +1983,17 @@ export function RecordingScreen({
                                   <p className="text-xs font-medium text-warning-text">追加で確認したい情報</p>
                                   <p className="mt-0.5 whitespace-pre-line font-medium leading-relaxed text-sub">
                                     {pr.missingInfo}
+                                  </p>
+                                </div>
+                              )}
+                              {pr.pitch && (
+                                <div className="rounded-badge bg-white/80 p-2.5">
+                                  <p className="flex items-center gap-1 text-xs font-medium text-accent-text">
+                                    <MessageSquareText className="h-3.5 w-3.5" />
+                                    次に会ったときの切り出し方
+                                  </p>
+                                  <p className="mt-0.5 whitespace-pre-line font-medium leading-relaxed text-ink">
+                                    {pr.pitch}
                                   </p>
                                 </div>
                               )}
@@ -2338,7 +2349,7 @@ export function RecordingScreen({
     .slice(0, 4);
 
   // 取材一覧の上に出す数字（取材件数・平均スコア・残りタスク合計）
-  const kpiScored = filteredRecordings.filter((r) => r.analysisSource !== "manus" && r.scoreCard);
+  const kpiScored = filteredRecordings.filter((r) => r.scoreCard);
   const kpiAverageScore =
     kpiScored.length > 0
       ? Math.round(
@@ -3030,7 +3041,7 @@ export function RecordingScreen({
             {groupedByDate.flatMap(([, items]) => items).map((rec, ri) => {
               const doneCount = rec.tasks.filter((t) => t.done).length;
               const isUploadingTemp = rec.status === "uploading";
-              const listScore = rec.analysisSource !== "manus" && rec.scoreCard ? rec.scoreCard : null;
+              const listScore = rec.scoreCard ?? null;
               const look = rec.outcome ? OUTCOME_LOOK[rec.outcome] : null;
               const StatusIcon = look ? look.Icon : Mic;
               return (
