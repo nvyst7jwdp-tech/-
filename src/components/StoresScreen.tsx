@@ -2065,7 +2065,7 @@ export function StoresScreen({
                                             interviewerName: userNameMap.get(ivUid) || profile.name,
                                           });
                                         }}
-                                        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-control bg-main px-3 text-sm font-semibold text-on-main disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                                        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-main-text active:bg-surface-2 disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                                       >
                                         <UserPlus className="h-4 w-4" aria-hidden="true" />
                                         <span>
