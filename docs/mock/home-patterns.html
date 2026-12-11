@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームタブの3案</title>
+<style>
+  :root {
+    --canvas:#F4F5F7; --surface:#FFFFFF; --surface-2:#EEF0F4; --line:#E3E6EB; --line-strong:#8B93A1;
+    --ink:#1B2130; --sub:#5B6474; --main:#D2461B; --main-soft:#FDEDE6; --main-text:#B23A12; --glow:#EE8A2E;
+    --accent:#6D4FE8; --accent-soft:#EFEBFE; --appo:#2563EB; --appo-soft:#E8F0FE; --progress:#0F766E; --progress-soft:#E0F5F2;
+    --listing:#7C3AED; --listing-soft:#F2ECFE; --contract:#15803D; --contract-soft:#E5F6EB;
+    --warning:#B45309; --warning-soft:#FEF3DC; --error:#DC2626; --error-soft:#FDECEC; --error-text:#B91C1C;
+    --shadow-card:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04); --shadow-raised:0 8px 20px rgba(16,24,40,.10);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--canvas); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; }
+  .switch { position:sticky; top:0; z-index:50; display:flex; gap:6px; padding:10px 14px; background:rgba(244,245,247,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); overflow-x:auto; }
+  .switch button { flex-shrink:0; min-height:44px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:#fff; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
+  .switch button.on { background:linear-gradient(120deg,var(--main),var(--glow)); color:#fff; border-color:transparent; }
+  .switch .note { align-self:center; font-size:12px; color:var(--sub); padding-left:6px; white-space:nowrap; }
+  .page { max-width:1180px; margin:0 auto; padding:16px 16px 100px; display:none; }
+  .page.on { display:block; animation:fadeUp .26s ease-out; }
+  @keyframes fadeUp { from { opacity:0; translate:0 8px; } to { opacity:1; translate:0 0; } }
+  .card { background:#fff; border-radius:20px; box-shadow:var(--shadow-card); }
+  .h2 { font-size:15px; font-weight:700; margin:0; }
+  .sub { color:var(--sub); font-size:12px; }
+  .chip { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .t-err { background:var(--error-soft); color:var(--error-text); } .t-warn { background:var(--warning-soft); color:var(--warning); } .t-calm { background:var(--surface-2); color:var(--sub); }
+  .row { display:flex; align-items:center; gap:12px; padding:12px 14px; border-top:1px solid var(--line); min-height:56px; }
+  .row:first-child { border-top:0; }
+  .ic { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px; }
+  .check { width:24px; height:24px; border-radius:8px; border:2px solid var(--line-strong); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; }
+  .check.done { background:linear-gradient(120deg,var(--contract),#22A35A); border-color:transparent; animation:pop .2s ease-out; }
+  .done-text { color:var(--sub); text-decoration:line-through; }
+  @keyframes pop { from { scale:.6; } to { scale:1; } }
+  .btn-main { min-height:50px; border:0; border-radius:14px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; padding:0 18px;
+    background:linear-gradient(100deg,var(--main),var(--glow),var(--main)); background-size:200% 100%; animation:band 6s linear infinite; transition:scale .1s ease-out; }
+  .btn-main:active { scale:.97; }
+  @keyframes band { from { background-position:0% 50%; } to { background-position:200% 50%; } }
+  .stagger > * { animation:fadeUp .28s ease-out both; }
+  .stagger > *:nth-child(2){animation-delay:.04s} .stagger > *:nth-child(3){animation-delay:.08s} .stagger > *:nth-child(4){animation-delay:.12s}
+  .stagger > *:nth-child(5){animation-delay:.16s} .stagger > *:nth-child(n+6){animation-delay:.2s}
+  .num { font-variant-numeric:tabular-nums; }
+  .tabbar { position:fixed; left:0; right:0; bottom:0; height:64px; background:#fff; border-top:1px solid var(--line); display:flex; justify-content:space-around; align-items:center; font-size:11px; color:var(--sub); z-index:40; }
+  .tabbar .on { color:var(--main); font-weight:700; }
+
+  /* ===== A案 ===== */
+  .heroA { border-radius:24px; padding:22px 20px 18px; color:#fff; position:relative; overflow:hidden;
+    background:linear-gradient(125deg,var(--main) 0%,var(--glow) 60%,#F4B25B 100%); }
+  .heroA:after { content:""; position:absolute; inset:-40% -20% auto auto; width:260px; height:260px; border-radius:50%; background:rgba(255,255,255,.14); }
+  .heroA .hello { font-size:13px; opacity:.9; }
+  .heroA .big { font-size:24px; font-weight:700; line-height:1.45; margin-top:4px; }
+  .heroA .big b { background:rgba(255,255,255,.22); border-radius:10px; padding:0 8px; }
+  .week { display:flex; gap:6px; margin-top:16px; position:relative; z-index:1; }
+  .week button { flex:1; min-height:56px; border:0; border-radius:14px; background:rgba(255,255,255,.16); color:#fff; font-size:11px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .week button b { font-size:16px; }
+  .week button.on { background:#fff; color:var(--main-text); }
+  .week button .dot { width:5px; height:5px; border-radius:50%; background:currentColor; opacity:.7; }
+  .gridA { display:grid; grid-template-columns:1fr; gap:14px; margin-top:14px; }
+  @media (min-width:820px) { .gridA { grid-template-columns: 1.4fr 1fr; } }
+  .timeline { position:relative; padding:6px 0; }
+  .tl-item { display:flex; gap:12px; padding:10px 14px; align-items:flex-start; }
+  .tl-time { width:48px; flex-shrink:0; font-size:12px; font-weight:700; color:var(--sub); padding-top:10px; text-align:right; }
+  .tl-body { flex:1; border-radius:16px; padding:12px 14px; background:var(--surface-2); }
+  .tl-body.now { background:linear-gradient(120deg,var(--accent-soft),var(--main-soft)); }
+  .kpiA { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .kpiA div { text-align:center; padding:10px 0; border-radius:14px; background:var(--surface-2); }
+  .kpiA b { display:block; font-size:22px; }
+
+  /* ===== B案 ===== */
+  .heroB { border-radius:24px; padding:18px; color:#fff; background:linear-gradient(135deg,#6D4FE8 0%,#B14FC4 45%,var(--main) 100%); display:flex; flex-direction:column; gap:14px; }
+  @media (min-width:820px) { .heroB { flex-direction:row; align-items:center; } }
+  .heroB .next { flex:1; display:flex; gap:14px; align-items:center; }
+  .heroB .ring { width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; font-size:26px; flex-shrink:0; }
+  .heroB .btn-white { min-height:50px; border:0; border-radius:14px; background:#fff; color:var(--accent); font-weight:700; font-size:15px; padding:0 22px; cursor:pointer; transition:scale .1s ease-out; }
+  .heroB .btn-white:active { scale:.97; }
+  .tiles { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:14px; }
+  @media (min-width:820px) { .tiles { grid-template-columns:repeat(4,1fr); } }
+  .tile { padding:14px; cursor:pointer; display:flex; flex-direction:column; gap:8px; min-height:150px; }
+  .tile.wide { grid-column:span 2; }
+  .tile .tt { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; }
+  .tile .big { font-size:34px; font-weight:700; line-height:1; }
+  .rings { display:flex; justify-content:space-around; }
+  .rings figure { margin:0; text-align:center; font-size:11px; color:var(--sub); }
+  .rings svg { width:58px; height:58px; display:block; margin:0 auto 4px; }
+  .rings circle.v { stroke-dasharray:151; stroke-dashoffset:151; animation:ring .6s ease-out forwards; }
+  @keyframes ring { to { stroke-dashoffset:var(--o); } }
+  .bar { height:8px; border-radius:99px; background:var(--surface-2); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--main),var(--glow)); width:0; animation:grow .6s ease-out forwards; }
+  @keyframes grow { to { width:var(--w); } }
+  .drawer { position:fixed; left:0; right:0; bottom:0; z-index:60; background:#fff; border-radius:22px 22px 0 0; max-height:78vh; overflow:auto; padding:8px 16px 24px; box-shadow:0 -10px 30px rgba(16,24,40,.18); translate:0 100%; transition:translate .28s cubic-bezier(.22,1,.36,1); max-width:720px; margin:0 auto; }
+  .drawer.open { translate:0 0; }
+  .scrim { position:fixed; inset:0; background:rgba(27,33,48,.28); z-index:55; opacity:0; pointer-events:none; transition:opacity .2s ease-out; }
+  .scrim.open { opacity:1; pointer-events:auto; }
+  .grab { width:44px; height:5px; border-radius:99px; background:var(--line-strong); opacity:.6; margin:4px auto 12px; }
+
+  /* ===== C案 ===== */
+  .headC { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; }
+  .datebar { display:flex; align-items:center; gap:8px; }
+  .datebar button { width:44px; height:44px; border-radius:50%; border:0; background:#fff; box-shadow:var(--shadow-card); cursor:pointer; font-size:16px; }
+  .kchips { display:flex; gap:6px; flex-wrap:wrap; }
+  .kchips span { background:#fff; box-shadow:var(--shadow-card); border-radius:999px; padding:8px 12px; font-size:12px; font-weight:600; }
+  .kchips b { font-size:15px; margin-left:4px; }
+  .nextC { margin-top:12px; padding:14px 16px; display:flex; align-items:center; gap:14px; background:linear-gradient(110deg,#fff 0%,#fff 55%,var(--main-soft) 100%); }
+  .board { display:grid; grid-template-columns:1fr; gap:12px; margin-top:14px; }
+  @media (min-width:820px) { .board { grid-template-columns:repeat(3,1fr); } }
+  .col { border-radius:22px; padding:12px; background:rgba(255,255,255,.55); }
+  .col .colh { display:flex; align-items:center; justify-content:space-between; padding:4px 4px 10px; font-size:14px; font-weight:700; }
+  .col .colh .cnt { font-size:12px; border-radius:99px; padding:2px 9px; color:#fff; }
+  .tcard { padding:12px 14px; margin-bottom:10px; display:flex; gap:10px; align-items:flex-start; }
+  .tcard .kind { font-size:10px; font-weight:700; border-radius:6px; padding:2px 6px; display:inline-block; margin-bottom:4px; }
+  .tcard .nm { font-size:13px; font-weight:600; line-height:1.5; }
+  .tcard.leave { opacity:0; transition:opacity .2s ease-out; }
+  .colh .stripe { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:6px; }
+  .low { display:grid; grid-template-columns:1fr; gap:12px; margin-top:12px; }
+  @media (min-width:820px) { .low { grid-template-columns:1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *,*:before,*:after { animation:none !important; transition:none !important; } .rings circle.v { stroke-dashoffset:var(--o); } .bar i { width:var(--w); } }
+</style>
+</head>
+<body>
+<div class="switch" id="sw">
+  <button data-p="A" class="on">A案 今日のひとこと＋時間割</button>
+  <button data-p="B">B案 タイルのダッシュボード</button>
+  <button data-p="C">C案 期限ボード</button>
+  <span class="note">押して試せます（チェック・タイル・日付）</span>
+</div>
+
+<!-- ===== A案 ===== -->
+<section class="page on" id="A">
+  <div class="heroA">
+    <div class="hello">12月12日（土）　おはようございます、木村さん</div>
+    <div class="big">今日は <b>やること <span class="num" id="Aleft">5</span>件</b>、<br>取材の予定が <b>1件</b> です</div>
+    <div class="week" id="Aweek"></div>
+  </div>
+  <div class="gridA">
+    <div class="card" style="padding:14px 0">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 16px 6px"><p class="h2">今日の時間割</p><span class="sub">予定とやることを時間順に</span></div>
+      <div class="timeline stagger" id="Atl"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card" style="padding:16px">
+        <p class="h2" style="margin-bottom:6px">次の取材</p>
+        <div style="display:flex;gap:12px;align-items:center"><div class="ic" style="background:var(--main-soft)">🍰</div><div style="flex:1"><div style="font-weight:600">NewYork Sakuraya</div><div class="sub">12/14（月）10:00・春日市</div></div></div>
+        <button class="btn-main" style="width:100%;margin-top:12px">取材の準備をする</button>
+      </div>
+      <div class="card" style="padding:16px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px"><p class="h2">今月の実績</p><span class="sub">12月</span></div>
+        <div class="kpiA"><div><b class="num">4</b><span class="sub">▶ キック</span></div><div><b class="num">2</b><span class="sub">◆ アポ</span></div><div><b class="num">1</b><span class="sub">■ 掲載</span></div><div><b class="num">0</b><span class="sub">✓ 契約</span></div></div>
+      </div>
+      <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:10px"><span>🔔</span><div style="flex:1"><div style="font-weight:600;font-size:13px">お知らせ（未読1件）</div><div class="sub">担当者が分からないお店について</div></div><span class="sub">›</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== B案 ===== -->
+<section class="page" id="B">
+  <div class="heroB">
+    <div class="next"><div class="ring">🍰</div><div><div style="font-size:12px;opacity:.85">次の取材　あと2日</div><div style="font-size:20px;font-weight:700">NewYork Sakuraya</div><div style="font-size:12px;opacity:.85">12/14（月）10:00・春日市</div></div></div>
+    <button class="btn-white">取材先を開く</button>
+  </div>
+  <div class="tiles stagger">
+    <div class="card tile wide" data-d="todo">
+      <div class="tt"><span>やること</span><span class="sub">›</span></div>
+      <div style="display:flex;align-items:flex-end;gap:14px"><div class="big num">5</div><div style="display:flex;gap:6px;flex-wrap:wrap;padding-bottom:4px"><span class="chip t-err">期限切れ 2</span><span class="chip t-warn">今日まで 1</span><span class="chip t-calm">あと 2</span></div></div>
+      <div class="bar"><i style="--w:40%"></i></div><div class="sub">今週は 8件中 3件 終わりました</div>
+    </div>
+    <div class="card tile wide" data-d="kpi">
+      <div class="tt"><span>今月の実績</span><span class="sub">12月 ›</span></div>
+      <div class="rings">
+        <figure><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#EEF0F4" stroke-width="7"/><circle class="v" cx="29" cy="29" r="24" fill="none" stroke="#5B6474" stroke-width="7" stroke-linecap="round" transform="rotate(-90 29 29)" style="--o:60"/><text x="29" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2130">4</text></svg>▶ キック</figure>
+        <figure><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#EEF0F4" stroke-width="7"/><circle class="v" cx="29" cy="29" r="24" fill="none" stroke="#2563EB" stroke-width="7" stroke-linecap="round" transform="rotate(-90 29 29)" style="--o:90"/><text x="29" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2130">2</text></svg>◆ アポ</figure>
+        <figure><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#EEF0F4" stroke-width="7"/><circle class="v" cx="29" cy="29" r="24" fill="none" stroke="#7C3AED" stroke-width="7" stroke-linecap="round" transform="rotate(-90 29 29)" style="--o:120"/><text x="29" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2130">1</text></svg>■ 掲載</figure>
+        <figure><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#EEF0F4" stroke-width="7"/><circle class="v" cx="29" cy="29" r="24" fill="none" stroke="#15803D" stroke-width="7" stroke-linecap="round" transform="rotate(-90 29 29)" style="--o:151"/><text x="29" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2130">0</text></svg>✓ 契約</figure>
+      </div>
+    </div>
+    <div class="card tile" data-d="sched"><div class="tt"><span>今日の予定</span><span class="sub">›</span></div><div class="big num">1</div><div class="sub">15:00 医療記事編集長 商談</div></div>
+    <div class="card tile" data-d="mail"><div class="tt"><span>返事待ち</span><span class="sub">›</span></div><div class="big num">2</div><span class="chip t-warn" style="align-self:flex-start">1件は追いメール</span></div>
+    <div class="card tile" data-d="news"><div class="tt"><span>お知らせ</span><span class="sub">›</span></div><div class="big num">1</div><div class="sub">担当者が分からないお店について</div></div>
+    <div class="card tile" data-d="rank"><div class="tt"><span>チーム順位</span><span class="sub">›</span></div><div class="big num">3<span style="font-size:14px">位</span></div><div class="sub">12月・契約件数</div></div>
+  </div>
+  <div class="scrim" id="Bscrim"></div><div class="drawer" id="Bdrawer"></div>
+</section>
+
+<!-- ===== C案 ===== -->
+<section class="page" id="C">
+  <div class="headC">
+    <div class="datebar"><button>‹</button><div><div style="font-size:20px;font-weight:700">12月12日（土）</div><div class="sub">今日</div></div><button>›</button></div>
+    <div class="kchips"><span>▶ キック<b class="num">4</b></span><span>◆ アポ<b class="num">2</b></span><span>■ 掲載<b class="num">1</b></span><span>✓ 契約<b class="num">0</b></span></div>
+  </div>
+  <div class="card nextC"><div class="ic" style="background:var(--main-soft)">🍰</div><div style="flex:1"><div class="sub">次の取材</div><div style="font-weight:700">NewYork Sakuraya　<span class="sub">12/14 10:00</span></div></div><button class="btn-main">開く</button></div>
+  <div class="board" id="Cboard"></div>
+  <div class="low">
+    <div class="card" style="padding:14px 16px"><p class="h2" style="margin-bottom:8px">今日の予定</p><div style="display:flex;gap:10px;align-items:center"><span class="chip" style="background:var(--accent);color:#fff">15:00</span><div><div style="font-weight:600;font-size:13px">医療記事編集長 商談取材・商談</div><div class="sub">担当：木村</div></div></div></div>
+    <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:10px"><span>🔔</span><div style="flex:1"><div style="font-weight:600;font-size:13px">お知らせ（未読1件）</div><div class="sub">担当者が分からないお店について</div></div><span class="sub">›</span></div>
+  </div>
+</section>
+
+<nav class="tabbar"><span class="on">ホーム</span><span>顧客</span><span>店舗</span><span>予定</span><span>取材</span><span>研修</span><span>メニュー</span></nav>
+
+<script>
+const TASKS = [
+  { id:1, kind:'取材のあと', color:'var(--appo)', soft:'var(--appo-soft)', store:'店名なし', text:'オーナー様への感謝挨拶・お礼メッセージを伝える', left:-9, time:'' },
+  { id:2, kind:'返事待ち', color:'var(--progress)', soft:'var(--progress-soft)', store:'TJ\'S COFFEE HOUSE', text:'返事がなければ追いメールを送る', left:-1, time:'' },
+  { id:3, kind:'取材のあと', color:'var(--appo)', soft:'var(--appo-soft)', store:'【テスト】ぐるポ試験店', text:'撮影した写真・素材をオーナー様へ提供する', left:0, time:'' },
+  { id:4, kind:'再対応', color:'var(--warning)', soft:'var(--warning-soft)', store:'壺焼き芋 N.sweet', text:'再対応（18:30）', left:2, time:'' },
+  { id:5, kind:'返事待ち', color:'var(--progress)', soft:'var(--progress-soft)', store:'Sarah TEA TIME', text:'メール・DMの返事を待つ', left:2, time:'' },
+];
+const dl = l => l < 0 ? ['t-err',`期限切れ（${-l}日）`] : l === 0 ? ['t-warn','今日まで'] : ['t-calm',`あと${l}日`];
+const done = new Set();
+
+// 切り替え
+document.getElementById('sw').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#sw button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p)); };
+
+// A案
+(() => {
+  const week = document.getElementById('Aweek'); const days = ['日','月','火','水','木','金','土'];
+  week.innerHTML = Array.from({length:7},(_,k)=>{ const d=new Date(2026,11,9+k); return `<button class="${k===3?'on':''}"><span>${days[d.getDay()]}</span><b>${d.getDate()}</b>${[3,5].includes(k)?'<span class="dot"></span>':''}</button>`; }).join('');
+  week.onclick = e => { const b=e.target.closest('button'); if(!b) return; week.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); };
+  const tl = document.getElementById('Atl');
+  const items = [
+    { t:'すぐ', task:TASKS[0] }, { t:'すぐ', task:TASKS[1] }, { t:'今日', task:TASKS[2] },
+    { t:'15:00', sched:'医療記事編集長 商談取材・商談', now:true }, { t:'18:30', task:TASKS[3] }, { t:'12/15', task:TASKS[4] },
+  ];
+  function draw() {
+    tl.innerHTML = items.map(it => { if (it.sched) return `<div class="tl-item"><div class="tl-time">${it.t}</div><div class="tl-body now"><span class="chip" style="background:var(--accent);color:#fff">予定</span><div style="font-weight:600;margin-top:6px">${it.sched}</div><div class="sub">担当：木村</div></div></div>`;
+      const T = it.task, [tone,label] = dl(T.left), isDone = done.has(T.id);
+      return `<div class="tl-item"><div class="tl-time">${it.t}</div><div class="tl-body" style="background:#fff;box-shadow:var(--shadow-card);display:flex;gap:10px;align-items:flex-start">
+        <div class="check ${isDone?'done':''}" data-id="${T.id}">${isDone?'✓':''}</div><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" style="background:${T.soft};color:${T.color}">${T.kind}</span>${isDone?'':`<span class="chip ${tone}">${label}</span>`}</div>
+        <div style="font-weight:600;font-size:13px;margin-top:6px" class="${isDone?'done-text':''}">${T.text}</div><div class="sub">${T.store}</div></div></div></div>`; }).join('');
+    document.getElementById('Aleft').textContent = TASKS.filter(t=>!done.has(t.id)).length;
+  }
+  tl.onclick = e => { const c=e.target.closest('.check'); if(!c) return; const id=+c.dataset.id; done.has(id)?done.delete(id):done.add(id); draw(); };
+  draw();
+})();
+
+// B案
+(() => {
+  const dr = document.getElementById('Bdrawer'), sc = document.getElementById('Bscrim');
+  const close = () => { dr.classList.remove('open'); sc.classList.remove('open'); };
+  sc.onclick = close;
+  const body = {
+    todo: () => `<p class="h2" style="margin-bottom:10px">やること（期限が近い順）</p>` + TASKS.map(T => { const [tone,label]=dl(T.left); return `<div class="row"><div class="check"></div><div style="flex:1"><div style="display:flex;gap:6px"><span class="chip" style="background:${T.soft};color:${T.color}">${T.kind}</span><span class="chip ${tone}">${label}</span></div><div style="font-weight:600;font-size:13px;margin-top:4px">${T.text}</div><div class="sub">${T.store}</div></div></div>`; }).join(''),
+    kpi: () => `<p class="h2">今月の実績</p><p class="sub">日・週・月の切り替えと、メンバーの順位がここに出ます。</p>`,
+    sched: () => `<p class="h2">今日の予定</p><div class="row"><span class="chip" style="background:var(--accent);color:#fff">15:00</span><div>医療記事編集長 商談取材・商談</div></div>`,
+    mail: () => `<p class="h2">メール・DMの返事待ち</p>` + TASKS.filter(t=>t.kind==='返事待ち').map(T=>{const [tone,label]=dl(T.left);return `<div class="row"><div style="flex:1"><span class="chip ${tone}">${label}</span><div style="font-weight:600;font-size:13px;margin-top:4px">${T.store}</div><div class="sub">${T.text}</div></div></div>`;}).join(''),
+    news: () => `<p class="h2">お知らせ</p><div class="row">担当者が分からないお店について</div>`,
+    rank: () => `<p class="h2">チーム順位（12月・契約件数）</p><div class="row">1位 佐藤　3件</div><div class="row">2位 山田　2件</div><div class="row">3位 木村　1件</div>`,
+  };
+  document.querySelectorAll('#B .tile').forEach(t => t.onclick = () => { dr.innerHTML = '<div class="grab"></div>' + body[t.dataset.d](); dr.classList.add('open'); sc.classList.add('open'); });
+})();
+
+// C案
+(() => {
+  const board = document.getElementById('Cboard');
+  const cols = [
+    { name:'期限切れ', color:'var(--error)', f:l=>l<0 },
+    { name:'今日まで', color:'var(--warning)', f:l=>l===0 },
+    { name:'これから', color:'var(--appo)', f:l=>l>0 },
+  ];
+  const cdone = new Set();
+  function draw() {
+    board.innerHTML = cols.map(c => { const list = TASKS.filter(t => c.f(t.left) && !cdone.has(t.id));
+      return `<div class="col"><div class="colh"><span><i class="stripe" style="background:${c.color}"></i>${c.name}</span><span class="cnt" style="background:${c.color}">${list.length}</span></div>
+      <div class="stagger">${list.map(T => { const [tone,label]=dl(T.left); return `<div class="card tcard" data-id="${T.id}"><div class="check" data-id="${T.id}"></div><div style="flex:1;min-width:0"><span class="kind" style="background:${T.soft};color:${T.color}">${T.kind}</span><div class="nm">${T.text}</div><div class="sub" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px"><span>${T.store}</span><span class="chip ${tone}">${label}</span></div></div></div>`; }).join('') || '<p class="sub" style="text-align:center;padding:14px">ありません</p>'}</div></div>`; }).join('');
+  }
+  board.onclick = e => { const c=e.target.closest('.check'); if(!c) return; c.classList.add('done'); c.textContent='✓'; const card=c.closest('.tcard'); setTimeout(()=>card.classList.add('leave'),150); setTimeout(()=>{ cdone.add(+c.dataset.id); draw(); },380); };
+  draw();
+})();
+</script>
+</body>
+</html>
