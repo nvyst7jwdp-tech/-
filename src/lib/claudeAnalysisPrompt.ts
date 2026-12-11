@@ -3,6 +3,7 @@ import { PRODUCT_GENRES, PRODUCT_MASTER } from "../data/productMaster";
 /**
  * claude.ai に貼り付けて取材を解析してもらうための文章を作る。
  * 答えは取り込み画面（ManusAnalysisImportFlow）が読める5項目のJSONにそろえる。
+ * あわせて、話し手ごとに分けた会話（transcriptTurns）と、各項目の元になった会話の番号（sources）も出してもらう（gurupo-srclink）。
  * 項目の考え方は、以前の音声解析（api/analyze-recording.js、gurupo-voicememo で削除）の解析指示に合わせている。
  */
 export function buildClaudeAnalysisPrompt(params: {
@@ -46,7 +47,14 @@ export function buildClaudeAnalysisPrompt(params: {
    - オーナー様への感謝挨拶・お礼メッセージを伝える
    - 撮影した写真・素材をオーナー様へ提供する
    - 商材を獲得した場合、各商材に必要な準備物のご案内をする
-6. お世辞は抜きで、率直に書く。会話にないことを作らない。
+6. transcriptTurns: 【文字起こし】を、話し手が替わるところで区切った会話の配列。
+   - no: 1 から順の番号
+   - speaker: 「営業」（取材担当・ぐるポ側）か「お店」（オーナー・店舗側）のどちらか。話し手の区別がない文字起こしでも、話の流れから見分ける
+   - text: その人の発言。文字起こしの文章を一字も変えず、省略・要約・言い換えをしない（言い間違いや誤字もそのまま）。全文を最初から最後まで入れる
+7. sources: 各項目の元になった会話の no の配列。summaryPoints などと同じ順番・同じ個数で並べる（例：要点が3個なら [[2,3],[5],[8,9]]）。
+   - キーは summaryPoints / productProposals / outPoints / goodPoints / improvements / nextAdvices / tasks
+   - 会話に元がない項目（決まりのタスクなど）は []
+8. お世辞は抜きで、率直に書く。会話にないことを作らない。
 
 【商材一覧（ぐるポ掲載を除く）】
 ${catalog}
@@ -73,7 +81,20 @@ ${catalog}
     "nextAdvices": ["次回の提案1"],
     "nextAdvice": "まとめ"
   },
-  "tasks": ["オーナー様への感謝挨拶・お礼メッセージを伝える"]
+  "tasks": ["オーナー様への感謝挨拶・お礼メッセージを伝える"],
+  "transcriptTurns": [
+    { "no": 1, "speaker": "営業", "text": "発言そのまま" },
+    { "no": 2, "speaker": "お店", "text": "発言そのまま" }
+  ],
+  "sources": {
+    "summaryPoints": [[1, 2]],
+    "productProposals": [[2]],
+    "outPoints": [[2]],
+    "goodPoints": [[1]],
+    "improvements": [[1]],
+    "nextAdvices": [[1]],
+    "tasks": [[]]
+  }
 }
 
 【文字起こし】

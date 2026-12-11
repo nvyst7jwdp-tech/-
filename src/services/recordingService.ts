@@ -18,6 +18,7 @@ import { normalizeProductName, normalizeProductNameList } from "../data/productM
 import { deleteLocalAudio } from "../lib/localAudioCache";
 import { sanitizeScoreCard } from "../lib/analysisQuality";
 import type { UserProfile } from "../types/gurupo";
+import { readSourceRefs, type SourceRef } from "../lib/transcriptLink";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
@@ -122,6 +123,8 @@ export interface RecordingRecord {
   botSessionId?: string;
   /** 解析結果をManusから貼り付けて作成した記録 */
   analysisSource?: "manus";
+  /** 各項目の元になった会話（transcriptTurns の並びの番号）。Claude の取り込みで保存（gurupo-srclink） */
+  sourceRefs?: SourceRef[];
 }
 
 export type RecordingSource = "audio" | "transcript" | "bot";
@@ -283,6 +286,7 @@ function mapRecordingDoc(id: string, data: Record<string, unknown>): RecordingRe
     botSessionId:
       typeof data.botSessionId === "string" && data.botSessionId ? data.botSessionId : undefined,
     analysisSource: data.analysisSource === "manus" ? "manus" : undefined,
+    sourceRefs: readSourceRefs(data.sourceRefs),
     sourceTranscript:
       typeof data.sourceTranscript === "string" && data.sourceTranscript
         ? data.sourceTranscript
@@ -561,6 +565,8 @@ export async function saveManusAnalysisImport(params: {
   };
   /** 外で文字起こしした全文（ボイスメモなど）。空なら保存しない。 */
   transcript?: string;
+  /** Claude が話し手ごとに分けた会話と、各項目の元になった会話（gurupo-srclink）。無ければ保存しない。 */
+  sourceLink?: { turns: { speaker: string; text: string }[]; refs: SourceRef[] } | null;
 }): Promise<{ id: string }> {
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, store, existingRecordId, newRecordId, analysis } = params;
@@ -579,6 +585,14 @@ export async function saveManusAnalysisImport(params: {
     scoreCard: null,
     analysisSource: "manus" as const,
     ...(transcript ? { transcript } : {}),
+    // 話し手ごとの会話が取れたときだけ、会話と結びつきを入れ替える（取れなければ今のまま残す）
+    ...(params.sourceLink && params.sourceLink.turns.length > 0
+      ? {
+          transcriptTurns: params.sourceLink.turns.map((t) => ({ speaker: t.speaker || "話者", text: t.text, tags: [] })),
+          sourceRefs: params.sourceLink.refs.map((r) => ({ section: r.section, index: r.index, turns: r.turns })),
+        }
+      : // 結びつきが取れなかった取り込みでは、前の取り込みの結びつきを外す（項目がずれるため）
+        { sourceRefs: [] }),
   };
 
   if (existingRecordId) {
