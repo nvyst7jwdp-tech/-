@@ -1,6 +1,7 @@
 import { loadGoogleMapsScript, type PlaceCandidatePin } from "../components/CustomerMap";
 import type { PlaceSalesDetails } from "./geminiSalesService";
 import { cellQuery, initialCells, rectAround, searchAdaptive, type Rect } from "../lib/placeGrid";
+import { genreFromPlaceType } from "../lib/placeTypeGenre";
 
 export const RESTAURANT_GENRES = [
   "すべて",
@@ -52,7 +53,8 @@ export interface MapAreaBounds {
 }
 
 // v2：区画を細かく分ける検索に変えたので、前の結果を使い回さない（gurupo-gridsearch）
-const DAILY_CACHE_STORAGE_KEY = "gurupo_map_daily_cache_v2";
+// v3：新しい検索でお店の細かい種類をもらうようにしたので、前の結果を使い回さない（gurupo-placetype）
+const DAILY_CACHE_STORAGE_KEY = "gurupo_map_daily_cache_v3";
 
 function getTodayDateString(): string {
   const d = new Date();
@@ -290,6 +292,93 @@ function mapPlacesResults(
   return rawList;
 }
 
+/** 新しい検索（Places API (New)）が使えなかったら true にして、以後は今までの検索だけを使う */
+let newPlacesUnavailable = false;
+
+type NewPlaceResult = {
+  id?: string;
+  displayName?: string | null;
+  formattedAddress?: string | null;
+  location?: { lat: () => number; lng: () => number } | null;
+  rating?: number | null;
+  primaryType?: string | null;
+  primaryTypeDisplayName?: string | null;
+  types?: string[] | null;
+  businessStatus?: string | null;
+};
+type NewPlaceClass = {
+  searchNearby: (req: {
+    fields: string[];
+    locationRestriction: { center: { lat: number; lng: number }; radius: number };
+    includedTypes?: string[];
+    maxResultCount?: number;
+    language?: string;
+    region?: string;
+  }) => Promise<{ places: NewPlaceResult[] }>;
+};
+
+/** 新しい検索の Place を取り出す。読み込めなければ null */
+async function loadNewPlaceClass(google: unknown): Promise<NewPlaceClass | null> {
+  const g = google as {
+    maps?: {
+      importLibrary?: (name: string) => Promise<{ Place?: NewPlaceClass }>;
+      places?: { Place?: NewPlaceClass };
+    };
+  };
+  try {
+    const fromGlobal = g.maps?.places?.Place;
+    if (fromGlobal && typeof fromGlobal.searchNearby === "function") return fromGlobal;
+    const lib = await g.maps?.importLibrary?.("places");
+    if (lib?.Place && typeof lib.Place.searchNearby === "function") return lib.Place;
+  } catch {
+    /* 読み込めないときは今までの検索を使う */
+  }
+  return null;
+}
+
+/** 新しい検索で、1つの区画を調べる。失敗したら投げる（今までの検索に切り替えるため） */
+async function searchCellWithNewPlaces(
+  Place: NewPlaceClass,
+  q: { center: { lat: number; lng: number }; radius: number },
+  anchor: { lat: number; lng: number }
+): Promise<{ items: PlaceCandidatePin[]; full: boolean }> {
+  const { places } = await Place.searchNearby({
+    // 種類を見分けるのに要る項目だけを取る（写真やクチコミは、お店を選んだときに別に取る）
+    fields: ["id", "displayName", "formattedAddress", "location", "rating", "primaryType", "primaryTypeDisplayName", "types", "businessStatus"],
+    locationRestriction: { center: q.center, radius: Math.min(50000, q.radius) },
+    includedTypes: ["restaurant", "cafe", "bar", "bakery", "meal_takeaway"],
+    maxResultCount: 20,
+    language: "ja",
+    region: "jp",
+  });
+  const list = Array.isArray(places) ? places : [];
+  const items: PlaceCandidatePin[] = [];
+  for (const p of list) {
+    const name = p.displayName ?? "";
+    const plat = p.location?.lat?.();
+    const plng = p.location?.lng?.();
+    if (!p.id || !name || typeof plat !== "number" || typeof plng !== "number") continue;
+    if (p.businessStatus === "CLOSED_PERMANENTLY") continue;
+    if (!isGenuineFoodEstablishment(name, p.types ?? undefined)) continue;
+    items.push({
+      placeId: p.id,
+      name,
+      address: p.formattedAddress ?? "",
+      lat: plat,
+      lng: plng,
+      rating: typeof p.rating === "number" ? p.rating : undefined,
+      distanceMeters: calcDistanceMeters(anchor.lat, anchor.lng, plat, plng),
+      genre: genreFromPlaceType({
+        primaryType: p.primaryType,
+        primaryTypeDisplayName: p.primaryTypeDisplayName,
+        types: p.types,
+        name,
+      }),
+    });
+  }
+  return { items, full: list.length >= 20 };
+}
+
 /** 直前の周辺検索で、お店が多くて調べきれなかった区画が残ったか（画面で「拡大すると増えます」と伝える） */
 let lastNearbyIncomplete = false;
 export function wasLastNearbySearchIncomplete(): boolean {
@@ -398,7 +487,43 @@ export async function searchRestaurantsNearby(
     );
 
   let incomplete = false;
-  for (const [index, spec] of querySpecs.entries()) {
+  // 「すべて」は、まず Google の新しい検索でお店の細かい種類（ラーメン店・焼肉店など）ももらう（gurupo-placetype）。
+  // 新しい検索が使えない（キーで有効になっていないなど）ときは、下の今までの検索で調べる。
+  let doneByNewSearch = false;
+  if (genres[0] === "すべて" && !newPlacesUnavailable) {
+    const PlaceClass = await loadNewPlaceClass(google);
+    if (PlaceClass) {
+      let failed = false;
+      let succeeded = false;
+      const result = await searchAdaptive<PlaceCandidatePin>(
+        rootCells,
+        async (q) => {
+          try {
+            const r = await searchCellWithNewPlaces(PlaceClass, q, { lat, lng });
+            succeeded = true;
+            return r;
+          } catch (err) {
+            failed = true;
+            throw err;
+          }
+        },
+        { budget: TOTAL_BUDGET }
+      );
+      if (succeeded) {
+        doneByNewSearch = true;
+        if (result.saturatedLeft > 0) incomplete = true;
+        for (const item of result.items) {
+          if (!insideArea(item)) continue;
+          if (!map.has(item.placeId)) map.set(item.placeId, item);
+        }
+      } else if (failed) {
+        // 1回も成功しなかった：この端末では今後も今までの検索を使う（無駄な問い合わせをしない）
+        newPlacesUnavailable = true;
+      }
+    }
+  }
+
+  for (const [index, spec] of doneByNewSearch ? [] : querySpecs.entries()) {
     const { items, saturatedLeft } = await searchAdaptive<PlaceCandidatePin>(
       rootCells,
       (q) =>
