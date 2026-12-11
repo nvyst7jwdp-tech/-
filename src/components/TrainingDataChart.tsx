@@ -24,7 +24,7 @@ function diffText(value: number, base: number, unit: string, digits: number): st
 
 /** ドーナツの色。朱と焦茶の2色と、その薄い色だけを使う（パレット外の色は使わない） */
 // 薄い色は白に混ぜた色を直接指定する（透明だと下の輪の色が透けて暗く見えるため）
-const DONUT_COLORS = ["#6D4FE8", "#D2461B", "#D8A18E", "#D6CEC9", "#AD9D94"];
+const DONUT_COLORS = ["#80608F", "#B84D27", "#D8A18E", "#D6CEC9", "#AD9D94"];
 
 /**
  * ドーナツ型の円グラフ（全体の中の割合）。円周を100とした円の線の長さで各部分を描く。
@@ -70,7 +70,7 @@ function DonutBody({ chart }: { chart: TrainingChart }) {
                 x={x}
                 y={y}
                 textAnchor="middle"
-                fill={dark ? "#FFFFFF" : "#6D4FE8"}
+                fill={dark ? "#FFFFFF" : "#80608F"}
                 style={{ fontSize: "3px", fontWeight: 700 }}
               >
                 {fmt(p.it.value, 0)}%
@@ -87,7 +87,7 @@ function DonutBody({ chart }: { chart: TrainingChart }) {
         {parts.map((p) => (
           <li key={p.it.label} className="flex items-start gap-2 text-xs">
             <span className="mt-0.5 h-3 w-3 shrink-0 rounded-[3px]" style={{ background: p.color }} aria-hidden="true" />
-            <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${p.it.highlight ? "font-bold text-[#D2461B]" : "text-ink"}`}>
+            <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${p.it.highlight ? "font-bold text-main" : "text-ink"}`}>
               {p.it.label}
             </span>
             <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-ink">
@@ -102,7 +102,7 @@ function DonutBody({ chart }: { chart: TrainingChart }) {
 }
 
 /**
- * 研修の横棒グラフ。この商材は朱色（#D2461B）、ほかは焦茶（#6D4FE8）の薄い色。
+ * 研修の横棒グラフ。この商材は主な色（main）、ほかは差し色（accent）の薄い色。
  * 動きは付けない（index.css に transform を足さない約束のため、棒の長さは幅の % だけで決める）。
  */
 export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
@@ -117,8 +117,8 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
         <span
           className={`rounded-[6px] px-1.5 py-0.5 text-xs font-semibold ${
             chart.origin === "third_party"
-              ? "border border-[#6D4FE8]/40 bg-surface-2 text-[#6D4FE8]"
-              : "border border-[#D2461B]/40 bg-main-soft/60 text-[#D2461B]"
+              ? "border border-accent/40 bg-surface-2 text-accent"
+              : "border border-main/40 bg-main-soft/60 text-main"
           }`}
         >
           {ORIGIN_LABEL[chart.origin]}
@@ -136,13 +136,13 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
             return (
               <li key={it.label} className="text-xs">
                 <div className="mb-0.5 flex items-baseline justify-between gap-2">
-                  <span className={`min-w-0 [overflow-wrap:anywhere] ${it.highlight ? "font-bold text-[#D2461B]" : "text-ink"}`}>
+                  <span className={`min-w-0 [overflow-wrap:anywhere] ${it.highlight ? "font-bold text-main" : "text-ink"}`}>
                     {it.label}
                     {it.highlight && <span className="ml-1 text-[11px] font-semibold">（この商材）</span>}
                   </span>
                   <span
                     className={`shrink-0 whitespace-nowrap tabular-nums ${
-                      it.highlight ? "text-base font-bold text-[#D2461B]" : "text-sm font-semibold text-ink"
+                      it.highlight ? "text-base font-bold text-main" : "text-sm font-semibold text-ink"
                     }`}
                   >
                     {fmt(it.value, digits)}
@@ -152,14 +152,14 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
                 <div className="flex items-center gap-2">
                   <div className="h-5 min-w-0 flex-1 rounded-[4px] bg-surface-2" aria-hidden="true">
                     <div
-                      className={`h-5 rounded-[4px] ${it.highlight ? "bg-[#D2461B]" : "bg-[#6D4FE8]/35"}`}
+                      className={`h-5 rounded-[4px] ${it.highlight ? "bg-main" : "bg-accent/35"}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                   {base && !it.highlight && (
                     <span
                       className={`shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums ${
-                        it.value < base.value ? "text-[#D2461B]" : it.value > base.value ? "text-ink" : "text-sub"
+                        it.value < base.value ? "text-main" : it.value > base.value ? "text-ink" : "text-sub"
                       }`}
                     >
                       {diffText(it.value, base.value, chart.unit, digits)}
@@ -189,7 +189,7 @@ export function TrainingDataChart({ chart }: { chart: TrainingChart }) {
           {links.map((s, i) => (
             <span key={s.url}>
               {i > 0 && "／"}
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[#D2461B] underline">
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-main underline">
                 {s.label}
               </a>
               （{fmtDate(s.checkedDate)}確認）

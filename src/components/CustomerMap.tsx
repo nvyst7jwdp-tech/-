@@ -253,7 +253,7 @@ function pinLabel(name: string, rating: number | undefined, selected: boolean, z
     ? `${shortStoreName(name)} ${ratingStr}`.trim()
     : ratingStr;
   if (!text) return null;
-  return { text, color: "#1B2130", fontSize: selected ? "13px" : "12px", fontWeight: "700" };
+  return { text, color: "#2B2723", fontSize: selected ? "13px" : "12px", fontWeight: "700" };
 }
 
 /** ほぼ同じ場所（約10m以内）かどうかを見る目印 */
@@ -288,7 +288,7 @@ function stackedLabels(
       const more = keys.length - 1;
       if (more > 0 && key !== selectedKey) {
         const text = `${label?.text ?? ""} ほか${more}件`.trim();
-        out.set(key, { text, color: "#1B2130", fontSize: "12px", fontWeight: "700" });
+        out.set(key, { text, color: "#2B2723", fontSize: "12px", fontWeight: "700" });
       } else {
         out.set(key, label);
       }

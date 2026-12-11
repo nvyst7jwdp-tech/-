@@ -87,7 +87,7 @@ export function StoreTrainingShortcuts({
 
   return (
     <div className="mt-2 rounded-control border border-line bg-surface-2/60 p-2">
-      <p className="mb-1.5 px-0.5 text-[12px] font-bold text-[#6D4FE8]">提案中の商材（研修）</p>
+      <p className="mb-1.5 px-0.5 text-[12px] font-bold text-accent">提案中の商材（研修）</p>
       <ul className="space-y-1.5">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center gap-1.5">
@@ -98,7 +98,7 @@ export function StoreTrainingShortcuts({
             <button
               type="button"
               onClick={() => setOpen({ id: r.id, kind: "sheet" })}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control border border-[#6D4FE8] bg-surface px-2.5 text-[12px] font-bold text-[#6D4FE8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control border border-accent bg-surface px-2.5 text-[12px] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <ClipboardList className="h-4 w-4" aria-hidden="true" />
               カンペ
@@ -107,7 +107,7 @@ export function StoreTrainingShortcuts({
               <button
                 type="button"
                 onClick={() => setOpen({ id: r.id, kind: "deck" })}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control bg-[#D2461B] px-2.5 text-[12px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control bg-main px-2.5 text-[12px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 <Presentation className="h-4 w-4" aria-hidden="true" />
                 商談モード

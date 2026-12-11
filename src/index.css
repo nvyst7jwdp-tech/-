@@ -1,57 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  /* ===== C案「白×カラフル」（UI Pocket の Asana・Google Home を参考）=====
-     地は明るいグレー、カードは白。主な色は明るいオレンジ、差し色は紫。目印に青・緑・黄・紫を控えめに使う。
+  /* ===== ③「ベージュ×くすんだ色」（利用者が選んだもの。Apple の標準アプリのような落ち着いた作り）=====
+     地は明るいベージュ、カードは生成り。主な色は落ち着いたオレンジ、差し色はくすんだ紫。目印に青・緑・金を控えめに使う。
      白文字を載せる塗りは main / accent / 状態色の「塗り」だけ。文字色は *-text を使う（すべて AA 4.5:1 以上）。 */
-  --color-canvas: #F4F5F7;
-  --color-surface: #FFFFFF;
-  --color-surface-2: #EEF0F4;
-  --color-line: #E3E6EB;
-  --color-line-strong: #8B93A1;
-  --color-ink: #1B2130;
-  --color-sub: #5B6474;
-  --color-main: #D2461B;
+  --color-canvas: #F6F2EC;
+  --color-surface: #FFFDF9;
+  --color-surface-2: #EFE8DE;
+  --color-line: #E8E0D5;
+  --color-line-strong: #A39887;
+  --color-ink: #2B2723;
+  --color-sub: #6B6258;
+  --color-main: #B84D27;
   --color-on-main: #FFFFFF;
-  --color-main-soft: #FDEDE6;
-  --color-main-text: #B23A12;
+  --color-main-soft: #F7E3DA;
+  --color-main-text: #A3431F;
   /* グラデーションの明るい側（主な色から明るいオレンジへ。選んでいる絞り込みのボタンなど） */
-  --color-main-glow: #EE8A2E;
-  --color-accent: #6D4FE8;
+  --color-main-glow: #D48A58;
+  --color-accent: #80608F;
   --color-on-accent: #FFFFFF;
-  --color-accent-soft: #EFEBFE;
-  --color-accent-text: #5737D6;
-  --color-kick: #5B6474;
-  --color-kick-soft: #EEF0F4;
-  --color-kick-text: #475061;
-  --color-progress: #0F766E;
-  --color-progress-soft: #E0F5F2;
-  --color-progress-text: #0B5F58;
-  --color-appo: #2563EB;
-  --color-appo-soft: #E8F0FE;
-  --color-appo-text: #1D4FC4;
-  --color-listing: #7C3AED;
-  --color-listing-soft: #F2ECFE;
-  --color-listing-text: #6526D3;
-  --color-contract: #15803D;
-  --color-contract-soft: #E5F6EB;
-  --color-contract-text: #166534;
-  --color-success: #15803D;
-  --color-success-soft: #E5F6EB;
-  --color-success-text: #166534;
-  --color-warning: #B45309;
-  --color-warning-soft: #FEF3DC;
-  --color-warning-text: #92400E;
-  --color-error: #DC2626;
-  --color-error-soft: #FDECEC;
-  --color-error-text: #B91C1C;
+  --color-accent-soft: #F0E8F2;
+  --color-accent-text: #6B4C7A;
+  --color-kick: #7A7168;
+  --color-kick-soft: #EFE8DE;
+  --color-kick-text: #5A5249;
+  --color-progress: #4C7773;
+  --color-progress-soft: #E3EEEC;
+  --color-progress-text: #3D625E;
+  --color-appo: #557391;
+  --color-appo-soft: #E7EDF3;
+  --color-appo-text: #44607C;
+  --color-listing: #8F6A22;
+  --color-listing-soft: #F6EBD6;
+  --color-listing-text: #7A5818;
+  --color-contract: #557A51;
+  --color-contract-soft: #E5EDE3;
+  --color-contract-text: #446341;
+  --color-success: #557A51;
+  --color-success-soft: #E5EDE3;
+  --color-success-text: #446341;
+  --color-warning: #A8622A;
+  --color-warning-soft: #F8E9D2;
+  --color-warning-text: #874C1C;
+  --color-error: #B0413A;
+  --color-error-soft: #F6E1DD;
+  --color-error-text: #93352E;
   --radius-badge: 8px;
   --radius-control: 12px;
   --radius-card: 20px;
   --radius-sheet: 22px;
-  /* 影はごく薄いグレー。box-shadow だけで transform は使わない */
-  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-raised: 0 8px 20px rgba(16, 24, 40, 0.1);
+  /* 影はごく薄い茶色。box-shadow だけで transform は使わない */
+  --shadow-card: 0 1px 3px rgba(60, 40, 20, 0.06), 0 1px 2px rgba(60, 40, 20, 0.04);
+  --shadow-raised: 0 8px 20px rgba(60, 40, 20, 0.1);
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
 
   /* ===== 案4 文字の役割（太さ3段階）=====

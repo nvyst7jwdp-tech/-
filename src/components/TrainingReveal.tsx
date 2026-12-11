@@ -100,22 +100,22 @@ export function ChapterHero({
   return (
     <div ref={ref} className="tr-reveal mb-4 flex items-center gap-4 md:mb-5 md:gap-5" data-shown={shown ? "true" : undefined}>
       <div aria-hidden="true" className="relative h-16 w-16 shrink-0 md:h-24 md:w-24">
-        <div className={`absolute inset-0 rounded-full bg-[#D2461B]/10 ${shown ? "sd-breathe" : ""}`} />
-        <div className="absolute inset-[12%] rounded-full bg-[#D2461B]/15" />
+        <div className={`absolute inset-0 rounded-full bg-main/10 ${shown ? "sd-breathe" : ""}`} />
+        <div className="absolute inset-[12%] rounded-full bg-main/15" />
         <div className="absolute inset-[28%]">
-          <Icon className={`h-full w-full text-[#D2461B] ${shown ? "sd-draw" : ""}`} strokeWidth={1.7} />
+          <Icon className={`h-full w-full text-main ${shown ? "sd-draw" : ""}`} strokeWidth={1.7} />
         </div>
-        <span className="absolute -left-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface bg-[#6D4FE8] text-xs font-bold text-white md:h-8 md:w-8 md:text-sm">
+        <span className="absolute -left-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface bg-accent text-xs font-bold text-white md:h-8 md:w-8 md:text-sm">
           {no}
         </span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-[#D2461B] md:text-sm">
+        <p className="text-xs font-semibold text-main md:text-sm">
           第{no}章　{shortLabel}
         </p>
-        <h4 className="text-xl font-bold leading-snug text-[#6D4FE8] md:text-3xl">{title}</h4>
+        <h4 className="text-xl font-bold leading-snug text-accent md:text-3xl">{title}</h4>
         {lead && (
-          <p className="mt-1.5 inline-flex max-w-full rounded-full bg-[#D2461B]/10 px-3 py-1 text-sm font-semibold text-[#D2461B] md:text-base">
+          <p className="mt-1.5 inline-flex max-w-full rounded-full bg-main/10 px-3 py-1 text-sm font-semibold text-main md:text-base">
             この章で：{lead}
           </p>
         )}

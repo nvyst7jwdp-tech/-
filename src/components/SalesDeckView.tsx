@@ -9,8 +9,8 @@ import type { LucideIcon } from "lucide-react";
 // 商談モード：お店の前で iPad・スマホで1枚ずつ見せる営業資料。
 // iPad/iPhone Safari で fixed 要素が浮くため、transform は使わない。
 
-const BROWN = "text-[#6D4FE8]";
-const ACCENT = "text-[#D2461B]";
+const BROWN = "text-accent";
+const ACCENT = "text-main";
 
 function yen(n: number): string {
   return `${n.toLocaleString("ja-JP")}円`;
@@ -106,7 +106,7 @@ function CellValue({ v }: { v: string }) {
 
 function NextIcon({ text }: { text: string }) {
   const Icon = pickIcon(text, ChevronRight);
-  return <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-[#6D4FE8]/70 md:h-10 md:w-10" strokeWidth={1.8} />;
+  return <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-accent/70 md:h-10 md:w-10" strokeWidth={1.8} />;
 }
 
 /** 表紙に出す「ひと目でわかる数字」と「できること」の見出し（資料の中の確認済みデータだけから作る） */
@@ -195,7 +195,7 @@ function Simulation({ slide }: { slide: Extract<SalesSlide, { kind: "simulation"
 
   const chip = (on: boolean) =>
     `min-h-[44px] rounded-control border px-3 text-sm font-semibold ${
-      on ? "border-[#D2461B] bg-[#D2461B] text-white" : "border-line bg-surface text-ink"
+      on ? "border-main bg-main text-white" : "border-line bg-surface text-ink"
     }`;
 
   return (
@@ -315,7 +315,7 @@ function SlideBody({
                 {summary.stats.map((st, i) => (
                   <div
                     key={st.plan + st.label + st.value}
-                    className="sd-item flex min-w-0 flex-col justify-center rounded-card border border-[#D2461B]/30 bg-surface px-2.5 py-2.5 md:px-5 md:py-3"
+                    className="sd-item flex min-w-0 flex-col justify-center rounded-card border border-main/30 bg-surface px-2.5 py-2.5 md:px-5 md:py-3"
                     style={delay(i, 700, 140)}
                   >
                     {st.plan && <p className="truncate text-[10px] text-sub md:text-sm">{st.plan}</p>}
@@ -341,7 +341,7 @@ function SlideBody({
                 {summary.benefits.map((b, i) => (
                   <li
                     key={b}
-                    className="sd-item flex items-center gap-4 rounded-card bg-[#6D4FE8] px-5 py-3 text-lg font-bold text-white lg:text-xl"
+                    className="sd-item flex items-center gap-4 rounded-card bg-accent px-5 py-3 text-lg font-bold text-white lg:text-xl"
                     style={delay(i, 1000, 140)}
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg">{i + 1}</span>
@@ -413,7 +413,7 @@ function SlideBody({
                 <tr className="bg-surface-2">
                   <th className="px-2 py-2 text-left font-semibold" />
                   <th className="px-2 py-2 text-left font-semibold">{slide.columns[0]}</th>
-                  <th className="min-w-[6rem] bg-[#D2461B] px-2 py-2 text-left font-semibold text-white">{slide.columns[1]}</th>
+                  <th className="min-w-[6rem] bg-main px-2 py-2 text-left font-semibold text-white">{slide.columns[1]}</th>
                 </tr>
               </thead>
               <tbody>
@@ -423,7 +423,7 @@ function SlideBody({
                     <td className="px-2 py-3">
                       <CellValue v={r.values[0]} />
                     </td>
-                    <td className={`bg-[#D2461B]/5 px-2 py-3 text-base font-bold ${ACCENT}`}>
+                    <td className={`bg-main/5 px-2 py-3 text-base font-bold ${ACCENT}`}>
                       <CellValue v={r.values[1]} />
                     </td>
                   </tr>
@@ -447,7 +447,7 @@ function SlideBody({
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-sm tabular-nums">
                   <span className="rounded-control bg-surface-2 px-2 py-1 text-ink">{c.before}</span>
                   <ChevronRight aria-hidden="true" className="h-4 w-4 text-sub" />
-                  <span className="rounded-control bg-[#D2461B]/10 px-2 py-1 font-semibold text-[#D2461B]">{c.after}</span>
+                  <span className="rounded-control bg-main/10 px-2 py-1 font-semibold text-main">{c.after}</span>
                 </div>
                 <p className={`mt-3 text-base font-bold ${ACCENT}`}>{c.result}</p>
                 {c.note && <p className="mt-1 text-xs text-sub">※ {c.note}</p>}
@@ -510,7 +510,7 @@ function SlideBody({
           <div className="grid flex-1 auto-rows-fr gap-3 md:grid-cols-2 md:gap-5">
             {slide.plans.map((p, i) => (
               <div key={p.name} className="sd-item flex flex-col overflow-hidden rounded-card border border-line bg-surface" style={delay(i, 100, 140)}>
-                <div className="bg-[#6D4FE8] px-4 py-2.5 text-white md:px-6 md:py-3">
+                <div className="bg-accent px-4 py-2.5 text-white md:px-6 md:py-3">
                   <p className="text-base font-bold md:text-xl">{p.name}</p>
                   {p.sub && <p className="text-xs text-white/80">{p.sub}</p>}
                 </div>
@@ -578,18 +578,18 @@ function SlideBody({
                           {i < r.steps.length - 1 && (
                             <span
                               aria-hidden="true"
-                              className={`absolute left-[21px] top-1/2 h-full w-0.5 bg-[#D2461B]/30 ${
+                              className={`absolute left-[21px] top-1/2 h-full w-0.5 bg-main/30 ${
                                 across ? "md:left-1/2 md:top-8 md:h-0.5 md:w-full" : ""
                               }`}
                             />
                           )}
                           <span
-                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D2461B] text-white ${
+                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-main text-white ${
                               across ? "md:h-16 md:w-16" : ""
                             }`}
                           >
                             <Icon aria-hidden="true" className={`h-5 w-5 ${across ? "md:h-8 md:w-8" : ""}`} strokeWidth={2} />
-                            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-[#6D4FE8] text-[10px] font-bold">
+                            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-accent text-[10px] font-bold">
                               {i + 1}
                             </span>
                           </span>
@@ -634,7 +634,7 @@ function SlideBody({
           <ol className="grid flex-1 auto-rows-fr gap-3 md:gap-5">
             {slide.steps.map((s, i) => (
               <li key={s} className="sd-item flex items-center gap-4 rounded-card border border-line bg-surface p-5 text-lg font-bold text-ink md:gap-6 md:p-8 md:text-2xl" style={delay(i, 120, 130)}>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D2461B] text-lg font-bold text-white md:h-14 md:w-14 md:text-2xl">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-main text-lg font-bold text-white md:h-14 md:w-14 md:text-2xl">
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">{s}</span>
@@ -742,13 +742,13 @@ export function SalesDeckView({ deck, onClose }: { deck: SalesDeck; onClose: () 
         </button>
         <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
           {slides.map((s, i) => (
-            <span key={i} className={`sd-dot h-2 rounded-full ${i === idx ? "w-5 bg-[#D2461B]" : "w-2 bg-line-strong"}`} title={s.kind} />
+            <span key={i} className={`sd-dot h-2 rounded-full ${i === idx ? "w-5 bg-main" : "w-2 bg-line-strong"}`} title={s.kind} />
           ))}
         </div>
         <button
           type="button"
           onClick={() => (idx === total - 1 ? onClose() : go(1))}
-          className="inline-flex min-h-[48px] items-center gap-1 rounded-control bg-[#D2461B] px-4 text-sm font-semibold text-white"
+          className="inline-flex min-h-[48px] items-center gap-1 rounded-control bg-main px-4 text-sm font-semibold text-white"
         >
           {idx === total - 1 ? "閉じる" : "次へ"}
           {idx < total - 1 && <ChevronRight className="h-5 w-5" />}

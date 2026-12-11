@@ -25,7 +25,7 @@ function MoneyCell({ m, note }: { m: Money | undefined; note?: string }) {
   const sub = note ?? moneyNote(m);
   return (
     <>
-      <span className="whitespace-nowrap font-semibold tabular-nums text-[#D2461B]">
+      <span className="whitespace-nowrap font-semibold tabular-nums text-main">
         {yen(n)}
         {m.minimum && "〜"}
       </span>
@@ -42,7 +42,7 @@ const TD_NUM = "px-1.5 py-2 text-right align-top sm:px-2.5";
 function TableFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <h4 className="text-xs font-semibold text-[#6D4FE8]">{title}</h4>
+      <h4 className="text-xs font-semibold text-accent">{title}</h4>
       <div className="max-w-full min-w-0 overflow-x-auto rounded-control border border-line">{children}</div>
     </div>
   );
@@ -153,7 +153,7 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
                       ) : afterYen !== null ? (
                         <>
                           {r.item}{" "}
-                          <span className="whitespace-nowrap font-semibold tabular-nums text-[#D2461B]">
+                          <span className="whitespace-nowrap font-semibold tabular-nums text-main">
                             {yen(afterYen)}
                           </span>
                           {normalYen !== null && (
@@ -198,7 +198,7 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
                     <td className={TD_NUM}>
                       {fm ? (
                         <>
-                          <span className="whitespace-nowrap font-semibold tabular-nums text-[#D2461B]">
+                          <span className="whitespace-nowrap font-semibold tabular-nums text-main">
                             {yen(fm.total)}
                             {fm.minimum && "〜"}
                           </span>
@@ -243,7 +243,7 @@ export function PricingTables({ extras }: { extras: LessonExtras }) {
           {extras.sources.map((s, i) => (
             <span key={s.id}>
               {i > 0 && "／"}
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[#D2461B] underline">
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-main underline">
                 {s.label}
               </a>
             </span>
