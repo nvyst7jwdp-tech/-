@@ -497,6 +497,8 @@ export function CustomerMap({
             gestureHandling: "greedy",
             styles: [
               { featureType: "poi.business", stylers: [{ visibility: "on" }] },
+              // お店の名前は残し、Google の地図のお店の印だけ消す（こちらのピンと重なって見づらいため）
+              { featureType: "poi.business", elementType: "labels.icon", stylers: [{ visibility: "off" }] },
               { featureType: "poi.medical", stylers: [{ visibility: "off" }] },
               { featureType: "poi.school", stylers: [{ visibility: "off" }] },
               { featureType: "poi.government", stylers: [{ visibility: "off" }] },
