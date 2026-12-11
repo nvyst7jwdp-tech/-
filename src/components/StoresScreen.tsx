@@ -64,6 +64,7 @@ import { SalesInsightPanel } from "./SalesInsightPanel";
 import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
+import { matchRegisteredStores } from "../lib/registeredMatch";
 import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
@@ -319,13 +320,17 @@ export function StoresScreen({
   const resolveOwnerName = (store: StoreRecord) =>
     userNameMap.get(store.ownerUid) || store.ownerName || "担当者";
 
+  // 店舗検索の候補のうち、もうステータスが付いている（顧客として登録済みの）お店。
+  // 一覧と地図では薄く出し、ステータスは変えられないようにする
+  const registeredByPlace = useMemo(() => matchRegisteredStores(candidates, stores), [candidates, stores]);
   const registeredPlaceIds = useMemo(() => {
     const set = new Set<string>();
     stores.forEach((s) => {
       if (s.placeId) set.add(s.placeId);
     });
+    registeredByPlace.forEach((_store, placeId) => set.add(placeId));
     return set;
-  }, [stores]);
+  }, [stores, registeredByPlace]);
 
   const scopedStores = useMemo(
     () =>
@@ -467,11 +472,10 @@ export function StoresScreen({
       }));
   }, [filteredCustomers, profile.uid, userNameMap]);
 
-  // 未登録の店舗候補（距離優先順を維持して絞り込み）
-  const unregisteredCandidates = useMemo(() => {
+  // 店舗検索の一覧（距離優先順を維持して絞り込み）。登録済みのお店も薄く出す
+  const prospectCandidates = useMemo(() => {
     const q = prospectFilterText.trim().toLowerCase();
     const list = candidates.filter((c) => {
-      if (registeredPlaceIds.has(c.placeId)) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
@@ -483,15 +487,20 @@ export function StoresScreen({
     const idx = list.findIndex((c) => c.placeId === activeCandidateId);
     if (idx <= 0) return list;
     return [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
-  }, [candidates, registeredPlaceIds, prospectFilterText, activeCandidateId]);
+  }, [candidates, prospectFilterText, activeCandidateId]);
+  // まだ登録していない候補（件数と、移動時間を調べる対象）
+  const unregisteredCandidates = useMemo(
+    () => prospectCandidates.filter((c) => !registeredPlaceIds.has(c.placeId)),
+    [prospectCandidates, registeredPlaceIds]
+  );
 
   // 地図のピンや一覧で選んだ候補（登録済みになったら一覧に戻る）
   const activeCandidate = useMemo(
     () =>
       activeCandidateId
-        ? candidates.find((c) => c.placeId === activeCandidateId && !registeredPlaceIds.has(c.placeId)) ?? null
+        ? candidates.find((c) => c.placeId === activeCandidateId) ?? null
         : null,
-    [candidates, activeCandidateId, registeredPlaceIds]
+    [candidates, activeCandidateId]
   );
 
   // 店舗検索が0件のときに「なぜ0件か」と「次に何をすればいいか」を出す
@@ -1492,7 +1501,7 @@ export function StoresScreen({
           <div className="space-y-0">
             <CustomerMap
               customers={[]}
-              candidates={unregisteredCandidates.slice(0, visibleCandidateCount)}
+              candidates={prospectCandidates.slice(0, visibleCandidateCount)}
               registeredPlaceIds={registeredPlaceIds}
               focusCandidateTarget={focusCandidateTarget}
               teamMembers={teamMembers}
@@ -1621,13 +1630,17 @@ export function StoresScreen({
                     {activeCandidate ? (
                       // お店の詳細を見ている間は、どのお店か分かるよう店名を上に固定して出す
                       <span className="block truncate text-sm font-semibold text-ink">{activeCandidate.name}</span>
-                    ) : unregisteredCandidates.length === 0
+                    ) : prospectCandidates.length === 0
                       ? searchingPlaces
                         ? "周辺候補を検索中..."
                         : candidates.length === 0
                         ? "周辺候補：未検索（検索するとここに出ます）"
                         : "周辺候補：0件（タップで理由を表示）"
-                      : `周辺候補 ${Math.min(unregisteredCandidates.length, visibleCandidateCount)} / ${unregisteredCandidates.length}件`}
+                      : `周辺候補 ${Math.min(prospectCandidates.length, visibleCandidateCount)} / ${prospectCandidates.length}件${
+                          prospectCandidates.length > unregisteredCandidates.length
+                            ? `（登録済み ${prospectCandidates.length - unregisteredCandidates.length}件）`
+                            : ""
+                        }`}
                   </button>
                   {activeCandidate && (
                     <button
@@ -1658,7 +1671,7 @@ export function StoresScreen({
                   </div>
                   )}
 
-                  {unregisteredCandidates.length === 0 ? (
+                  {prospectCandidates.length === 0 ? (
                     <p className="rounded-card border border-line bg-surface p-4 text-center text-xs font-medium text-sub">
                       {prospectEmptyMessage}
                     </p>
@@ -1676,6 +1689,7 @@ export function StoresScreen({
                       {activeCandidate ? (
                         (() => {
                           const cand = activeCandidate;
+                          const registeredStore = registeredByPlace.get(cand.placeId) ?? stores.find((st) => st.placeId === cand.placeId);
                           const activeDetailTab = detailTabMap[cand.placeId] ?? "status";
                           const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
                           const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
@@ -1768,7 +1782,7 @@ export function StoresScreen({
                               {/* 切り替え：登録 / 営業情報 / 写真 / 口コミ */}
                               <div role="tablist" className="flex border-b border-line">
                                 {([
-                                  { id: "status", label: "登録する" },
+                                  { id: "status", label: registeredStore ? "ステータス" : "登録する" },
                                   { id: "sales", label: "営業情報" },
                                   { id: "photos", label: "写真" },
                                   { id: "reviews", label: "口コミ" },
@@ -1797,7 +1811,21 @@ export function StoresScreen({
                                 })}
                               </div>
 
-                              {activeDetailTab === "status" && (
+                              {activeDetailTab === "status" && registeredStore && (
+                                <div className="space-y-2 rounded-control bg-surface-2 p-4">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className={`rounded-badge px-2 py-1 text-xs font-semibold ${getStatusToken(registeredStore.status).badgeClass}`}>
+                                      {statusWithSymbol(registeredStore.status)}
+                                    </span>
+                                    <span className="text-xs text-sub">登録済み（担当：{registeredStore.ownerName || "担当者"}）</span>
+                                  </div>
+                                  <p className="text-xs leading-relaxed text-sub">
+                                    このお店はもうステータスが付いているので、店舗検索からは変えられません。変えるときは「顧客」の一覧から開いてください。
+                                  </p>
+                                </div>
+                              )}
+
+                              {activeDetailTab === "status" && !registeredStore && (
                                 <div className="space-y-4">
                                   <div className="space-y-2">
                                     <p className="text-xs font-medium text-sub">訪問の結果</p>
@@ -1941,6 +1969,8 @@ export function StoresScreen({
                                   <SalesInsightPanel
                                     key={`cand-list-${cand.placeId}`}
                                     target={{ id: cand.placeId, name: cand.name, address: cand.address, placeId: cand.placeId }}
+                                    registeredStoreId={registeredStore?.id}
+                                    registeredStoreStatus={registeredStore?.status}
                                     mapsApiKey={mapsApiKey}
                                     geminiApiKey={geminiApiKey}
                                     salesRepName={profile.name}
@@ -1981,7 +2011,8 @@ export function StoresScreen({
                       ) : (
                         <>
                           <ul className="divide-y divide-line">
-                            {unregisteredCandidates.slice(0, visibleCandidateCount).map((cand) => {
+                            {prospectCandidates.slice(0, visibleCandidateCount).map((cand) => {
+                              const done = registeredByPlace.get(cand.placeId);
                               const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
                               const genreLabel = resolveStoreGenre(cand.genre, cand.name).bucket?.label ?? "";
                               const meta = [genreLabel, cand.rating ? `★ ${cand.rating}` : "", distLabel ?? ""].filter(Boolean);
@@ -1992,11 +2023,19 @@ export function StoresScreen({
                                     onClick={() => handleSelectCandidateOnList(cand)}
                                     className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                                   >
-                                    <GenreTile genre={cand.genre} name={cand.name} size="sm" />
+                                    <span className={done ? "opacity-40" : undefined}>
+                                      <GenreTile genre={cand.genre} name={cand.name} size="sm" />
+                                    </span>
                                     <span className="min-w-0 flex-1">
-                                      <span className="block truncate text-sm font-medium text-ink">{cand.name}</span>
-                                      {meta.length > 0 && (
-                                        <span className="mt-0.5 block truncate text-xs text-sub">{meta.join("・")}</span>
+                                      <span className={`block truncate text-sm font-medium ${done ? "text-sub" : "text-ink"}`}>{cand.name}</span>
+                                      {done ? (
+                                        <span className="mt-0.5 block truncate text-xs text-sub">
+                                          登録済み・{done.status}（{done.ownerName || "担当者"}）
+                                        </span>
+                                      ) : (
+                                        meta.length > 0 && (
+                                          <span className="mt-0.5 block truncate text-xs text-sub">{meta.join("・")}</span>
+                                        )
                                       )}
                                     </span>
                                     <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
@@ -2005,7 +2044,7 @@ export function StoresScreen({
                               );
                             })}
                           </ul>
-                          {visibleCandidateCount < unregisteredCandidates.length && (
+                          {visibleCandidateCount < prospectCandidates.length && (
                             <button
                               type="button"
                               onClick={() => void loadMoreCandidates()}
