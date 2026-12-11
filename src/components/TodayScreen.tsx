@@ -705,7 +705,7 @@ export function TodayScreen({
   );
 
   return (
-    <div className="gurupo-dots -mx-3 -mt-2 -mb-4 min-h-full px-3 pt-3 pb-6">
+    <div className="pt-1 pb-2">
       <h1 className="sr-only">ホーム</h1>
       <Toast message={notice} />
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LogOut, Mail, RefreshCw, Store, UserCircle2 } from "lucide-react";
+import { FlaskConical, LogOut, Mail, RefreshCw, Settings, Store, UserCircle2 } from "lucide-react";
+import { QDecor, Q_CARD, qPill } from "./QDecor";
 import type { UserProfile, UserRole } from "../types/gurupo";
 import {
   createTestCustomerStore,
@@ -48,9 +49,10 @@ function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: 
   };
 
   return (
-    <section className="rounded-card border border-line bg-surface p-4">
-      <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
-        <Mail className="h-4 w-4 text-main-text" />
+    <section className={`${Q_CARD} p-4`}>
+      <QDecor tone="main" icon={Mail} />
+      <h2 className={`mb-2 ${qPill("main")}`}>
+        <Mail className="h-3.5 w-3.5" />
         <span>営業文の名乗りと署名</span>
       </h2>
       <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
@@ -152,7 +154,8 @@ export function MenuScreen({
   return (
     <div className="space-y-4">
       <Toast message={toast} />
-      <section className="rounded-card border border-line bg-surface p-4">
+      <section className={`${Q_CARD} p-4`}>
+        <QDecor tone="accent" icon={UserCircle2} />
         <div className="flex items-center gap-3">
           <UserCircle2 className="h-10 w-10 shrink-0 text-main-text" />
           <div className="min-w-0">
@@ -179,8 +182,9 @@ export function MenuScreen({
 
       <MailSignatureSection repName={profile.name} onSaved={notify} />
 
-      <section className="rounded-card border border-line bg-surface p-4">
-        <h2 className="mb-2 text-sm font-semibold">設定</h2>
+      <section className={`${Q_CARD} p-4`}>
+        <QDecor tone="appo" icon={Settings} />
+        <h2 className={`mb-2 ${qPill("appo")}`}>設定</h2>
         <div className="space-y-2">
           <button
             type="button"
@@ -206,10 +210,11 @@ export function MenuScreen({
 
       {profile.role === "admin" && (
         <section
-          className="rounded-card border border-line bg-surface p-4"
+          className={`${Q_CARD} p-4`}
           data-gurupo-marker={TEST_CUSTOMER_MARKER}
         >
-          <h2 className="mb-2 text-sm font-semibold">テスト用データ</h2>
+          <QDecor tone="listing" icon={FlaskConical} />
+          <h2 className={`mb-2 ${qPill("listing")}`}>テスト用データ</h2>
           <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
             取材タブの動作確認とロープレ用に、「{TEST_CUSTOMER_NAME}」を1件作ります。同じ名前があれば作りません。
           </p>

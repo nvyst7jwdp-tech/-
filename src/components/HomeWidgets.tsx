@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Crown, type LucideIcon }
 import { fetchTeamResults, shiftDateString, type TeamResults } from "../services/homeDataService";
 import type { TeamMemberResult } from "../lib/teamResults";
 import type { TrendPoint } from "./KpiTrendChart";
+import { Q_TONE, type QTone } from "./QDecor";
 
 /* =====================================================================
    ホームの部品（③の色・Q案の飾り）
@@ -10,16 +11,8 @@ import type { TrendPoint } from "./KpiTrendChart";
    動き（transform）は使わない。
    ===================================================================== */
 
-export type HomeTone = "main" | "appo" | "listing" | "accent" | "contract";
-
-/** Tailwind が見つけられるよう、色ごとのクラスを書き並べておく */
-const TONE: Record<HomeTone, { tint: string; pill: string; mark: string }> = {
-  main: { tint: "from-main-soft", pill: "text-main-text", mark: "text-main/10" },
-  appo: { tint: "from-appo-soft", pill: "text-appo-text", mark: "text-appo/10" },
-  listing: { tint: "from-listing-soft", pill: "text-listing-text", mark: "text-listing/10" },
-  accent: { tint: "from-accent-soft", pill: "text-accent-text", mark: "text-accent/10" },
-  contract: { tint: "from-contract-soft", pill: "text-contract-text", mark: "text-contract/10" },
-};
+export type HomeTone = Exclude<QTone, "progress">;
+const TONE = Q_TONE;
 
 /** ホームのカード（上に色のにじみ・右下に大きなうすいアイコン・見出しは丸い札） */
 export function HomeCard({
