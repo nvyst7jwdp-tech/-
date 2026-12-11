@@ -262,6 +262,47 @@ function pinLabel(name: string, rating: number | undefined, selected: boolean, z
   return { text, color: "#1B2130", fontSize: selected ? "13px" : "12px", fontWeight: "700" };
 }
 
+/** ほぼ同じ場所（約10m以内）かどうかを見る目印 */
+function spotKey(lat: number, lng: number): string {
+  return `${Math.round(lat * 10000)}:${Math.round(lng * 10000)}`;
+}
+
+/**
+ * 同じ場所に重なったピンは、名前を1つだけ出す（文字が重なって読めなくなるため）。
+ * 選んでいるピンがあればそれを、なければ最初のピンに「ほかN件」を付けて出す。
+ */
+function stackedLabels(
+  entries: Map<string, { kind: "customer" | "candidate"; name?: string; rating?: number; spot?: string }>,
+  selectedKey: string | null,
+  zoom: number
+): Map<string, ReturnType<typeof pinLabel>> {
+  const groups = new Map<string, string[]>();
+  entries.forEach((e, key) => {
+    const g = e.spot ?? key;
+    groups.set(g, [...(groups.get(g) ?? []), key]);
+  });
+  const out = new Map<string, ReturnType<typeof pinLabel>>();
+  groups.forEach((keys) => {
+    const leader = keys.includes(selectedKey ?? "") ? (selectedKey as string) : keys[0];
+    keys.forEach((key) => {
+      if (key !== leader) {
+        out.set(key, null);
+        return;
+      }
+      const e = entries.get(key)!;
+      const label = pinLabel(e.name ?? "", e.kind === "candidate" ? e.rating : undefined, key === selectedKey, zoom);
+      const more = keys.length - 1;
+      if (more > 0 && key !== selectedKey) {
+        const text = `${label?.text ?? ""} ほか${more}件`.trim();
+        out.set(key, { text, color: "#1B2130", fontSize: "12px", fontWeight: "700" });
+      } else {
+        out.set(key, label);
+      }
+    });
+  });
+  return out;
+}
+
 /** 凡例に並べる候補ピンの例 */
 const LEGEND_GENRES = ["カフェ", "居酒屋", "ラーメン", "焼肉"] as const;
 
@@ -391,6 +432,8 @@ export function CustomerMap({
         genre?: string;
         name?: string;
         rating?: number;
+        /** ほぼ同じ場所のピンをまとめる目印（約10m） */
+        spot?: string;
       }
     >
   >(new Map());
@@ -701,6 +744,7 @@ export function CustomerMap({
         status: customer.status,
         isMine,
         name: customer.name,
+        spot: spotKey(customer.lat, customer.lng),
       });
       bounds.extend({ lat: customer.lat, lng: customer.lng });
     });
@@ -731,8 +775,15 @@ export function CustomerMap({
         genre: cand.genre,
         name: cand.name,
         rating: cand.rating,
+        spot: spotKey(cand.lat, cand.lng),
       });
       bounds.extend({ lat: cand.lat, lng: cand.lng });
+    });
+
+    // 同じ場所に重なったピンは名前を1つだけにする
+    const sel = selectedKeyRef.current ? `${selectedKeyRef.current.kind}:${selectedKeyRef.current.id}` : null;
+    stackedLabels(markersRef.current, sel, zoomRef.current).forEach((label, key) => {
+      markersRef.current.get(key)?.marker.setLabel(label);
     });
 
     const sig = [
@@ -756,9 +807,9 @@ export function CustomerMap({
   // 地図を寄せたり引いたりしたら、ピンの下の文字（名前・評価）を出し直す
   useEffect(() => {
     if (!mapReady) return;
-    markersRef.current.forEach((entry, key) => {
-      const isSelected = selectedKey !== null && `${selectedKey.kind}:${selectedKey.id}` === key;
-      entry.marker.setLabel(pinLabel(entry.name ?? "", entry.kind === "candidate" ? entry.rating : undefined, isSelected, zoomLevel));
+    const sel = selectedKey ? `${selectedKey.kind}:${selectedKey.id}` : null;
+    stackedLabels(markersRef.current, sel, zoomLevel).forEach((label, key) => {
+      markersRef.current.get(key)?.marker.setLabel(label);
     });
   }, [zoomLevel, mapReady, selectedKey]);
 
