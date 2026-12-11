@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの見本（色と楽しさ 3案）</title>
+<style>
+  :root{--bg:#F4F5F7;--ink:#1F2430;--sub:#6B7280;--line:#E7E9EE;--main:#D2461B;--glow:#EE8A2E;--accent:#6D4FE8;
+    --blue:#2563EB;--blue-s:#E8F0FE;--green:#15803D;--green-s:#E5F6EB;--yellow:#F5B800;--yellow-s:#FFF6D6;--purple-s:#F2ECFE;--teal:#0F766E;--teal-s:#E0F5F2;--pink:#E5487B;--pink-s:#FDE8EF;--gray:#5B6474}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#E9EBF0;color:var(--ink);padding:24px}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:var(--sub);margin-bottom:18px}
+  .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .col{width:375px}
+  .tag{font-size:15px;font-weight:700;margin-bottom:4px} .tag small{display:block;font-size:12px;font-weight:500;color:var(--sub);margin-top:2px;line-height:1.6}
+  .phone{width:375px;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(20,30,60,.12);padding:16px 14px 22px}
+  .card{background:#fff;border-radius:20px;box-shadow:0 1px 3px rgba(20,30,60,.06);padding:14px}
+  .sec{font-size:15px;font-weight:700;margin:18px 2px 10px;display:flex;justify-content:space-between;align-items:center}
+  .sec span{font-size:12px;font-weight:500;color:var(--sub)}
+  .chip{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:3px 8px}
+  .t{font-size:14px;font-weight:600}
+  .s{font-size:12px;color:var(--sub)}
+  /* ---------- A：ゲーム風 ---------- */
+  .A .hero{border-radius:24px;padding:16px;color:#fff;background:linear-gradient(135deg,#6D4FE8,#9B7BFF 55%,#EE8A2E);position:relative;overflow:hidden}
+  .A .hero .lv{display:flex;align-items:center;gap:10px}
+  .A .badge{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .A .bar{height:12px;border-radius:999px;background:rgba(255,255,255,.25);margin-top:12px;overflow:hidden}
+  .A .bar i{display:block;height:100%;width:50%;border-radius:999px;background:linear-gradient(90deg,#FFE27A,#FFB84D)}
+  .A .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .A .stats div{background:rgba(255,255,255,.18);border-radius:14px;padding:8px;text-align:center;font-size:11px}
+  .A .stats b{display:block;font-size:20px}
+  .A .q{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(20,30,60,.06)}
+  .A .ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .A .go{margin-left:auto;width:44px;height:44px;border-radius:14px;background:var(--green-s);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex-shrink:0}
+  .A .go.done{background:var(--green);color:#fff}
+  .A .xp{font-size:11px;font-weight:700;color:#B7791F}
+  .A .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:6px}
+  .A .pd{width:96px;text-align:center}
+  .A .pd .av{width:44px;height:44px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+  .A .pd .st{border-radius:14px 14px 6px 6px;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px}
+  /* ---------- B：カラフルなタイル ---------- */
+  .B .top{display:flex;justify-content:space-between;align-items:flex-start}
+  .B .big{font-size:26px;font-weight:800;line-height:1.25}
+  .B .big em{font-style:normal;color:var(--main)}
+  .B .days{display:flex;gap:6px;margin-top:12px}
+  .B .days div{flex:1;height:58px;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
+  .B .days b{font-size:17px;color:var(--ink)}
+  .B .days .on{background:var(--main);color:#fff} .B .days .on b{color:#fff}
+  .B .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .B .tile{border-radius:20px;padding:12px;min-height:96px;position:relative;overflow:hidden}
+  .B .tile .n{font-size:28px;font-weight:800}
+  .B .tile .em{position:absolute;right:10px;bottom:8px;font-size:30px;opacity:.9}
+  .B .task{border-radius:20px;padding:12px 14px;margin-bottom:10px;position:relative;overflow:hidden}
+  .B .task .fill{position:absolute;inset:0 auto 0 0;opacity:.55}
+  .B .task>*{position:relative}
+  .B .task .h{display:flex;justify-content:space-between;align-items:center}
+  .B .mem{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .B .mem .av{width:34px;height:34px;border-radius:12px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  .B .mem .tr{flex:1;height:30px;border-radius:10px;background:#fff;position:relative;overflow:hidden}
+  .B .mem .tr i{position:absolute;inset:0 auto 0 0;border-radius:10px}
+  .B .mem .tr span{position:absolute;left:10px;top:6px;font-size:12px;font-weight:600}
+  .B .mem .tr em{position:absolute;right:10px;top:6px;font-size:12px;font-style:normal;font-weight:700}
+  /* ---------- C：今日のストーリー ---------- */
+  .C .head{padding:4px 4px 0}
+  .C .dt{font-size:13px;color:var(--sub);font-weight:600}
+  .C .greet{font-size:24px;font-weight:800;line-height:1.5;margin-top:4px}
+  .C .greet .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:0 10px;font-size:20px;vertical-align:2px}
+  .C .scroll{display:flex;gap:10px;overflow:hidden;margin-top:14px}
+  .C .story{width:220px;flex-shrink:0;border-radius:22px;padding:14px;color:#fff;min-height:150px;position:relative;overflow:hidden}
+  .C .story .big{font-size:40px;position:absolute;right:10px;bottom:6px}
+  .C .story .lab{font-size:11px;font-weight:700;background:rgba(255,255,255,.25);border-radius:999px;padding:3px 8px;display:inline-block}
+  .C .tl{position:relative;padding-left:22px}
+  .C .tl:before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--main),var(--accent),var(--blue))}
+  .C .node{position:relative;margin-bottom:10px}
+  .C .node:before{content:"";position:absolute;left:-20px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff}
+  .C .ring{display:flex;align-items:center;gap:14px}
+  .C .rk{display:flex;gap:8px;overflow:hidden;margin-top:12px}
+  .C .rk div{flex-shrink:0;border-radius:16px;padding:8px 12px;font-size:12px;font-weight:600}
+  .note{margin-top:10px;font-size:12px;color:var(--sub);line-height:1.7}
+</style>
+</head>
+<body>
+<h1>ホームの見本：単調さをなくす3案</h1>
+<p class="lead">どれも地の色（明るいグレー）と主な色（オレンジ）は変えません。種類ごとに色を分け、絵文字のイラストや進み具合で楽しく見せます。</p>
+<div class="row">
+
+<!-- ================= A ================= -->
+<div class="col A">
+  <p class="tag">A案　ゲーム風（今日のクエスト）<small>やることを「クエスト」として進み具合のゲージで見せる。チェックすると＋1。チーム成績は表彰台。</small></p>
+  <div class="phone">
+    <div class="hero">
+      <div class="lv"><div class="badge">🔥</div><div><div style="font-size:12px;opacity:.9">12月12日（土）おはようございます</div><div style="font-size:20px;font-weight:800">今日のクエスト 2 / 4</div></div></div>
+      <div class="bar"><i></i></div>
+      <div class="stats"><div><b>3日</b>連続達成</div><div><b>1</b>今月の契約</div><div><b>2位</b>チーム順位</div></div>
+    </div>
+    <p class="sec">今日のクエスト <span>あと2つ</span></p>
+    <div class="q"><div class="ico" style="background:var(--purple-s)">🍺</div><div><span class="chip" style="background:#FDE8E8;color:#B42318">期限切れ 9日</span><p class="t" style="margin-top:4px">写真・素材をオーナー様へ</p><p class="s">食と酒 なかむた 薬院</p></div><div class="go">✓</div></div>
+    <div class="q"><div class="ico" style="background:#FFEFE6">🍰</div><div><span class="chip" style="background:#FDE8E8;color:#B42318">期限切れ 6日</span><p class="t" style="margin-top:4px">写真・素材をオーナー様へ</p><p class="s">おかしはかがく</p></div><div class="go">✓</div></div>
+    <div class="q" style="opacity:.75"><div class="ico" style="background:var(--green-s)">✉️</div><div><p class="t">お礼メッセージ</p><p class="s">なかむた 薬院</p></div><div class="go done">✓</div><span class="xp">+1</span></div>
+    <p class="sec">次の取材 <span>12/14 10:00</span></p>
+    <div class="card" style="display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF6D6,#FFE7D6)"><div class="ico" style="background:#fff;width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px">🍰</div><div><p class="t">NewYork Sakuraya</p><p class="s">あと2日</p></div><div style="margin-left:auto;background:var(--main);color:#fff;border-radius:14px;padding:10px 12px;font-size:12px;font-weight:700">開く</div></div>
+    <p class="sec">チーム成績（12月） <span>契約の多い順</span></p>
+    <div class="card">
+      <div class="podium">
+        <div class="pd"><div class="av" style="background:var(--blue)">キ</div><p class="s">キムラ</p><div class="st" style="height:70px;background:linear-gradient(#9BB4F5,#2563EB)">2</div></div>
+        <div class="pd"><div class="av" style="background:var(--main)">中</div><p class="s">中嶋 👑</p><div class="st" style="height:96px;background:linear-gradient(#FFD27A,#EE8A2E)">1</div></div>
+        <div class="pd"><div class="av" style="background:var(--accent)">ア</div><p class="s">アプリ</p><div class="st" style="height:52px;background:linear-gradient(#C3B5FF,#6D4FE8)">3</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">・楽しさ：いちばん強い。毎日開きたくなる。<br>・気になる点：遊びっぽく見えすぎるかも。</p>
+</div>
+
+<!-- ================= B ================= -->
+<div class="col B">
+  <p class="tag">B案　カラフルなタイル<small>数字を色つきのタイルに。やることは種類ごとに色を分け、進んだ分だけ色が満ちる。チーム成績は人ごとの色の棒。</small></p>
+  <div class="phone">
+    <div class="top"><div><p class="s">12月12日（土）</p><p class="big">おはよう、<br>キムラさん <em>☀️</em></p></div><div style="width:44px;height:44px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center">🔔</div></div>
+    <div class="days"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on">土<b>12</b></div><div>日<b>13</b></div><div>月<b>14</b></div><div>火<b>15</b></div></div>
+    <div class="tiles">
+      <div class="tile" style="background:linear-gradient(135deg,#D2461B,#EE8A2E);color:#fff"><p style="font-size:12px">やること</p><p class="n">2</p><span class="em">📝</span></div>
+      <div class="tile" style="background:var(--blue-s)"><p style="font-size:12px;color:var(--blue)">次の取材</p><p class="t" style="margin-top:6px">NewYork<br>Sakuraya</p><span class="em">🎤</span></div>
+      <div class="tile" style="background:var(--green-s)"><p style="font-size:12px;color:var(--green)">今月の契約</p><p class="n">0</p><span class="em">🤝</span></div>
+      <div class="tile" style="background:var(--yellow-s)"><p style="font-size:12px;color:#9A6B00">チーム順位</p><p class="n">2<small style="font-size:14px">位</small></p><span class="em">🏆</span></div>
+    </div>
+    <p class="sec">今日のやること <span>時間順</span></p>
+    <div class="task" style="background:#fff"><i class="fill" style="width:50%;background:var(--purple-s)"></i><div class="h"><span class="chip" style="background:var(--accent);color:#fff">取材のあと 1/2</span><span class="chip" style="background:#FDE8E8;color:#B42318">期限切れ 9日</span></div><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><p class="s">□ 写真・素材をオーナー様へ</p></div>
+    <div class="task" style="background:#fff"><i class="fill" style="width:50%;background:#FFE7D6"></i><div class="h"><span class="chip" style="background:var(--main);color:#fff">取材のあと 1/2</span><span class="chip" style="background:#FDE8E8;color:#B42318">期限切れ 6日</span></div><p class="t" style="margin-top:6px">🍰 おかしはかがく</p><p class="s">□ 写真・素材をオーナー様へ</p></div>
+    <div class="task" style="background:var(--teal-s)"><div class="h"><span class="chip" style="background:var(--teal);color:#fff">15:00 予定</span></div><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div>
+    <p class="sec">チーム成績（12月） <span>件数</span></p>
+    <div class="mem"><div class="av" style="background:var(--main)">中</div><div class="tr"><i style="width:100%;background:#FFE1CF"></i><span>中嶋 虎太郎</span><em>5</em></div></div>
+    <div class="mem"><div class="av" style="background:var(--blue)">キ</div><div class="tr" style="box-shadow:0 0 0 2px var(--blue)"><i style="width:40%;background:var(--blue-s)"></i><span>キムラ（あなた）</span><em>2</em></div></div>
+    <div class="mem"><div class="av" style="background:var(--accent)">ア</div><div class="tr"><i style="width:20%;background:var(--purple-s)"></i><span>アプリエンジニア</span><em>1</em></div></div>
+    <div class="mem"><div class="av" style="background:var(--green)">山</div><div class="tr"><i style="width:20%;background:var(--green-s)"></i><span>山脇尚也</span><em>1</em></div></div>
+  </div>
+  <p class="note">・楽しさ：色がにぎやかで、パッと数字が分かる。<br>・気になる点：色が多いぶん、少し落ち着かない。</p>
+</div>
+
+<!-- ================= C ================= -->
+<div class="col C">
+  <p class="tag">C案　今日のストーリー<small>大きな文字のあいさつに小さな色つきの札を埋め込む。上は横にめくるカード、下は色の線でつながる時間割。</small></p>
+  <div class="phone">
+    <div class="head">
+      <p class="dt">土曜日・12月12日</p>
+      <p class="greet">おはよう、キムラさん。<br>今日は <span class="pill" style="background:#FFE7D6;color:var(--main)">📝 2件</span> の<br>やることと <span class="pill" style="background:var(--blue-s);color:var(--blue)">🎤 0件</span> の取材。</p>
+    </div>
+    <div class="scroll">
+      <div class="story" style="background:linear-gradient(135deg,#6D4FE8,#2563EB)"><span class="lab">次の取材 あと2日</span><p style="font-size:18px;font-weight:800;margin-top:10px">NewYork<br>Sakuraya</p><p style="font-size:12px;opacity:.9;margin-top:4px">12/14 10:00</p><span class="big">🍰</span></div>
+      <div class="story" style="background:linear-gradient(135deg,#15803D,#34C38F)"><span class="lab">今月の成績</span><p style="font-size:30px;font-weight:800;margin-top:8px">2位</p><p style="font-size:12px">掲載1・アポ1</p><span class="big">🏆</span></div>
+    </div>
+    <p class="sec">時間割 <span>色の線でつながる</span></p>
+    <div class="tl">
+      <div class="node" style="--c:var(--main)"><div class="card"><span class="chip" style="background:#FDE8E8;color:#B42318">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><p class="s" style="margin-top:4px">☑ お礼メッセージ　□ 写真・素材</p><div style="height:6px;border-radius:9px;background:var(--line);margin-top:8px"><div style="width:50%;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--main),var(--glow))"></div></div></div></div>
+      <div class="node" style="--c:var(--accent)"><div class="card"><span class="chip" style="background:#FDE8E8;color:#B42318">すぐ・期限切れ 6日</span><p class="t" style="margin-top:6px">🍰 おかしはかがく</p><div style="height:6px;border-radius:9px;background:var(--line);margin-top:8px"><div style="width:50%;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></div></div></div></div>
+      <div class="node" style="--c:var(--blue)"><div class="card" style="background:var(--blue-s)"><span class="chip" style="background:var(--blue);color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
+    </div>
+    <p class="sec">チーム成績 <span>12月</span></p>
+    <div class="card"><div class="ring">
+      <svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="34" fill="none" stroke="#EEF0F4" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#2563EB" stroke-width="12" stroke-dasharray="85 214" transform="rotate(-90 43 43)"/><circle cx="43" cy="43" r="34" fill="none" stroke="#D2461B" stroke-width="12" stroke-dasharray="40 214" stroke-dashoffset="-87" transform="rotate(-90 43 43)"/><text x="43" y="49" text-anchor="middle" font-size="18" font-weight="800">2位</text></svg>
+      <div><p class="t">あなた：掲載1・アポ1</p><p class="s">1位の中嶋さんまで 契約2件</p></div></div>
+      <div class="rk"><div style="background:#FFE7D6">🥇 中嶋 5件</div><div style="background:var(--blue-s)">🥈 キムラ 2件</div><div style="background:var(--purple-s)">🥉 アプリ 1件</div></div>
+    </div>
+  </div>
+  <p class="note">・楽しさ：雑誌のようにおしゃれ。動きを付けやすい。<br>・気になる点：横にめくるカードは、見落とされやすい。</p>
+</div>
+
+</div>
+</body>
+</html>
