@@ -10,6 +10,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import type { TrendPoint } from "../components/KpiTrendChart";
 import { isCopyFollowUpDue } from "../lib/contactHandling";
@@ -272,12 +273,13 @@ export async function fetchHomeData(
     orderBy("createdAt", "desc")
   );
 
-  const [schSnap, ownStSnap, interviewerStSnap, visSnap, annSnap] = await Promise.all([
+  const [schSnap, ownStSnap, interviewerStSnap, visSnap, annSnap, names] = await Promise.all([
     getDocs(schedulesQuery),
     getDocs(storesQuery),
     interviewerStoresQuery ? getDocs(interviewerStoresQuery) : Promise.resolve(null),
     getDocs(visitsQuery),
     getDocs(announcementsQuery),
+    loadUserNames(),
   ]);
   // 登録者としても取材担当としても該当する店舗は1件にまとめる
   const storeDocMap = new Map<string, (typeof ownStSnap.docs)[number]>();
@@ -293,7 +295,7 @@ export async function fetchHomeData(
       storeName: String(data.storeName ?? ""),
       purpose: String(data.purpose ?? ""),
       ownerUid: String(data.ownerUid ?? ""),
-      ownerName: String(data.ownerName ?? ""),
+      ownerName: nameFor(names, data.ownerUid, String(data.ownerName ?? "")),
     };
   });
 
@@ -397,7 +399,7 @@ export async function fetchHomeData(
         storeName: String(data.name ?? ""),
         purpose: isFollowUp ? "再対応" : "取材アポ",
         ownerUid: String(data.interviewerUid || data.ownerUid || ""),
-        ownerName: String(data.interviewerName || data.ownerName || ""),
+        ownerName: nameFor(names, data.interviewerUid || data.ownerUid, String(data.interviewerName || data.ownerName || "")),
       });
     }
 
@@ -472,7 +474,7 @@ export async function fetchHomeData(
   for (const docSnap of visSnap.docs) {
     const v = docSnap.data();
     const uid = String(v.ownerUid ?? "");
-    const ownerName = String(v.ownerName ?? "メンバー");
+    const ownerName = nameFor(names, uid, String(v.ownerName ?? "メンバー"));
     const result = String(v.result ?? "");
 
     kpiCounts.visits += 1;

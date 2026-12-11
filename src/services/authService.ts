@@ -21,6 +21,7 @@ import {
 } from "firebase/firestore";
 import { auth, db, googleProvider } from "../lib/firebase";
 import type { InviteRecord, UserProfile } from "../types/gurupo";
+import { forgetUserNames } from "./userNameDirectory";
 
 function requireClients() {
   if (!auth || !db) {
@@ -193,6 +194,15 @@ export async function updateMemberAccess(
 ): Promise<void> {
   const { db } = requireClients();
   await updateDoc(doc(db, "users", targetUid), patch);
+}
+
+/** メンバーの名前を変える（管理者が使う。予定などの表示は今の名前に置き換わる。記録は書き換えない） */
+export async function updateMemberName(targetUid: string, name: string): Promise<void> {
+  const { db } = requireClients();
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!clean) throw new Error("名前を入れてください");
+  await updateDoc(doc(db, "users", targetUid), { name: clean });
+  forgetUserNames();
 }
 
 export async function listInvites(): Promise<InviteRecord[]> {

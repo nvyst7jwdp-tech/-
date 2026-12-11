@@ -12,6 +12,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import type { CustomerStatus } from "../components/CustomerMap";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
@@ -150,6 +151,8 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
     intSnap.docs.forEach((d) => map.set(d.id, d));
     docsList = Array.from(map.values());
   }
+  // 担当の名前は、記録に残っている名前ではなく今の名前で出す（記録は書き換えない）
+  const names = await loadUserNames();
   return docsList
     .map((d) => {
       const data = d.data();
@@ -166,13 +169,15 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         genre: typeof data.genre === "string" ? data.genre : "",
         genreInferred: data.genreInferred === true,
         ownerUid: String(data.ownerUid ?? ""),
-        ownerName: String(data.ownerName ?? ""),
+        ownerName: nameFor(names, data.ownerUid, String(data.ownerName ?? "")),
         appointmentDate: normalizeEventDate(data.appointmentDate),
         appointmentTime: normalizeEventTime(data.appointmentTime),
         interviewerUid:
           typeof data.interviewerUid === "string" ? data.interviewerUid : "",
         interviewerName:
-          typeof data.interviewerName === "string" ? data.interviewerName : "",
+          typeof data.interviewerName === "string" && data.interviewerName
+            ? nameFor(names, data.interviewerUid, data.interviewerName)
+            : "",
         contractDate:
           typeof data.contractDate === "string" ? normalizeEventDate(data.contractDate) : "",
         lastInterviewDate:
@@ -186,7 +191,8 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         memos: normalizeMemos(data.memos),
         isTest: data.isTest === true,
         handlingUid: typeof data.handlingUid === "string" ? data.handlingUid : undefined,
-        handlingName: typeof data.handlingName === "string" ? data.handlingName : undefined,
+        handlingName:
+          typeof data.handlingName === "string" ? nameFor(names, data.handlingUid, data.handlingName) : undefined,
         handlingStartedAt:
           typeof data.handlingStartedAt === "string" ? data.handlingStartedAt : undefined,
         createdAt: String(data.createdAt ?? ""),

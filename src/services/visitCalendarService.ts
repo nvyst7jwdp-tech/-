@@ -9,6 +9,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 
@@ -59,10 +60,11 @@ export async function fetchVisitCalendarEvents(
         where("ownerUid", "==", profile.uid)
       );
 
-  const [schSnap, stSnap, ownStSnap] = await Promise.all([
+  const [schSnap, stSnap, ownStSnap, names] = await Promise.all([
     getDocs(schedulesQ),
     getDocs(storesQ),
     ownStoresQ ? getDocs(ownStoresQ) : Promise.resolve(null),
+    loadUserNames(),
   ]);
 
   const events: CalendarVisitEvent[] = [];
@@ -77,9 +79,9 @@ export async function fetchVisitCalendarEvents(
     const time = normalizeEventTime(data.appointmentTime, "10:00");
     const storeName = String(data.name ?? "");
     const ownerUid = String(data.ownerUid ?? "");
-    const ownerName = String(data.ownerName ?? "");
+    const ownerName = nameFor(names, ownerUid, String(data.ownerName ?? ""));
     const interviewerUid = String(data.interviewerUid || ownerUid);
-    const interviewerName = String(data.interviewerName || ownerName || "担当");
+    const interviewerName = nameFor(names, interviewerUid, String(data.interviewerName || ownerName || "担当"));
     const isFollowUp = data.isFollowUp === true || String(data.lastInterviewOutcome ?? "") === "再対応";
     events.push({
       id: `store-${d.id}`,
@@ -109,7 +111,7 @@ export async function fetchVisitCalendarEvents(
     const storeName = String(data.storeName ?? "");
     const purpose = String(data.purpose ?? "訪問");
     const ownerUid = String(data.ownerUid ?? "");
-    const ownerName = String(data.ownerName ?? "");
+    const ownerName = nameFor(names, ownerUid, String(data.ownerName ?? ""));
     events.push({
       id: `sch-${d.id}`,
       source: "schedule",
