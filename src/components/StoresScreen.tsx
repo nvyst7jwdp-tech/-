@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   MapPin,
@@ -37,6 +37,7 @@ import {
   fetchStores,
   fetchTeamMembers,
   parseJapaneseAddress,
+  saveInferredStoreGenre,
   updateStoreStatus,
   type StoreRecord,
   type TeamMemberOption,
@@ -143,6 +144,8 @@ export function StoresScreen({
   const [genreFilter, setGenreFilter] = useState("すべて");
   // AI のジャンル判定が終わったら描き直す
   const [aiGenreVersion, setAiGenreVersion] = useState(0);
+  // この画面で、推し量ったジャンルの保存をすでに試した店
+  const genreSaveTriedRef = useRef<Set<string>>(new Set());
   const [selectedListStoreId, setSelectedListStoreId] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<{
     id: string;
@@ -414,6 +417,27 @@ export function StoresScreen({
     }, 1500);
     return () => window.clearTimeout(timer);
   }, [stores]);
+
+  // 推し量れたジャンルを、ジャンル未設定の店の顧客データに入れる（書ける店だけ・1回に最大40件）
+  useEffect(() => {
+    const targets = stores
+      .filter((s) => isLeader || s.ownerUid === profile.uid || s.interviewerUid === profile.uid)
+      .filter((s) => !genreSaveTriedRef.current.has(s.id))
+      .map((s) => ({ s, r: resolveStoreGenre(s.genre, s.name) }))
+      .filter(({ r }) => (r.source === "name" || r.source === "ai") && r.bucket)
+      .slice(0, 40);
+    if (targets.length === 0) return;
+    targets.forEach(({ s }) => genreSaveTriedRef.current.add(s.id));
+    void (async () => {
+      for (const { s, r } of targets) {
+        try {
+          await saveInferredStoreGenre(s.id, r.genre);
+        } catch {
+          // 書けなかった店は、次に画面を開いたときにまた試す
+        }
+      }
+    })();
+  }, [stores, aiGenreVersion, isLeader, profile.uid]);
 
   const customerMapPins: CustomerPin[] = useMemo(() => {
     return filteredCustomers
@@ -1205,7 +1229,7 @@ export function StoresScreen({
                           <span className="text-sub">（店名未設定）</span>
                         )}
                       </h2>
-                      <StoreGenreLine genre={store.genre} name={store.name} />
+                      <StoreGenreLine genre={store.genre} name={store.name} inferred={store.genreInferred} />
                     </div>
                   </div>
                   {store.status === "アポ獲得" &&
@@ -2218,7 +2242,7 @@ export function StoresScreen({
 }
 
 /** 一覧のジャンルの文字。店名や AI から決めたものには「推定」を付ける */
-function StoreGenreLine({ genre, name }: { genre?: string; name?: string }) {
+function StoreGenreLine({ genre, name, inferred }: { genre?: string; name?: string; inferred?: boolean }) {
   const resolved = resolveStoreGenre(genre, name);
   if (!resolved.genre) {
     return <p className="mt-0.5 text-xs font-medium text-sub">ジャンル判定中</p>;
@@ -2226,7 +2250,7 @@ function StoreGenreLine({ genre, name }: { genre?: string; name?: string }) {
   return (
     <p className="mt-0.5 text-xs font-medium text-sub">
       {resolved.genre}
-      {resolved.source !== "registered" && <span className="ml-1 text-[11px] text-sub/80">（推定）</span>}
+      {(resolved.source !== "registered" || inferred) && <span className="ml-1 text-[11px] text-sub/80">（推定）</span>}
     </p>
   );
 }

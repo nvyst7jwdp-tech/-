@@ -30,6 +30,8 @@ export interface StoreRecord {
   lng: number | null;
   placeId?: string;
   genre?: string;
+  /** genre を店名や AI から推し量って自動で入れたとき true */
+  genreInferred?: boolean;
   ownerUid: string;
   ownerName: string;
   appointmentDate?: string;
@@ -162,6 +164,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         lng: typeof data.lng === "number" ? data.lng : null,
         placeId: typeof data.placeId === "string" ? data.placeId : undefined,
         genre: typeof data.genre === "string" ? data.genre : "",
+        genreInferred: data.genreInferred === true,
         ownerUid: String(data.ownerUid ?? ""),
         ownerName: String(data.ownerName ?? ""),
         appointmentDate: normalizeEventDate(data.appointmentDate),
@@ -302,6 +305,28 @@ export async function createTestCustomerStore(
     ""
   );
   return { created: true, store };
+}
+
+/** 中身を表さないジャンル（未設定として扱う） */
+const UNSET_GENRES = new Set(["", "その他", "すべて", "飲食店", "レストラン"]);
+
+/**
+ * ジャンルが未設定の店に、推し量ったジャンルを入れる（genre と genreInferred だけを書く）。
+ * 書く直前に読み直し、だれかがジャンルを入れていたら何もしない。書いたら true。
+ */
+export async function saveInferredStoreGenre(storeId: string, genre: string): Promise<boolean> {
+  if (!db) return false;
+  const value = genre.trim();
+  if (!value || UNSET_GENRES.has(value)) return false;
+  const ref = doc(db, "stores", storeId);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return false;
+    const current = typeof snap.data().genre === "string" ? String(snap.data().genre).trim() : "";
+    if (!UNSET_GENRES.has(current)) return false;
+    tx.update(ref, { genre: value, genreInferred: true });
+    return true;
+  });
 }
 
 export async function updateStoreStatus(
