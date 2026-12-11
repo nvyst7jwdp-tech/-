@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckSquare, ChevronRight, ListChecks, Square } from "lucide-react";
+import { Check, Square } from "lucide-react";
 import {
   subscribeMyRecordings,
   updateRecordingTasks,
   type RecordingRecord,
+  type RecordingTaskItem,
 } from "../services/recordingService";
 import { GenreTile } from "./GenreTile";
 import {
@@ -12,10 +13,14 @@ import {
   deadlineText,
   deadlineTone,
   isEssentialTask,
+  type Deadline,
 } from "../lib/taskDeadline";
 
-/** ホームに出す取材の件数の上限（多すぎると他の情報が下に押し出されるため） */
-const MAX_RECORDS = 6;
+export interface InterviewTaskGroup {
+  rec: RecordingRecord;
+  deadline: Deadline | null;
+  tasks: RecordingTaskItem[];
+}
 
 function shortDate(iso: string): string {
   const d = new Date(iso);
@@ -24,19 +29,11 @@ function shortDate(iso: string): string {
 }
 
 /**
- * ホームの「取材のあとのタスク」：自分の取材記録のうち、まだ終わっていない「必ずやること」を店ごとに出す。
- * 期限は取材した日から2日。期限が近い順に並べ、期限切れは赤い札にする。
+ * ホームの「取材のあとのタスク」：自分の取材記録のうち、まだ終わっていない「必ずやること」を店ごとにまとめる。
+ * 期限は取材した日から2日。期限が近い順に並べる。
  * チェックすると取材タブと同じ記録のタスクが完了になる。この画面で完了にしたものは、取り消せるよう線を引いて残す。
  */
-export function HomeInterviewTasks({
-  uid,
-  genreOf,
-  onOpenRecording,
-}: {
-  uid: string;
-  genreOf: (storeName: string, storeId?: string) => string | undefined;
-  onOpenRecording: () => void;
-}) {
+export function useHomeInterviewTasks(uid: string) {
   const [records, setRecords] = useState<RecordingRecord[]>([]);
   const [error, setError] = useState("");
   // この画面で完了にした「記録ID:タスクID」。消さずに線を引いて残す
@@ -53,7 +50,7 @@ export function HomeInterviewTasks({
     );
   }, [uid]);
 
-  const groups = useMemo(
+  const groups: InterviewTaskGroup[] = useMemo(
     () =>
       records
         .map((rec) => ({
@@ -83,81 +80,63 @@ export function HomeInterviewTasks({
     }
   };
 
-  if (groups.length === 0 && !error) return null;
+  return { groups, openCount, toggle, error };
+}
 
-  const shown = groups.slice(0, MAX_RECORDS);
-
+/** 取材1件ぶんのタスクのカード（ホームの時間割に置く） */
+export function InterviewTaskCard({
+  group,
+  genre,
+  onToggle,
+}: {
+  group: InterviewTaskGroup;
+  genre?: string;
+  onToggle: (rec: RecordingRecord, taskId: string) => void;
+}) {
+  const { rec, tasks, deadline } = group;
+  const name = rec.storeName || "店名なし";
   return (
-    <section aria-labelledby="home-interview-tasks-heading">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <h2 id="home-interview-tasks-heading" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-          <ListChecks className="h-4 w-4 text-appo-text" />
-          <span>取材のあとのタスク</span>
-          {openCount > 0 && (
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-sub">
-              残り {openCount}件
-            </span>
-          )}
-        </h2>
-        <button
-          type="button"
-          onClick={onOpenRecording}
-          className="flex min-h-[44px] items-center gap-0.5 px-1 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:text-ink"
-        >
-          取材タブで見る
-          <ChevronRight className="h-4 w-4" />
-        </button>
+    <article className="rounded-card bg-surface p-3.5 shadow-card">
+      <div className="flex items-center gap-2.5">
+        <GenreTile genre={genre} name={name} size="sm" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-appo-soft px-2 py-0.5 text-[11px] font-semibold text-appo-text">取材のあと</span>
+            {deadline && tasks.some((t) => !t.done) && (
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(deadline)}`}>
+                {deadlineText(deadline)}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 truncate text-sm font-semibold text-ink">
+            {name}
+            <span className="ml-1.5 text-xs font-medium tabular-nums text-sub">{shortDate(rec.recordedAt)} の取材</span>
+          </p>
+        </div>
       </div>
-
-      {error && <p className="mb-2 text-xs font-medium text-error-text">{error}</p>}
-
-      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map(({ rec, tasks, deadline }) => {
-          const name = rec.storeName || "店名なし";
-          return (
-            <article key={rec.id} className="rounded-card bg-surface p-3.5 shadow-card">
-              <div className="flex items-center gap-2.5">
-                <GenreTile genre={genreOf(name, rec.storeId)} name={name} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{name}</p>
-                  <p className="text-xs font-medium tabular-nums text-sub">{shortDate(rec.recordedAt)} の取材</p>
-                </div>
-                {deadline && tasks.some((t) => !t.done) && (
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(deadline)}`}
-                  >
-                    {deadlineText(deadline)}
-                  </span>
-                )}
-              </div>
-              <ul className="mt-2 divide-y divide-line">
-                {tasks.map((task) => (
-                  <li key={task.id}>
-                    <button
-                      type="button"
-                      aria-pressed={task.done}
-                      onClick={() => void toggle(rec, task.id)}
-                      className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control px-1.5 py-2.5 text-left text-xs leading-relaxed transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${
-                        task.done ? "text-sub line-through" : "font-medium text-ink"
-                      }`}
-                    >
-                      {task.done ? (
-                        <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                      ) : (
-                        <Square className="mt-0.5 h-4 w-4 shrink-0 text-sub" />
-                      )}
-                      <span className="min-w-0 flex-1">{task.text}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          );
-        })}
-      </div>
-      {groups.length > MAX_RECORDS && (
-        <p className="mt-2 text-xs font-medium text-sub">ほかに {groups.length - MAX_RECORDS}件の取材にタスクがあります。取材タブで見られます。</p>
-      )}
-    </section>
+      <ul className="mt-1 -mb-1.5 divide-y divide-line">
+        {tasks.map((task) => (
+          <li key={task.id}>
+            <button
+              type="button"
+              aria-pressed={task.done}
+              onClick={() => onToggle(rec, task.id)}
+              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-control px-1.5 py-2 text-left text-xs leading-relaxed transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${
+                task.done ? "text-sub line-through" : "font-medium text-ink"
+              }`}
+            >
+              {task.done ? (
+                <span className="gurupo-check-pop flex h-4 w-4 shrink-0 items-center justify-center rounded bg-linear-to-br from-contract to-success text-on-main">
+                  <Check className="h-3 w-3" strokeWidth={3} />
+                </span>
+              ) : (
+                <Square className="h-4 w-4 shrink-0 text-sub" />
+              )}
+              <span className="min-w-0 flex-1">{task.text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </article>
   );
 }
