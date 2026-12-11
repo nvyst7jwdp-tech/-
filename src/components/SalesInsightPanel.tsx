@@ -146,6 +146,15 @@ function saveInsight(key: string, details: PlaceSalesDetails, insight: SalesInsi
 
 
 
+/**
+ * もう作ってある営業情報だけを見る（新しくは作らない＝Gemini を呼ばない）。
+ * お店の詳しい画面の「話のきっかけ」に使う。パネルと同じ覚え方（cacheKey）で探す。
+ */
+export function peekSavedSalesInsight(target: SalesInsightTarget): SalesInsightResult | null {
+  const key = `v7:${target.placeId || target.id}:${target.name}`;
+  return insightCache.get(key)?.insight ?? loadSavedInsight(key)?.insight ?? null;
+}
+
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);

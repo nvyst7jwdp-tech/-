@@ -80,3 +80,56 @@ export function isFetchableUrl(raw) {
   if (/(^|\.)(localhost|local|internal|lan|home|corp)$/.test(host)) return false;
   return true;
 }
+
+// 写真ではない画像（ロゴ・アイコン・ボタン・飾り・読み込み中の印など）の名前
+const IMG_IGNORE = /(logo|icon|favicon|sprite|btn|button|banner|arrow|bg[_-]|background|loading|spinner|spacer|blank|dummy|noimage|no_image|placeholder|pixel|badge|sns|line_|insta|twitter|facebook|tiktok|youtube|qr|map|tel|mail|pagetop|close|menu_btn)/i;
+
+function absoluteUrl(src, baseUrl) {
+  try {
+    const u = new URL(src.replace(/&amp;/g, "&").trim(), baseUrl);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * お店の公式サイトの HTML から、お店の写真らしい画像の URL を拾う（AI を使わない）。
+ * 紹介用の画像（og:image）を先に、次にページの中の写真（jpg・png・webp）。ロゴやアイコンは除く。
+ */
+export function findSiteImages(html, baseUrl, max = 24) {
+  const out = [];
+  const seen = new Set();
+  const push = (raw, alt = "") => {
+    if (!raw || out.length >= max) return;
+    if (/^data:/i.test(raw)) return;
+    const url = absoluteUrl(raw, baseUrl);
+    if (!url || seen.has(url)) return;
+    const path = url.split("?")[0].toLowerCase();
+    if (!/\.(jpe?g|png|webp)$/.test(path)) return;
+    if (IMG_IGNORE.test(path.split("/").pop() || "")) return;
+    // 小さい画像だと分かるもの（width="32" など）は除く
+    seen.add(url);
+    out.push({ url, alt: String(alt || "").trim() });
+  };
+  const metaRe = /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]*>/gi;
+  let m;
+  while ((m = metaRe.exec(html))) {
+    const c = m[0].match(/content=["']([^"']+)["']/i);
+    if (c) push(c[1]);
+  }
+  const imgRe = /<img\b[^>]*>/gi;
+  while ((m = imgRe.exec(html))) {
+    const tag = m[0];
+    const w = Number((tag.match(/\bwidth=["']?(\d+)/i) || [])[1] || 0);
+    const h = Number((tag.match(/\bheight=["']?(\d+)/i) || [])[1] || 0);
+    if ((w && w < 160) || (h && h < 120)) continue;
+    const src =
+      (tag.match(/\bdata-(?:src|lazy-src|original)=["']([^"']+)["']/i) || [])[1] ||
+      (tag.match(/\bsrc=["']([^"']+)["']/i) || [])[1] ||
+      "";
+    const alt = (tag.match(/\balt=["']([^"']*)["']/i) || [])[1] || "";
+    push(src, alt);
+  }
+  return out;
+}

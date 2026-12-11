@@ -57,12 +57,27 @@ export function CardPhotoBand({
 }
 
 /** 道のり：キック → アポ → 掲載 → 契約（stage が null なら、まだどの段でもない） */
-export function StageTrack({ index, stage }: { index: number; stage: 0 | 1 | 2 | 3 | null }) {
+export function StageTrack({
+  index,
+  stage,
+  large = false,
+  className = "mt-3",
+}: {
+  index: number;
+  stage: 0 | 1 | 2 | 3 | null;
+  /** お店の詳しい画面の登録の欄で、大きく出すとき */
+  large?: boolean;
+  className?: string;
+}) {
   const cur = stage ?? -1;
+  const dot = large ? "h-5 w-5" : "h-3.5 w-3.5";
   return (
-    <div className="mt-3" aria-label={stage === null ? "まだ登録していません" : `いまの段：${STAGES[stage]}`}>
-      <div className="relative flex h-4 items-center justify-between">
-        <span aria-hidden="true" className="absolute inset-x-1.5 top-[7px] h-0.5 rounded-full bg-surface-2">
+    <div className={className} aria-label={stage === null ? "まだ登録していません" : `いまの段：${STAGES[stage]}`}>
+      <div className={`relative flex items-center justify-between ${large ? "h-5" : "h-4"}`}>
+        <span
+          aria-hidden="true"
+          className={`absolute rounded-full bg-surface-2 ${large ? "inset-x-2.5 top-2 h-1" : "inset-x-1.5 top-[7px] h-0.5"}`}
+        >
           <span
             style={{ ...staggerDelay(index, 150), width: `${(Math.max(0, cur) / 3) * 100}%` }}
             className="gurupo-line-grow block h-full rounded-full bg-linear-to-r from-main to-main-glow"
@@ -72,13 +87,13 @@ export function StageTrack({ index, stage }: { index: number; stage: 0 | 1 | 2 |
           <span
             key={label}
             aria-hidden="true"
-            className={`relative h-3.5 w-3.5 rounded-full border-2 ${k <= cur ? "border-main bg-main" : "border-surface-2 bg-surface"} ${
+            className={`relative ${dot} rounded-full border-2 ${k <= cur ? "border-main bg-main" : "border-surface-2 bg-surface"} ${
               k === cur ? "outline-4 outline-main-soft" : ""
             }`}
           />
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-sub">
+      <div className={`flex justify-between text-sub ${large ? "mt-1.5 text-xs" : "mt-1 text-[10px]"}`}>
         {STAGES.map((label, k) => (
           <span key={label} className={k === cur ? "font-bold text-main-text" : undefined}>
             {label}

@@ -866,7 +866,7 @@ async function findInstagramBySearch(name: string, address: string): Promise<str
 }
 
 /** 公式サイトの中から拾ったリンク（api/store-site-links） */
-type SiteLinks = { instagramUrl?: string; tiktokUrl?: string; email?: string };
+type SiteLinks = { instagramUrl?: string; tiktokUrl?: string; email?: string; photos?: { url: string; alt?: string }[] };
 
 export async function fetchStoreRichDetails(params: {
   name: string;
@@ -1001,23 +1001,23 @@ export async function fetchStoreRichDetails(params: {
 
   const seenUrls = new Set<string>();
   const allPhotos: CategorizedStorePhoto[] = [];
+  const addPhoto = (p: CategorizedStorePhoto) => {
+    if (!p.url || seenUrls.has(p.url) || allPhotos.length >= 100) return;
+    seenUrls.add(p.url);
+    allPhotos.push(p);
+  };
+  // 確かな写真を先に：Google の写真 → お店の公式サイトの写真 → AI が検索で見つけた写真
+  placesData.photos.forEach(addPhoto);
+  (Array.isArray(siteLinks.photos) ? siteLinks.photos : []).forEach((p, idx) => {
+    if (typeof p?.url !== "string") return;
+    addPhoto({ url: p.url, category: classifyPhotoFromHint(`${p.alt ?? ""} ${p.url}`, idx) });
+  });
   const webPhotos = Array.isArray(webData.photos) ? webData.photos : [];
-  // 先にwebDataの「メニュー」「外観」「内装」を各1枚以上確保し、次に「料理」を多めに追加
+  // AI の写真は「外観」「内装」「メニュー」を先に、次に「料理」
   for (const targetCat of ["外観", "内装", "メニュー"] as const) {
-    for (const p of webPhotos) {
-      if (p.category === targetCat && p.url && !seenUrls.has(p.url)) {
-        seenUrls.add(p.url);
-        allPhotos.push(p);
-      }
-    }
+    webPhotos.filter((p) => p.category === targetCat).forEach(addPhoto);
   }
-  for (const p of [...webPhotos, ...placesData.photos]) {
-    if (p.url && !seenUrls.has(p.url)) {
-      seenUrls.add(p.url);
-      allPhotos.push(p);
-      if (allPhotos.length >= 100) break;
-    }
-  }
+  webPhotos.forEach(addPhoto);
 
   const sources: ExternalReviewSource[] = [];
   if (placesData.googleSource) sources.push(placesData.googleSource);
