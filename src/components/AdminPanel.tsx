@@ -7,6 +7,7 @@ import {
   listInvites,
   revokeInvite,
   updateMemberAccess,
+  updateMemberName,
 } from "../services/authService";
 import type { InviteRecord, UserProfile, UserRole } from "../types/gurupo";
 import { Toast, useToast } from "./Toast";
@@ -29,7 +30,16 @@ function writeErrorMessage(err: unknown): string {
   return "操作に失敗しました。時間をおいてもう一度お試しください。";
 }
 
-export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
+export function AdminPanel({
+  currentAdmin,
+  onSelfRenamed,
+}: {
+  currentAdmin: UserProfile;
+  /** 自分の名前を変えたときに呼ぶ（画面の名前をすぐ変えるため） */
+  onSelfRenamed?: (name: string) => void;
+}) {
+  // 名前を変えている途中のメンバー
+  const [renaming, setRenaming] = useState<{ uid: string; value: string } | null>(null);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [invites, setInvites] = useState<InviteRecord[]>([]);
   const [firstAdminUid, setFirstAdminUid] = useState<string | null>(null);
@@ -47,6 +57,10 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
   // bootstrap が読めないときは最初の管理者を見分けられないので、誰にも出さない。
   const canToggleActiveOf = (target: UserProfile) =>
     firstAdminUid !== null && target.uid !== currentAdmin.uid && target.uid !== firstAdminUid;
+
+  // 名前を変えられる相手：最初の管理者は全員。ほかの管理者は最初の管理者以外（firestore.rules のとおり）
+  const canRenameOf = (target: UserProfile) =>
+    firstAdminUid !== null && (canFinalApprove || target.uid !== firstAdminUid);
 
   /** 書き込みを実行し、失敗したら日本語のメッセージを赤い帯で出す（画面を落とさない） */
   const runWrite = async (action: () => Promise<void>) => {
@@ -131,6 +145,21 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
       await updateMemberAccess(target.uid, { active: next });
       setUsers((prev) => prev.map((u) => (u.uid === target.uid ? { ...u, active: next } : u)));
       notify(`${target.name} を${next ? "有効化" : "利用停止"}しました`);
+    });
+
+  const handleRename = (target: UserProfile, value: string) =>
+    runWrite(async () => {
+      if (!canRenameOf(target)) return;
+      const next = value.replace(/\s+/g, " ").trim();
+      if (!next || next === target.name) {
+        setRenaming(null);
+        return;
+      }
+      await updateMemberName(target.uid, next);
+      setUsers((prev) => prev.map((u) => (u.uid === target.uid ? { ...u, name: next } : u)));
+      setRenaming(null);
+      if (target.uid === currentAdmin.uid) onSelfRenamed?.(next);
+      notify(`名前を「${next}」に変えました`);
     });
 
   const handleRoleChange = (uid: string, role: UserRole) =>
@@ -294,8 +323,40 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
           {users.map((u) => (
             <div key={u.uid} className="rounded-control border border-line bg-surface p-3">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold">{u.name}</p>
+                <div className="min-w-0 flex-1">
+                  {renaming?.uid === u.uid ? (
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleRename(u, renaming.value);
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        aria-label={`${u.name}の新しい名前`}
+                        value={renaming.value}
+                        maxLength={40}
+                        onChange={(e) => setRenaming({ uid: u.uid, value: e.target.value })}
+                        className="min-h-[44px] min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-base text-ink sm:text-sm"
+                      />
+                      <button
+                        type="submit"
+                        className="min-h-[44px] shrink-0 rounded-control bg-main px-3 text-xs font-semibold text-on-main motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                      >
+                        保存
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRenaming(null)}
+                        className="min-h-[44px] shrink-0 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent]"
+                      >
+                        やめる
+                      </button>
+                    </form>
+                  ) : (
+                    <p className="text-sm font-semibold">{u.name}</p>
+                  )}
                   <p className="text-xs font-medium text-sub">{u.email}</p>
                 </div>
                 <span
@@ -344,6 +405,16 @@ export function AdminPanel({ currentAdmin }: { currentAdmin: UserProfile }) {
                   <span className="flex min-h-[38px] items-center rounded-badge border border-line bg-surface-2 px-2.5 text-xs font-semibold text-sub">
                     {ROLE_LABELS[u.role]}
                   </span>
+                )}
+
+                {canRenameOf(u) && renaming?.uid !== u.uid && (
+                  <button
+                    type="button"
+                    onClick={() => setRenaming({ uid: u.uid, value: u.name })}
+                    className="min-h-[44px] rounded-badge border border-line bg-surface px-2.5 text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent]"
+                  >
+                    名前を変える
+                  </button>
                 )}
 
                 {canToggleActiveOf(u) && (

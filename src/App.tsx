@@ -261,6 +261,7 @@ export default function App() {
       ) : activeTab === "menu" ? (
         <MenuScreen
           profile={profile}
+          onProfileChange={setProfile}
           onLogout={() => {
             setActiveTab("today");
             void logoutUser();

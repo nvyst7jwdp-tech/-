@@ -12,6 +12,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { loadUserNames, nameFor } from "./userNameDirectory";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { compareAppointments } from "../lib/interviewNextPick";
 import { normalizeProductName, normalizeProductNameList } from "../data/productMaster";
@@ -679,9 +680,10 @@ export async function fetchScheduledInterviews(
 ): Promise<ScheduledInterviewStore[]> {
   if (!db) return [];
   const isLeader = profile.role === "manager" || profile.role === "admin";
-  const snap = await getDocs(
-    query(collection(db, "stores"), where("status", "==", "アポ獲得"))
-  );
+  const [snap, names] = await Promise.all([
+    getDocs(query(collection(db, "stores"), where("status", "==", "アポ獲得"))),
+    loadUserNames(),
+  ]);
 
   const all = snap.docs.map((d) => {
     const data = d.data();
@@ -692,7 +694,7 @@ export async function fetchScheduledInterviews(
       appointmentDate: normalizeEventDate(data.appointmentDate),
       appointmentTime: normalizeEventTime(data.appointmentTime),
       interviewerUid: String(data.interviewerUid ?? ""),
-      interviewerName: String(data.interviewerName ?? ""),
+      interviewerName: nameFor(names, data.interviewerUid, String(data.interviewerName ?? "")),
       ownerUid: String(data.ownerUid ?? ""),
     };
   });

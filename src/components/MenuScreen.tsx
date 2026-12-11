@@ -118,7 +118,16 @@ function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: 
 }
 
 /** メニュータブ：全ロール共通のプロフィール・設定・ログアウト＋管理者向け管理画面 */
-export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogout: () => void }) {
+export function MenuScreen({
+  profile,
+  onLogout,
+  onProfileChange,
+}: {
+  profile: UserProfile;
+  onLogout: () => void;
+  /** 自分の名前を変えたときに呼ぶ */
+  onProfileChange?: (next: UserProfile) => void;
+}) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [creatingTest, setCreatingTest] = useState(false);
   const [toast, notify] = useToast(2200);
@@ -155,6 +164,11 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
           </span>
         </div>
         <p className="mt-3 text-xs font-medium leading-relaxed text-sub">{ROLE_NOTE[profile.role]}</p>
+        <p className="mt-1 text-xs font-medium leading-relaxed text-sub">
+          {profile.role === "admin"
+            ? "名前は下の「メンバー管理」の「名前を変える」で変えられます。予定・顧客の担当名も新しい名前で出ます。"
+            : "名前を変えたいときは、管理者に「メンバー管理」で変えてもらってください。予定・顧客の担当名も新しい名前で出ます。"}
+        </p>
         <p className="mt-1 text-xs font-medium text-sub">
           ログイン方法：{profile.loginMethod === "google" ? "Google" : "メールアドレス"}
         </p>
@@ -211,7 +225,9 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
         </section>
       )}
 
-      {profile.role === "admin" && <AdminPanel currentAdmin={profile} />}
+      {profile.role === "admin" && (
+        <AdminPanel currentAdmin={profile} onSelfRenamed={(name) => onProfileChange?.({ ...profile, name })} />
+      )}
 
       {confirmLogout && (
         <ModalPortal>
