@@ -24,6 +24,13 @@ import {
   type PlaceSalesDetails,
   type SalesInsightResult,
 } from "../services/geminiSalesService";
+import {
+  INTRO_CHOICES,
+  buildSalesScripts,
+  isIntroChosen,
+  type IntroChoice,
+  type IntroOptions,
+} from "../lib/salesScriptTemplates";
 
 type ScriptMode = "dm" | "email" | "teleapo";
 
@@ -119,7 +126,7 @@ function readSaved(): Record<string, SavedEntry> {
 
 function loadSavedInsight(key: string): SavedEntry | null {
   const e = readSaved()[key];
-  if (!e || !e.insight || !Array.isArray(e.insight.strengths) || !e.insight.slots) return null;
+  if (!e || !e.insight || !Array.isArray(e.insight.strengths) || !e.insight.slots || typeof e.insight.slots.highlight !== "string") return null;
   if (Date.now() - e.savedAt > SAVED_DAYS * 86_400_000) return null;
   return e;
 }
@@ -149,6 +156,79 @@ async function copyText(text: string) {
     document.execCommand("copy");
     document.body.removeChild(textarea);
   }
+}
+
+/** お店を知ったきっかけ（A〜C）を選ぶ。選んだものに合わせて営業文の2段落目が変わる（事実と違うことを書かないため） */
+function IntroChooser({
+  intro,
+  aiHighlight,
+  showSnsKind,
+  onChange,
+}: {
+  intro: IntroOptions;
+  aiHighlight: string;
+  showSnsKind: boolean;
+  onChange: (patch: Partial<IntroOptions>) => void;
+}) {
+  const pill = (on: boolean) =>
+    `min-h-[44px] rounded-control border px-3 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+      on ? "border-main bg-main-soft font-semibold text-main-text" : "border-line bg-surface font-medium text-ink"
+    }`;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-ink">お店を知ったきっかけ</p>
+      <div role="radiogroup" aria-label="お店を知ったきっかけ" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {INTRO_CHOICES.map((c) => {
+          const on = intro.choice === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange({ choice: c.id as IntroChoice })}
+              className={`${pill(on)} flex flex-col items-start justify-center py-1.5 text-left`}
+            >
+              <span>{c.label}</span>
+              <span className={`text-[11px] font-normal ${on ? "text-main-text" : "text-sub"}`}>{c.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+      {intro.choice === "sns" && (
+        <div className="space-y-2">
+          {showSnsKind && (
+            <div className="flex flex-wrap gap-2">
+              {(["sns", "website"] as const).map((k) => (
+                <button key={k} type="button" aria-pressed={intro.snsKind === k} onClick={() => onChange({ snsKind: k })} className={pill(intro.snsKind === k)}>
+                  {k === "sns" ? "SNSを見た" : "ホームページを見た"}
+                </button>
+              ))}
+            </div>
+          )}
+          <label className="block space-y-1">
+            <span className="text-[11px] font-medium text-sub">魅力に感じたところ（DMに入ります。空欄なら薄い字の案を使います）</span>
+            <input
+              type="text"
+              value={intro.highlight}
+              placeholder={aiHighlight || "例：炭火で焼くつくねと落ち着いたカウンター"}
+              onChange={(e) => onChange({ highlight: e.target.value })}
+              className="min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-base text-ink placeholder:text-sub sm:text-sm"
+            />
+          </label>
+        </div>
+      )}
+      {intro.choice === "word" && (
+        <div className="flex flex-wrap gap-2">
+          {(["知人", "地元の方"] as const).map((w) => (
+            <button key={w} type="button" aria-pressed={intro.wordFrom === w} onClick={() => onChange({ wordFrom: w })} className={pill(intro.wordFrom === w)}>
+              {w}から聞いた
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function SalesInsightPanel({
@@ -191,12 +271,14 @@ export function SalesInsightPanel({
   // 「再分析」を押した回数（お店ごと。別のお店に切り替えたら 0 に戻る）
   const [reload, setReload] = useState<{ key: string; n: number }>({ key: "", n: 0 });
 
-  // 名乗り（営業担当の名前）も文に入るので、覚える単位に入れる
-  const cacheKey = `v5:${target.placeId || target.id}:${target.name}:${salesRepName}`;
+  // AI が書くのはお店ごとの部分だけ（名乗りやきっかけは表示のときに入れる）ので、お店ごとに覚える
+  const cacheKey = `v6:${target.placeId || target.id}:${target.name}`;
   const reloadNonce = reload.key === cacheKey ? reload.n : 0;
   // 連絡先とリンク：呼び出し元が取ったものがあればそれを使い、無ければここで取る
   const [ownLinks, setOwnLinks] = useState<StoreLinksProp | null>(null);
   const linkKey = `${target.placeId || target.id}:${target.name}`;
+  // お店を知ったきっかけ（A〜C）。お店ごとに選び直す
+  const [introState, setIntroState] = useState<{ key: string; intro: IntroOptions } | null>(null);
   useEffect(() => {
     if (links !== undefined) return;
     const cached = linksCache.get(linkKey);
@@ -267,7 +349,6 @@ export function SalesInsightPanel({
         try {
           const generated = await generateSalesInsight({
             details: fetchedDetails,
-            salesRepName,
             geminiApiKey,
           });
           if (cancelled) return;
@@ -314,7 +395,26 @@ export function SalesInsightPanel({
     return () => {
       cancelled = true;
     };
-  }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, salesRepName, reloadNonce]);
+  }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, reloadNonce]);
+
+  const defaultIntro: IntroOptions = {
+    choice: details && (details.reviews.length > 0 || details.rating) ? "review" : null,
+    snsKind: "sns",
+    wordFrom: "知人",
+    highlight: "",
+  };
+  const intro = introState?.key === linkKey ? introState.intro : defaultIntro;
+  const updateIntro = (patch: Partial<IntroOptions>) =>
+    setIntroState({ key: linkKey, intro: { ...intro, ...patch } });
+  const scripts = insight
+    ? buildSalesScripts({
+        slots: insight.slots,
+        intro,
+        salesRepName,
+        storeName: target.name,
+        address: target.address || details?.address,
+      })
+    : null;
 
   const copyBlocked =
     registeredStoreStatus !== undefined && !canCopyForStatus(registeredStoreStatus);
@@ -462,7 +562,7 @@ export function SalesInsightPanel({
             <p className="text-[11px] font-medium text-sub">対応中として記録できませんでした</p>
           )}
 
-          {insight && (
+          {insight && scripts && (
             <div className="space-y-3">
               {loading && (
                 <p role="status" className="flex items-center gap-1.5 text-xs text-sub">
@@ -474,6 +574,12 @@ export function SalesInsightPanel({
               <div className="gurupo-card-stagger overflow-hidden rounded-control bg-surface shadow-card">
                 <div aria-hidden="true" className="gurupo-brand-band mx-3 mt-3 h-1 rounded-full" />
                 <div className="space-y-3 p-3">
+                  <IntroChooser
+                    intro={intro}
+                    aiHighlight={insight.slots.highlight}
+                    showSnsKind={scriptTab !== "dm"}
+                    onChange={updateIntro}
+                  />
                   <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">
                     <span
                       aria-hidden="true"
@@ -507,26 +613,23 @@ export function SalesInsightPanel({
                   {(() => {
                     const tab = SCRIPT_TABS.find((t) => t.id === scriptTab) ?? SCRIPT_TABS[0];
                     const body =
-                      scriptTab === "dm"
-                        ? insight.instagramDm
-                        : scriptTab === "email"
-                        ? insight.emailBody
-                        : insight.teleapoScript;
+                      scriptTab === "dm" ? scripts.dm : scriptTab === "email" ? scripts.emailBody : scripts.teleapo;
                     const copyValue =
-                      scriptTab === "email" ? `件名: ${insight.emailSubject}\n\n${insight.emailBody}` : body;
+                      scriptTab === "email" ? `件名: ${scripts.emailSubject}\n\n${scripts.emailBody}` : body;
+                    const chosen = isIntroChosen(intro);
                     return (
                       <div key={scriptTab} className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-semibold text-ink">{tab.title}</p>
                           <CopyButton
                             copied={copiedMode === scriptTab}
-                            disabled={copyBlocked}
+                            disabled={copyBlocked || !chosen}
                             onCopy={() => void handleCopy(scriptTab, copyValue)}
                           />
                         </div>
                         {scriptTab === "email" && (
                           <p className="gurupo-card-stagger border-b border-line pb-2 text-xs font-semibold text-ink">
-                            件名：{insight.emailSubject}
+                            件名：{scripts.emailSubject}
                           </p>
                         )}
                         <div className="space-y-2 bg-surface">
@@ -540,6 +643,9 @@ export function SalesInsightPanel({
                             </p>
                           ))}
                         </div>
+                        {!chosen && !copyBlocked && (
+                          <p className="text-[11px] font-medium text-sub">きっかけを A〜C から選ぶとコピーできます</p>
+                        )}
                         {copyBlocked && (
                           <p className="text-[11px] font-medium text-sub">
                             このステータスの店はコピーできません（アポ獲得・契約済みなど）

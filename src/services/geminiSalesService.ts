@@ -5,14 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import {
-  TRIGGER_SOURCE_LABEL,
-  availableTriggerSources,
-  buildSalesScripts,
-  checkTrigger,
-  limitSentences,
-  type ScriptSlots,
-} from "../lib/salesScriptTemplates";
+import { limitSentences, tidyHighlight, type ScriptSlots } from "../lib/salesScriptTemplates";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
 
@@ -39,12 +32,8 @@ export interface SalesInsightResult {
   strengths: string[];
   /** 悪いところ・改善点。営業文には入れず、黄色いメモ欄にだけ出す */
   challenges: string[];
-  /** AI が書いた3カ所（きっかけ・いいところ・担当者名） */
+  /** AI が書いた3カ所（魅力に感じたところ・いいところ・担当者名）。文はパネルで、選んだきっかけと合わせて組み立てる */
   slots: ScriptSlots;
-  instagramDm: string;
-  emailSubject: string;
-  emailBody: string;
-  teleapoScript: string;
 }
 
 function priceLevelLabel(level?: number): string {
@@ -75,10 +64,9 @@ export function buildInstagramSearchUrl(storeName: string, address: string): str
 
 export async function generateSalesInsight(params: {
   details: PlaceSalesDetails;
-  salesRepName: string;
   geminiApiKey: string;
 }): Promise<SalesInsightResult> {
-  const { details, salesRepName, geminiApiKey } = params;
+  const { details, geminiApiKey } = params;
   const key = geminiApiKey.trim();
   if (!key) {
     throw new Error(
@@ -95,14 +83,9 @@ export async function generateSalesInsight(params: {
       : "口コミ本文なし";
 
   const summaryText = details.editorialSummary?.trim() || "なし";
-  const sources = availableTriggerSources(details);
-  const sourceText =
-    sources.length > 0
-      ? sources.map((src) => `- ${TRIGGER_SOURCE_LABEL[src]}`).join("\n")
-      : "- なし（情報源に触れず「お店のことを知り」のように書く）";
 
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
-営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。あなたが書くのは、ひな形に入れる3カ所（きっかけ・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
+営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる3カ所（魅力に感じたところ・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
 
 【店舗情報】
 - 店名: ${details.name}
@@ -115,26 +98,18 @@ export async function generateSalesInsight(params: {
 - 口コミ抜粋:
 ${reviewText}
 
-【このお店のデータにある情報源（きっかけに使えるのはこれだけ）】
-${sourceText}
-
 【書くもの】
-1. trigger（きっかけ）：「〇〇、ご連絡しました」の〇〇に入る短い言い方。例「Googleマップの口コミで炭火焼きが評判だと拝見し」。
-   - 上の「データにある情報源」の中から、一番具体的に書けるものを1つだけ選んで書く。
-   - データにない情報源は使わない（例：Instagramの投稿が無いのに「Instagramで拝見し」と書かない）。
-   - 口コミを使うときは、そのまま引用せず要点だけを書く（かぎかっこで抜き出さない）。
-   - goodPoints（いいところ）と同じ内容にしない。きっかけで触れた料理や点は、いいところでは書かない。
-   - 最後に「、」や「。」は付けない。
-   - sourceType に、選んだ情報源を "instagram" / "review" / "photo" / "none" のどれかで書く。
-2. goodPoints（いいところ）：お店のいいところを、です・ます調で1〜2文。きっかけと内容を重ねない。必ず上の口コミ・紹介文に書かれている内容だけを書く。書かれていない料理名・人数・歴史・こだわりは作らない。悪いところ・改善点・課題は絶対に書かない。
+1. highlight（魅力に感じたところ）：「〇〇がとても魅力的で思わずご連絡いたしました」の〇〇に入る短い言い方（30文字くらいまで）。
+   - メニュー名や雰囲気など、上の口コミ・紹介文に書かれていることだけを使う。例「炭火で焼くつくねと落ち着いたカウンター」。
+   - 口コミをそのまま引用しない（かぎかっこで抜き出さない）。最後に「。」や「です」は付けない。
+2. goodPoints（いいところ）：電話で話す、お店のいいところを、です・ます調で1〜2文。highlight と同じ内容は避ける。必ず上の口コミ・紹介文に書かれている内容だけを書く。書かれていない料理名・人数・歴史・こだわりは作らない。悪いところ・改善点・課題は絶対に書かない。
 3. contactName（担当者名）：口コミや紹介文に名前が出ているお店の人（例「店主の田中」）。出ていなければ空文字にする（推測で名前を作らない）。
 4. strengths（強み）：口コミ・紹介文・属性・営業時間・価格帯から分かる強みをすべて。営業担当が読むメモ用。
 5. challenges（課題点）：口コミの指摘や集客の伸びしろなど 0〜4個。営業担当が読むメモ用で、営業文には入れない。
 
 必ず次の JSON だけを出力してください:
 {
-  "trigger": "きっかけ",
-  "sourceType": "review",
+  "highlight": "魅力に感じたところ",
   "goodPoints": "いいところ（2文まで）",
   "contactName": "",
   "strengths": ["強み1", "強み2"],
@@ -302,7 +277,7 @@ ${sourceText}
     .replace(/```\s*$/i, "")
     .trim();
 
-  let parsed: { trigger?: unknown; sourceType?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown };
+  let parsed: { highlight?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown };
   try {
     parsed = JSON.parse(cleaned) as typeof parsed;
   } catch {
@@ -315,28 +290,15 @@ ${sourceText}
   const challenges = Array.isArray(parsed.challenges)
     ? parsed.challenges.map((c) => String(c).trim()).filter(Boolean)
     : [];
-  const slots = {
-    trigger: checkTrigger(
-      typeof parsed.trigger === "string" ? parsed.trigger : "",
-      typeof parsed.sourceType === "string" ? parsed.sourceType : "",
-      details
-    ),
+  const slots: ScriptSlots = {
+    highlight: tidyHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
     goodPoints: limitSentences(typeof parsed.goodPoints === "string" ? parsed.goodPoints : ""),
     contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
   };
 
-  if (!slots.goodPoints) {
+  if (!slots.goodPoints && !slots.highlight) {
     throw new Error("十分な分析結果を取得できませんでした。再分析をお試しください。");
   }
 
-  const scripts = buildSalesScripts(slots, salesRepName, details.name);
-  return {
-    strengths,
-    challenges,
-    slots,
-    instagramDm: scripts.dm,
-    emailSubject: scripts.emailSubject,
-    emailBody: scripts.emailBody,
-    teleapoScript: scripts.teleapo,
-  };
+  return { strengths, challenges, slots };
 }
