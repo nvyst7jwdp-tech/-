@@ -1,4 +1,4 @@
-import { findEmail, findInstagramHandle, findSiteImages, findTiktokHandle, isFetchableUrl } from "../api/_lib/siteLinks.js";
+import { findEmail, findInstagramHandle, findSiteImages, findSiteText, findTiktokHandle, isFetchableUrl } from "../api/_lib/siteLinks.js";
 
 let passed = 0;
 let failed = 0;
@@ -40,6 +40,11 @@ ok("og:image を先に拾う", imgs[0]?.url === "https://shop.jp/img/top.jpg", i
 ok("相対の場所を広げて、alt も添える", imgs.some((i) => i.url === "https://shop.jp/img/course.jpg?v=2" && i.alt === "季節の会席"), imgs);
 ok("遅れて読み込む画像（data-src）も拾う", imgs.some((i) => i.url === "https://shop.jp/menu/photos/room.webp"), imgs);
 ok("ロゴ・アイコン・小さい画像・svg・同じ画像は拾わない", imgs.length === 3, imgs);
+
+const text = findSiteText(`<meta name="description" content="天拝の郷の中にあるカフェ&amp;ラウンジ。ケーキと食事を。">
+<nav><li>ホーム</li></nav><script>var a="x"</script>
+<h1>空と月</h1><p>ショーケースには<b>季節のケーキ</b>が10種類以上。</p><p>入浴のあとにどうぞ。</p>`);
+ok("紹介文・見出し・本文を取り出す（メニューの並びやスクリプトは除く）", text.startsWith("天拝の郷の中にあるカフェ&ラウンジ") && text.includes("季節のケーキ が10種類以上") && !text.includes("ホーム") && !text.includes("var a"), text);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

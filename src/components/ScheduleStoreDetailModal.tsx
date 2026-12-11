@@ -293,6 +293,8 @@ export function ScheduleStoreDetailModal({
                 websiteUrl: rich?.websiteUrl,
                 gourmetLinks: rich?.gourmetLinks,
                 snsLinks: rich?.snsLinks,
+                siteText: rich?.siteText,
+                reviewSources: rich?.reviewSources,
                 loading: loadingRich,
               }}
               registeredStoreStatus={storeRecord?.status}

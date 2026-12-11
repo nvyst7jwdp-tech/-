@@ -14,13 +14,14 @@ import {
   Utensils,
   Mail,
 } from "lucide-react";
-import { fetchPlaceSalesDetails, fetchStoreRichDetails, type StoreLinkItem } from "../services/placesService";
+import { fetchPlaceSalesDetails, fetchStoreRichDetails, type ExternalReviewSource, type StoreLinkItem } from "../services/placesService";
 import { buildContactLinks, type ContactKind } from "../lib/storeContactLinks";
 import { canCopyForStatus, type HandlingInfo } from "../lib/contactHandling";
 import type { CustomerStatus } from "./CustomerMap";
 import { claimStoreHandling } from "../services/storesService";
 import {
   generateSalesInsight,
+  type SalesMaterial,
   type PlaceSalesDetails,
   type SalesInsightResult,
 } from "../services/geminiSalesService";
@@ -43,6 +44,10 @@ export interface StoreLinksProp {
   gourmetLinks?: StoreLinkItem[];
   snsLinks?: StoreLinkItem[];
   loading?: boolean;
+  /** お店の公式サイトに書かれた紹介の文（話のきっかけの材料） */
+  siteText?: string;
+  /** Google・グルメサイトなどの口コミ（話のきっかけの材料） */
+  reviewSources?: ExternalReviewSource[];
 }
 
 /** パネルの中で取った連絡先とリンク（開いている間の覚え） */
@@ -151,7 +156,7 @@ function saveInsight(key: string, details: PlaceSalesDetails, insight: SalesInsi
  * お店の詳しい画面の「話のきっかけ」に使う。パネルと同じ覚え方（cacheKey）で探す。
  */
 export function peekSavedSalesInsight(target: SalesInsightTarget): SalesInsightResult | null {
-  const key = `v7:${target.placeId || target.id}:${target.name}`;
+  const key = `v8:${target.placeId || target.id}:${target.name}`;
   return insightCache.get(key)?.insight ?? loadSavedInsight(key)?.insight ?? null;
 }
 
@@ -286,7 +291,7 @@ export function SalesInsightPanel({
   const [reload, setReload] = useState<{ key: string; n: number }>({ key: "", n: 0 });
 
   // AI が書くのはお店ごとの部分だけ（名乗りやきっかけは表示のときに入れる）ので、お店ごとに覚える
-  const cacheKey = `v7:${target.placeId || target.id}:${target.name}`;
+  const cacheKey = `v8:${target.placeId || target.id}:${target.name}`;
   const reloadNonce = reload.key === cacheKey ? reload.n : 0;
   // 連絡先とリンク：呼び出し元が取ったものがあればそれを使い、無ければここで取る
   const [ownLinks, setOwnLinks] = useState<StoreLinksProp | null>(null);
@@ -306,7 +311,15 @@ export function SalesInsightPanel({
     setOwnLinks({ loading: true });
     void fetchStoreRichDetails({ name: target.name, address: target.address, placeId: target.placeId, apiKey: mapsApiKey })
       .then((res) => {
-        const v: StoreLinksProp = { phone: res.phone, email: res.email, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks };
+        const v: StoreLinksProp = {
+          phone: res.phone,
+          email: res.email,
+          websiteUrl: res.websiteUrl,
+          gourmetLinks: res.gourmetLinks,
+          snsLinks: res.snsLinks,
+          siteText: res.siteText,
+          reviewSources: res.reviewSources,
+        };
         linksCache.set(linkKey, v);
         if (active) setOwnLinks(v);
       })
@@ -319,6 +332,16 @@ export function SalesInsightPanel({
   }, [links, linkKey, target.name, target.address, target.placeId, mapsApiKey]);
   const linkSource = links ?? ownLinks ?? {};
   const linksLoading = Boolean(linkSource.loading);
+  // 話のきっかけの材料（公式サイトの文・グルメサイトなどの口コミ・SNS のアカウント）。そろうまで AI は呼ばない
+  const linksReady = !linksLoading && (links !== undefined || ownLinks !== null);
+  const materialRef = useRef<SalesMaterial>({});
+  materialRef.current = {
+    siteText: linkSource.siteText,
+    webReviews: (linkSource.reviewSources ?? []).flatMap((rs) =>
+      rs.reviews.map((r) => ({ source: rs.source, rating: r.rating, text: r.text }))
+    ),
+    snsAccounts: (linkSource.snsLinks ?? []).map((l) => `${l.label}: ${l.url}`),
+  };
   const contactLinks = buildContactLinks({
     name: target.name,
     address: target.address,
@@ -349,6 +372,11 @@ export function SalesInsightPanel({
       setLoading(false);
       return;
     }
+    // 公式サイト・口コミなどの材料を調べている間は待つ（そろってから1回だけ作る）
+    if (!linksReady) {
+      setLoading(true);
+      return;
+    }
 
     async function run() {
       setLoading(true);
@@ -366,6 +394,7 @@ export function SalesInsightPanel({
           const generated = await generateSalesInsight({
             details: fetchedDetails,
             geminiApiKey,
+            material: materialRef.current,
           });
           if (cancelled) return;
           setInsight(generated);
@@ -411,7 +440,7 @@ export function SalesInsightPanel({
     return () => {
       cancelled = true;
     };
-  }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, reloadNonce]);
+  }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, reloadNonce, linksReady]);
 
   const defaultIntro: IntroOptions = {
     choice: details && (details.reviews.length > 0 || details.rating) ? "review" : null,
@@ -696,6 +725,28 @@ export function SalesInsightPanel({
                       <li key={idx} className="flex items-start gap-2 text-xs font-medium text-warning-text">
                         <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
                         <span>{c}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* このお店を選んだ理由（根拠つき） */}
+              {(insight.reasons ?? []).length > 0 && (
+                <div className="gurupo-card-stagger rounded-control bg-accent-soft/60 p-3" style={{ animationDelay: "100ms" }}>
+                  <p className="text-xs font-semibold text-accent-text">このお店を選んだ理由</p>
+                  <ul className="mt-2 space-y-1.5">
+                    {(insight.reasons ?? []).map((r, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-xs leading-relaxed text-ink">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                        <span>
+                          {r.text}
+                          {r.source && (
+                            <span className="ml-1.5 inline-block rounded-full bg-surface px-2 py-0.5 align-middle text-[10px] text-accent-text">
+                              {r.source}
+                            </span>
+                          )}
+                        </span>
                       </li>
                     ))}
                   </ul>

@@ -133,3 +133,44 @@ export function findSiteImages(html, baseUrl, max = 24) {
   }
   return out;
 }
+
+function decodeEntities(s) {
+  return String(s)
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+}
+
+/**
+ * お店の公式サイトの HTML から、お店のことが書かれた文を取り出す（AI に「選んだ理由」を書かせる材料）。
+ * 紹介文（description）・見出し・本文の順に、多くても max 文字。
+ */
+export function findSiteText(html, max = 1500) {
+  const parts = [];
+  const seen = new Set();
+  const add = (raw) => {
+    const t = decodeEntities(raw).replace(/\s+/g, " ").trim();
+    if (t.length < 6 || seen.has(t)) return;
+    seen.add(t);
+    parts.push(t);
+  };
+  const metaRe = /<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]*>/gi;
+  let m;
+  while ((m = metaRe.exec(html))) {
+    const c = m[0].match(/content=["']([^"']+)["']/i);
+    if (c) add(c[1]);
+  }
+  const body = html
+    .replace(/<(script|style|noscript|svg|nav|footer|header)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  const blockRe = /<(h1|h2|h3|p|li|dd)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  while ((m = blockRe.exec(body))) {
+    add(m[2].replace(/<[^>]+>/g, " "));
+    if (parts.join(" / ").length > max) break;
+  }
+  return parts.join(" / ").slice(0, max);
+}

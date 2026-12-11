@@ -5,7 +5,8 @@ import {
   stripJsonFence,
 } from "./_lib/geminiModels.js";
 import { instagramHandlesFromGrounding, pickStoreHandle } from "./_lib/groundedInstagram.js";
-import { findInstagramHandle } from "./_lib/siteLinks.js";
+import { findInstagramHandle, findTiktokHandle } from "./_lib/siteLinks.js";
+import { checkInstagram, checkTiktok } from "./_lib/profileCheck.js";
 
 // 1回のAI呼び出しの上限。検索連携つきなので少し長め。Vercel の既定上限より前に自分で切る
 const PER_CALL_TIMEOUT_MS = 45 * 1000;
@@ -167,12 +168,17 @@ export default async function handler(req, res) {
       : [];
     // Instagram は、検索結果に本当に出たアカウントだけを使う（AI が作ったアカウント名に飛ばさないため）
     const groundedIg = await instagramHandlesFromGrounding(resp.data);
-    const aiIg = rawSns.map((l) => findInstagramHandle(l.url)).find(Boolean) || "";
-    const igHandle =
-      aiIg && groundedIg.includes(aiIg.toLowerCase()) ? aiIg.toLowerCase() : pickStoreHandle(groundedIg, name);
+    const aiIg = (rawSns.map((l) => findInstagramHandle(l.url)).find(Boolean) || "").toLowerCase();
+    let igHandle = "";
+    if (aiIg && (groundedIg.includes(aiIg) || (await checkInstagram(aiIg)) === "yes")) igHandle = aiIg;
+    if (!igHandle) igHandle = pickStoreHandle(groundedIg, name);
+    // TikTok は、AI が答えたアカウントのページを見て「ある」と確かめられたものだけ使う
+    const aiTt = (rawSns.map((l) => findTiktokHandle(l.url)).find(Boolean) || "").toLowerCase();
+    const ttOk = aiTt ? (await checkTiktok(aiTt)) === "yes" : false;
     const snsLinks = [
       ...(igHandle ? [{ label: "Instagram", url: `https://www.instagram.com/${igHandle}/`, via: "search" }] : []),
-      ...rawSns.filter((l) => !/instagram\.com/i.test(l.url)),
+      ...(ttOk ? [{ label: "TikTok", url: `https://www.tiktok.com/@${aiTt}`, via: "search" }] : []),
+      ...rawSns.filter((l) => !/(instagram|tiktok)\.com/i.test(l.url)),
     ];
 
     // メールアドレスは形の正しいものだけ（例の値は使わない）
