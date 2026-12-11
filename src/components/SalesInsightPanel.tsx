@@ -207,16 +207,6 @@ function IntroChooser({
               ))}
             </div>
           )}
-          <label className="block space-y-1">
-            <span className="text-[11px] font-medium text-sub">魅力に感じたところ（DMに入ります。空欄なら薄い字の案を使います）</span>
-            <input
-              type="text"
-              value={intro.highlight}
-              placeholder={aiHighlight || "例：炭火で焼くつくねと落ち着いたカウンター"}
-              onChange={(e) => onChange({ highlight: e.target.value })}
-              className="min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-base text-ink placeholder:text-sub sm:text-sm"
-            />
-          </label>
         </div>
       )}
       {intro.choice === "word" && (
@@ -227,6 +217,20 @@ function IntroChooser({
             </button>
           ))}
         </div>
+      )}
+      {intro.choice && (
+        <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-sub">
+            このお店を選んだ理由（文に入ります。このお店ならではのことを、自分の言葉に直せます）
+          </span>
+          <textarea
+            rows={3}
+            value={intro.highlight}
+            placeholder={aiHighlight || "例：ショーケースに並ぶ季節のケーキと、ケーキ店で味わえる本格ランチ"}
+            onChange={(e) => onChange({ highlight: e.target.value.replace(/\n/g, "") })}
+            className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
+          />
+        </label>
       )}
     </div>
   );
@@ -273,7 +277,7 @@ export function SalesInsightPanel({
   const [reload, setReload] = useState<{ key: string; n: number }>({ key: "", n: 0 });
 
   // AI が書くのはお店ごとの部分だけ（名乗りやきっかけは表示のときに入れる）ので、お店ごとに覚える
-  const cacheKey = `v6:${target.placeId || target.id}:${target.name}`;
+  const cacheKey = `v7:${target.placeId || target.id}:${target.name}`;
   const reloadNonce = reload.key === cacheKey ? reload.n : 0;
   // 連絡先とリンク：呼び出し元が取ったものがあればそれを使い、無ければここで取る
   const [ownLinks, setOwnLinks] = useState<StoreLinksProp | null>(null);
@@ -404,16 +408,17 @@ export function SalesInsightPanel({
     choice: details && (details.reviews.length > 0 || details.rating) ? "review" : null,
     snsKind: "sns",
     wordFrom: "知人",
-    highlight: "",
+    // AI の案を最初から入れておく（消したら「理由を入れてください」になり、コピーできない）
+    highlight: insight?.slots.highlight ?? "",
   };
   const intro = introState?.key === linkKey ? introState.intro : defaultIntro;
   const updateIntro = (patch: Partial<IntroOptions>) =>
     setIntroState({ key: linkKey, intro: { ...intro, ...patch } });
   const scripts = insight
     ? buildSalesScripts({
-        slots: insight.slots,
+        slots: { ...insight.slots, highlight: "" },
         intro,
-        salesRepName,
+        salesRepName: signature.name?.trim() || salesRepName,
         storeName: target.name,
         address: target.address || details?.address,
         signature,
@@ -648,10 +653,12 @@ export function SalesInsightPanel({
                           ))}
                         </div>
                         {scriptTab === "email" && !signature.url && !signature.contact && (
-                          <p className="text-[11px] font-medium text-sub">署名の URL と連絡先は、メニュータブの「営業メールの署名」で登録できます</p>
+                          <p className="text-[11px] font-medium text-sub">署名の URL と連絡先は、メニュータブの「営業文の名乗りと署名」で登録できます</p>
                         )}
                         {!chosen && !copyBlocked && (
-                          <p className="text-[11px] font-medium text-sub">きっかけを A〜C から選ぶとコピーできます</p>
+                          <p className="text-[11px] font-medium text-sub">
+                            {intro.choice ? "このお店を選んだ理由を入れるとコピーできます" : "きっかけを A〜C から選ぶとコピーできます"}
+                          </p>
                         )}
                         {copyBlocked && (
                           <p className="text-[11px] font-medium text-sub">

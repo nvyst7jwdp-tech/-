@@ -24,35 +24,51 @@ const ROLE_NOTE: Record<UserRole, string> = {
   admin: "チーム全体の編集に加えて、招待リンクの発行・メンバー管理ができます。",
 };
 
-/** 営業メールの署名に入れる URL と連絡先。この端末にだけ保存する */
+/** 営業文で名乗る名前と、営業メールの署名に入れる URL・連絡先。この端末にだけ保存する */
 function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: (msg: string) => void }) {
   const [initial] = useState(loadMailSignature);
   const [url, setUrl] = useState(initial.url);
   const [contact, setContact] = useState(initial.contact);
+  const [name, setName] = useState(initial.name ?? "");
   const [saved, setSaved] = useState(initial);
-  const dirty = url.trim() !== saved.url || contact.trim() !== saved.contact;
+  const dirty =
+    url.trim() !== saved.url || contact.trim() !== saved.contact || name.trim() !== (saved.name ?? "");
+  const shownName = name.trim() || repName || "営業担当";
   const input =
     "min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-base text-ink placeholder:text-sub sm:text-sm";
 
   const handleSave = () => {
-    const next = { url: url.trim(), contact: contact.trim() };
+    const next = { url: url.trim(), contact: contact.trim(), name: name.trim() };
     saveMailSignature(next);
     setUrl(next.url);
     setContact(next.contact);
+    setName(next.name);
     setSaved(next);
-    onSaved("メールの署名を保存しました");
+    onSaved("営業文の設定を保存しました");
   };
 
   return (
     <section className="rounded-card border border-line bg-surface p-4">
       <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
         <Mail className="h-4 w-4 text-main-text" />
-        <span>営業メールの署名</span>
+        <span>営業文の名乗りと署名</span>
       </h2>
       <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
-        店舗タブの営業情報で作るメールの最後に入ります。この端末にだけ保存します（ほかの端末やメンバーには出ません）。空欄の項目は署名に出しません。
+        店舗タブの営業情報で作る DM・メール・テレアポに入ります。この端末にだけ保存します（ほかの端末やメンバーには出ません）。空欄の項目は署名に出しません。
       </p>
       <div className="space-y-3">
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-ink">名乗る名前</span>
+          <input
+            type="text"
+            autoComplete="family-name"
+            value={name}
+            placeholder={`例：木村（空欄なら「${repName}」）`}
+            onChange={(e) => setName(e.target.value)}
+            className={input}
+          />
+          <span className="block text-[11px] font-medium text-sub">「ぐるポ」編集部の{shownName}です、のように入ります</span>
+        </label>
         <label className="block space-y-1">
           <span className="text-xs font-medium text-ink">URL</span>
           <input
@@ -81,7 +97,7 @@ function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: 
             {[
               "――――――――――――――",
               "グルメSNS「ぐるポ」編集部",
-              `担当：${repName || "営業担当"}`,
+              `担当：${shownName}`,
               ...(url.trim() ? [`URL：${url.trim()}`] : []),
               ...(contact.trim() ? [`連絡先：${contact.trim()}`] : []),
               "――――――――――――――",

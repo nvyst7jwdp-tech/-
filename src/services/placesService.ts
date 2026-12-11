@@ -845,6 +845,9 @@ function classifyPhotoFromHint(
   return "料理";
 }
 
+/** 公式サイトの中から拾ったリンク（api/store-site-links） */
+type SiteLinks = { instagramUrl?: string; tiktokUrl?: string; email?: string };
+
 export async function fetchStoreRichDetails(params: {
   name: string;
   address: string;
@@ -954,7 +957,27 @@ export async function fetchStoreRichDetails(params: {
     }
   })();
 
-  const [placesData, webData] = await Promise.all([placesPromise, webPromise]);
+  // 公式サイトの中にある Instagram・TikTok・メールを拾う（Google の公式サイトが分かればすぐ、無ければ AI が見つけたサイトで）
+  const siteLinksFor = async (url: string): Promise<SiteLinks> => {
+    if (!/^https?:\/\//i.test(url) || /(tabelog|hotpepper|retty|gnavi|instagram|twitter|x\.com|facebook|tiktok|line\.me)/i.test(url)) {
+      return {};
+    }
+    try {
+      const res = await fetch("/api/store-site-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      return res.ok ? ((await res.json()) as SiteLinks) : {};
+    } catch {
+      return {};
+    }
+  };
+  const placesSitePromise = placesPromise.then((p) => (p.website ? siteLinksFor(p.website) : null));
+
+  const [placesData, webData, placesSite] = await Promise.all([placesPromise, webPromise, placesSitePromise]);
+  const siteLinks: SiteLinks =
+    placesSite ?? (webData.websiteUrl ? await siteLinksFor(webData.websiteUrl) : {});
 
   const seenUrls = new Set<string>();
   const allPhotos: CategorizedStorePhoto[] = [];
@@ -1001,6 +1024,15 @@ export async function fetchStoreRichDetails(params: {
       gourmetLinks.unshift({ label: /tabelog/i.test(rawSite) ? "食べログ" : /hotpepper/i.test(rawSite) ? "ホットペッパー" : "グルメサイト", url: rawSite });
     }
   }
+  // 公式サイトに載っているアカウントは確かなので、AI が見つけたものより前に置く
+  if (siteLinks.tiktokUrl && !snsLinks.some((l) => l.url === siteLinks.tiktokUrl)) {
+    snsLinks.unshift({ label: "TikTok", url: siteLinks.tiktokUrl });
+  }
+  if (siteLinks.instagramUrl) {
+    const rest = snsLinks.filter((l) => !/instagram\.com/i.test(l.url));
+    snsLinks.splice(0, snsLinks.length, { label: "Instagram", url: siteLinks.instagramUrl }, ...rest);
+  }
+  const webEmail = typeof webData.email === "string" ? webData.email.trim() : "";
   return {
     photos: allPhotos,
     reviewSources: sources,
@@ -1008,6 +1040,6 @@ export async function fetchStoreRichDetails(params: {
     websiteUrl: websiteUrl || undefined,
     gourmetLinks,
     snsLinks,
-    email: typeof webData.email === "string" && webData.email.trim() ? webData.email.trim() : undefined,
+    email: siteLinks.email || webEmail || undefined,
   };
 }
