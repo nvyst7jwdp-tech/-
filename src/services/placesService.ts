@@ -827,6 +827,8 @@ export interface StoreRichDetailsResult {
   websiteUrl?: string;
   gourmetLinks?: StoreLinkItem[];
   snsLinks?: StoreLinkItem[];
+  /** 公式サイトなどに書かれている問い合わせ用メールアドレス（無ければ undefined） */
+  email?: string;
 }
 
 function classifyPhotoFromHint(
@@ -1006,5 +1008,6 @@ export async function fetchStoreRichDetails(params: {
     websiteUrl: websiteUrl || undefined,
     gourmetLinks,
     snsLinks,
+    email: typeof webData.email === "string" && webData.email.trim() ? webData.email.trim() : undefined,
   };
 }

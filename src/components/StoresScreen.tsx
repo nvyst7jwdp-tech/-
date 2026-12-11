@@ -176,7 +176,7 @@ export function StoresScreen({
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
   const [sheetTouchStartTime, setSheetTouchStartTime] = useState<number>(0);
   const [recenterUserTick, setRecenterUserTick] = useState<number>(0);
-  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; loading: boolean }>>({});
+  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; email?: string; loading: boolean }>>({});
   const [candidateTravelMap, setCandidateTravelMap] = useState<Record<string, number>>({});
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
@@ -622,7 +622,7 @@ export function StoresScreen({
       .then((res) => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, loading: false },
+          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, loading: false },
         }));
       })
       .catch(() => {
@@ -1616,9 +1616,12 @@ export function StoresScreen({
                     onClick={() =>
                       setProspectSheetLevel((lv) => (lv === 0 ? 1 : lv === 1 ? 2 : 0))
                     }
-                    className="text-left"
+                    className="min-w-0 flex-1 text-left"
                   >
-                    {unregisteredCandidates.length === 0
+                    {activeCandidate ? (
+                      // お店の詳細を見ている間は、どのお店か分かるよう店名を上に固定して出す
+                      <span className="block truncate text-sm font-semibold text-ink">{activeCandidate.name}</span>
+                    ) : unregisteredCandidates.length === 0
                       ? searchingPlaces
                         ? "周辺候補を検索中..."
                         : candidates.length === 0
@@ -1626,11 +1629,11 @@ export function StoresScreen({
                         : "周辺候補：0件（タップで理由を表示）"
                       : `周辺候補 ${Math.min(unregisteredCandidates.length, visibleCandidateCount)} / ${unregisteredCandidates.length}件`}
                   </button>
-                  {activeCandidate && prospectSheetLevel > 0 && (
+                  {activeCandidate && (
                     <button
                       type="button"
                       onClick={() => setActiveCandidateId(null)}
-                      className="min-h-[32px] rounded-full border border-line bg-surface px-3 text-[11px] font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      className="min-h-[44px] shrink-0 rounded-full border border-line bg-surface px-3 text-[11px] font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                     >
                       一覧に戻る
                     </button>
@@ -1640,6 +1643,7 @@ export function StoresScreen({
 
               {(prospectSheetLevel > 0 || (liveSheetHeight !== null && liveSheetHeight > 84)) && (
                 <div className="flex min-h-0 flex-1 flex-col">
+                  {!activeCandidate && (
                   <div className="mb-2 mt-1">
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sub" />
@@ -1652,6 +1656,7 @@ export function StoresScreen({
                       />
                     </div>
                   </div>
+                  )}
 
                   {unregisteredCandidates.length === 0 ? (
                     <p className="rounded-card border border-line bg-surface p-4 text-center text-xs font-medium text-sub">
@@ -1686,11 +1691,6 @@ export function StoresScreen({
                           };
                           (rich?.photos ?? []).forEach((rp) => addPhoto(rp.url));
                           (cand.previewPhotos ?? []).forEach((u) => addPhoto(u));
-                          const links = [
-                            ...(rich?.websiteUrl ? [{ label: "公式サイト", url: rich.websiteUrl }] : []),
-                            ...(rich?.gourmetLinks ?? []),
-                            ...(rich?.snsLinks ?? []),
-                          ];
                           const actionClass =
                             "flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-line bg-surface text-[11px] font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2";
                           return (
@@ -1711,14 +1711,6 @@ export function StoresScreen({
                                     </p>
                                   )}
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveCandidateId(null)}
-                                  aria-label="候補の一覧に戻る"
-                                  className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                                >
-                                  <X className="h-5 w-5" />
-                                </button>
                               </div>
 
                               {/* すぐ使う操作 */}
@@ -1790,6 +1782,8 @@ export function StoresScreen({
                                       aria-selected={on}
                                       onClick={() => {
                                         setDetailTabMap((prev) => ({ ...prev, [cand.placeId]: t.id }));
+                                        // 営業情報は長いので、下からの画面を全部の高さまで広げる
+                                        if (t.id === "sales") setProspectSheetLevel(2);
                                         if (t.id !== "status") ensureCandidateRichDetails(cand);
                                       }}
                                       className={`relative min-h-[44px] flex-1 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
@@ -1944,31 +1938,21 @@ export function StoresScreen({
 
                               {activeDetailTab === "sales" && (
                                 <div className="space-y-3">
-                                  {(links.length > 0 || rich?.loading) && (
-                                    <div className="flex flex-wrap gap-2">
-                                      {rich?.loading && links.length === 0 ? (
-                                        <p className="text-xs text-sub">リンクを取得中...</p>
-                                      ) : (
-                                        links.map((l, li) => (
-                                          <a
-                                            key={li}
-                                            href={l.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex min-h-[36px] items-center rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                                          >
-                                            {l.label}
-                                          </a>
-                                        ))
-                                      )}
-                                    </div>
-                                  )}
                                   <SalesInsightPanel
                                     key={`cand-list-${cand.placeId}`}
                                     target={{ id: cand.placeId, name: cand.name, address: cand.address, placeId: cand.placeId }}
                                     mapsApiKey={mapsApiKey}
                                     geminiApiKey={geminiApiKey}
                                     salesRepName={profile.name}
+                                    embedded
+                                    links={{
+                                      phone: phone || undefined,
+                                      email: rich?.email,
+                                      websiteUrl: rich?.websiteUrl,
+                                      gourmetLinks: rich?.gourmetLinks,
+                                      snsLinks: rich?.snsLinks,
+                                      loading: Boolean(rich?.loading),
+                                    }}
                                   />
                                 </div>
                               )}
