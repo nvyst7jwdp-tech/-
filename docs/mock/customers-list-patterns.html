@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>顧客タブの一覧：カードの見た目の案（③の色・Q の飾り）</title>
+<style>
+  :root{--bg:#F6F2EC;--card:#FFFDF9;--ink:#2B2723;--sub:#6B6258;--div:#E8E0D5;--track:#EFE8DE;
+    --main:#B84D27;--glow:#D48A58;--mainS:#F7E3DA;--acc:#80608F;--accS:#F0E8F2;--appo:#557391;--appoS:#E7EDF3;
+    --gold:#8F6A22;--goldS:#F6EBD6;--green:#557A51;--greenS:#E5EDE3;--kick:#7A7168;--kickS:#EFE8DE;--err:#B0413A}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;background:#E4E0DA;color:var(--ink);padding:24px;-webkit-font-smoothing:antialiased}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:#6B645C;margin-bottom:22px;line-height:1.7}
+  .grp{margin-bottom:40px} .tag{font-size:16px;font-weight:700;margin-bottom:4px} .note{font-size:12px;color:#6B645C;line-height:1.75;margin-bottom:10px;max-width:1560px}
+  .note b{color:var(--ink)}
+  .row{display:flex;gap:26px;align-items:flex-start}
+  .pad{width:1194px;height:720px;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:20px 22px;position:relative}
+  .phone{width:375px;height:720px;background:var(--bg);border-radius:40px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:20px 14px;flex-shrink:0;position:relative}
+  .dots{background-image:radial-gradient(rgba(163,152,135,.4) 1px,transparent 1.3px);background-size:16px 16px}
+  .top{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .srch{flex:1;height:40px;border-radius:20px;background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.08);display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--sub)}
+  .chip{height:34px;border-radius:17px;background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.08);padding:0 12px;display:flex;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}
+  .chip.on{background:linear-gradient(90deg,var(--main),var(--glow));color:#fff}
+  .s{font-size:12px;color:var(--sub)} .b{font-weight:700}
+  .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700}
+  .k{background:var(--kickS);color:#5A5249}.a{background:var(--appoS);color:#44607C}.l{background:var(--goldS);color:#7A5818}.c{background:var(--greenS);color:#446341}
+  .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .tile{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .tile .ic{width:22px;height:22px}
+  .btn{min-height:40px;border-radius:12px;border:1px solid var(--div);background:var(--card);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--ink)}
+  .btn.pri{background:var(--main);color:#fff;border:none}
+
+  /* 動き（本番も transform を使わない作り：top・opacity・幅・clip-path・線の長さだけ） */
+  @keyframes rise{from{opacity:0;top:10px}to{opacity:1;top:0}}
+  @keyframes reveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes grow{from{width:0}}
+  @keyframes ring{from{stroke-dashoffset:var(--len)}}
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.55}}
+  @keyframes count{from{--n:0}}
+  .anim .rise{position:relative;animation:rise .28s ease-out both;animation-delay:calc(var(--i,0) * 50ms)}
+  .anim .reveal{animation:reveal .3s ease-out both;animation-delay:calc(var(--i,0) * 50ms + 80ms)}
+  .anim .grow{animation:grow .3s ease-out both;animation-delay:calc(var(--i,0) * 50ms + 150ms)}
+  .anim .ringp{animation:ring .3s ease-out both;animation-delay:calc(var(--i,0) * 50ms + 120ms)}
+  .anim .soon{animation:breathe 2.4s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+
+  /* ===== A：写真つきカード ===== */
+  .gA{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .cA{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 1px 2px rgba(60,40,20,.06),0 6px 18px rgba(60,40,20,.07)}
+  .ph{height:118px;position:relative;display:flex;align-items:flex-end;padding:10px}
+  .ph .pill{position:absolute;top:10px;left:10px;background:rgba(255,253,249,.92)}
+  .ph .mk{position:absolute;right:-10px;bottom:-22px;width:110px;height:110px;opacity:.22;color:#fff}
+  .ph .mk .ic{width:110px;height:110px;stroke-width:1.2}
+  .ph .who{position:absolute;top:10px;right:10px;font-size:11px;font-weight:600;color:#fff;background:rgba(43,39,35,.28);border-radius:999px;padding:3px 8px}
+  .bA{padding:12px 14px 14px}
+  .stg{display:flex;align-items:center;margin:10px 0 4px;position:relative;height:16px}
+  .stg .ln{position:absolute;left:6px;right:6px;top:7px;height:2px;background:var(--track);border-radius:2px}
+  .stg .ln i{display:block;height:100%;background:linear-gradient(90deg,var(--main),var(--glow));border-radius:2px}
+  .stg .d{width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--track);position:relative;z-index:1}
+  .stg .d.on{border-color:var(--main);background:var(--main)}
+  .stg .d.now{box-shadow:0 0 0 4px var(--mainS)}
+  .stg>span{flex:1;display:flex;justify-content:center}.stg>span:first-of-type{justify-content:flex-start}.stg>span:last-of-type{justify-content:flex-end}
+  .stl{display:flex;justify-content:space-between;font-size:10px;color:var(--sub)}
+  .acts{display:grid;grid-template-columns:repeat(3,40px) 1fr;gap:8px;margin-top:12px}
+  .acts .btn{padding:0}
+
+  /* ===== B：段階ボード ===== */
+  .gB{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;height:600px}
+  .col{background:rgba(255,253,249,.55);border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .colh{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 4px}
+  .colh .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .colh .bar{height:4px;border-radius:4px;margin-top:4px}
+  .cB{background:var(--card);border-radius:16px;padding:10px;box-shadow:0 1px 2px rgba(60,40,20,.06),0 4px 12px rgba(60,40,20,.06);display:flex;gap:10px}
+  .cB .tile{width:38px;height:38px;border-radius:12px}
+  .memo{margin-top:6px;font-size:11px;color:var(--sub);background:var(--track);border-radius:10px;padding:5px 8px;position:relative}
+  .memo:before{content:"";position:absolute;top:-4px;left:12px;border:4px solid transparent;border-top:0;border-bottom-color:var(--track)}
+
+  /* ===== C：次の一手カード ===== */
+  .gC{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .cC{background:var(--card);border-radius:22px;padding:14px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(60,40,20,.06),0 6px 18px rgba(60,40,20,.07);display:grid;grid-template-columns:1fr 150px;gap:14px}
+  .cC .tint{position:absolute;inset:0 0 auto 0;height:80px;z-index:0}
+  .cC>*{position:relative;z-index:1}
+  .nx{border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+  .nx svg{width:64px;height:64px}
+  .nx .big{font-size:20px;font-weight:700;line-height:1}
+  .nx .btn{width:100%;min-height:38px}
+
+  /* ===== D：Apple 風の一覧＋開く・ずらす ===== */
+  .gD{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .panel{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(60,40,20,.06),0 6px 18px rgba(60,40,20,.07);overflow:hidden}
+  .ph2{font-size:12px;font-weight:700;color:var(--sub);padding:12px 16px 4px;display:flex;justify-content:space-between}
+  .rD{position:relative;overflow:hidden}
+  .rD+.rD:before{content:"";position:absolute;top:0;left:70px;right:0;border-top:1px solid var(--div);z-index:2}
+  .rD .in{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:64px;background:var(--card);position:relative;z-index:1}
+  .rD.sw .in{left:-180px}
+  .rD .under{position:absolute;right:0;top:0;height:64px;width:180px;display:flex}
+  .rD:not(.sw) .under{display:none}
+  .rD .under div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-size:11px;font-weight:600}
+  .exp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease-out}
+  .rD.open .exp{grid-template-rows:1fr}
+  .exp>div{overflow:hidden}
+  .expin{padding:0 16px 14px 72px}
+  .chev{color:var(--sub);margin-left:auto}
+  .rD.open{background:var(--card)}
+  .rD.open .in{background:linear-gradient(var(--mainS),var(--card))}
+  .lab{position:absolute;font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:8px;padding:4px 8px;z-index:5;box-shadow:0 4px 10px rgba(60,40,20,.15)}
+</style>
+</head>
+<body class="anim">
+<h1>顧客タブの一覧：カードの見た目の案</h1>
+<p class="lead">今の一覧は「同じ形の箱が縦に並ぶだけ」で単調なので、4つの形を作りました。どれも ③ の色と Q の飾りに合わせています。左は iPad横（1194×834）、右はスマホ縦（375×812）です。<br>動きは開いたときに実際に動きます（150〜300ms・ease-out、動きを減らす設定では止まります）。本番でも <b>transform を使わず</b>、位置（top）・濃さ・幅・切り抜き・線の長さだけで作れる動きにしています。</p>
+
+<div class="grp">
+  <div class="tag">A　写真つきカード（お店の顔が見える）</div>
+  <p class="note">上にお店の写真（なければジャンルの色とイラスト）、左上にステータス、右上に担当者。下に <b>「キック → アポ → 掲載 → 契約」の道のり</b> を点と線で出し、今いる段に輪を付けます。操作は 地図・営業情報・メモ の小さな丸と、主な「訪問記録」。iPad は3列、スマホは1列。<br>動き：カードが下から順に浮かぶ（top と濃さ・50ms ずつずらす）→ 写真が上から現れる（切り抜き）→ 道のりの線が左から伸びる（幅）。参考：CRISP の店舗カード、unibus のお店一覧。</p>
+  <div class="row"><div class="pad dots" id="A1"></div><div class="phone dots" id="A2"></div></div>
+</div>
+
+<div class="grp">
+  <div class="tag">B　段階ボード（どこで止まっているかが一目で分かる）</div>
+  <p class="note">iPad横は <b>ステータスごとの4列</b>（キック／アポ獲得／掲載のみ／契約）。列の上に件数と色の帯。カードは小さめで、アポの日時や最新のメモを吹き出しで1行だけ。スマホは上の段階の札を横に流して切り替えます。<br>動き：件数が0から数え上がる、列が左から順に出る。参考：Google Home の「今後」のタイル。</p>
+  <div class="row"><div class="pad dots" id="B1"></div><div class="phone dots" id="B2"></div></div>
+</div>
+
+<div class="grp">
+  <div class="tag">C　次の一手カード（やることが先に目に入る）</div>
+  <p class="note">カードの右に <b>「次にやること」</b>（アポまであと何日・最後に行ってから何日・契約の更新など）を輪のグラフと大きな数字で出し、そのボタンを置きます。左はお店の名前・住所・最新メモ。上に段階の色をにじませ、右下に大きく薄いアイコン（Q の飾り）。期限が近いものだけ、輪がゆっくり明るさを変えます。<br>動き：輪がぐるっと描かれる（線の長さ）、期限が近い輪だけ濃さがゆっくり変わる。参考：Strava のチャレンジ、Suica の残高カード。</p>
+  <div class="row"><div class="pad dots" id="C1"></div><div class="phone dots" id="C2"></div></div>
+</div>
+
+<div class="grp">
+  <div class="tag">D　Apple 風の一覧（静かで速い・押すとその場で開く）</div>
+  <p class="note">白いパネルの中に細い区切り線で並べる、いちばん落ち着いた形。行を押すと <b>その場で下に開いて</b>、メモと操作が出ます。<b>左にずらす</b>と「地図・営業情報・記録」。iPad は2列のパネル（エリアごと）。<br>動き：開くときに高さがなめらかに伸びる（0.25秒）、ずらすと下の操作が見える。参考：Google Home の自動化の一覧（ずらして削除）、マップのリスト。</p>
+  <div class="row"><div class="pad dots" id="D1"></div><div class="phone dots" id="D2"></div></div>
+</div>
+
+<script>
+const I={cup:'<path d="M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2"/><path d="M8 3v2M12 3v2"/>',
+ meat:'<path d="M5 15c-2-4 1-10 7-10 5 0 8 3 7 7-1 5-7 8-11 7"/><circle cx="12" cy="11" r="2.5"/>',
+ noodle:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M7 11V4M11 11V3M15 11V5"/>',
+ beer:'<path d="M6 6h9v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M15 9h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/>',
+ sushi:'<rect x="3" y="9" width="18" height="8" rx="4"/><path d="M5 9c2-3 12-3 14 0"/>',
+ cake:'<path d="M4 20h16v-8H4z"/><path d="M4 15c3 1 5-1 8 0s5 1 8 0"/><path d="M12 8v4M12 4v1"/>',
+ pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+ note:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',
+ clip:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>',
+ phone:'<path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24">${I[n]}</svg>`;
+const ST={キック:['k','#7A7168','#EFE8DE','◇',0],アポ獲得:['a','#557391','#E7EDF3','◆',1],掲載のみ:['l','#8F6A22','#F6EBD6','■',2],契約:['c','#557A51','#E5EDE3','★',3]};
+const D=[
+ {n:'MUKU coffee&sweets',g:'カフェ',ic:'cup',c1:'#D9B38C',c2:'#B98A6A',a:'春日市ちくし台2丁目27',s:'キック',who:'キムラ',m:'店長は平日午後なら話せる',next:['最後に行ってから',12,'日','もう一度行く'],p:.4},
+ {n:'焼肉 好牛（こうぎゅう）',g:'焼肉',ic:'meat',c1:'#C9805F',c2:'#9E5A44',a:'春日市春日4丁目4-102',s:'アポ獲得',who:'キムラ',m:'12/15 14:00 取材',next:['アポまで',3,'日','取材を始める'],p:.85,soon:1},
+ {n:'らーめん 一福',g:'ラーメン',ic:'noodle',c1:'#E3C28F',c2:'#C49A5E',a:'大野城市白木原1-3',s:'掲載のみ',who:'田中',m:'写真の差し替えを頼まれた',next:['掲載から',21,'日','契約の提案'],p:.55},
+ {n:'炭火居酒屋 とり蔵',g:'居酒屋',ic:'beer',c1:'#B9937A',c2:'#7E5E4B',a:'春日市春日原北町2-8',s:'契約',who:'佐藤',m:'USEN光 契約済み',next:['更新まで',46,'日','様子を聞く'],p:.3},
+ {n:'鮨 たか',g:'寿司',ic:'sushi',c1:'#CFC3B2',c2:'#9C8E7A',a:'那珂川市中原3-11',s:'キック',who:'キムラ',m:'夜は忙しい、15時が良い',next:['最後に行ってから',5,'日','もう一度行く'],p:.15},
+ {n:'パティスリー こもれび',g:'ケーキ',ic:'cake',c1:'#E8CFC4',c2:'#C9A18F',a:'大野城市錦町2-1',s:'アポ獲得',who:'田中',m:'12/18 10:30 取材',next:['アポまで',6,'日','準備を見る'],p:.7},
+];
+const memoIc=ic('note');
+/* ---------- A ---------- */
+function cardA(d,i){const st=ST[d.s];
+ const dots=[0,1,2,3].map(k=>`<span><i class="d ${k<=st[4]?'on':''} ${k===st[4]?'now':''}"></i></span>`).join('');
+ return `<div class="cA rise" style="--i:${i}">
+  <div class="ph reveal" style="--i:${i};background:linear-gradient(135deg,${d.c1},${d.c2})"><span class="pill ${st[0]}">${st[3]} ${d.s}</span><span class="who">${d.who}</span><span class="mk">${ic(d.ic)}</span></div>
+  <div class="bA"><div class="b" style="font-size:15px">${d.n}</div><div class="s" style="margin-top:2px">${d.g}・${d.a}</div>
+   <div class="stg"><div class="ln"><i class="grow" style="--i:${i};width:${st[4]/3*100}%"></i></div>${dots}</div>
+   <div class="stl"><span>キック</span><span>アポ</span><span>掲載</span><span>契約</span></div>
+   <div class="acts"><span class="btn" title="地図">${ic('pin')}</span><span class="btn" title="営業情報">${ic('spark')}</span><span class="btn" title="メモ">${ic('note')}</span><span class="btn pri">訪問記録</span></div>
+  </div></div>`;}
+const head=(n)=>`<div class="top"><div class="srch">店名・住所で探す<span style="margin-left:auto">${n}件</span></div><span class="chip">地図</span><span class="chip on">一覧</span></div><div class="top" style="margin-top:-2px"><span class="chip on">自分の店舗（6）</span><span class="chip">エリア</span><span class="chip">ジャンル</span><span class="chip">ステータス</span></div>`;
+A1.innerHTML=head(51)+`<div class="gA">${D.map(cardA).join('')}</div>`;
+A2.innerHTML=head(51).replace(/<span class="chip">ステータス<\/span>/,'')+`<div style="display:flex;flex-direction:column;gap:12px">${D.slice(0,2).map(cardA).join('')}</div>`;
+/* ---------- B ---------- */
+function cardB(d,i){const st=ST[d.s];return `<div class="cB rise" style="--i:${i}"><span class="tile" style="background:${d.c1}40;color:${d.c2}">${ic(d.ic)}</span><div style="min-width:0;flex:1"><div class="b" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.n}</div><div class="s" style="font-size:11px">${d.g}・${d.who}</div><div class="memo">${d.m}</div></div></div>`;}
+const cols=['キック','アポ獲得','掲載のみ','契約'],cnt={キック:18,アポ獲得:9,掲載のみ:14,契約:10};
+B1.innerHTML=head(51)+`<div class="gB">${cols.map((c,ci)=>{const st=ST[c];const ds=D.filter(d=>d.s===c);const more=[...ds,...D.filter(d=>d.s!==c).slice(0,3-ds.length).map(d=>({...d,s:c}))];
+ return `<div class="col rise" style="--i:${ci}"><div class="colh"><div><span class="pill ${st[0]}">${st[3]} ${c}</span><div class="bar grow" style="--i:${ci};width:${cnt[c]/18*100}%;background:${st[1]}"></div></div><span class="n" data-n="${cnt[c]}">${cnt[c]}</span></div>${more.map((d,i)=>cardB(d,ci+i)).join('')}<div class="s" style="text-align:center;margin-top:auto">ほか ${cnt[c]-more.length}件</div></div>`}).join('')}</div>`;
+B2.innerHTML=head(51).replace(/<span class="chip">ステータス<\/span>/,'')+`<div style="display:flex;gap:8px;overflow:hidden;margin-bottom:12px">${cols.map((c,i)=>`<span class="chip ${i===1?'on':''}" style="${i===1?'':''}">${c} <b style="margin-left:5px" data-n="${cnt[c]}">${cnt[c]}</b></span>`).join('')}</div><div style="display:flex;flex-direction:column;gap:8px">${D.filter(d=>d.s==='アポ獲得').concat(D.slice(0,3).map(d=>({...d,s:'アポ獲得'}))).map(cardB).join('')}</div>`;
+document.querySelectorAll('[data-n]').forEach(el=>{const n=+el.dataset.n;let t0;const f=t=>{t0??=t;const k=Math.min(1,(t-t0)/300);el.textContent=Math.round(n*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
+/* ---------- C ---------- */
+function cardC(d,i){const st=ST[d.s];const r=26,L=2*Math.PI*r;
+ return `<div class="cC rise" style="--i:${i}"><div class="tint" style="background:linear-gradient(${st[2]},transparent)"></div>
+  <span style="position:absolute;right:150px;bottom:-26px;width:120px;height:120px;color:${st[1]};opacity:.09;z-index:0">${ic(d.ic).replace('class="ic "','class="ic" style="width:120px;height:120px;stroke-width:1.3"')}</span>
+  <div><div style="display:flex;align-items:center;gap:10px"><span class="tile" style="background:${d.c1}40;color:${d.c2}">${ic(d.ic)}</span><div><span class="pill ${st[0]}">${st[3]} ${d.s}</span><div class="b" style="font-size:15px;margin-top:3px">${d.n}</div></div></div>
+   <div class="s" style="margin-top:8px;display:flex;gap:4px;align-items:center">${ic('pin')}${d.a}</div>
+   <div class="memo" style="margin-top:10px;font-size:12px">${d.m}</div>
+   <div style="display:flex;gap:6px;margin-top:10px"><span class="btn" style="flex:1">${ic('pin')}地図</span><span class="btn" style="flex:1">${ic('spark')}営業情報</span></div></div>
+  <div class="nx" style="background:${st[2]}80"><span class="s" style="font-size:11px">${d.next[0]}</span>
+   <svg viewBox="0 0 64 64" class="${d.soon?'soon':''}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="${'#EFE8DE'}" stroke-width="7"/><circle class="ringp" style="--i:${i};--len:${L}" cx="32" cy="32" r="${r}" fill="none" stroke="${d.soon?'#B84D27':st[1]}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-d.p)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2723">${d.next[1]}</text></svg>
+   <span class="b" style="font-size:12px">${d.next[1]}${d.next[2]}</span><span class="btn ${d.soon?'pri':''}">${d.next[3]}</span></div></div>`;}
+C1.innerHTML=head(51)+`<div class="gC">${D.slice(0,6).map(cardC).join('')}</div>`;
+C2.innerHTML=head(51).replace(/<span class="chip">ステータス<\/span>/,'')+`<div style="display:flex;flex-direction:column;gap:12px">${D.slice(1,3).map(cardC).join('').replace(/grid-template-columns:1fr 150px/g,'')}</div>`;
+C2.querySelectorAll('.cC').forEach(c=>{c.style.gridTemplateColumns='1fr 118px';c.style.gap='10px'});
+/* ---------- D ---------- */
+function rowD(d,i,opt={}){const st=ST[d.s];
+ return `<div class="rD ${opt.open?'open':''} ${opt.sw?'sw':''}"><div class="under"><div style="background:${'#557391'}">${ic('pin')}地図</div><div style="background:${'#80608F'}">${ic('spark')}営業情報</div><div style="background:${'#B84D27'}">${ic('clip')}記録</div></div>
+  <div class="in"><span class="tile" style="background:${d.c1}40;color:${d.c2};width:42px;height:42px">${ic(d.ic)}</span><div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:600">${d.n}</div><div class="s" style="display:flex;gap:6px;align-items:center;margin-top:2px"><span class="pill ${st[0]}" style="padding:1px 7px;font-size:10px">${st[3]} ${d.s}</span>${d.g}・${d.who}</div></div><span class="chev">${ic(opt.open?'down':'chev')}</span></div>
+  <div class="exp"><div><div class="expin"><div class="s" style="display:flex;gap:4px;align-items:center">${ic('pin')}${d.a}</div><div class="memo" style="margin-top:8px">${d.m}</div><div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:10px"><span class="btn">${ic('phone')}電話</span><span class="btn">${ic('spark')}営業情報</span><span class="btn pri">訪問記録</span></div></div></div></div></div>`;}
+D1.innerHTML=head(51)+`<div class="gD"><div class="panel"><div class="ph2"><span>春日市</span><span>4件</span></div>${D.slice(0,4).map((d,i)=>rowD(d,i,{open:i===1,sw:i===3})).join('')}</div><div class="panel"><div class="ph2"><span>大野城市・那珂川市</span><span>3件</span></div>${[D[2],D[4],D[5]].map((d,i)=>rowD(d,i)).join('')}</div></div><span class="lab" style="left:250px;top:530px">左にずらすと操作 ↑</span><span class="lab" style="left:330px;top:228px">← 押すとその場で開く</span>`;
+D2.innerHTML=head(51).replace(/<span class="chip">ステータス<\/span>/,'')+`<div class="panel"><div class="ph2"><span>春日市</span><span>4件</span></div>${D.slice(0,5).map((d,i)=>rowD(d,i,{open:i===1,sw:i===3})).join('')}</div>`;
+/* D：押すと開く（見本でも動く） */
+document.querySelectorAll('.rD .in').forEach(el=>el.addEventListener('click',()=>{const r=el.parentElement;r.classList.toggle('open')}));
+</script>
+</body>
+</html>
