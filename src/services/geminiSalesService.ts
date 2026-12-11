@@ -13,7 +13,8 @@ import {
   limitSentences,
   type ScriptSlots,
 } from "../lib/salesScriptTemplates";
-const CALL_TIMEOUT_MS = 60_000; // 1回のAI呼び出しの上限
+// 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
+const CALL_TIMEOUT_MS = 15_000;
 
 export interface PlaceSalesDetails {
   placeId?: string;
@@ -245,7 +246,7 @@ ${sourceText}
     try {
       const listRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
-        { signal: AbortSignal.timeout(20_000) }
+        { signal: AbortSignal.timeout(10_000) }
       );
       if (listRes.ok) {
         let listJson: { models?: { name?: string; supportedGenerationMethods?: string[] }[] } = {};
