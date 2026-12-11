@@ -1,4 +1,5 @@
 import { PRODUCT_GENRES, PRODUCT_MASTER } from "../data/productMaster";
+import { RUBRIC_ITEMS, rubricPromptText } from "./interviewRubric";
 
 /**
  * claude.ai に貼り付けて取材を解析してもらうための文章を作る。
@@ -28,7 +29,9 @@ export function buildClaudeAnalysisPrompt(params: {
 
 【出力のきまり】
 1. summaryPoints（5個以上）: 会話の大切な内容を漏れなく。
-2. productProposals: 会話の内容（課題・要望・設備・光熱費・通信・決済・集客・デリバリー・コスト意識など）から提案できる商材を、下の【商材一覧】から可能性のあるものをすべて。「ぐるポ掲載」は入れない。
+2. productProposals: 会話の内容（課題・要望・設備・光熱費・通信・決済・集客・デリバリー・コスト意識など）から提案できる商材を、下の【商材一覧】から可能性のあるものをすべて、数を絞らずに多く出す。「ぐるポ掲載」は入れない。
+   - 営業が一番取りたいのは「電気」と「光回線・インターネット」（Wi-Fi を含む）。この2つは会話に手がかりが少なくても必ず入れ、配列の最初に置く。手がかりが無いときは、根拠に店の業態・営業時間・設備などから言えることを書き、missingInfo に検針票・請求書・今の契約先・月額など聞くことを書く
+   - そのほかの商材も、電気・回線と一緒に提案すると話が進むもの、電気・回線の話を切り出すきっかけになるものを中心に、根拠があればどんどん入れる
    - productName: 商材一覧の正確な名前
    - evidences: 選んだ根拠の配列（3つ以上。会話内の発言・店の状況・課題）
    - evidence: evidences を1文にまとめたもの
@@ -37,6 +40,7 @@ export function buildClaudeAnalysisPrompt(params: {
    - cautions: 提案・導入時の注意点
    - storeBenefit: お店にとっての具体的なメリット
    - missingInfo: 追加で確認したい情報（十分なら「追加確認不要」）
+   - pitch: 次に会ったとき、この商材の話を切り出す一言目（会話に出たお店の話を使って、自然に）
 3. outPoints（8個以上）: 小さな懸念・断り文句・説明不足・確認漏れ・失注のおそれを多めに。
 4. feedback:
    - goodPoints（5個以上）: 良かった点
@@ -56,6 +60,7 @@ export function buildClaudeAnalysisPrompt(params: {
    - キーは summaryPoints / productProposals / outPoints / goodPoints / improvements / nextAdvices / tasks
    - 会話に元がない項目（決まりのタスクなど）は []
 8. お世辞は抜きで、率直に書く。会話にないことを作らない。
+${rubricPromptText()}
 
 【商材一覧（ぐるポ掲載を除く）】
 ${catalog}
@@ -72,7 +77,8 @@ ${catalog}
       "priceRange": "",
       "cautions": "",
       "storeBenefit": "",
-      "missingInfo": ""
+      "missingInfo": "",
+      "pitch": ""
     }
   ],
   "outPoints": ["懸念1"],
@@ -95,6 +101,12 @@ ${catalog}
     "improvements": [[1]],
     "nextAdvices": [[1]],
     "tasks": [[]]
+  },
+  "scoreCard": {
+    "items": [
+${RUBRIC_ITEMS.map((it) => `      { "key": "${it.key}", "score": 0, "reason": "", "turns": [] }`).join(",\n")}
+    ],
+    "summaryComment": ""
   }
 }
 
