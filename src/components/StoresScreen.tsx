@@ -80,6 +80,8 @@ import { GENRE_BUCKETS, resolveStoreGenre } from "../lib/genreMark";
 import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
+import { useSheetDrag } from "../lib/useSheetDrag";
+import type { SheetLevel } from "../lib/useSheetDrag";
 
 function formatTravelTimeLabel(minutes?: number, meters?: number): string {
   if (typeof minutes === "number" && Number.isFinite(minutes)) {
@@ -169,7 +171,8 @@ export function StoresScreen({
   const [placeError, setPlaceError] = useState("");
   const [candidates, setCandidates] = useState<PlaceCandidatePin[]>([]);
   const [allAreaCandidates, setAllAreaCandidates] = useState<PlaceCandidatePin[]>([]);
-  const [customerSheetLevel, setCustomerSheetLevel] = useState<0 | 1>(0);
+  const [customerSheetLevel, setCustomerSheetLevel] = useState<SheetLevel>(0);
+  const customerSheet = useSheetDrag(customerSheetLevel, setCustomerSheetLevel);
   const [prospectFilterText, setProspectFilterText] = useState("");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     // 前に取れた場所があれば、開いた瞬間からその周りを地図に出す
@@ -488,6 +491,7 @@ export function StoresScreen({
         memo: s.situation,
         placeId: s.placeId,
         isMine: s.ownerUid === profile.uid,
+        genre: s.genre,
         ownerName: resolveOwnerName(s),
         appointmentDate: s.appointmentDate,
         lastInterviewDate: s.lastInterviewDate,
@@ -1180,23 +1184,23 @@ export function StoresScreen({
               <ModalPortal>
               <section
                 aria-label="顧客一覧シート"
-                style={{
-                  height: customerSheetLevel === 1 ? "48dvh" : "60px",
-                  transition: "height 280ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
+                style={customerSheet.style}
                 className="fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-sheet border border-line bg-surface px-3 pt-2 pb-1 shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
               >
-                <button
-                  type="button"
-                  onClick={() => setCustomerSheetLevel((lv) => (lv === 0 ? 1 : 0))}
-                  className="flex w-full shrink-0 flex-col items-center gap-1 pb-1"
+                <div
+                  {...customerSheet.handlers}
+                  className="flex w-full shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 select-none touch-none"
                 >
                   <div className="h-1.5 w-12 rounded-full bg-line-strong" />
-                  <span className="w-full text-left text-xs font-semibold text-ink">
-                    登録顧客 {filteredCustomers.length}件（タップで開閉）
-                  </span>
-                </button>
-                {customerSheetLevel === 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setCustomerSheetLevel((lv) => (lv === 0 ? 1 : lv === 1 ? 2 : 0))}
+                    className="w-full text-left text-xs font-semibold text-ink"
+                  >
+                    登録顧客 {filteredCustomers.length}件（上にはじくと開きます）
+                  </button>
+                </div>
+                {customerSheet.showBody && (
                   <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">
                     {filteredCustomers.map((st) => (
                       <button

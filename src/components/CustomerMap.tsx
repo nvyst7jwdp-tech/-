@@ -60,6 +60,8 @@ export interface CustomerPin {
   memo?: string;
   placeId?: string;
   isMine?: boolean;
+  /** ジャンル（ピンのイラストに使う。無ければ店名から推し量る） */
+  genre?: string;
   ownerName?: string;
   appointmentDate?: string;
   lastInterviewDate?: string;
@@ -130,6 +132,7 @@ export type GoogleMapsApi = {
     }) => {
       setMap: (map: unknown) => void;
       setIcon: (icon: unknown) => void;
+      setOpacity?: (opacity: number) => void;
       setLabel: (label: { text: string; color?: string; fontSize?: string; fontWeight?: string } | null) => void;
       addListener: (event: string, handler: () => void) => void;
     };
@@ -207,30 +210,6 @@ export function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
   return googleMapsLoader;
 }
 
-// 店舗のピン（しずく型）の path。ピン本体と凡例の両方がこの定数を使うので、形は必ず一致する。
-const STORE_PIN_PATH = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z";
-
-function createPinIcon(
-  google: GoogleMapsApi,
-  _color: string,
-  selected: boolean,
-  isMine = true
-) {
-  return {
-    path: STORE_PIN_PATH,
-    fillColor: isMine ? "#D2461B" : "#C5CBD5",
-    fillOpacity: isMine ? 1 : 0.45,
-    strokeColor: selected ? "#1B2130" : isMine ? "#1B2130" : "#FFFFFF",
-    strokeOpacity: isMine || selected ? 1 : 0.75,
-    strokeWeight: selected ? 3 : isMine ? 2 : 1.4,
-    // 候補ピンを大きくしたので、自分の店舗のピンも少し大きくして埋もれないようにする
-    scale: selected ? (isMine ? 2.15 : 1.7) : isMine ? 1.8 : 1.25,
-    anchor: new google.maps.Point(12, 22),
-    // 名前はピンの下に出す
-    labelOrigin: new google.maps.Point(12, 28),
-  };
-}
-
 /** 候補ピン：ジャンルの線のイラストを白い丸に入れた画像（取材タブの札と同じイラスト）。店名からもジャンルを推し量る */
 function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: string, name?: string) {
   const img = genrePinImage(genre, name, selected);
@@ -242,6 +221,20 @@ function createCandidateIcon(google: GoogleMapsApi, selected: boolean, genre?: s
     labelOrigin: new google.maps.Point(img.anchorX, img.height + 8),
   };
 }
+
+/** 顧客ピン：店舗検索の候補と同じジャンルのイラスト。自分の店舗はふちがオレンジ、ほかの人の店舗は薄く出す */
+function createCustomerIcon(google: GoogleMapsApi, selected: boolean, isMine: boolean, genre?: string, name?: string) {
+  const img = genrePinImage(genre, name, selected, isMine);
+  return {
+    url: img.url,
+    scaledSize: new google.maps.Size(img.width, img.height),
+    anchor: new google.maps.Point(img.anchorX, img.anchorY),
+    labelOrigin: new google.maps.Point(img.anchorX, img.height + 8),
+  };
+}
+
+/** ほかの人の店舗のピンの濃さ（自分の店舗を目立たせる） */
+const OTHERS_PIN_OPACITY = 0.55;
 
 /** この拡大率から、ピンの下にお店の名前を出す（それより引いた地図では名前が重なって読めないため） */
 const NAME_LABEL_ZOOM = 17;
@@ -307,37 +300,6 @@ function stackedLabels(
 /** 凡例に並べる候補ピンの例 */
 const LEGEND_GENRES = ["カフェ", "居酒屋", "ラーメン", "焼肉"] as const;
 
-/** 凡例用のしずく型ピン。地図のピンと同じ path を使い、生成り背景の上でもふちが見えるようにふち色を指定する。 */
-function LegendPin({
-  path,
-  fill,
-  fillOpacity = 1,
-  stroke,
-  strokeWidth = 1.2,
-}: {
-  path: string;
-  fill: string;
-  fillOpacity?: number;
-  stroke: string;
-  strokeWidth?: number;
-}) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="3 0.5 18 22.5"
-      className="gurupo-legend-pin h-5 w-4 shrink-0"
-    >
-      <path
-        d={path}
-        fill={fill}
-        fillOpacity={fillOpacity}
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export function CustomerMap({
   customers,
@@ -698,7 +660,7 @@ export function CustomerMap({
   // ピンは中身（店・候補・位置・選んだ店以外の表示）が変わったときだけ作り直す。
   // 親の画面が描き直されるたびに新しい配列が渡ってきても、全部のピンを消して作り直さない（チカチカの原因だったため。gurupo-noflicker）
   const customersKey = useMemo(
-    () => customers.map((c) => `${c.id}:${c.lat}:${c.lng}:${c.status}:${c.isMine !== false}:${c.name}`).join("|"),
+    () => customers.map((c) => `${c.id}:${c.lat}:${c.lng}:${c.status}:${c.isMine !== false}:${c.name}:${c.genre ?? ""}`).join("|"),
     [customers]
   );
   const candidatesKey = useMemo(
@@ -730,14 +692,14 @@ export function CustomerMap({
     const bounds = new google.maps.LatLngBounds();
 
     customers.forEach((customer) => {
-      const style = STATUS_STYLE[customer.status] ?? STATUS_STYLE["キック"];
       const isSelected = selectedKeyRef.current?.kind === "customer" && selectedKeyRef.current.id === customer.id;
       const isMine = customer.isMine !== false;
       const marker = new google.maps.Marker({
         position: { lat: customer.lat, lng: customer.lng },
         map,
         title: `${customer.name}（${customer.status}）`,
-        icon: createPinIcon(google, style.pinColor, isSelected, isMine),
+        icon: createCustomerIcon(google, isSelected, isMine, customer.genre, customer.name),
+        opacity: isMine || isSelected ? 1 : OTHERS_PIN_OPACITY,
         label: pinLabel(customer.name, undefined, isSelected, zoomRef.current) ?? undefined,
       });
       marker.addListener("click", () => {
@@ -749,6 +711,7 @@ export function CustomerMap({
         status: customer.status,
         isMine,
         name: customer.name,
+        genre: customer.genre,
         spot: spotKey(customer.lat, customer.lng),
       });
       bounds.extend({ lat: customer.lat, lng: customer.lng });
@@ -827,10 +790,9 @@ export function CustomerMap({
       const isSelected =
         selectedKey !== null && `${selectedKey.kind}:${selectedKey.id}` === key;
       if (entry.kind === "customer") {
-        const style = STATUS_STYLE[entry.status ?? "キック"];
-        entry.marker.setIcon(
-          createPinIcon(google, style.pinColor, isSelected, entry.isMine !== false)
-        );
+        const isMine = entry.isMine !== false;
+        entry.marker.setIcon(createCustomerIcon(google, isSelected, isMine, entry.genre, entry.name));
+        entry.marker.setOpacity?.(isMine || isSelected ? 1 : OTHERS_PIN_OPACITY);
       } else {
         entry.marker.setIcon(createCandidateIcon(google, isSelected, entry.genre, entry.name));
       }
@@ -862,14 +824,30 @@ export function CustomerMap({
     <div className="space-y-3">
       {showLegend && (
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5 text-ink">
-            <LegendPin path={STORE_PIN_PATH} fill="#D2461B" stroke="#1B2130" />
-            <span>自分の店舗</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-ink">
-            <LegendPin path={STORE_PIN_PATH} fill="#C5CBD5" fillOpacity={0.45} stroke="#8B93A1" />
-            <span>ほかの人の店舗</span>
-          </span>
+          {(() => {
+            // 顧客のピンもジャンルのイラスト。自分の店舗はふちがオレンジ、ほかの人の店舗は薄い
+            const { Icon, tint } = getGenreIllust("カフェ");
+            return (
+              <>
+                <span className="inline-flex items-center gap-1.5 text-ink">
+                  <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-surface ring-2 ring-main">
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full ${tint}`}>
+                      <Icon className="h-3 w-3" strokeWidth={2} />
+                    </span>
+                  </span>
+                  <span>自分の店舗</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-ink">
+                  <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-surface opacity-55 ring-1 ring-line-strong">
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full ${tint}`}>
+                      <Icon className="h-3 w-3" strokeWidth={2} />
+                    </span>
+                  </span>
+                  <span>ほかの人の店舗</span>
+                </span>
+              </>
+            );
+          })()}
           {candidates.length > 0 && (
             <span className="inline-flex items-center gap-1.5 text-ink">
               <span aria-hidden="true" className="inline-flex items-center gap-0.5">
