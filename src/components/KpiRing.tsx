@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CountUpNumber } from "./CountUpNumber";
 
 type Kpi = { kick: number; appointment: number; listingOnly: number; contract: number };
@@ -19,7 +20,18 @@ const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
 const GAP = 2;
 
-export function KpiRing({ kpi, trigger, caption }: { kpi: Kpi; trigger: unknown; caption: string }) {
+export function KpiRing({
+  kpi,
+  trigger,
+  caption,
+  center,
+}: {
+  kpi: Kpi;
+  trigger: unknown;
+  caption: string;
+  /** 真ん中に出すもの（省くと「合計 N件」） */
+  center?: ReactNode;
+}) {
   const total = PARTS.reduce((n, p) => n + kpi[p.key], 0);
   const shown = PARTS.filter((p) => kpi[p.key] > 0).length;
   let start = 0;
@@ -61,11 +73,15 @@ export function KpiRing({ kpi, trigger, caption }: { kpi: Kpi; trigger: unknown;
           </g>
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[11px] font-medium text-sub">合計</span>
-          <span className="text-2xl leading-none font-bold tabular-nums text-ink">
-            <CountUpNumber value={total} trigger={trigger} />
-          </span>
-          <span className="mt-0.5 text-[11px] font-medium text-sub">件</span>
+          {center ?? (
+            <>
+              <span className="text-[11px] font-medium text-sub">合計</span>
+              <span className="text-2xl leading-none font-bold tabular-nums text-ink">
+                <CountUpNumber value={total} trigger={trigger} />
+              </span>
+              <span className="mt-0.5 text-[11px] font-medium text-sub">件</span>
+            </>
+          )}
         </div>
       </div>
       <ul className="grid min-w-0 flex-1 grid-cols-1 gap-y-1.5 min-[380px]:grid-cols-2 min-[380px]:gap-x-3">

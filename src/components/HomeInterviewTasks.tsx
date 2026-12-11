@@ -20,6 +20,9 @@ export interface InterviewTaskGroup {
   rec: RecordingRecord;
   deadline: Deadline | null;
   tasks: RecordingTaskItem[];
+  /** 必ずやるタスクの数と、そのうち終わった数（「タスク 1/2」と進み具合の棒に使う） */
+  total: number;
+  done: number;
 }
 
 function shortDate(iso: string): string {
@@ -53,13 +56,16 @@ export function useHomeInterviewTasks(uid: string) {
   const groups: InterviewTaskGroup[] = useMemo(
     () =>
       records
-        .map((rec) => ({
-          rec,
-          deadline: deadlineOf(rec.recordedAt, INTERVIEW_TASK_DAYS),
-          tasks: rec.tasks.filter(
-            (t) => isEssentialTask(t.text) && (!t.done || doneHere.has(`${rec.id}:${t.id}`))
-          ),
-        }))
+        .map((rec) => {
+          const essential = rec.tasks.filter((t) => isEssentialTask(t.text));
+          return {
+            rec,
+            deadline: deadlineOf(rec.recordedAt, INTERVIEW_TASK_DAYS),
+            tasks: essential.filter((t) => !t.done || doneHere.has(`${rec.id}:${t.id}`)),
+            total: essential.length,
+            done: essential.filter((t) => t.done).length,
+          };
+        })
         .filter((g) => g.tasks.length > 0)
         .sort((a, b) => (a.deadline?.daysLeft ?? 99) - (b.deadline?.daysLeft ?? 99)),
     [records, doneHere]
@@ -90,12 +96,16 @@ export function InterviewTaskCard({
   group,
   genre,
   onToggle,
+  barClass = "from-main to-main-glow",
 }: {
   group: InterviewTaskGroup;
   genre?: string;
   onToggle: (rec: RecordingRecord, taskId: string) => void;
+  /** 進み具合の棒の色（時間割の線の点と同じ色にする） */
+  barClass?: string;
 }) {
-  const { rec, tasks, deadline } = group;
+  const { rec, tasks, deadline, total, done } = group;
+  const open0 = tasks.some((t) => !t.done);
   const name = rec.storeName || "店名なし";
   // 画面がいっぱいにならないよう、はじめは2件だけ出し、残りは「ほか N件」で開く
   const [open, setOpen] = useState(false);
@@ -103,22 +113,30 @@ export function InterviewTaskCard({
   const hidden = tasks.length - visible.length;
   return (
     <article className="rounded-card bg-surface p-3.5 shadow-card">
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-1.5">
+        {deadline && open0 ? (
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(deadline)}`}>
+            {deadline.daysLeft < 0 ? `すぐ・${deadlineText(deadline)}` : deadlineText(deadline)}
+          </span>
+        ) : (
+          <span className="rounded-full bg-contract-soft px-2 py-0.5 text-[11px] font-semibold text-contract-text">すべて完了</span>
+        )}
+        <span className="ml-auto text-xs font-semibold tabular-nums text-ink">
+          タスク {done}/{total}
+        </span>
+      </div>
+      <div className="mt-2 flex items-center gap-2.5">
         <GenreTile genre={genre} name={name} size="sm" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-appo-soft px-2 py-0.5 text-[11px] font-semibold text-appo-text">取材のあと</span>
-            {deadline && tasks.some((t) => !t.done) && (
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${deadlineTone(deadline)}`}>
-                {deadlineText(deadline)}
-              </span>
-            )}
-          </div>
-          <p className="mt-1 truncate text-sm font-semibold text-ink">
-            {name}
-            <span className="ml-1.5 text-xs font-medium tabular-nums text-sub">{shortDate(rec.recordedAt)} の取材</span>
-          </p>
-        </div>
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+          {name}
+          <span className="ml-1.5 text-xs font-medium tabular-nums text-sub">{shortDate(rec.recordedAt)} の取材</span>
+        </p>
+      </div>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+        <div
+          className={`h-full rounded-full bg-linear-to-r motion-safe:transition-[width] motion-safe:duration-250 motion-safe:ease-out ${barClass}`}
+          style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }}
+        />
       </div>
       <ul className="mt-1 divide-y divide-line">
         {visible.map((task) => (

@@ -55,10 +55,11 @@ firestore.rules（全承認済みメンバー isActiveApproved() 閲覧可）と
   - ボタンは白地に細い線、選んでいるときだけ色を付ける。
 - iPad・PC で左右に大きな余白を残さない。一覧は2〜3列や段組みで並べる。スマホは1列。
 - 押す場所は44px以上。主なボタンは画面の下半分に置く。
+- 画面を変えたときは、縦と横の両方で見た目を確かめる（スマホ縦 375×812・スマホ横 812×375・iPad縦 820×1180・iPad横 1194×834）。報告にも、確かめた向きを書く。
 - 研修タブの「現場」は開く速さを優先し、演出は入れない。
 - 動きを付けるときは、`src/index.css` に transform を足さない（上の必須コードルールのとおり）。
 - 取材タブの例外（利用者が確認済み）：登録店舗カードの押したときの浮き上がり、取り込みボタンの光沢と Sparkles の揺れ、バッジの脈動、600ms の円形スコアゲージ（`.gurupo-rec-pulse` / `.gurupo-check-pop` / `.gurupo-ring-draw` / `.gurupo-shimmer-btn` / `.gurupo-sparkle-wiggle`）。黒い背景は使わない（利用者の指摘でやめた）。これらも `src/index.css` では transform を使わず、動きを減らす設定では止める。
 - 営業情報パネルの例外（利用者が依頼）：営業スクリプトのカード上部のオレンジ→琥珀色の帯をゆっくり流す（`.gurupo-brand-band`）、生成中のシマー（`.gurupo-skeleton`）、DM／メール／テレアポのタブの背景のスライド（`.gurupo-tab-slider`、0.25秒）、コピーしたときの軽い弾み（`src/components/SalesInsightPanel.tsx` の中で動かす）。`src/index.css` では transform を使わず、動きを減らす設定では止める。
 - 顧客タブの絞り込みの例外（利用者がA案を選んだ）：地図の上に検索と「範囲・エリア・ジャンル・ステータス」のボタンを並べ、選んでいるボタンは主な色から明るいオレンジ（`main-glow`）へのグラデーションにする。押すと下から選ぶ画面が出る（`.gurupo-sheet-rise`、0.26秒、`bottom` と濃さだけ）。ジャンルはイラストのタイルで選ぶ。「◯件を表示」は `.gurupo-brand-band`。部品は `src/components/CustomerFilterBar.tsx`。
-- ホームタブの例外（利用者がA案を選んだ）：上に主な色から明るいオレンジ（`main-glow`）へのグラデーションの帯を置き、あいさつと「今日はやること N件、取材の予定が M件です」と1週間の日付を並べる。下は予定と期限のあるやること（取材のあとのタスク2日・メール/DMの返事待ち3日・キック後フォロー）を1本の時間割に時間順で並べる（`.gurupo-card-stagger`）。タスクのチェックは `.gurupo-check-pop`、「取材を始める」は `.gurupo-brand-band`。部品は `src/components/TodayScreen.tsx` と `src/components/HomeInterviewTasks.tsx`。
+- ホームタブの例外（利用者が選んだ形）：上は大きめの日付とお知らせのベルだけ（あいさつの文は出さない）。カレンダーは白い日付の札を7つ並べ、選んだ日を主な色にする。時間割は予定と期限のあるやること（取材のあとのタスク2日・メール/DMの返事待ち3日）を、オレンジ→紫→青の縦線と色の点でつないで時間順に並べる（`.gurupo-card-stagger`）。取材のあとのタスクはカードの中に1つずつ並べ、「タスク n/m」と進み具合の棒を出し、2つまで見せて残りは「ほか N件」で開く。チェックは `.gurupo-check-pop`、「取材を始める」は `.gurupo-brand-band`。成績は「チーム／あなた」を切り替える1枚のカード（チームは表彰台と人ごとの色の棒、あなたは輪のグラフと1位までの差）。部品は `src/components/TodayScreen.tsx`・`HomeInterviewTasks.tsx`・`TeamResultsCard.tsx`。
 - 動きは150〜300ms・ease-out 基調。400msを超える長い演出や大きく弾む動きは入れない。共通の動き（`.gurupo-slide-next` / `.gurupo-slide-prev` / `.gurupo-drop-reveal` / `.gurupo-shake` / `.gurupo-card-stagger` / `.gurupo-toast-pop`）を使い、動きを減らす設定では必ず止める。
