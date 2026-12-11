@@ -66,6 +66,8 @@ import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/con
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
 import { GenreTile } from "./GenreTile";
+import { GENRE_BUCKETS, resolveStoreGenre } from "../lib/genreMark";
+import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 
@@ -137,6 +139,9 @@ export function StoresScreen({
   const [searchText, setSearchText] = useState("");
   const [prefFilter, setPrefFilter] = useState("すべて");
   const [cityFilter, setCityFilter] = useState("すべて");
+  const [genreFilter, setGenreFilter] = useState("すべて");
+  // AI のジャンル判定が終わったら描き直す
+  const [aiGenreVersion, setAiGenreVersion] = useState(0);
   const [selectedListStoreId, setSelectedListStoreId] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<{
     id: string;
@@ -333,11 +338,16 @@ export function StoresScreen({
     [stores, profile.uid]
   );
   const hasActiveCustomerFilter =
-    statusFilter !== "すべて" || searchText.trim() !== "" || prefFilter !== "すべて" || cityFilter !== "すべて";
+    statusFilter !== "すべて" ||
+    searchText.trim() !== "" ||
+    prefFilter !== "すべて" ||
+    cityFilter !== "すべて" ||
+    genreFilter !== "すべて";
   const resetCustomerFilters = () => {
     setStatusFilter("すべて");
     setSearchText("");
     setPrefFilter("すべて");
+    setGenreFilter("すべて");
     setCityFilter("すべて");
   };
 
@@ -365,17 +375,45 @@ export function StoresScreen({
     const q = searchText.trim().toLowerCase();
     return scopedStores.filter((s) => {
       const matchStatus = statusFilter === "すべて" || s.status === statusFilter;
+      const resolved = resolveStoreGenre(s.genre, s.name);
+      const genreLabel = resolved.bucket?.label ?? "";
+      const matchGenre =
+        genreFilter === "すべて" || (genreFilter === "判定中" ? !genreLabel : genreLabel === genreFilter);
       const matchQuery =
         !q ||
         s.name.toLowerCase().includes(q) ||
         s.address.toLowerCase().includes(q) ||
+        resolved.genre.toLowerCase().includes(q) ||
+        genreLabel.toLowerCase().includes(q) ||
         s.memos.some((m) => m.text.toLowerCase().includes(q));
       const parsed = parseJapaneseAddress(s.address);
       const matchPref = prefFilter === "すべて" || parsed.prefecture === prefFilter;
       const matchCity = cityFilter === "すべて" || parsed.city === cityFilter;
-      return matchStatus && matchQuery && matchPref && matchCity;
+      return matchStatus && matchGenre && matchQuery && matchPref && matchCity;
     });
-  }, [scopedStores, statusFilter, searchText, prefFilter, cityFilter]);
+    // aiGenreVersion：AI の判定が増えたら絞り込みをやり直す
+  }, [scopedStores, statusFilter, searchText, prefFilter, cityFilter, genreFilter, aiGenreVersion]);
+
+  // ジャンルの区分ごとの店数（絞り込みの選択肢に出す）
+  const genreCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    scopedStores.forEach((s) => {
+      const label = resolveStoreGenre(s.genre, s.name).bucket?.label ?? "判定中";
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    });
+    return counts;
+  }, [scopedStores, aiGenreVersion]);
+
+  // 店名からジャンルが分からない店は、AI（Gemini 無料枠）に区分を決めてもらう（顧客データは書き換えない）
+  useEffect(() => {
+    if (stores.length === 0) return;
+    const timer = window.setTimeout(() => {
+      void classifyStoreGenres(stores).then((n) => {
+        if (n > 0) setAiGenreVersion((v) => v + 1);
+      });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [stores]);
 
   const customerMapPins: CustomerPin[] = useMemo(() => {
     return filteredCustomers
@@ -685,8 +723,10 @@ export function StoresScreen({
     setCandidateErrorMap((prev) => ({ ...prev, [candidate.placeId]: "" }));
     setRegisteringPlaceId(candidate.placeId);
     try {
+      // 「その他」で登録しないよう、店名から推し量れるときはその区分で登録する
       const resolvedGenre =
-        candidate.genre || (selectedGenres.length > 0 ? selectedGenres[0] : "その他");
+        resolveStoreGenre(candidate.genre, candidate.name).genre ||
+        (selectedGenres.length > 0 && selectedGenres[0] !== "すべて" ? selectedGenres[0] : "その他");
       const created = await createStore(
         profile,
         {
@@ -971,8 +1011,8 @@ export function StoresScreen({
             </div>
           </div>
 
-          {/* 地域絞り込み（都道府県 → 市区町村） */}
-          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+          {/* 地域絞り込み（都道府県 → 市区町村）とジャンル */}
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:grid-cols-3">
             <select
               aria-label="都道府県で絞り込み"
               value={prefFilter}
@@ -1000,6 +1040,21 @@ export function StoresScreen({
                   {city === "すべて" ? "市区町村：すべて" : city}
                 </option>
               ))}
+            </select>
+            <select
+              aria-label="ジャンルで絞り込み"
+              value={genreFilter}
+              onChange={(e) => setGenreFilter(e.target.value)}
+              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink focus:border-main focus:outline-none min-[360px]:col-span-2 md:col-span-1"
+            >
+              <option value="すべて">ジャンル：すべて</option>
+              {[...GENRE_BUCKETS.map((b) => b.label), "判定中"]
+                .filter((label) => (genreCounts.get(label) ?? 0) > 0 || label === genreFilter)
+                .map((label) => (
+                  <option key={label} value={label}>
+                    {label === "判定中" ? "ジャンル判定中" : label}（{genreCounts.get(label) ?? 0}）
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -1143,9 +1198,7 @@ export function StoresScreen({
                           <span className="text-sub">（店名未設定）</span>
                         )}
                       </h2>
-                      {store.genre && store.genre !== "その他" && (
-                        <p className="mt-0.5 text-xs font-medium text-sub">{store.genre}</p>
-                      )}
+                      <StoreGenreLine genre={store.genre} name={store.name} />
                     </div>
                   </div>
                   {store.status === "アポ獲得" &&
@@ -2263,5 +2316,19 @@ export function StoresScreen({
         </ModalPortal>
       )}
     </div>
+  );
+}
+
+/** 一覧のジャンルの文字。店名や AI から決めたものには「推定」を付ける */
+function StoreGenreLine({ genre, name }: { genre?: string; name?: string }) {
+  const resolved = resolveStoreGenre(genre, name);
+  if (!resolved.genre) {
+    return <p className="mt-0.5 text-xs font-medium text-sub">ジャンル判定中</p>;
+  }
+  return (
+    <p className="mt-0.5 text-xs font-medium text-sub">
+      {resolved.genre}
+      {resolved.source !== "registered" && <span className="ml-1 text-[11px] text-sub/80">（推定）</span>}
+    </p>
   );
 }
