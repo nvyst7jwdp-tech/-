@@ -14,6 +14,7 @@ import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import type { TrendPoint } from "../components/KpiTrendChart";
 import { isCopyFollowUpDue } from "../lib/contactHandling";
+import { aggregateTeamResults, type TeamMemberResult, type TeamStoreRow } from "../lib/teamResults";
 import { dateQueryVariants, normalizeEventDate, normalizeEventTime, timeSortKey } from "../lib/dateNormalize";
 
 export type HomeSchedule = {
@@ -102,7 +103,6 @@ export type HomeData = {
   rankedTeam: RankedMember[];
   todayFollowUps: HomeActionStore[];
   upcomingFollowUps: HomeActionStore[];
-  kickFollowUps: HomeActionStore[];
   copyFollowUps: HomeCopyFollowUp[];
 };
 
@@ -236,7 +236,6 @@ export async function fetchHomeData(
       rankedTeam: [],
       todayFollowUps: [],
       upcomingFollowUps: [],
-      kickFollowUps: [],
       copyFollowUps: [],
     };
   }
@@ -350,7 +349,6 @@ export async function fetchHomeData(
   const activeStores: HomeStore[] = [];
   const todayFollowUps: HomeActionStore[] = [];
   const upcomingFollowUps: HomeActionStore[] = [];
-  const kickFollowUps: HomeActionStore[] = [];
   const copyFollowUps: HomeCopyFollowUp[] = [];
   const realTodayStr = getTodayDateString();
 
@@ -422,16 +420,6 @@ export async function fetchHomeData(
       } else if (apptDate > realTodayStr) {
         upcomingFollowUps.push(actionItem);
       }
-    } else if (status === "キック") {
-      kickFollowUps.push({
-        id: d.id,
-        name: String(data.name ?? ""),
-        status,
-        appointmentDate: apptDate,
-        appointmentTime: apptTime,
-        situation: String(data.situation ?? ""),
-        isFollowUp: false,
-      });
     }
 
     // コピーから3日後の追客（コピーした本人またはリーダーにだけ出す。書き込みはしない）
@@ -534,9 +522,8 @@ export async function fetchHomeData(
     })
   );
 
-  // 既存の「今日の再対応」「キック後フォロー」に出る店は追客から除く（重複防止）
-  const shownKickFollowUps = kickFollowUps.slice(0, 4);
-  const shownIds = new Set([...todayFollowUps, ...shownKickFollowUps].map((x) => x.id));
+  // 「今日の再対応」に出る店は追客から除く（重複防止）。キックの店はこの後やることがないので出さない
+  const shownIds = new Set(todayFollowUps.map((x) => x.id));
   // 期限が来たもの（追いメール）を先に、返事待ちは期限が近い順に並べる
   const dedupedCopyFollowUps = copyFollowUps
     .filter((x) => !shownIds.has(x.id))
@@ -563,7 +550,6 @@ export async function fetchHomeData(
     upcomingFollowUps: upcomingFollowUps
       .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate) || timeSortKey(a.appointmentTime).localeCompare(timeSortKey(b.appointmentTime)))
       .slice(0, 5),
-    kickFollowUps: shownKickFollowUps,
     copyFollowUps: dedupedCopyFollowUps,
   };
 }
@@ -597,5 +583,44 @@ export async function createAnnouncement(
     important: payload.important,
     date,
     read: false,
+  };
+}
+
+export type TeamResults = {
+  day: TeamMemberResult[];
+  week: TeamMemberResult[];
+  month: TeamMemberResult[];
+  weekRangeLabel: string;
+  monthLabel: string;
+};
+
+/**
+ * チーム成績：全員の店舗を登録者ごとに集計する（承認済みメンバーは全員、店舗を読める）。
+ * 数え方はホームの「実績」と同じ。書き込みはしない。
+ */
+export async function fetchTeamResults(targetDate = getTodayDateString()): Promise<TeamResults> {
+  const week = getWeekBounds(targetDate);
+  const monthPrefix = targetDate.slice(0, 7);
+  const [, mm] = targetDate.split("-").map(Number);
+  const empty: TeamResults = { day: [], week: [], month: [], weekRangeLabel: week.label, monthLabel: `${mm}月` };
+  if (!db) return empty;
+  const [snap, names] = await Promise.all([getDocs(collection(db, "stores")), loadUserNames()]);
+  const rows: TeamStoreRow[] = snap.docs.map((d) => {
+    const data = d.data();
+    const status = String(data.status ?? "キック");
+    const createdDate = toLocalDateString(data.createdAt);
+    const contractDate = toLocalDateString(data.contractDate);
+    return {
+      uid: String(data.ownerUid ?? ""),
+      name: nameFor(names, data.ownerUid, String(data.ownerName ?? "")),
+      status,
+      kpiDate: status === "契約済み" && contractDate ? contractDate : createdDate,
+    };
+  });
+  return {
+    ...empty,
+    day: aggregateTeamResults(rows, (d) => d === targetDate),
+    week: aggregateTeamResults(rows, (d) => d >= week.start && d <= week.end),
+    month: aggregateTeamResults(rows, (d) => d.startsWith(monthPrefix)),
   };
 }

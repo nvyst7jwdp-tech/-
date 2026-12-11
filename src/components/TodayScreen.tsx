@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   MapPin,
   RefreshCw,
-  Award,
   X,
   CheckCircle2,
   Bell,
@@ -27,6 +26,7 @@ import {
 } from "../services/homeDataService";
 import { KpiTrendChart } from "./KpiTrendChart";
 import { KpiRing } from "./KpiRing";
+import { TeamResultsCard } from "./TeamResultsCard";
 import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
@@ -78,7 +78,6 @@ const EMPTY_HOME_DATA: HomeData = {
   rankedTeam: [],
   todayFollowUps: [],
   upcomingFollowUps: [],
-  kickFollowUps: [],
   copyFollowUps: [],
 };
 
@@ -369,26 +368,6 @@ export function TodayScreen({
         ),
       });
     });
-    data.kickFollowUps.forEach((st) => {
-      timelineItems.push({
-        key: `kick-${st.id}`,
-        slot: "すぐ",
-        sort: -500,
-        node: (
-          <button type="button" onClick={() => onNavigateTab("customers")} className={rowCard}>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-full bg-kick-soft px-2 py-0.5 text-[11px] font-semibold text-kick-text">キック後フォロー</span>
-                <span className="rounded-full bg-error-soft px-2 py-0.5 text-[11px] font-semibold text-error-text">期限切れ</span>
-              </div>
-              <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
-              {st.situation && <p className="mt-0.5 truncate text-xs font-medium text-sub">{st.situation}</p>}
-            </div>
-            <span className="shrink-0 text-xs font-medium text-sub">顧客へ</span>
-          </button>
-        ),
-      });
-    });
     data.copyFollowUps.forEach((st) => {
       // メール・DM を送ってから3日が期限。過ぎたら、返事がなければ追いメールなどで対応する
       const dl = deadlineOf(st.handlingStartedAt, CONTACT_WAIT_DAYS);
@@ -441,9 +420,9 @@ export function TodayScreen({
   }
   timelineItems.sort((a, b) => a.sort - b.sort);
 
-  // 上の帯の言葉：今日のやることの数（取材のあとのタスク＋返事待ち・追いメール＋キック後フォロー＋今日の再対応）
+  // 上の帯の言葉：今日のやることの数（取材のあとのタスク＋返事待ち・追いメール＋今日の再対応）
   const todoCount =
-    interviewTasks.openCount + data.copyFollowUps.length + data.kickFollowUps.length + data.todayFollowUps.length;
+    interviewTasks.openCount + data.copyFollowUps.length + data.todayFollowUps.length;
   const hour = Math.floor(nowMin / 60);
   const greeting = hour < 11 ? "おはようございます" : hour < 18 ? "こんにちは" : "おつかれさまです";
   const weekDays = [-3, -2, -1, 0, 1, 2, 3].map((n) => shiftDateString(selectedDate, n));
@@ -930,36 +909,8 @@ export function TodayScreen({
                 </section>
               )}
 
-              {/* チーム順位（リーダー時のみ） */}
-              {isLeader && (
-                <div className="rounded-card bg-surface p-4 shadow-card">
-                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
-                    <Award className="h-4 w-4 text-main-text" />
-                    <span>チーム順位一覧（{data.monthLabel}・契約件数）</span>
-                  </p>
-                  {data.rankedTeam.length === 0 ? (
-                    <p className="text-xs font-medium text-sub">
-                      この月の訪問・契約データはまだありません。
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-line">
-                      {data.rankedTeam.map((row) => (
-                        <div key={row.uid} className="flex items-center justify-between py-2 text-xs">
-                          <div className="flex items-center gap-2 font-semibold">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] text-white">
-                              {row.rank}
-                            </span>
-                            <span>{row.name}</span>
-                          </div>
-                          <span className="font-medium tabular-nums text-sub">
-                            契約 {row.contracts}件 ・ 訪問 {row.visits}件
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* チーム成績（メンバー全員が見られる） */}
+              <TeamResultsCard uid={profile.uid} date={selectedDate} />
             </div>
           </div>
         </div>
