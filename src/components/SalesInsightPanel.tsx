@@ -65,10 +65,50 @@ export interface SalesInsightTarget {
   placeId?: string;
 }
 
-const insightCache = new Map<
-  string,
-  { details: PlaceSalesDetails; insight: SalesInsightResult | null; error?: string }
->();
+type CachedInsight = { details: PlaceSalesDetails; insight: SalesInsightResult | null; error?: string };
+
+/** 開いている間の覚え（エラーも含む） */
+const insightCache = new Map<string, CachedInsight>();
+
+/**
+ * 作った営業文は、この端末にお店ごとに保存する（開き直しても一瞬で出す。「再分析」を押したときだけ作り直す）。
+ * 顧客データ（Firestore）には書かない。古いものから消して、多くても120件・30日まで。
+ */
+const SAVED_KEY = "gurupo_sales_insight_v1";
+const SAVED_MAX = 120;
+const SAVED_DAYS = 30;
+
+type SavedEntry = { details: PlaceSalesDetails; insight: SalesInsightResult; savedAt: number };
+
+function readSaved(): Record<string, SavedEntry> {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY);
+    const obj = raw ? (JSON.parse(raw) as unknown) : null;
+    return obj && typeof obj === "object" ? (obj as Record<string, SavedEntry>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadSavedInsight(key: string): SavedEntry | null {
+  const e = readSaved()[key];
+  if (!e || !e.insight || !Array.isArray(e.insight.strengths) || !e.insight.slots) return null;
+  if (Date.now() - e.savedAt > SAVED_DAYS * 86_400_000) return null;
+  return e;
+}
+
+function saveInsight(key: string, details: PlaceSalesDetails, insight: SalesInsightResult) {
+  try {
+    const all = readSaved();
+    all[key] = { details, insight, savedAt: Date.now() };
+    const keys = Object.keys(all).sort((x, y) => all[y].savedAt - all[x].savedAt);
+    keys.slice(SAVED_MAX).forEach((k) => delete all[k]);
+    localStorage.setItem(SAVED_KEY, JSON.stringify(all));
+  } catch {
+    // 保存できない端末（容量いっぱい・プライベートモード）でも、開いている間は使える
+  }
+}
+
 
 function normalizeExternalWebsiteUrl(url?: string): string | null {
   if (!url) return null;
@@ -121,20 +161,28 @@ export function SalesInsightPanel({
   const [error, setError] = useState("");
   const [scriptTab, setScriptTab] = useState<ScriptMode>("dm");
   const [copiedMode, setCopiedMode] = useState<ScriptMode | null>(null);
-  const [reloadNonce, setReloadNonce] = useState(0);
+  // 「再分析」を押した回数（お店ごと。別のお店に切り替えたら 0 に戻る）
+  const [reload, setReload] = useState<{ key: string; n: number }>({ key: "", n: 0 });
 
-  const cacheKey = `v5:${target.placeId || target.id}:${target.name}`;
+  // 名乗り（営業担当の名前）も文に入るので、覚える単位に入れる
+  const cacheKey = `v5:${target.placeId || target.id}:${target.name}:${salesRepName}`;
+  const reloadNonce = reload.key === cacheKey ? reload.n : 0;
   const instagramSearchUrl = buildInstagramSearchUrl(target.name, target.address);
   const officialWebsiteUrl = normalizeExternalWebsiteUrl(details?.website);
 
   useEffect(() => {
     let cancelled = false;
     // 店舗切替時に前の店舗のWebサイトURLや分析結果が残らないよう即座にリセット
-    setDetails(null);
-    setInsight(null);
+    // 「再分析」のときは、前の文を出したまま作り直す（作り直している間も読める）
+    const keepPrevious = reloadNonce > 0;
+    if (!keepPrevious) {
+      setDetails(null);
+      setInsight(null);
+    }
     setError("");
 
-    const cached = reloadNonce === 0 ? insightCache.get(cacheKey) : undefined;
+    const saved = reloadNonce === 0 ? loadSavedInsight(cacheKey) : null;
+    const cached = reloadNonce === 0 ? insightCache.get(cacheKey) ?? (saved ? { details: saved.details, insight: saved.insight } : undefined) : undefined;
     if (cached) {
       setDetails(cached.details);
       setInsight(cached.insight);
@@ -164,6 +212,7 @@ export function SalesInsightPanel({
           if (cancelled) return;
           setInsight(generated);
           insightCache.set(cacheKey, { details: fetchedDetails, insight: generated });
+          saveInsight(cacheKey, fetchedDetails, generated);
         } catch (geminiErr) {
           if (cancelled) return;
           const msg =
@@ -171,7 +220,8 @@ export function SalesInsightPanel({
               ? geminiErr.message
               : "強み・営業スクリプトの生成に失敗しました。";
           setError(msg);
-          insightCache.set(cacheKey, {
+          // 作り直しに失敗しても、前にできた文は消さない
+          if (!insightCache.get(cacheKey)?.insight) insightCache.set(cacheKey, {
             details: fetchedDetails,
             insight: null,
             error: msg,
@@ -179,7 +229,7 @@ export function SalesInsightPanel({
         }
       } catch (placeErr) {
         if (cancelled) return;
-        setDetails({
+        if (!keepPrevious) setDetails({
           placeId: target.placeId,
           name: target.name,
           address: target.address,
@@ -256,7 +306,7 @@ export function SalesInsightPanel({
         <button
           type="button"
           disabled={loading}
-          onClick={() => setReloadNonce((n) => n + 1)}
+          onClick={() => setReload((r) => ({ key: cacheKey, n: (r.key === cacheKey ? r.n : 0) + 1 }))}
           className="inline-flex min-h-[32px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-sub active:opacity-80 disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
@@ -312,7 +362,7 @@ export function SalesInsightPanel({
         </div>
       )}
 
-      {loading ? (
+      {loading && !insight ? (
         <div role="status" aria-live="polite" className="overflow-hidden rounded-control bg-surface shadow-card">
           <div aria-hidden="true" className="gurupo-brand-band h-1.5" />
           <div className="space-y-3 p-4">
@@ -350,6 +400,12 @@ export function SalesInsightPanel({
 
           {insight && (
             <div className="space-y-3">
+              {loading && (
+                <p role="status" className="flex items-center gap-1.5 text-xs text-sub">
+                  <RefreshCw className="h-3 w-3 animate-spin motion-reduce:animate-none" />
+                  <span>作り直し中（できるまで前の文を表示）</span>
+                </p>
+              )}
               {/* 営業スクリプト（DM／メール／テレアポ） */}
               <div className="gurupo-card-stagger overflow-hidden rounded-control bg-surface shadow-card">
                 <div aria-hidden="true" className="gurupo-brand-band h-1.5" />
