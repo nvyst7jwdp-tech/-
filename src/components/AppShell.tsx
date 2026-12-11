@@ -99,7 +99,7 @@ export function AppShell({
         </header>
         )}
 
-        <main className="gurupo-app-scroll relative min-h-0 flex-1 px-3 pb-4 pt-2">
+        <main className="gurupo-app-scroll gurupo-dots relative min-h-0 flex-1 px-3 pb-4 pt-2">
           {session.pendingResume && !session.isSessionActive && (
             <header className="-mx-3 -mt-2 mb-2 border-b-2 border-line bg-surface px-4 py-2">
               <div className="mt-2 flex items-center justify-between gap-2 rounded-control border-2 border-main bg-main-soft px-3 py-2 text-xs">

@@ -40,6 +40,7 @@ import {
   Globe,
   MapPin,
 } from "lucide-react";
+import { QDecor, Q_CARD, qPill } from "./QDecor";
 import type { UserProfile } from "../types/gurupo";
 import {
   computeFallbackScoreCard,
@@ -163,10 +164,11 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
   return (
     <section
       data-gurupo-voicememo="gurupo-voicememo"
-      className="space-y-2 rounded-card border border-line bg-surface p-3.5 shadow-sm"
+      className={`${Q_CARD} space-y-2 p-3.5`}
     >
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-        <Mic className="h-4 w-4 text-main-text" />
+      <QDecor tone="main" icon={Mic} />
+      <p className={qPill("main")}>
+        <Mic className="h-3.5 w-3.5" />
         <span>録音はボイスメモで</span>
       </p>
       <p className="text-xs font-medium text-sub">
@@ -203,10 +205,11 @@ function VoiceMemoStopPrompt({ onDone, autoCalled = false }: { onDone: () => voi
   return (
     <section
       data-gurupo-voicememo-stop="gurupo-voicememo-stop"
-      className="space-y-2 rounded-card border border-line bg-surface p-3.5 shadow-sm"
+      className={`${Q_CARD} space-y-2 p-3.5`}
     >
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-        <Mic className="h-4 w-4 text-main-text" />
+      <QDecor tone="main" icon={Mic} />
+      <p className={qPill("main")}>
+        <Mic className="h-3.5 w-3.5" />
         <span>ボイスメモで録音を止めてください</span>
       </p>
       <p className="text-xs font-medium text-sub">
@@ -991,12 +994,11 @@ export function RecordingScreen({
         {/* ステップの中身：進んだら右から、戻ったら左から（left と opacity だけ） */}
         <div key={step} className={stepMotionClass}>
         {step === 1 && (
-          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-main text-xs text-white">
-                1
-              </span>
-              <span>ぐるポについて</span>
+          <section className={`${Q_CARD} space-y-3 p-4`}>
+            <QDecor tone="main" icon={Store} />
+            <h2 className={qPill("main")}>
+              <Store className="h-3.5 w-3.5" />
+              <span>1. ぐるポについて</span>
             </h2>
             <p className="text-xs font-medium leading-relaxed text-sub">
               まずはご挨拶と本日の流れをお伝えします。お店の魅力をグルメ好きに届けるための取材であることを共有し、安心感を持っていただきましょう。
@@ -1017,9 +1019,10 @@ export function RecordingScreen({
         )}
 
         {step === 2 && (
-          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
-              <Camera className="h-5 w-5 text-main-text" />
+          <section className={`${Q_CARD} space-y-3 p-4`}>
+            <QDecor tone="appo" icon={Camera} />
+            <h2 className={qPill("appo")}>
+              <Camera className="h-3.5 w-3.5" />
               <span>2. 撮影チェックリスト</span>
             </h2>
             <p className="text-xs font-medium text-sub">
@@ -1095,10 +1098,11 @@ export function RecordingScreen({
         )}
 
         {step === 3 && (
-          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
+          <section className={`${Q_CARD} space-y-3 p-4`}>
+            <QDecor tone="accent" icon={MessageSquareText} />
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-semibold">
-                <MessageSquareText className="h-5 w-5 text-main-text" />
+              <h2 className={qPill("accent")}>
+                <MessageSquareText className="h-3.5 w-3.5" />
                 <span>3. インタビュー</span>
               </h2>
             </div>
@@ -1233,9 +1237,10 @@ export function RecordingScreen({
         )}
 
         {step === 4 && (
-          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
-              <FileText className="h-5 w-5 text-main-text" />
+          <section className={`${Q_CARD} space-y-3 p-4`}>
+            <QDecor tone="listing" icon={FileText} />
+            <h2 className={qPill("listing")}>
+              <FileText className="h-3.5 w-3.5" />
               <span>4. ぐるポの説明（トークスクリプト）</span>
             </h2>
             <p className="text-xs font-medium text-sub">
@@ -1277,9 +1282,10 @@ export function RecordingScreen({
         )}
 
         {step === 5 && (
-          <section className="space-y-4 rounded-card border border-line bg-surface p-4">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
-              <CheckCircle2 className="h-5 w-5 text-success" />
+          <section className={`${Q_CARD} space-y-4 p-4`}>
+            <QDecor tone="contract" icon={CheckCircle2} />
+            <h2 className={qPill("contract")}>
+              <CheckCircle2 className="h-3.5 w-3.5" />
               <span>5. 今後について（取材完了）</span>
             </h2>
             <p className="text-xs font-medium text-sub">
@@ -1493,7 +1499,8 @@ export function RecordingScreen({
           </button>
         </div>
 
-        <section className="rounded-card border border-line bg-surface p-4">
+        <section className={`${Q_CARD} p-4`}>
+          <QDecor tone="main" icon={FileText} />
           <div className="flex items-start justify-between gap-2">
             <h2 className="text-base font-semibold text-ink">{selectedDetail.title}</h2>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -1694,10 +1701,11 @@ export function RecordingScreen({
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
               {/* 取材採点カード（Claude で取り込んだ記録は、Claude が採点したときだけ出す） */}
               {(selectedDetail.analysisSource !== "manus" || selectedDetail.scoreCard) && (
-              <section className="rounded-card border border-line bg-surface p-4 shadow-sm">
+              <section className={`${Q_CARD} p-4`}>
+                <QDecor tone="accent" icon={ListChecks} />
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-sub">取材パフォーマンス採点</p>
+                    <p className={qPill("accent")}>取材パフォーマンス採点</p>
                     {SCORE_SCHEME_BADGE[getScoreScheme(score)] && (
                       <p className="mt-0.5 inline-block rounded-badge bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-sub">
                         {SCORE_SCHEME_BADGE[getScoreScheme(score)]}

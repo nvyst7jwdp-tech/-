@@ -1144,7 +1144,7 @@ export function StoresScreen({
           ) : (
             <div className="space-y-3">
               {filteredCustomers.map((store) => (
-                <article key={store.id} className="rounded-card border border-line bg-surface p-4">
+                <article key={store.id} className="rounded-card bg-surface p-4 shadow-card">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-1">
                       <span className={`rounded-badge px-2 py-1 text-xs font-semibold ${getStatusToken(store.status).badgeClass}`}>

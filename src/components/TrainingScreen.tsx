@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Award, ChevronRight, Dices, Layers, Search, Shuffle, Sparkles } from "lucide-react";
+import { QDecor, Q_CARD, qPill } from "./QDecor";
 import {
   PRODUCT_GENRES,
   type ProductGenre,
@@ -314,10 +315,11 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
       </div>
 
       {/* 今日のおすすめ・おまかせで選ぶ */}
-      <div className="rounded-card border-2 border-main/30 bg-surface p-4 shadow-xs">
+      <div className={`${Q_CARD} p-4`}>
+        <QDecor tone="main" icon={Dices} />
         <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-accent">
-            <Dices className="h-4 w-4 text-main" aria-hidden="true" />
+          <p className={qPill("main")}>
+            <Dices className="h-3.5 w-3.5" aria-hidden="true" />
             {spin.spinning ? "えらんでいます…" : spin.landed ? "これに決まり！" : "今日のおすすめ"}
           </p>
           {pool.length > 0 && <span className="text-xs text-sub">まだ済んでいない商材 {pool.length}件から</span>}

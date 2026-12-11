@@ -13,6 +13,7 @@ import {
   Pencil,
   Store,
 } from "lucide-react";
+import { QDecor, Q_CARD } from "./QDecor";
 import type { UserProfile } from "../types/gurupo";
 import {
   createManualVisitSchedule,
@@ -439,7 +440,8 @@ export function VisitScreen({
       </div>
 
       {/* カレンダー本体（週表示 / 月表示） */}
-      <section className="space-y-3 rounded-card border border-line bg-surface p-3.5">
+      <section className={`${Q_CARD} space-y-3 p-3.5`}>
+        <QDecor tone="appo" icon={CalendarIcon} />
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             <button
@@ -563,7 +565,7 @@ export function VisitScreen({
             return (
               <article
                 key={ev.id}
-                className="space-y-2 rounded-card border border-line bg-surface p-3.5"
+                className="space-y-2 rounded-card bg-surface p-3.5 shadow-card"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">

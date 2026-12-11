@@ -936,7 +936,7 @@ details[open] > .sd-notes {
   white-space: nowrap;
 }
 
-/* ホームの地の細かい点の模様（Q案の飾り）。色と模様だけで、動きは付けない */
+/* アプリ全体の地の細かい点の模様（Q案の飾り。AppShell のスクロールする所に付ける）。色と模様だけで、動きは付けない */
 .gurupo-dots {
   background-image: radial-gradient(color-mix(in srgb, var(--color-line-strong) 40%, transparent) 1px, transparent 1.3px);
   background-size: 16px 16px;
