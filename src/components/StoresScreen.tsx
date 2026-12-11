@@ -76,10 +76,11 @@ import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/con
 import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
 import { GenreTile } from "./GenreTile";
-import { GENRE_BUCKETS, resolveStoreGenre } from "../lib/genreMark";
+import { resolveStoreGenre } from "../lib/genreMark";
 import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
+import { CustomerFilterBar } from "./CustomerFilterBar";
 import { useSheetDrag } from "../lib/useSheetDrag";
 import type { SheetLevel } from "../lib/useSheetDrag";
 
@@ -151,7 +152,7 @@ export function StoresScreen({
   const [searchText, setSearchText] = useState("");
   const [prefFilter, setPrefFilter] = useState("すべて");
   const [cityFilter, setCityFilter] = useState("すべて");
-  const [genreFilter, setGenreFilter] = useState("すべて");
+  const [genreFilters, setGenreFilters] = useState<string[]>([]);
   // AI のジャンル判定が終わったら描き直す
   const [aiGenreVersion, setAiGenreVersion] = useState(0);
   // この画面で、推し量ったジャンルの保存をすでに試した店
@@ -383,12 +384,12 @@ export function StoresScreen({
     searchText.trim() !== "" ||
     prefFilter !== "すべて" ||
     cityFilter !== "すべて" ||
-    genreFilter !== "すべて";
+    genreFilters.length > 0;
   const resetCustomerFilters = () => {
     setStatusFilter("すべて");
     setSearchText("");
     setPrefFilter("すべて");
-    setGenreFilter("すべて");
+    setGenreFilters([]);
     setCityFilter("すべて");
   };
 
@@ -419,7 +420,7 @@ export function StoresScreen({
       const resolved = resolveStoreGenre(s.genre, s.name);
       const genreLabel = resolved.bucket?.label ?? "";
       const matchGenre =
-        genreFilter === "すべて" || (genreFilter === "判定中" ? !genreLabel : genreLabel === genreFilter);
+        genreFilters.length === 0 || genreFilters.includes(genreLabel || "判定中");
       const matchQuery =
         !q ||
         s.name.toLowerCase().includes(q) ||
@@ -433,7 +434,7 @@ export function StoresScreen({
       return matchStatus && matchGenre && matchQuery && matchPref && matchCity;
     });
     // aiGenreVersion：AI の判定が増えたら絞り込みをやり直す
-  }, [scopedStores, statusFilter, searchText, prefFilter, cityFilter, genreFilter, aiGenreVersion]);
+  }, [scopedStores, statusFilter, searchText, prefFilter, cityFilter, genreFilters, aiGenreVersion]);
 
   // ジャンルの区分ごとの店数（絞り込みの選択肢に出す）
   const genreCounts = useMemo(() => {
@@ -994,35 +995,35 @@ export function StoresScreen({
       {/* ==================== 顧客（登録済み）セクション ==================== */}
       {sectionTab === "customers" && (
         <div className="space-y-3.5">
-          {/* 表示範囲切替（自分の店舗 / チーム全体） */}
-          <div
-            role="group"
-            aria-label="顧客の表示範囲"
-            className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1"
-          >
-            <button
-              type="button"
-              onClick={() => setScopeFilter("mine")}
-              className={`min-h-[40px] rounded-control text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
-                effectiveScope === "mine"
-                  ? "bg-accent text-white"
-                  : "text-sub"
-              }`}
-            >
-              自分の店舗{loading ? "" : `（${mineStoreCount}）`}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopeFilter("team")}
-              className={`flex min-h-[40px] items-center justify-center gap-1 rounded-control text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
-                effectiveScope === "team"
-                  ? "bg-accent text-white"
-                  : "text-sub"
-              }`}
-            >
-              <span>チーム全体{loading ? "" : `（${stores.length}）`}</span>
-            </button>
-          </div>
+          {/* 絞り込み（A案：検索と、範囲・エリア・ジャンル・ステータスのボタン） */}
+          <CustomerFilterBar
+            value={{
+              scope: effectiveScope,
+              pref: prefFilter,
+              city: cityFilter,
+              genres: genreFilters,
+              status: statusFilter,
+              query: searchText,
+            }}
+            onChange={(next) => {
+              if (next.scope !== undefined) setScopeFilter(next.scope);
+              if (next.pref !== undefined) setPrefFilter(next.pref);
+              if (next.city !== undefined) setCityFilter(next.city);
+              if (next.genres !== undefined) setGenreFilters(next.genres);
+              if (next.status !== undefined) setStatusFilter(next.status);
+              if (next.query !== undefined) setSearchText(next.query);
+            }}
+            onReset={resetCustomerFilters}
+            resultCount={filteredCustomers.length}
+            mineCount={mineStoreCount}
+            teamCount={stores.length}
+            prefectures={prefectureOptions}
+            citiesOf={() => cityOptions}
+            genreCounts={genreCounts}
+            viewMode={customerViewMode}
+            onViewModeChange={setCustomerViewMode}
+            loading={loading}
+          />
 
           {!loading && effectiveScope === "mine" && mineStoreCount === 0 && (
             <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-4 text-center">
@@ -1054,105 +1055,6 @@ export function StoresScreen({
               </button>
             </div>
           )}
-
-          {/* 顧客キーワード検索＋地図/一覧切替 */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sub" />
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="登録済み顧客を絞り込み"
-                className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface pl-9 pr-3 text-sm font-medium focus:border-main focus:outline-none"
-              />
-            </div>
-            <div className="flex rounded-control border-2 border-line bg-surface-2 p-0.5 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setCustomerViewMode("map")}
-                className={`min-h-[40px] rounded-badge px-3 ${
-                  customerViewMode === "map" ? "bg-accent text-white" : "text-sub"
-                }`}
-              >
-                地図
-              </button>
-              <button
-                type="button"
-                onClick={() => setCustomerViewMode("list")}
-                className={`min-h-[40px] rounded-badge px-3 ${
-                  customerViewMode === "list" ? "bg-accent text-white" : "text-sub"
-                }`}
-              >
-                一覧
-              </button>
-            </div>
-          </div>
-
-          {/* 地域絞り込み（都道府県 → 市区町村）とジャンル */}
-          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:grid-cols-3">
-            <select
-              aria-label="都道府県で絞り込み"
-              value={prefFilter}
-              onChange={(e) => {
-                setPrefFilter(e.target.value);
-                setCityFilter("すべて");
-              }}
-              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink focus:border-main focus:outline-none"
-            >
-              {prefectureOptions.map((pref) => (
-                <option key={pref} value={pref}>
-                  {pref === "すべて" ? "都道府県：すべて" : pref}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="市区町村で絞り込み"
-              value={cityFilter}
-              disabled={prefFilter === "すべて"}
-              onChange={(e) => setCityFilter(e.target.value)}
-              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink focus:border-main focus:outline-none disabled:bg-surface-2 disabled:text-sub"
-            >
-              {cityOptions.map((city) => (
-                <option key={city} value={city}>
-                  {city === "すべて" ? "市区町村：すべて" : city}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="ジャンルで絞り込み"
-              value={genreFilter}
-              onChange={(e) => setGenreFilter(e.target.value)}
-              className="min-h-[40px] rounded-control border-2 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink focus:border-main focus:outline-none min-[360px]:col-span-2 md:col-span-1"
-            >
-              <option value="すべて">ジャンル：すべて</option>
-              {[...GENRE_BUCKETS.map((b) => b.label), "判定中"]
-                .filter((label) => (genreCounts.get(label) ?? 0) > 0 || label === genreFilter)
-                .map((label) => (
-                  <option key={label} value={label}>
-                    {label === "判定中" ? "ジャンル判定中" : label}（{genreCounts.get(label) ?? 0}）
-                  </option>
-                ))}
-            </select>
-          </div>
-
-          {/* ステータス絞り込み（4ステータスのみ） */}
-          <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
-            {(["すべて", ...STORE_STATUS_LIST] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`min-h-[38px] shrink-0 rounded-full border-2 px-3.5 text-xs font-semibold transition-opacity duration-100 active:opacity-80 ${
-                  statusFilter === st
-                    ? "border-main bg-main text-on-main"
-                    : "border-line bg-surface text-sub"
-                }`}
-              >
-                {st === "すべて" ? st : statusWithSymbol(st)}
-              </button>
-            ))}
-          </div>
 
           {loading ? (
             <p className="py-6 text-center text-xs font-medium text-sub">
