@@ -8,20 +8,47 @@ import {
   AlertCircle,
   Star,
   PhoneCall,
+  Phone,
+  Music2,
+  Share2,
+  Utensils,
   Mail,
 } from "lucide-react";
-import { fetchPlaceSalesDetails } from "../services/placesService";
+import { fetchPlaceSalesDetails, fetchStoreRichDetails, type StoreLinkItem } from "../services/placesService";
+import { buildContactLinks, type ContactKind } from "../lib/storeContactLinks";
 import { canCopyForStatus, type HandlingInfo } from "../lib/contactHandling";
 import type { CustomerStatus } from "./CustomerMap";
 import { claimStoreHandling } from "../services/storesService";
 import {
-  buildInstagramSearchUrl,
   generateSalesInsight,
   type PlaceSalesDetails,
   type SalesInsightResult,
 } from "../services/geminiSalesService";
 
 type ScriptMode = "dm" | "email" | "teleapo";
+
+/** 呼び出し元から渡す、お店の連絡先とリンク */
+export interface StoreLinksProp {
+  phone?: string;
+  email?: string;
+  websiteUrl?: string;
+  gourmetLinks?: StoreLinkItem[];
+  snsLinks?: StoreLinkItem[];
+  loading?: boolean;
+}
+
+/** パネルの中で取った連絡先とリンク（開いている間の覚え） */
+const linksCache = new Map<string, StoreLinksProp>();
+
+const CONTACT_ICON: Record<ContactKind, typeof Mail> = {
+  phone: Phone,
+  email: Mail,
+  website: Globe,
+  instagram: Instagram,
+  tiktok: Music2,
+  sns: Share2,
+  gourmet: Utensils,
+};
 
 const SCRIPT_TABS: { id: ScriptMode; label: string; title: string; Icon: typeof Mail }[] = [
   { id: "dm", label: "DM", title: "Instagram DM", Icon: Instagram },
@@ -110,12 +137,6 @@ function saveInsight(key: string, details: PlaceSalesDetails, insight: SalesInsi
 }
 
 
-function normalizeExternalWebsiteUrl(url?: string): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return null;
-  return trimmed;
-}
 
 async function copyText(text: string) {
   try {
@@ -139,6 +160,8 @@ export function SalesInsightPanel({
   registeredStoreId,
   registeredStoreStatus,
   onHandlingClaimed,
+  embedded = false,
+  links,
 }: {
   target: SalesInsightTarget;
   mapsApiKey: string;
@@ -152,6 +175,10 @@ export function SalesInsightPanel({
   registeredStoreStatus?: CustomerStatus;
   /** 対応中を記録できた直後に呼ぶ。呼び出し元の画面データを更新してバッジをすぐ出すため */
   onHandlingClaimed?: (storeId: string, handling: HandlingInfo) => void;
+  /** 下からの画面の中など、白い面の中に置くとき true（外枠・余白・影を付けない。枠の中に枠を作らないため） */
+  embedded?: boolean;
+  /** 呼び出し元ですでに取った連絡先とリンク（無ければパネルの中で取る） */
+  links?: StoreLinksProp;
 }) {
   const [handlingNotice, setHandlingNotice] = useState("");
   const [handlingFailed, setHandlingFailed] = useState(false);
@@ -167,8 +194,42 @@ export function SalesInsightPanel({
   // 名乗り（営業担当の名前）も文に入るので、覚える単位に入れる
   const cacheKey = `v5:${target.placeId || target.id}:${target.name}:${salesRepName}`;
   const reloadNonce = reload.key === cacheKey ? reload.n : 0;
-  const instagramSearchUrl = buildInstagramSearchUrl(target.name, target.address);
-  const officialWebsiteUrl = normalizeExternalWebsiteUrl(details?.website);
+  // 連絡先とリンク：呼び出し元が取ったものがあればそれを使い、無ければここで取る
+  const [ownLinks, setOwnLinks] = useState<StoreLinksProp | null>(null);
+  const linkKey = `${target.placeId || target.id}:${target.name}`;
+  useEffect(() => {
+    if (links !== undefined) return;
+    const cached = linksCache.get(linkKey);
+    if (cached) {
+      setOwnLinks(cached);
+      return;
+    }
+    let active = true;
+    setOwnLinks({ loading: true });
+    void fetchStoreRichDetails({ name: target.name, address: target.address, placeId: target.placeId, apiKey: mapsApiKey })
+      .then((res) => {
+        const v: StoreLinksProp = { phone: res.phone, email: res.email, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks };
+        linksCache.set(linkKey, v);
+        if (active) setOwnLinks(v);
+      })
+      .catch(() => {
+        if (active) setOwnLinks({});
+      });
+    return () => {
+      active = false;
+    };
+  }, [links, linkKey, target.name, target.address, target.placeId, mapsApiKey]);
+  const linkSource = links ?? ownLinks ?? {};
+  const linksLoading = Boolean(linkSource.loading);
+  const contactLinks = buildContactLinks({
+    name: target.name,
+    address: target.address,
+    phone: linkSource.phone || details?.phone,
+    email: linkSource.email,
+    websiteUrl: linkSource.websiteUrl || details?.website,
+    gourmetLinks: linkSource.gourmetLinks,
+    snsLinks: linkSource.snsLinks,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -296,7 +357,9 @@ export function SalesInsightPanel({
   return (
     <section
       aria-label="営業情報パネル"
-      className="gurupo-toast-pop space-y-3 rounded-card border border-line bg-surface p-4 shadow-card"
+      className={`gurupo-toast-pop space-y-3 ${
+        embedded ? "" : "rounded-card border border-line bg-surface p-4 shadow-card"
+      }`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
@@ -314,30 +377,31 @@ export function SalesInsightPanel({
         </button>
       </div>
 
-      {/* 外部公開情報リンク（WebサイトとInstagramを厳密に分離） */}
-      <div className="flex flex-wrap gap-2">
-        {officialWebsiteUrl && (
-          <a
-            key={`web-${cacheKey}`}
-            href={officialWebsiteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border-2 border-line-strong bg-surface px-3 text-xs font-semibold text-ink active:opacity-80"
-          >
-            <Globe className="h-3.5 w-3.5 text-main-text" />
-            <span>Webサイトを開く</span>
-          </a>
+      {/* お店の連絡先とリンク（電話・メール・Instagram・TikTok・公式サイト・グルメサイト） */}
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-sub">お店の連絡先とリンク</p>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          {contactLinks.map((l) => {
+            const Icon = CONTACT_ICON[l.kind];
+            const external = l.href.startsWith("http");
+            return (
+              <a
+                key={`${l.kind}-${l.href}`}
+                href={l.href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0 text-main-text" />
+                <span className="shrink-0">{l.label}</span>
+                {l.detail && <span className="truncate text-sub">{l.detail}</span>}
+              </a>
+            );
+          })}
+        </div>
+        {linksLoading && <p className="text-[11px] text-sub">メール・SNS・グルメサイトを探しています...</p>}
+        {!linksLoading && !contactLinks.some((l) => l.kind === "email") && (
+          <p className="text-[11px] text-sub">メールアドレスは見つかりませんでした（公式サイトの問い合わせ欄も確認してください）</p>
         )}
-        <a
-          key={`ig-${cacheKey}`}
-          href={instagramSearchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-control border-2 border-line bg-surface px-3 text-xs font-semibold text-ink active:opacity-80"
-        >
-          <Instagram className="h-3.5 w-3.5 text-main-text" />
-          <span>Instagram候補を検索</span>
-        </a>
       </div>
 
       {/* 取得できた評価・属性サマリー */}
@@ -364,7 +428,7 @@ export function SalesInsightPanel({
 
       {loading && !insight ? (
         <div role="status" aria-live="polite" className="overflow-hidden rounded-control bg-surface shadow-card">
-          <div aria-hidden="true" className="gurupo-brand-band h-1.5" />
+          <div aria-hidden="true" className="gurupo-brand-band mx-3 mt-3 h-1 rounded-full" />
           <div className="space-y-3 p-4">
             <p className="text-xs text-sub">お店の情報から営業文を作っています...</p>
             <div aria-hidden="true" className="space-y-2">
@@ -408,7 +472,7 @@ export function SalesInsightPanel({
               )}
               {/* 営業スクリプト（DM／メール／テレアポ） */}
               <div className="gurupo-card-stagger overflow-hidden rounded-control bg-surface shadow-card">
-                <div aria-hidden="true" className="gurupo-brand-band h-1.5" />
+                <div aria-hidden="true" className="gurupo-brand-band mx-3 mt-3 h-1 rounded-full" />
                 <div className="space-y-3 p-3">
                   <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">
                     <span

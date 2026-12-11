@@ -5,7 +5,7 @@ import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/
 import type { StoreRecord } from "../services/storesService";
 import { fetchStoreRichDetails, type CategorizedStorePhoto, type ExternalReviewSource, type MapAreaBounds } from "../services/placesService";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
-import { SalesInsightPanel } from "./SalesInsightPanel";
+import { SalesInsightPanel, type StoreLinksProp } from "./SalesInsightPanel";
 import { getStatusToken } from "../lib/statusTokens";
 import type { HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
@@ -458,6 +458,8 @@ export function CustomerMap({
   const [candWarning, setCandWarning] = useState<AppointmentConflictWarning | null>(null);
   const [richPhotos, setRichPhotos] = useState<CategorizedStorePhoto[]>([]);
   const [richReviews, setRichReviews] = useState<ExternalReviewSource[]>([]);
+  // 営業情報パネルに出す連絡先とリンク（電話・メール・SNS・グルメサイト）
+  const [richLinks, setRichLinks] = useState<StoreLinksProp | null>(null);
   const [loadingRich, setLoadingRich] = useState(false);
   const [detailExpanded, setDetailExpanded] = useState(false);
   const nowTick = useNowTick(60000);
@@ -488,6 +490,7 @@ export function CustomerMap({
     }
     let cancelled = false;
     setLoadingRich(true);
+    setRichLinks(null);
     void fetchStoreRichDetails({
       name: target.name,
       address: target.address,
@@ -498,6 +501,7 @@ export function CustomerMap({
         if (cancelled) return;
         setRichPhotos(res.photos);
         setRichReviews(res.reviewSources);
+        setRichLinks({ phone: res.phone, email: res.email, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks });
       })
       .finally(() => {
         if (!cancelled) setLoadingRich(false);
@@ -1081,6 +1085,7 @@ export function CustomerMap({
           salesRepName={salesRepName}
           profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
           registeredStoreId={selectedCustomer.id}
+          links={richLinks ?? { loading: loadingRich }}
           registeredStoreStatus={selectedCustomer.status}
           onHandlingClaimed={onHandlingClaimed}
         />
@@ -1328,6 +1333,7 @@ export function CustomerMap({
           mapsApiKey={apiKey}
           geminiApiKey={geminiApiKey}
           salesRepName={salesRepName}
+          links={richLinks ?? { loading: loadingRich }}
         />
       )}
 

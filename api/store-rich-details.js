@@ -32,7 +32,8 @@ export default async function handler(req, res) {
 1. links: 店舗の公式・関連リンクを3種類に分類して実際のURL（https://...）を抽出する（存在しない場合は空文字・空配列）。
    - websiteUrl: 公式ホームページ・公式サイトのURL（食べログやInstagramではない店舗独自サイト）
    - gourmetLinks: 食べログ・ホットペッパーグルメ・Retty・ぐるなび等のグルメサイトURL配列（{ "label": "食べログ", "url": "https://..." }）
-   - snsLinks: 公式Instagram（https://www.instagram.com/... のアカウント直URLを最優先）・X(Twitter)・Facebook・TikTok等の公式SNS URL配列（{ "label": "Instagram", "url": "https://www.instagram.com/..." }）
+   - snsLinks: 公式Instagram（https://www.instagram.com/アカウント名/ のアカウント直URLを最優先。投稿のURLではなくアカウントのURL）・TikTok（https://www.tiktok.com/@アカウント名）・X(Twitter)・Facebook・LINE等の公式SNS URL配列（{ "label": "Instagram", "url": "https://www.instagram.com/..." }）
+   - email: お店の問い合わせ用メールアドレス。公式サイト・グルメサイト・SNSのプロフィールに実際に書かれているものだけ。見つからなければ空文字（推測して作らない）
 2. photos: この店舗の実際の写真URL（https://...）を最大100枚まで抽出し、被写体を見て以下の5カテゴリに正確に分類する。
    - "料理": 料理・ドリンク・スイーツ・盛り付けが写っている写真（料理写真を絶対に「内装」に分類しないこと。**料理は最低10〜20枚以上と多めに取得**）
    - "メニュー": メニュー表・お品書き・価格表・券売機など（最低1枚以上）
@@ -49,6 +50,7 @@ export default async function handler(req, res) {
   "websiteUrl": "https://...",
   "gourmetLinks": [{ "label": "食べログ", "url": "https://tabelog.com/..." }],
   "snsLinks": [{ "label": "Instagram", "url": "https://www.instagram.com/..." }],
+  "email": "",
   "photos": [
     { "category": "料理", "url": "https://..." }
   ],
@@ -162,7 +164,14 @@ export default async function handler(req, res) {
           .map((l) => ({ label: String(l.label || "公式SNS").trim(), url: String(l.url).trim() }))
       : [];
 
-    return res.status(200).json({ websiteUrl, gourmetLinks, snsLinks, photos, reviewSources });
+    // メールアドレスは形の正しいものだけ（例の値は使わない）
+    const rawEmail = String(parsed.email || "").trim();
+    const email =
+      /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(rawEmail) && !/example\.(com|jp)$/i.test(rawEmail)
+        ? rawEmail
+        : "";
+
+    return res.status(200).json({ websiteUrl, gourmetLinks, snsLinks, email, photos, reviewSources });
   } catch {
     return res.status(200).json({ photos: [], reviewSources: [] });
   }

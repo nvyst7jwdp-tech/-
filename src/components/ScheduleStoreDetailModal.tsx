@@ -287,6 +287,14 @@ export function ScheduleStoreDetailModal({
               salesRepName={salesRepName}
               profile={salesRepUid ? { uid: salesRepUid, name: salesRepName } : undefined}
               registeredStoreId={storeRecord?.id}
+              links={{
+                phone: resolvedPhone || undefined,
+                email: rich?.email,
+                websiteUrl: rich?.websiteUrl,
+                gourmetLinks: rich?.gourmetLinks,
+                snsLinks: rich?.snsLinks,
+                loading: loadingRich,
+              }}
               registeredStoreStatus={storeRecord?.status}
               onHandlingClaimed={(_storeId, handling) => setClaimedHandling(handling)}
             />
