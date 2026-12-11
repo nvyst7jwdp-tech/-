@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   Globe,
   Instagram,
   Copy,
-  Check,
   RefreshCw,
-  Loader2,
   AlertCircle,
   Star,
   PhoneCall,
@@ -22,6 +20,43 @@ import {
   type PlaceSalesDetails,
   type SalesInsightResult,
 } from "../services/geminiSalesService";
+
+type ScriptMode = "dm" | "email" | "teleapo";
+
+const SCRIPT_TABS: { id: ScriptMode; label: string; title: string; Icon: typeof Mail }[] = [
+  { id: "dm", label: "DM", title: "Instagram DM", Icon: Instagram },
+  { id: "email", label: "メール", title: "メール", Icon: Mail },
+  { id: "teleapo", label: "テレアポ", title: "テレアポ（5つの流れ）", Icon: PhoneCall },
+];
+
+/** コピーボタン。押すと「✓ コピーしました」になり、軽く弾む（2秒で元に戻る）。動きを減らす設定では弾まない */
+function CopyButton({ copied, disabled, onCopy }: { copied: boolean; disabled: boolean; onCopy: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!copied || !ref.current) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    // 押したボタンだけを一瞬弾ませる（index.css には transform を書かない決まりのため、ここで動かす）
+    ref.current.animate?.(
+      [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(0.98)" }, { transform: "scale(1)" }],
+      { duration: 280, easing: "ease-out" }
+    );
+  }, [copied]);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      disabled={disabled}
+      onClick={onCopy}
+      aria-live="polite"
+      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-control px-4 text-xs font-semibold disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] ${
+        copied ? "bg-success text-white" : "bg-main text-on-main"
+      }`}
+    >
+      {!copied && <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? "✓ コピーしました" : "コピー"}</span>
+    </button>
+  );
+}
 
 export interface SalesInsightTarget {
   id: string;
@@ -84,11 +119,11 @@ export function SalesInsightPanel({
   const [details, setDetails] = useState<PlaceSalesDetails | null>(null);
   const [insight, setInsight] = useState<SalesInsightResult | null>(null);
   const [error, setError] = useState("");
-  const [scriptTab, setScriptTab] = useState<"dm" | "email" | "teleapo">("dm");
-  const [copiedMode, setCopiedMode] = useState<"dm" | "email" | "teleapo" | null>(null);
+  const [scriptTab, setScriptTab] = useState<ScriptMode>("dm");
+  const [copiedMode, setCopiedMode] = useState<ScriptMode | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  const cacheKey = `v4:${target.placeId || target.id}:${target.name}`;
+  const cacheKey = `v5:${target.placeId || target.id}:${target.name}`;
   const instagramSearchUrl = buildInstagramSearchUrl(target.name, target.address);
   const officialWebsiteUrl = normalizeExternalWebsiteUrl(details?.website);
 
@@ -173,7 +208,7 @@ export function SalesInsightPanel({
   const copyBlocked =
     registeredStoreStatus !== undefined && !canCopyForStatus(registeredStoreStatus);
 
-  const handleCopy = async (mode: "dm" | "email" | "teleapo", text: string) => {
+  const handleCopy = async (mode: ScriptMode, text: string) => {
     if (copyBlocked) return;
     setHandlingNotice("");
     setHandlingFailed(false);
@@ -278,14 +313,23 @@ export function SalesInsightPanel({
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-control border border-line bg-surface py-5 text-xs font-medium text-sub">
-          <Loader2 className="h-4 w-4 animate-spin text-main-text" />
-          <span>強みと営業スクリプト（DM・メール・テレアポ）を生成中...</span>
+        <div role="status" aria-live="polite" className="overflow-hidden rounded-control bg-surface shadow-card">
+          <div aria-hidden="true" className="gurupo-brand-band h-1.5" />
+          <div className="space-y-3 p-4">
+            <p className="text-xs text-sub">お店の情報から営業文を作っています...</p>
+            <div aria-hidden="true" className="space-y-2">
+              <div className="gurupo-skeleton h-3 w-2/5 rounded-full" />
+              <div className="gurupo-skeleton h-3 w-full rounded-full" />
+              <div className="gurupo-skeleton h-3 w-11/12 rounded-full" />
+              <div className="gurupo-skeleton h-3 w-4/5 rounded-full" />
+              <div className="gurupo-skeleton h-3 w-3/5 rounded-full" />
+            </div>
+          </div>
         </div>
       ) : (
         <>
           {error && (
-            <div className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text">
+            <div className="flex items-start gap-2 rounded-control bg-error-soft p-3 text-xs font-semibold text-error-text">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -294,7 +338,7 @@ export function SalesInsightPanel({
           {handlingNotice && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-control border border-warning/40 bg-warning-soft p-3 text-xs font-semibold text-warning-text"
+              className="flex items-start gap-2 rounded-control bg-warning-soft p-3 text-xs font-semibold text-warning-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{handlingNotice}</span>
@@ -306,36 +350,96 @@ export function SalesInsightPanel({
 
           {insight && (
             <div className="space-y-3">
-              {/* 強み一覧 */}
-              <div className="rounded-control border border-line bg-surface p-3">
-                <p className="text-xs font-semibold text-ink">
-                  抽出された店舗の強み（{insight.strengths.length}件・上限なし）
-                </p>
-                <ul className="mt-2 space-y-1.5">
-                  {insight.strengths.map((s, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2 text-xs font-medium leading-relaxed text-sub"
-                    >
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-main" />
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
+              {/* 営業スクリプト（DM／メール／テレアポ） */}
+              <div className="gurupo-card-stagger overflow-hidden rounded-control bg-surface shadow-card">
+                <div aria-hidden="true" className="gurupo-brand-band h-1.5" />
+                <div className="space-y-3 p-3">
+                  <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">
+                    <span
+                      aria-hidden="true"
+                      className="gurupo-tab-slider absolute bottom-1 top-1 rounded-badge bg-main"
+                      style={{
+                        width: "calc((100% - 0.5rem) / 3)",
+                        left: `calc(0.25rem + ${SCRIPT_TABS.findIndex((t) => t.id === scriptTab)} * (100% - 0.5rem) / 3)`,
+                      }}
+                    />
+                    {SCRIPT_TABS.map((t) => {
+                      const on = scriptTab === t.id;
+                      const Icon = t.Icon;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          onClick={() => setScriptTab(t.id)}
+                          className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1 rounded-badge text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                            on ? "font-semibold text-on-main" : "font-medium text-sub"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          <span>{t.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(() => {
+                    const tab = SCRIPT_TABS.find((t) => t.id === scriptTab) ?? SCRIPT_TABS[0];
+                    const body =
+                      scriptTab === "dm"
+                        ? insight.instagramDm
+                        : scriptTab === "email"
+                        ? insight.emailBody
+                        : insight.teleapoScript;
+                    const copyValue =
+                      scriptTab === "email" ? `件名: ${insight.emailSubject}\n\n${insight.emailBody}` : body;
+                    return (
+                      <div key={scriptTab} className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-ink">{tab.title}</p>
+                          <CopyButton
+                            copied={copiedMode === scriptTab}
+                            disabled={copyBlocked}
+                            onCopy={() => void handleCopy(scriptTab, copyValue)}
+                          />
+                        </div>
+                        {scriptTab === "email" && (
+                          <p className="gurupo-card-stagger border-b border-line pb-2 text-xs font-semibold text-ink">
+                            件名：{insight.emailSubject}
+                          </p>
+                        )}
+                        <div className="space-y-2 bg-surface">
+                          {body.split(/\n{2,}/).map((para, i) => (
+                            <p
+                              key={i}
+                              className="gurupo-card-stagger whitespace-pre-wrap text-sm leading-relaxed text-ink"
+                              style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
+                            >
+                              {para}
+                            </p>
+                          ))}
+                        </div>
+                        {copyBlocked && (
+                          <p className="text-[11px] font-medium text-sub">
+                            このステータスの店はコピーできません（アポ獲得・契約済みなど）
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
               </div>
 
-              {/* 課題点・改善余地 */}
+              {/* 課題点・改善余地（営業文には入れない。営業担当が読むメモ） */}
               {Array.isArray(insight.challenges) && insight.challenges.length > 0 && (
-                <div className="rounded-control border border-warning/40 bg-warning-soft/70 p-3">
+                <div className="gurupo-card-stagger rounded-control bg-warning-soft p-3" style={{ animationDelay: "60ms" }}>
                   <p className="text-xs font-semibold text-warning-text">
-                    店舗の課題点・改善ポイント（{insight.challenges.length}件）
+                    メモ：お店の課題点・改善ポイント（{insight.challenges.length}件・営業文には入れていません）
                   </p>
                   <ul className="mt-2 space-y-1.5">
                     {insight.challenges.map((c, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2 text-xs font-medium text-warning-text"
-                      >
+                      <li key={idx} className="flex items-start gap-2 text-xs font-medium text-warning-text">
                         <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
                         <span>{c}</span>
                       </li>
@@ -344,153 +448,17 @@ export function SalesInsightPanel({
                 </div>
               )}
 
-              {/* 3種スクリプト切替タブ */}
-              <div className="space-y-2 rounded-control border border-line bg-surface p-3">
-                <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-2 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setScriptTab("dm")}
-                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-semibold ${
-                      scriptTab === "dm"
-                        ? "bg-main text-white"
-                        : "text-sub"
-                    }`}
-                  >
-                    <Instagram className="h-3 w-3" />
-                    <span>DM</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setScriptTab("email")}
-                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-semibold ${
-                      scriptTab === "email"
-                        ? "bg-accent text-white"
-                        : "text-sub"
-                    }`}
-                  >
-                    <Mail className="h-3 w-3" />
-                    <span>メール</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setScriptTab("teleapo")}
-                    className={`flex min-h-[34px] items-center justify-center gap-1 rounded-badge text-[11px] font-semibold ${
-                      scriptTab === "teleapo"
-                        ? "bg-accent text-white"
-                        : "text-sub"
-                    }`}
-                  >
-                    <PhoneCall className="h-3 w-3" />
-                    <span>テレアポ</span>
-                  </button>
-                </div>
-
-                {scriptTab === "dm" && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-ink">
-                        Instagram DM用スクリプト
-                      </p>
-                      <button
-                        type="button"
-                        disabled={copyBlocked}
-                        onClick={() => void handleCopy("dm", insight.instagramDm)}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white disabled:opacity-40 ${
-                          copiedMode === "dm" ? "bg-success" : "bg-main"
-                        }`}
-                      >
-                        {copiedMode === "dm" ? (
-                          <Check className="h-3.5 w-3.5" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        <span>{copiedMode === "dm" ? "コピー済み" : "コピー"}</span>
-                      </button>
-                    </div>
-                    <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
-                      {insight.instagramDm}
-                    </pre>
-                    {copyBlocked && (
-                      <p className="text-[11px] font-medium text-sub">
-                        このステータスの店はコピーできません（アポ獲得・契約済みなど）
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {scriptTab === "email" && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-ink">
-                        メール営業用スクリプト
-                      </p>
-                      <button
-                        type="button"
-                        disabled={copyBlocked}
-                        onClick={() =>
-                          void handleCopy(
-                            "email",
-                            `件名: ${insight.emailSubject}\n\n${insight.emailBody}`
-                          )
-                        }
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white disabled:opacity-40 ${
-                          copiedMode === "email" ? "bg-success" : "bg-accent"
-                        }`}
-                      >
-                        {copiedMode === "email" ? (
-                          <Check className="h-3.5 w-3.5" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        <span>{copiedMode === "email" ? "コピー済み" : "コピー"}</span>
-                      </button>
-                    </div>
-                    <div className="rounded-badge bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink">
-                      件名：{insight.emailSubject}
-                    </div>
-                    <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
-                      {insight.emailBody}
-                    </pre>
-                    {copyBlocked && (
-                      <p className="text-[11px] font-medium text-sub">
-                        このステータスの店はコピーできません（アポ獲得・契約済みなど）
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {scriptTab === "teleapo" && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-ink">
-                        テレアポ用スクリプト
-                      </p>
-                      <button
-                        type="button"
-                        disabled={copyBlocked}
-                        onClick={() => void handleCopy("teleapo", insight.teleapoScript)}
-                        className={`inline-flex min-h-[32px] items-center gap-1 rounded-badge px-2.5 text-xs font-semibold text-white disabled:opacity-40 ${
-                          copiedMode === "teleapo" ? "bg-success" : "bg-accent"
-                        }`}
-                      >
-                        {copiedMode === "teleapo" ? (
-                          <Check className="h-3.5 w-3.5" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        <span>{copiedMode === "teleapo" ? "コピー済み" : "コピー"}</span>
-                      </button>
-                    </div>
-                    <pre className="whitespace-pre-wrap font-sans text-xs font-medium leading-relaxed text-sub">
-                      {insight.teleapoScript}
-                    </pre>
-                    {copyBlocked && (
-                      <p className="text-[11px] font-medium text-sub">
-                        このステータスの店はコピーできません（アポ獲得・契約済みなど）
-                      </p>
-                    )}
-                  </div>
-                )}
+              {/* 強み一覧 */}
+              <div className="gurupo-card-stagger rounded-control bg-surface p-3 shadow-card" style={{ animationDelay: "120ms" }}>
+                <p className="text-xs font-semibold text-ink">お店の強み（{insight.strengths.length}件）</p>
+                <ul className="mt-2 space-y-1.5">
+                  {insight.strengths.map((s, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-xs font-medium leading-relaxed text-sub">
+                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-main" />
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           )}

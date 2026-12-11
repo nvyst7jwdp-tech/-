@@ -58,4 +58,5 @@ firestore.rules（全承認済みメンバー isActiveApproved() 閲覧可）と
 - 研修タブの「現場」は開く速さを優先し、演出は入れない。
 - 動きを付けるときは、`src/index.css` に transform を足さない（上の必須コードルールのとおり）。
 - 取材タブの例外（利用者が確認済み）：登録店舗カードの押したときの浮き上がり、取り込みボタンの光沢と Sparkles の揺れ、バッジの脈動、600ms の円形スコアゲージ（`.gurupo-rec-pulse` / `.gurupo-check-pop` / `.gurupo-ring-draw` / `.gurupo-shimmer-btn` / `.gurupo-sparkle-wiggle`）。黒い背景は使わない（利用者の指摘でやめた）。これらも `src/index.css` では transform を使わず、動きを減らす設定では止める。
+- 営業情報パネルの例外（利用者が依頼）：営業スクリプトのカード上部のオレンジ→琥珀色の帯をゆっくり流す（`.gurupo-brand-band`）、生成中のシマー（`.gurupo-skeleton`）、DM／メール／テレアポのタブの背景のスライド（`.gurupo-tab-slider`、0.25秒）、コピーしたときの軽い弾み（`src/components/SalesInsightPanel.tsx` の中で動かす）。`src/index.css` では transform を使わず、動きを減らす設定では止める。
 - 動きは150〜300ms・ease-out 基調。400msを超える長い演出や大きく弾む動きは入れない。共通の動き（`.gurupo-slide-next` / `.gurupo-slide-prev` / `.gurupo-drop-reveal` / `.gurupo-shake` / `.gurupo-card-stagger` / `.gurupo-toast-pop`）を使い、動きを減らす設定では必ず止める。
