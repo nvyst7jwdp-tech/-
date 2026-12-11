@@ -1233,7 +1233,7 @@ export function StoresScreen({
                     type="button"
                     aria-expanded={trainingStoreId === store.id}
                     onClick={() => setTrainingStoreId((cur) => (cur === store.id ? null : store.id))}
-                    className="mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-control border border-[#6D4FE8] bg-surface px-3 text-[12px] font-bold text-[#6D4FE8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className="mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-control border border-accent bg-surface px-3 text-[12px] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                   >
                     <ClipboardList className="h-4 w-4" aria-hidden="true" />
                     {trainingStoreId === store.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}

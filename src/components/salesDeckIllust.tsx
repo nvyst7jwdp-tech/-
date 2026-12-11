@@ -100,21 +100,21 @@ export function Illust({ icon: Icon, size = "lg" }: { icon: LucideIcon; size?: "
         : "h-[min(20vh,44vw)] w-[min(20vh,44vw)] md:h-[min(28vh,16rem)] md:w-[min(28vh,16rem)]";
   return (
     <div aria-hidden="true" className={`relative mx-auto shrink-0 ${box}`}>
-      <div className="sd-breathe absolute inset-0 rounded-full bg-[#D2461B]/10" />
-      <div className="absolute inset-[14%] rounded-full bg-[#D2461B]/15" />
+      <div className="sd-breathe absolute inset-0 rounded-full bg-main/10" />
+      <div className="absolute inset-[14%] rounded-full bg-main/15" />
       <div className="absolute inset-[27%]">
-        <Icon className="sd-draw h-full w-full text-[#D2461B]" strokeWidth={1.6} />
+        <Icon className="sd-draw h-full w-full text-main" strokeWidth={1.6} />
       </div>
-      <Sparkles className="sd-twinkle absolute right-[3%] top-[5%] h-[14%] w-[14%] text-[#6D4FE8]/60" strokeWidth={1.8} />
-      <span className="sd-twinkle-late absolute bottom-[10%] left-[6%] h-3 w-3 rounded-full bg-[#6D4FE8]/40" />
-      <span className="sd-twinkle absolute bottom-[2%] right-[18%] h-2 w-2 rounded-full bg-[#D2461B]/50" />
+      <Sparkles className="sd-twinkle absolute right-[3%] top-[5%] h-[14%] w-[14%] text-accent/60" strokeWidth={1.8} />
+      <span className="sd-twinkle-late absolute bottom-[10%] left-[6%] h-3 w-3 rounded-full bg-accent/40" />
+      <span className="sd-twinkle absolute bottom-[2%] right-[18%] h-2 w-2 rounded-full bg-main/50" />
     </div>
   );
 }
 
 /** 小さな丸つきアイコン（リストの頭に付ける） */
 export function Badge({ icon: Icon, tone = "accent", big = false }: { icon: LucideIcon; tone?: "accent" | "brown"; big?: boolean }) {
-  const cls = tone === "accent" ? "bg-[#D2461B]/10 text-[#D2461B]" : "bg-[#6D4FE8]/10 text-[#6D4FE8]";
+  const cls = tone === "accent" ? "bg-main/10 text-main" : "bg-accent/10 text-accent";
   return (
     <span
       aria-hidden="true"

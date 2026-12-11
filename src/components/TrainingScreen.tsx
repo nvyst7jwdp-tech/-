@@ -268,9 +268,9 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
     <div key="list" className={`tr-scope mx-auto max-w-6xl space-y-4 pb-20 ${viewDir === "back" ? "tr-view-back" : ""}`}>
       <Toast message={toast} />
       {/* ヘッダー：達成リング・称号・次の称号まで */}
-      <div className="relative overflow-hidden rounded-card bg-[#6D4FE8] p-4 text-white shadow-card md:p-6">
-        <div aria-hidden="true" className="sd-breathe pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-[#D2461B]/45" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-24 h-36 w-36 rounded-full bg-[#D2461B]/25" />
+      <div className="relative overflow-hidden rounded-card bg-accent p-4 text-white shadow-card md:p-6">
+        <div aria-hidden="true" className="sd-breathe pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-main/45" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-24 h-36 w-36 rounded-full bg-main/25" />
         <div className="relative flex items-center gap-4 md:gap-6">
           <div className="relative">
             <ProgressRing value={passedCount} total={TRAINING_MATERIALS.length} size={104} stroke={10} />
@@ -314,10 +314,10 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
       </div>
 
       {/* 今日のおすすめ・おまかせで選ぶ */}
-      <div className="rounded-card border-2 border-[#D2461B]/30 bg-surface p-4 shadow-xs">
+      <div className="rounded-card border-2 border-main/30 bg-surface p-4 shadow-xs">
         <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-[#6D4FE8]">
-            <Dices className="h-4 w-4 text-[#D2461B]" aria-hidden="true" />
+          <p className="flex items-center gap-1.5 text-sm font-bold text-accent">
+            <Dices className="h-4 w-4 text-main" aria-hidden="true" />
             {spin.spinning ? "えらんでいます…" : spin.landed ? "これに決まり！" : "今日のおすすめ"}
           </p>
           {pool.length > 0 && <span className="text-xs text-sub">まだ済んでいない商材 {pool.length}件から</span>}
@@ -343,7 +343,7 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
                 type="button"
                 disabled={spin.spinning}
                 onClick={() => handleSelectMaterial(pick.productId)}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-[#D2461B] px-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
                 これを学ぶ
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -352,7 +352,7 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
                 type="button"
                 disabled={spin.spinning || pool.length < 2}
                 onClick={startSpin}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-control border border-[#6D4FE8]/30 bg-surface px-3 text-sm font-semibold text-[#6D4FE8] hover:bg-surface-2 disabled:opacity-50"
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-control border border-accent/30 bg-surface px-3 text-sm font-semibold text-accent hover:bg-surface-2 disabled:opacity-50"
               >
                 <Shuffle className="h-4 w-4" aria-hidden="true" />
                 おまかせで選ぶ
@@ -389,10 +389,10 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
                 aria-pressed={on}
                 onClick={() => setSelectedGenre(genre)}
                 className={`relative flex min-h-[44px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full border px-3 text-xs font-semibold transition ${
-                  on ? "border-[#6D4FE8] bg-[#6D4FE8] text-white" : "border-line bg-surface text-ink hover:bg-surface-2"
+                  on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink hover:bg-surface-2"
                 }`}
               >
-                <Icon className={`h-4 w-4 ${on ? "text-white" : "text-[#D2461B]"}`} aria-hidden="true" />
+                <Icon className={`h-4 w-4 ${on ? "text-white" : "text-main"}`} aria-hidden="true" />
                 {genre}
                 <span className={on ? "text-white/80" : "text-sub"}>
                   {done}/{items.length}
@@ -400,7 +400,7 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
                 {/* 下端の細いバー：そのジャンルの済の割合 */}
                 <span
                   aria-hidden="true"
-                  className={`tr-bar absolute bottom-0 left-0 h-[3px] ${on ? "bg-white/70" : "bg-[#D2461B]/60"}`}
+                  className={`tr-bar absolute bottom-0 left-0 h-[3px] ${on ? "bg-white/70" : "bg-main/60"}`}
                   style={{ width: `${items.length ? Math.round((done / items.length) * 100) : 0}%` }}
                 />
               </button>
@@ -421,7 +421,7 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
                 type="button"
                 onClick={() => handleSelectMaterial(item.productId)}
                 style={{ animationDelay: `${Math.min(idx, 14) * 35}ms` }}
-                className={`tr-tile group flex min-h-[76px] w-full items-center gap-3 rounded-card border p-3 text-left shadow-xs transition hover:border-[#D2461B] hover:shadow-card ${
+                className={`tr-tile group flex min-h-[76px] w-full items-center gap-3 rounded-card border p-3 text-left shadow-xs transition hover:border-main hover:shadow-card ${
                   item.isGenreOverview ? "border-warning/40 bg-warning-soft/60" : "border-line bg-surface"
                 }`}
               >
@@ -436,13 +436,13 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
                   <p className="truncate text-xs text-sub">
                     {item.isGenreOverview ? `ジャンルまとめ・${item.genre}` : item.genre}
                   </p>
-                  <p className="truncate text-[15px] font-bold text-ink group-hover:text-[#D2461B]">{item.productName}</p>
+                  <p className="truncate text-[15px] font-bold text-ink group-hover:text-main">{item.productName}</p>
                   {item.tagline && <p className="truncate text-xs text-sub">{item.tagline}</p>}
                 </div>
                 {isPassed ? (
                   <DoneStamp />
                 ) : (
-                  <ChevronRight className="h-5 w-5 shrink-0 text-sub group-hover:text-[#D2461B]" aria-hidden="true" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-sub group-hover:text-main" aria-hidden="true" />
                 )}
               </button>
             );
@@ -462,7 +462,7 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
 function GenreBubble({ genre }: { genre: string }) {
   const Icon = GENRE_ICON[genre as ProductGenre] ?? Sparkles;
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D2461B]/10 text-[#D2461B]" aria-hidden="true">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-main/10 text-main" aria-hidden="true">
       <Icon className="h-6 w-6" strokeWidth={1.9} />
     </span>
   );
@@ -520,7 +520,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
                 aria-selected={on}
                 onClick={() => changeMode(key)}
                 className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-2 leading-tight transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  on ? "bg-surface text-[#6D4FE8] shadow-[0_1px_3px_rgba(42,31,23,0.12)]" : "text-sub"
+                  on ? "bg-surface text-accent shadow-[0_1px_3px_rgba(42,31,23,0.12)]" : "text-sub"
                 }`}
               >
                 <span className="text-[15px] font-bold">{label}</span>

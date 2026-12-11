@@ -157,7 +157,7 @@ function PracticeBody(p: PanelProps) {
                     on
                       ? "border-success/50 bg-success-soft"
                       : related
-                        ? "border-[#D2461B]/50 bg-main-soft"
+                        ? "border-main/50 bg-main-soft"
                         : "border-line bg-surface"
                   }`}
                 >
@@ -188,7 +188,7 @@ function PracticeBody(p: PanelProps) {
                       type="button"
                       onClick={() => p.onGoChapter(item.relatedChapterId as string)}
                       aria-label={`章${p.chapterNo(item.relatedChapterId)}を読む`}
-                      className="mr-2 inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-full border border-[#D2461B]/30 bg-surface px-2.5 text-xs font-semibold text-main-text hover:bg-main-soft"
+                      className="mr-2 inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-full border border-main/30 bg-surface px-2.5 text-xs font-semibold text-main-text hover:bg-main-soft"
                     >
                       章{p.chapterNo(item.relatedChapterId)}
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -223,7 +223,7 @@ function ChecklistHeader({ done, total }: { done: number; total: number }) {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
   const all = total > 0 && done === total;
   return (
-    <div className={`relative overflow-hidden rounded-card p-3.5 ${all ? "bg-success-soft" : "bg-[#6D4FE8] text-white"}`}>
+    <div className={`relative overflow-hidden rounded-card p-3.5 ${all ? "bg-success-soft" : "bg-accent text-white"}`}>
       <div className="flex items-center gap-3">
         {all ? (
           <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
@@ -518,7 +518,7 @@ export function TrainingLessonView({
   const priceDate = fieldSheet?.priceCheckedDate ?? null;
   // ジャンルのまとめにはカンペが無いので、ボタンも確認日も出さない
   const priceDateLabel = fieldSheet && (
-    <span className={priceDate ? "text-sub" : "font-semibold text-[#D2461B]"}>
+    <span className={priceDate ? "text-sub" : "font-semibold text-main"}>
       料金確認日：{formatCheckedDate(priceDate)}
     </span>
   );
@@ -527,7 +527,7 @@ export function TrainingLessonView({
       type="button"
       onClick={() => setSheetOpen(true)}
       aria-label="カンペ"
-      className="inline-flex min-h-[36px] min-w-[36px] justify-center shrink-0 items-center gap-1 rounded-full border border-[#6D4FE8] bg-surface px-3 text-xs font-semibold text-[#6D4FE8] hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className="inline-flex min-h-[36px] min-w-[36px] justify-center shrink-0 items-center gap-1 rounded-full border border-accent bg-surface px-3 text-xs font-semibold text-accent hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
       <ClipboardList className="h-4 w-4" aria-hidden="true" />
       {/* 幅の狭いスマホではアイコンだけ（見出しの行が折り返さないように） */}
@@ -538,7 +538,7 @@ export function TrainingLessonView({
     <button
       type="button"
       onClick={() => setSalesOpen(true)}
-      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-[#D2461B] px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-main px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
       <Presentation className="h-4 w-4" aria-hidden="true" />
       商談モード
@@ -595,7 +595,7 @@ export function TrainingLessonView({
                 i === activeIdx
                   ? "bg-accent text-white"
                   : chapterDone(i)
-                    ? "bg-[#D2461B]/10 text-[#D2461B]"
+                    ? "bg-main/10 text-main"
                     : "bg-surface-2 text-sub"
               }`}
             >
@@ -614,7 +614,7 @@ export function TrainingLessonView({
           aria-valuemax={100}
           aria-valuenow={readPct}
         >
-          <div className="h-full bg-[#D2461B]" style={{ width: `${readPct}%` }} />
+          <div className="h-full bg-main" style={{ width: `${readPct}%` }} />
         </div>
       </div>
 
@@ -729,7 +729,7 @@ export function TrainingLessonView({
             </p>
             <div className="flex min-w-[160px] flex-1 items-center gap-2" aria-hidden="true">
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-                <div className="h-full rounded-full bg-[#D2461B]" style={{ width: `${readPct}%` }} />
+                <div className="h-full rounded-full bg-main" style={{ width: `${readPct}%` }} />
               </div>
               <span className="w-16 shrink-0 text-xs font-semibold text-sub">読了 {readPct}%</span>
             </div>

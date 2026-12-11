@@ -3,8 +3,8 @@
   "short_name": "ぐるポ営業",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F5F7",
-  "theme_color": "#F4F5F7",
+  "background_color": "#F6F2EC",
+  "theme_color": "#F6F2EC",
   "icons": [
     {
       "src": "/gurupo-icon.svg",
