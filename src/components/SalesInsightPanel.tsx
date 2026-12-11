@@ -31,6 +31,7 @@ import {
   type IntroChoice,
   type IntroOptions,
 } from "../lib/salesScriptTemplates";
+import { loadMailSignature, onMailSignatureChange } from "../services/mailSignatureStore";
 
 type ScriptMode = "dm" | "email" | "teleapo";
 
@@ -278,6 +279,8 @@ export function SalesInsightPanel({
   const [ownLinks, setOwnLinks] = useState<StoreLinksProp | null>(null);
   const linkKey = `${target.placeId || target.id}:${target.name}`;
   // お店を知ったきっかけ（A〜C）。お店ごとに選び直す
+  const [signature, setSignature] = useState(loadMailSignature);
+  useEffect(() => onMailSignatureChange(() => setSignature(loadMailSignature())), []);
   const [introState, setIntroState] = useState<{ key: string; intro: IntroOptions } | null>(null);
   useEffect(() => {
     if (links !== undefined) return;
@@ -413,6 +416,7 @@ export function SalesInsightPanel({
         salesRepName,
         storeName: target.name,
         address: target.address || details?.address,
+        signature,
       })
     : null;
 
@@ -643,6 +647,9 @@ export function SalesInsightPanel({
                             </p>
                           ))}
                         </div>
+                        {scriptTab === "email" && !signature.url && !signature.contact && (
+                          <p className="text-[11px] font-medium text-sub">署名の URL と連絡先は、メニュータブの「営業メールの署名」で登録できます</p>
+                        )}
                         {!chosen && !copyBlocked && (
                           <p className="text-[11px] font-medium text-sub">きっかけを A〜C から選ぶとコピーできます</p>
                         )}

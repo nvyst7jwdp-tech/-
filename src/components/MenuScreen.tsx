@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogOut, RefreshCw, Store, UserCircle2 } from "lucide-react";
+import { LogOut, Mail, RefreshCw, Store, UserCircle2 } from "lucide-react";
 import type { UserProfile, UserRole } from "../types/gurupo";
 import {
   createTestCustomerStore,
@@ -9,6 +9,7 @@ import {
 import { AdminPanel } from "./AdminPanel";
 import { ModalPortal } from "./ModalPortal";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
+import { loadMailSignature, saveMailSignature } from "../services/mailSignatureStore";
 import { Toast, useToast } from "./Toast";
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -22,6 +23,83 @@ const ROLE_NOTE: Record<UserRole, string> = {
   manager: "チーム全体の顧客・予定の編集ができます。",
   admin: "チーム全体の編集に加えて、招待リンクの発行・メンバー管理ができます。",
 };
+
+/** 営業メールの署名に入れる URL と連絡先。この端末にだけ保存する */
+function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: (msg: string) => void }) {
+  const [initial] = useState(loadMailSignature);
+  const [url, setUrl] = useState(initial.url);
+  const [contact, setContact] = useState(initial.contact);
+  const [saved, setSaved] = useState(initial);
+  const dirty = url.trim() !== saved.url || contact.trim() !== saved.contact;
+  const input =
+    "min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-base text-ink placeholder:text-sub sm:text-sm";
+
+  const handleSave = () => {
+    const next = { url: url.trim(), contact: contact.trim() };
+    saveMailSignature(next);
+    setUrl(next.url);
+    setContact(next.contact);
+    setSaved(next);
+    onSaved("メールの署名を保存しました");
+  };
+
+  return (
+    <section className="rounded-card border border-line bg-surface p-4">
+      <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
+        <Mail className="h-4 w-4 text-main-text" />
+        <span>営業メールの署名</span>
+      </h2>
+      <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
+        店舗タブの営業情報で作るメールの最後に入ります。この端末にだけ保存します（ほかの端末やメンバーには出ません）。空欄の項目は署名に出しません。
+      </p>
+      <div className="space-y-3">
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-ink">URL</span>
+          <input
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            value={url}
+            placeholder="例：https://…"
+            onChange={(e) => setUrl(e.target.value)}
+            className={input}
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-ink">連絡先</span>
+          <input
+            type="text"
+            value={contact}
+            placeholder="例：電話番号やメールアドレス"
+            onChange={(e) => setContact(e.target.value)}
+            className={input}
+          />
+        </label>
+        <div className="rounded-control bg-surface-2 p-3">
+          <p className="mb-1 text-[11px] font-medium text-sub">署名の見え方</p>
+          <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink">
+            {[
+              "――――――――――――――",
+              "グルメSNS「ぐるポ」編集部",
+              `担当：${repName || "営業担当"}`,
+              ...(url.trim() ? [`URL：${url.trim()}`] : []),
+              ...(contact.trim() ? [`連絡先：${contact.trim()}`] : []),
+              "――――――――――――――",
+            ].join("\n")}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!dirty}
+          onClick={handleSave}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-control bg-main px-3 text-xs font-semibold text-on-main disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+        >
+          {dirty ? "保存する" : "保存済み"}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 /** メニュータブ：全ロール共通のプロフィール・設定・ログアウト＋管理者向け管理画面 */
 export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogout: () => void }) {
@@ -68,6 +146,8 @@ export function MenuScreen({ profile, onLogout }: { profile: UserProfile; onLogo
 
       {/* 取材の録音（ボイスメモ）用ショートカットの作り方。iPhone・iPad だけに出る */}
       <ShortcutSetupGuide variant="menu" />
+
+      <MailSignatureSection repName={profile.name} onSaved={notify} />
 
       <section className="rounded-card border border-line bg-surface p-4">
         <h2 className="mb-2 text-sm font-semibold">設定</h2>

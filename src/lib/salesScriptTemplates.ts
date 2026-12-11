@@ -45,9 +45,11 @@ export const INTRO_CHOICES: { id: IntroChoice; label: string; hint: string }[] =
   { id: "review", label: "C ネットの評判", hint: "Googleマップなどの口コミを見た" },
 ];
 
-/** メールの署名に出す URL と連絡先。決まったら入れる（空なら署名に出さない） */
-export const SIGNATURE_URL = "";
-export const SIGNATURE_CONTACT = "";
+/** メールの署名に出す URL と連絡先（メニュータブで端末に登録する。空なら署名に出さない） */
+export interface MailSignature {
+  url: string;
+  contact: string;
+}
 
 const NOT_CHOSEN = "【きっかけを A〜C から選んでください】";
 
@@ -147,6 +149,7 @@ export function buildSalesScripts(params: {
   salesRepName: string;
   storeName: string;
   address?: string;
+  signature?: MailSignature;
 }): SalesScripts {
   const { slots, intro } = params;
   const rep = params.salesRepName.trim() || "営業担当";
@@ -164,12 +167,14 @@ export function buildSalesScripts(params: {
     "もしよろしければ、詳しいご案内をお送りしてもよろしいでしょうか？\nお忙しいところ恐縮ですが、お返事お待ちしております！",
   ].join("\n\n");
 
+  const sigUrl = params.signature?.url.trim() ?? "";
+  const sigContact = params.signature?.contact.trim() ?? "";
   const signature = [
     "――――――――――――――",
     "グルメSNS「ぐるポ」編集部",
     `担当：${rep}`,
-    ...(SIGNATURE_URL ? [`URL：${SIGNATURE_URL}`] : []),
-    ...(SIGNATURE_CONTACT ? [`連絡先：${SIGNATURE_CONTACT}`] : []),
+    ...(sigUrl ? [`URL：${sigUrl}`] : []),
+    ...(sigContact ? [`連絡先：${sigContact}`] : []),
     "――――――――――――――",
   ].join("\n");
 
