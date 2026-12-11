@@ -80,6 +80,7 @@ import { resolveStoreGenre } from "../lib/genreMark";
 import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
+import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerFilterBar } from "./CustomerFilterBar";
 import { useSheetDrag } from "../lib/useSheetDrag";
 import type { SheetLevel } from "../lib/useSheetDrag";
@@ -174,6 +175,9 @@ export function StoresScreen({
   const [allAreaCandidates, setAllAreaCandidates] = useState<PlaceCandidatePin[]>([]);
   const [customerSheetLevel, setCustomerSheetLevel] = useState<SheetLevel>(0);
   const customerSheet = useSheetDrag(customerSheetLevel, setCustomerSheetLevel);
+  // 顧客タブ：地図や一覧で選んだお店（下からの画面に詳しく出す）
+  const [activeCustomerId, setActiveCustomerId] = useState<string | null>(null);
+  const [customerDetailTab, setCustomerDetailTab] = useState<CustomerDetailTab>("info");
   const [prospectFilterText, setProspectFilterText] = useState("");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     // 前に取れた場所があれば、開いた瞬間からその周りを地図に出す
@@ -650,32 +654,44 @@ export function StoresScreen({
     };
   }, [unregisteredCandidates, userLocation, mapCenter, mapsApiKey, candidateTravelMap]);
 
-  const ensureCandidateRichDetails = (cand: PlaceCandidatePin) => {
-    const cur = candidateRichMap[cand.placeId];
+  /** お店の写真・口コミ・リンクを調べる（店舗の候補と顧客で同じ入れ物を使う。key は placeId か store:顧客ID） */
+  const ensureRichDetails = (key: string, target: { name: string; address: string; placeId?: string }) => {
+    const cur = candidateRichMap[key];
     if (cur && (cur.loading || cur.photos.length > 0 || cur.reviewSources.length > 0)) return;
     setCandidateRichMap((prev) => ({
       ...prev,
-      [cand.placeId]: { photos: [], reviewSources: [], loading: true },
+      [key]: { photos: [], reviewSources: [], loading: true },
     }));
     void fetchStoreRichDetails({
-      name: cand.name,
-      address: cand.address,
-      placeId: cand.placeId,
+      name: target.name,
+      address: target.address,
+      placeId: target.placeId,
       apiKey: mapsApiKey,
     })
       .then((res) => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [cand.placeId]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, loading: false },
+          [key]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, loading: false },
         }));
       })
       .catch(() => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [cand.placeId]: { photos: [], reviewSources: [], loading: false },
+          [key]: { photos: [], reviewSources: [], loading: false },
         }));
       });
   };
+  const ensureCandidateRichDetails = (cand: PlaceCandidatePin) =>
+    ensureRichDetails(cand.placeId, { name: cand.name, address: cand.address, placeId: cand.placeId });
+  const customerRichKey = (st: StoreRecord) => st.placeId || `store:${st.id}`;
+  /** 顧客を選んで、下からの画面に詳しく出す */
+  const openCustomerDetail = (st: StoreRecord) => {
+    setActiveCustomerId(st.id);
+    setCustomerDetailTab("info");
+    setCustomerSheetLevel((lv) => (lv === 0 ? 1 : lv));
+    ensureRichDetails(customerRichKey(st), { name: st.name, address: st.address, placeId: st.placeId });
+  };
+  const activeCustomer = activeCustomerId ? stores.find((st) => st.id === activeCustomerId) ?? null : null;
 
   /** お店が多くて調べきれなかったときに、検索結果のお知らせへ足す一言 */
   const moreHint = () =>
@@ -1082,6 +1098,11 @@ export function StoresScreen({
                 salesRepUid={profile.uid}
                 renderCustomerMemo={(pin) => renderMemoPanel(pin.id)}
                 onHandlingClaimed={handleHandlingClaimed}
+                hideSelectedCard
+                onSelectCustomerOnMap={(pin) => {
+                  const st = stores.find((x) => x.id === pin.id);
+                  if (st) openCustomerDetail(st);
+                }}
               />
               <ModalPortal>
               <section
@@ -1094,15 +1115,117 @@ export function StoresScreen({
                   className="flex w-full shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 select-none touch-none"
                 >
                   <div className="h-1.5 w-12 rounded-full bg-line-strong" />
-                  <button
-                    type="button"
-                    onClick={() => setCustomerSheetLevel((lv) => (lv === 0 ? 1 : lv === 1 ? 2 : 0))}
-                    className="w-full text-left text-xs font-semibold text-ink"
-                  >
-                    登録顧客 {filteredCustomers.length}件（上にはじくと開きます）
-                  </button>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCustomerSheetLevel((lv) => (lv === 0 ? 1 : lv === 1 ? 2 : 0))}
+                      className="min-w-0 flex-1 text-left text-xs font-semibold text-ink"
+                    >
+                      {activeCustomer ? (
+                        // お店の詳細を見ている間は、どのお店か分かるよう店名を上に固定して出す
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {activeCustomer.name.trim() || "店名未設定の店舗"}
+                        </span>
+                      ) : (
+                        `登録顧客 ${filteredCustomers.length}件（上にはじくと開きます）`
+                      )}
+                    </button>
+                    {activeCustomer && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveCustomerId(null)}
+                        className="min-h-[44px] shrink-0 rounded-full border border-line bg-surface px-3 text-[11px] font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                      >
+                        一覧に戻る
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {customerSheet.showBody && (
+                {customerSheet.showBody && activeCustomer && (
+                  <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+                    <CustomerDetailBody
+                      key={activeCustomer.id}
+                      store={activeCustomer}
+                      rich={candidateRichMap[customerRichKey(activeCustomer)]}
+                      tab={customerDetailTab}
+                      onTab={(t) => {
+                        setCustomerDetailTab(t);
+                        // 営業情報は長いので、下からの画面を全部の高さまで広げる
+                        if (t === "sales") setCustomerSheetLevel(2);
+                      }}
+                      nowTick={nowTick}
+                      ownerName={resolveOwnerName(activeCustomer)}
+                      interviewerName={
+                        (activeCustomer.interviewerUid && userNameMap.get(activeCustomer.interviewerUid)) ||
+                        activeCustomer.interviewerName
+                      }
+                      canChangeStatus={canChangeStatus(activeCustomer)}
+                      onChangeStatus={() => openEditor(activeCustomer)}
+                      onOpenRecords={() =>
+                        onOpenStoreRecords
+                          ? onOpenStoreRecords({ id: activeCustomer.id, name: activeCustomer.name })
+                          : onNavigateTab("recording")
+                      }
+                      onShowOnMap={() => {
+                        handleFocusOnMap(activeCustomer);
+                        setCustomerSheetLevel(1);
+                      }}
+                      info={
+                        <>
+                          <button
+                            type="button"
+                            aria-expanded={trainingStoreId === activeCustomer.id}
+                            onClick={() => setTrainingStoreId((cur) => (cur === activeCustomer.id ? null : activeCustomer.id))}
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-accent bg-surface px-3 text-[12px] font-bold text-accent"
+                          >
+                            <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                            {trainingStoreId === activeCustomer.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}
+                          </button>
+                          {trainingStoreId === activeCustomer.id && (
+                            <StoreTrainingShortcuts
+                              storeId={activeCustomer.id}
+                              uid={profile.uid}
+                              contractProducts={activeCustomer.contractProducts}
+                              onLearnMore={onOpenTraining}
+                            />
+                          )}
+                          {renderMemoPanel(activeCustomer.id)}
+                        </>
+                      }
+                      sales={
+                        <SalesInsightPanel
+                          key={`cust-sheet-${activeCustomer.id}`}
+                          target={{
+                            id: activeCustomer.id,
+                            name: activeCustomer.name,
+                            address: activeCustomer.address,
+                            placeId: activeCustomer.placeId,
+                          }}
+                          mapsApiKey={mapsApiKey}
+                          geminiApiKey={geminiApiKey}
+                          salesRepName={profile.name}
+                          profile={{ uid: profile.uid, name: profile.name }}
+                          registeredStoreId={activeCustomer.id}
+                          registeredStoreStatus={activeCustomer.status}
+                          onHandlingClaimed={handleHandlingClaimed}
+                          embedded
+                          links={(() => {
+                            const r = candidateRichMap[customerRichKey(activeCustomer)];
+                            return {
+                              phone: activeCustomer.phone || r?.phone || undefined,
+                              email: r?.email,
+                              websiteUrl: r?.websiteUrl,
+                              gourmetLinks: r?.gourmetLinks,
+                              snsLinks: r?.snsLinks,
+                              loading: Boolean(r?.loading),
+                            };
+                          })()}
+                        />
+                      }
+                    />
+                  </div>
+                )}
+                {customerSheet.showBody && !activeCustomer && (
                   <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">
                     {filteredCustomers.map((st) => (
                       <button
@@ -1110,7 +1233,7 @@ export function StoresScreen({
                         type="button"
                         onClick={() => {
                           handleFocusOnMap(st);
-                          setCustomerSheetLevel(0);
+                          openCustomerDetail(st);
                         }}
                         className="flex w-full items-center justify-between rounded-control border border-line bg-surface p-2.5 text-left"
                       >
@@ -1125,7 +1248,7 @@ export function StoresScreen({
                           <p className="mt-1 truncate text-xs font-semibold text-ink">{st.name}</p>
                           <p className="truncate text-xs text-sub">{st.address}</p>
                         </div>
-                        <span className="shrink-0 text-xs font-medium text-main-text">地図へ</span>
+                        <span className="shrink-0 text-xs font-medium text-main-text">詳しく</span>
                       </button>
                     ))}
                   </div>

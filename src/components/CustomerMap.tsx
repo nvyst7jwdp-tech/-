@@ -331,6 +331,7 @@ export function CustomerMap({
   recenterUserTick = 0,
   onRecenterUser,
   onSelectCandidateOnMap,
+  onSelectCustomerOnMap,
   hideSelectedCard = false,
 }: {
   customers: CustomerPin[];
@@ -375,6 +376,8 @@ export function CustomerMap({
   recenterUserTick?: number;
   onRecenterUser?: () => void;
   onSelectCandidateOnMap?: (candidate: PlaceCandidatePin) => void;
+  /** 顧客のピンを押したとき（顧客タブで下からの画面に詳しく出す） */
+  onSelectCustomerOnMap?: (customer: CustomerPin) => void;
   hideSelectedCard?: boolean;
 }) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -384,6 +387,8 @@ export function CustomerMap({
   const lastFitSignatureRef = useRef("");
   const onSelectCandidateRef = useRef(onSelectCandidateOnMap);
   onSelectCandidateRef.current = onSelectCandidateOnMap;
+  const onSelectCustomerRef = useRef(onSelectCustomerOnMap);
+  onSelectCustomerRef.current = onSelectCustomerOnMap;
   const markersRef = useRef<
     Map<
       string,
@@ -446,7 +451,7 @@ export function CustomerMap({
       : selectedCustomer
       ? { name: selectedCustomer.name, address: selectedCustomer.address ?? "", placeId: selectedCustomer.placeId }
       : null;
-    if (!target) {
+    if (!target || hideSelectedCard) {
       setRichPhotos([]);
       setRichReviews([]);
       return;
@@ -472,7 +477,7 @@ export function CustomerMap({
     return () => {
       cancelled = true;
     };
-  }, [selectedCandidate?.placeId, selectedCustomer?.id, apiKey]);
+  }, [selectedCandidate?.placeId, selectedCustomer?.id, apiKey, hideSelectedCard]);
 
   useEffect(() => {
     if (defaultInterviewerUid && !candInterviewerUid) {
@@ -704,6 +709,7 @@ export function CustomerMap({
       });
       marker.addListener("click", () => {
         setSelectedKey({ kind: "customer", id: customer.id });
+        onSelectCustomerRef.current?.(customer);
       });
       markersRef.current.set(`customer:${customer.id}`, {
         kind: "customer",
@@ -922,7 +928,7 @@ export function CustomerMap({
         )}
       </div>
 
-      {selectedCustomer && (
+      {!hideSelectedCard && selectedCustomer && (
         <article className="gurupo-toast-pop rounded-card border border-line bg-surface p-4 shadow-card">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -1052,7 +1058,7 @@ export function CustomerMap({
         </article>
       )}
 
-      {selectedCustomer && (
+      {!hideSelectedCard && selectedCustomer && (
         <SalesInsightPanel
           key={`cust-${selectedCustomer.id}`}
           target={{
@@ -1294,7 +1300,7 @@ export function CustomerMap({
         </article>
       )}
 
-      {(selectedCustomer || (!hideSelectedCard && selectedCandidate && detailExpanded)) && (
+      {!hideSelectedCard && (selectedCustomer || (selectedCandidate && detailExpanded)) && (
         <StoreRichMediaSection
           photos={richPhotos}
           reviewSources={richReviews}
