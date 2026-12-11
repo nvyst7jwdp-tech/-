@@ -26,7 +26,7 @@ import {
   type HomeData,
 } from "../services/homeDataService";
 import { KpiTrendChart } from "./KpiTrendChart";
-import { CountUpNumber } from "./CountUpNumber";
+import { KpiRing } from "./KpiRing";
 import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
@@ -102,7 +102,6 @@ export function TodayScreen({
   // 初回の読み込みだけ全体を読み込み表示にする。2回目以降（日送りなど）は前のデータを薄く残して表示する。
   const [firstLoad, setFirstLoad] = useState(true);
   const [selectedPeriodTab, setSelectedPeriodTab] = useState<"today" | "week" | "month">("today");
-  const [periodDropdownOpen, setPeriodDropdownOpen] = useState(false);
   const activeChartGranularity: "weekly" | "monthly" = selectedPeriodTab === "month" ? "monthly" : "weekly";
   const [showAnnouncementList, setShowAnnouncementList] = useState(false);
   const [newAnnTitle, setNewAnnTitle] = useState("");
@@ -765,163 +764,72 @@ export function TodayScreen({
             </div>
             {/* 右の下：実績・お知らせ・再対応・順位 */}
             <div className="space-y-4 md:col-start-2 md:row-start-2">
-              {/* 2. 当日KPI：次の予定の下に1ブロック（ラベル行＋数字1行）へ縮小。週・月は「当日▼」で切り替えて詳細を開く */}
-              <section aria-labelledby="day-kpi-heading" className="space-y-3">
-                <div className="rounded-card border border-line bg-surface px-3 py-2 shadow-card">
-                  <div className="flex min-h-[40px] items-center gap-2">
-                    <div className="shrink-0">
-                      <h2 id="day-kpi-heading" className="text-xs font-semibold leading-none text-ink">
-                        実績
-                      </h2>
-                      <span className="sr-only">
-                        {formatMonthDayLabel(selectedDate)} の実績（
-                        {isLeader ? "チーム全体" : "あなた"}）
-                      </span>
+              {/* 実績：今日・週間・月間を切り替えて、ドーナツグラフで割合と合計を見せる */}
+              <section aria-labelledby="day-kpi-heading" className="rounded-card bg-surface p-4 shadow-card">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="day-kpi-heading" className="text-sm font-semibold text-ink">
+                    実績
+                    <span className="ml-1.5 text-xs font-medium text-sub">
+                      {selectedPeriodTab === "today"
+                        ? formatMonthDayLabel(selectedDate)
+                        : selectedPeriodTab === "week"
+                        ? data.weekRangeLabel
+                        : data.monthLabel}
+                      {isLeader ? "・チーム" : ""}
+                    </span>
+                  </h2>
+                  <div role="tablist" aria-label="実績の期間" className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
+                    {([
+                      { id: "today", label: "今日" },
+                      { id: "week", label: "週間" },
+                      { id: "month", label: "月間" },
+                    ] as const).map((t) => (
                       <button
+                        key={t.id}
                         type="button"
-                        onClick={() => setPeriodDropdownOpen((o) => !o)}
-                        className="mt-1 inline-flex min-h-[24px] items-center gap-0.5 rounded-badge bg-surface-2 px-1.5 text-[11px] font-semibold text-ink"
-                        aria-expanded={periodDropdownOpen}
-                        aria-label="実績の期間を切り替える"
+                        role="tab"
+                        aria-selected={selectedPeriodTab === t.id}
+                        onClick={() => setSelectedPeriodTab(t.id)}
+                        className={`min-h-[36px] rounded-full px-3 text-xs font-semibold transition-none [-webkit-tap-highlight-color:transparent] ${
+                          selectedPeriodTab === t.id ? "bg-surface text-main-text shadow-card" : "text-sub"
+                        }`}
                       >
-                        <span>{selectedPeriodTab === "today" ? "当日" : selectedPeriodTab === "week" ? "週間" : "月間"}</span>
-                        <span>{periodDropdownOpen ? "▲" : "▼"}</span>
+                        {t.label}
                       </button>
-                    </div>
-                    <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 text-center">
-                      <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                        <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                          <CountUpNumber value={data.dayKpi.kick} trigger={kpiTrigger} />
-                        </p>
-                        <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">▶ キック</p>
-                      </div>
-                      <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                        <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                          <CountUpNumber value={data.dayKpi.appointment} trigger={kpiTrigger} />
-                        </p>
-                        <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">◆ アポ</p>
-                      </div>
-                      <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                        <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                          <CountUpNumber value={data.dayKpi.listingOnly} trigger={kpiTrigger} />
-                        </p>
-                        <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">■ 掲載</p>
-                      </div>
-                      <div className="gurupo-kpi-cell rounded-control bg-surface-2 px-0.5 py-0.5">
-                        <p className="text-lg font-bold leading-none tabular-nums text-ink">
-                          <CountUpNumber value={data.dayKpi.contract} trigger={kpiTrigger} />
-                        </p>
-                        <p className="gurupo-type-badge gurupo-nowrap leading-tight text-sub">✓ 契約</p>
-                      </div>
-                    </div>
-                  </div>
-                  {periodDropdownOpen && (
-                    <div className="gurupo-drop-reveal mt-2 grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
-                      {([
-                        { id: "today", label: "今日の実績" },
-                        { id: "week", label: "週間" },
-                        { id: "month", label: "月間" },
-                      ] as const).map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedPeriodTab(t.id);
-                            setPeriodDropdownOpen(false);
-                          }}
-                          className={`min-h-[32px] rounded-badge text-[11px] font-semibold ${
-                            selectedPeriodTab === t.id
-                              ? "bg-main text-on-main"
-                              : "text-sub hover:bg-surface"
-                          }`}
-                        >
-                          {t.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {(overdueApptCount > 0 || lateFollowUpCount > 0) && (
-                    <div
-                      role="status"
-                      className="gurupo-kpi-alert mt-2 flex items-start gap-1.5 rounded-control border border-error/40 bg-error-soft px-2.5 py-2 text-xs font-semibold text-error-text"
-                    >
-                      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                      <p className="leading-snug">
-                        {overdueApptCount > 0 && `時間を過ぎたアポが ${overdueApptCount}件 あります。`}
-                        {overdueApptCount > 0 && lateFollowUpCount > 0 && " "}
-                        {lateFollowUpCount > 0 && `再対応が ${lateFollowUpCount}件 遅れています。`}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {/* 週間・月間独立表示＆折れ線グラフ（週間/月間選択時のみ表示） */}
-                {(selectedPeriodTab === "week" || selectedPeriodTab === "month") && (
-                  <div className="gurupo-drop-reveal space-y-3">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-card border border-line bg-surface p-3.5">
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="text-xs font-semibold text-ink">週間トータル</p>
-                      <span className="text-xs font-medium text-sub">
-                        {data.weekRangeLabel}
-                      </span>
-                    </div>
-                    <div className="mt-2 space-y-1 text-xs font-semibold tabular-nums">
-                      <div className="flex justify-between">
-                        <span className="text-sub">キック</span>
-                        <span className="font-semibold text-ink"><CountUpNumber value={data.weekKpi.kick} trigger={kpiTrigger} />件</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sub">アポ獲得</span>
-                        <span className="font-semibold text-ink">
-                          <CountUpNumber value={data.weekKpi.appointment} trigger={kpiTrigger} />件
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sub">掲載 / 契約</span>
-                        <span className="font-semibold text-ink">
-                          <CountUpNumber value={data.weekKpi.listingOnly} trigger={kpiTrigger} /> / <CountUpNumber value={data.weekKpi.contract} trigger={kpiTrigger} />件
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-card border border-line bg-surface p-3.5">
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="text-xs font-semibold text-ink">月間トータル</p>
-                      <span className="text-xs font-medium text-sub">
-                        {data.monthLabel}
-                      </span>
-                    </div>
-                    <div className="mt-2 space-y-1 text-xs font-semibold tabular-nums">
-                      <div className="flex justify-between">
-                        <span className="text-sub">キック</span>
-                        <span className="font-semibold text-ink"><CountUpNumber value={data.monthKpi.kick} trigger={kpiTrigger} />件</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sub">アポ獲得</span>
-                        <span className="font-semibold text-ink">
-                          <CountUpNumber value={data.monthKpi.appointment} trigger={kpiTrigger} />件
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sub">掲載 / 契約</span>
-                        <span className="font-semibold text-ink">
-                          <CountUpNumber value={data.monthKpi.listingOnly} trigger={kpiTrigger} /> / <CountUpNumber value={data.monthKpi.contract} trigger={kpiTrigger} />件
-                        </span>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
-
-                {/* KPI推移折れ線グラフ（1週間おき / 1ヶ月おき切替） */}
-                <KpiTrendChart
-                  points={chartPoints}
-                  granularity={activeChartGranularity}
-                  onChangeGranularity={(g) => {
-                    setSelectedPeriodTab(g === "weekly" ? "week" : "month");
-                  }}
-                />
+                <div className="mt-3">
+                  <KpiRing
+                    kpi={selectedPeriodTab === "today" ? data.dayKpi : selectedPeriodTab === "week" ? data.weekKpi : data.monthKpi}
+                    trigger={kpiTrigger}
+                    caption={selectedPeriodTab === "today" ? "今日" : selectedPeriodTab === "week" ? "週間" : "月間"}
+                  />
+                </div>
+                {(overdueApptCount > 0 || lateFollowUpCount > 0) && (
+                  <div
+                    role="status"
+                    className="mt-3 flex items-start gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-medium text-error-text"
+                  >
+                    <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p className="leading-snug">
+                      {overdueApptCount > 0 && `時間を過ぎたアポが ${overdueApptCount}件 あります。`}
+                      {overdueApptCount > 0 && lateFollowUpCount > 0 && " "}
+                      {lateFollowUpCount > 0 && `再対応が ${lateFollowUpCount}件 遅れています。`}
+                    </p>
+                  </div>
+                )}
+                {/* 週間・月間のときは、下に推移のグラフを出す */}
+                {selectedPeriodTab !== "today" && (
+                  <div key={selectedPeriodTab} className="gurupo-drop-reveal mt-3 border-t border-line pt-3">
+                    <KpiTrendChart
+                      embedded
+                      points={chartPoints}
+                      granularity={activeChartGranularity}
+                      onChangeGranularity={(g) => {
+                        setSelectedPeriodTab(g === "weekly" ? "week" : "month");
+                      }}
+                    />
                   </div>
                 )}
               </section>
@@ -956,7 +864,7 @@ export function TodayScreen({
                 type="button"
                 onClick={() => setShowAnnouncementList(true)}
                 style={cardAnim(0).style}
-                className={`flex w-full items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 text-left transition-opacity duration-100 active:opacity-80 ${cardAnim(0).className}`}
+                className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${cardAnim(0).className}`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -985,7 +893,7 @@ export function TodayScreen({
               {data.upcomingFollowUps.length > 0 && (
                 <section aria-labelledby="upcoming-followups-heading" className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h2 id="upcoming-followups-heading" className="gurupo-section-title text-base font-semibold text-ink">
+                    <h2 id="upcoming-followups-heading" className="text-sm font-semibold text-ink">
                       近日中の再対応
                     </h2>
                     <button
@@ -996,13 +904,13 @@ export function TodayScreen({
                       予定を見る
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
                     {data.upcomingFollowUps.map((st) => (
                       <button
                         key={st.id}
                         type="button"
                         onClick={() => onNavigateTab("visit")}
-                        className="flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3.5 text-left"
+                        className="flex min-h-[52px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -1013,8 +921,9 @@ export function TodayScreen({
                               {st.appointmentDate} {st.appointmentTime || ""}
                             </span>
                           </div>
-                          <p className="mt-1 truncate text-sm font-semibold text-ink">{st.name}</p>
+                          <p className="mt-0.5 truncate text-sm font-medium text-ink">{st.name}</p>
                         </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
                       </button>
                     ))}
                   </div>
@@ -1023,7 +932,7 @@ export function TodayScreen({
 
               {/* チーム順位（リーダー時のみ） */}
               {isLeader && (
-                <div className="rounded-card border border-line bg-surface p-3.5">
+                <div className="rounded-card bg-surface p-4 shadow-card">
                   <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
                     <Award className="h-4 w-4 text-main-text" />
                     <span>チーム順位一覧（{data.monthLabel}・契約件数）</span>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Square } from "lucide-react";
+import { Check, ChevronDown, Square } from "lucide-react";
 import {
   subscribeMyRecordings,
   updateRecordingTasks,
@@ -83,6 +83,8 @@ export function useHomeInterviewTasks(uid: string) {
   return { groups, openCount, toggle, error };
 }
 
+const COLLAPSED_COUNT = 2;
+
 /** 取材1件ぶんのタスクのカード（ホームの時間割に置く） */
 export function InterviewTaskCard({
   group,
@@ -95,6 +97,10 @@ export function InterviewTaskCard({
 }) {
   const { rec, tasks, deadline } = group;
   const name = rec.storeName || "店名なし";
+  // 画面がいっぱいにならないよう、はじめは2件だけ出し、残りは「ほか N件」で開く
+  const [open, setOpen] = useState(false);
+  const visible = open ? tasks : tasks.slice(0, COLLAPSED_COUNT);
+  const hidden = tasks.length - visible.length;
   return (
     <article className="rounded-card bg-surface p-3.5 shadow-card">
       <div className="flex items-center gap-2.5">
@@ -114,8 +120,8 @@ export function InterviewTaskCard({
           </p>
         </div>
       </div>
-      <ul className="mt-1 -mb-1.5 divide-y divide-line">
-        {tasks.map((task) => (
+      <ul className="mt-1 divide-y divide-line">
+        {visible.map((task) => (
           <li key={task.id}>
             <button
               type="button"
@@ -137,6 +143,17 @@ export function InterviewTaskCard({
           </li>
         ))}
       </ul>
+      {tasks.length > COLLAPSED_COUNT && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="-mb-1.5 flex min-h-[44px] w-full items-center justify-center gap-1 border-t border-line text-xs font-medium text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+        >
+          {open ? "閉じる" : `ほか ${hidden}件のタスクを見る`}
+          <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
+        </button>
+      )}
     </article>
   );
 }
