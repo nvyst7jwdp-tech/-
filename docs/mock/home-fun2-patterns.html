@@ -52,12 +52,19 @@
   .seg{display:flex;background:var(--bg);border-radius:999px;padding:3px}
   .seg div{flex:1;text-align:center;font-size:12px;font-weight:600;padding:7px 0;border-radius:999px;color:var(--sub)}
   .seg .on{background:#fff;color:var(--main);box-shadow:0 1px 3px rgba(20,30,60,.08)}
+  .task{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line);font-size:13px}
+  .task .box{width:20px;height:20px;border-radius:6px;border:2px solid #B8BEC9;flex-shrink:0}
+  .task.done{color:var(--sub);text-decoration:line-through}
+  .task.done .box{border:none;background:linear-gradient(135deg,#15803D,#22A35A);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+  .more{border-top:1px solid var(--line);min-height:40px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--main)}
+  .th{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink)}
   .ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
 </style>
 </head>
 <body>
 <h1>ホームの見本 第2弾：決まった部分はそのまま、ほかを3通りに</h1>
-<p class="lead">紫の点線で囲んだところが、決めてもらった部分です（3案とも同じ形）。変えているのは、あいさつ・次の取材・お知らせ・再対応の見せ方と、並べる順番です。</p>
+<p class="lead">タスクは時間割のカードの中に1つずつ並べ、押して終わらせられる形にしました（2つまで出し、残りは「ほか N件」）。紫の点線で囲んだところが、決めてもらった部分です（3案とも同じ形）。変えているのは、あいさつ・次の取材・お知らせ・再対応の見せ方と、並べる順番です。</p>
 <div class="fix"><span>📅 カレンダー＝B</span><span>🏆 チーム成績＝A（表彰台）＋B（色の棒）</span><span>👤 自分の成績＝C（輪と1位までの差）</span><span>🕒 時間割＝C（色の線）</span></div>
 <div class="row">
 
@@ -76,10 +83,10 @@
       <div style="margin-left:auto;background:var(--main);color:#fff;border-radius:14px;padding:12px 14px;font-size:12px;font-weight:700">開く</div>
     </div>
     <div style="margin-top:10px;background:var(--purple-s);border-radius:14px;padding:10px 12px;font-size:12px;font-weight:600;color:var(--accent);display:flex;justify-content:space-between">📣 担当者が分からないお店について<span>›</span></div>
-    <p class="sec">今日の時間割 <span>やること 2件</span></p>
+    <p class="sec">今日の時間割 <span>残りのタスク 3件</span></p>
     <div class="tl fixed">
-      <div class="node" style="--c:var(--main)"><div class="card"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><p class="s" style="margin-top:4px">☑ お礼メッセージ　□ 写真・素材</p><div class="pg"><i style="width:50%;background:linear-gradient(90deg,var(--main),var(--glow))"></i></div></div></div>
-      <div class="node" style="--c:var(--accent)"><div class="card"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 6日</span><p class="t" style="margin-top:6px">🍰 おかしはかがく</p><div class="pg"><i style="width:50%;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></i></div></div></div>
+      <div class="node" style="--c:var(--main)"><div class="card" style="padding-bottom:4px"><div class="th"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 9日</span><span class="cnt">タスク 1/2</span></div><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><div class="pg" style="margin:8px 0 6px"><i style="width:50%;background:linear-gradient(90deg,var(--main),var(--glow))"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>撮影した写真・素材をオーナー様へ提供する</div></div></div>
+      <div class="node" style="--c:var(--accent)"><div class="card" style="padding-bottom:4px"><div class="th"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 6日</span><span class="cnt">タスク 1/3</span></div><p class="t" style="margin-top:6px">🍰 焼き菓子専門店 おかしはかがく</p><div class="pg" style="margin:8px 0 6px"><i style="width:33%;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>撮影した写真・素材をオーナー様へ提供する</div><div class="more">ほか 1件のタスクを見る ⌄</div></div></div>
       <div class="node" style="--c:var(--blue)"><div class="card" style="background:var(--blue-s)"><span class="chip" style="background:var(--blue);color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
     </div>
     <p class="sec">あなたの成績 <span>12月</span></p>
@@ -109,7 +116,7 @@
   <p class="tag">2案　カラフルなまとめ<small>あいさつの文に色の札を入れる。次の取材・お知らせ・再対応を色のタイル3枚にまとめる。成績は「チーム／あなた」の切り替えで1枚に。</small></p>
   <div class="phone">
     <p class="s" style="font-weight:600">土曜日・12月12日</p>
-    <p style="font-size:22px;font-weight:800;line-height:1.55;margin-top:2px">おはよう、キムラさん。<br>今日は <span class="chip" style="font-size:18px;background:var(--orange-s);color:var(--main);vertical-align:2px">📝 2件</span> のやることと<br><span class="chip" style="font-size:18px;background:var(--blue-s);color:var(--blue);vertical-align:2px">🎤 0件</span> の取材です。</p>
+    <p style="font-size:22px;font-weight:800;line-height:1.55;margin-top:2px">おはよう、キムラさん。<br>今日は <span class="chip" style="font-size:18px;background:var(--orange-s);color:var(--main);vertical-align:2px">📝 タスク3件 ›</span> と<br><span class="chip" style="font-size:18px;background:var(--blue-s);color:var(--blue);vertical-align:2px">🎤 0件</span> の取材です。</p>
     <div class="days fixed" style="margin-top:12px"><div>水<b>9</b></div><div>木<b>10</b></div><div>金<b>11</b></div><div class="on dot">土<b>12</b></div><div>日<b>13</b></div><div class="dot">月<b>14</b></div><div>火<b>15</b></div></div>
     <div style="display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto;gap:10px;margin-top:14px">
       <div style="grid-row:span 2;border-radius:20px;padding:14px;color:#fff;background:linear-gradient(135deg,#D2461B,#EE8A2E);position:relative;min-height:150px"><span class="chip" style="background:rgba(255,255,255,.25)">次の取材・あと2日</span><p style="font-size:17px;font-weight:800;margin-top:10px">NewYork<br>Sakuraya</p><p style="font-size:12px;opacity:.9">12/14 10:00</p><span style="position:absolute;right:10px;bottom:8px;font-size:34px">🍰</span></div>
@@ -118,8 +125,8 @@
     </div>
     <p class="sec">今日の時間割 <span>色の線でつながる</span></p>
     <div class="tl fixed">
-      <div class="node" style="--c:var(--main)"><div class="card"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><p class="s" style="margin-top:4px">☑ お礼メッセージ　□ 写真・素材</p><div class="pg"><i style="width:50%;background:linear-gradient(90deg,var(--main),var(--glow))"></i></div></div></div>
-      <div class="node" style="--c:var(--accent)"><div class="card"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 6日</span><p class="t" style="margin-top:6px">🍰 おかしはかがく</p><div class="pg"><i style="width:50%;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></i></div></div></div>
+      <div class="node" style="--c:var(--main)"><div class="card" style="padding-bottom:4px"><div class="th"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 9日</span><span class="cnt">タスク 1/2</span></div><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><div class="pg" style="margin:8px 0 6px"><i style="width:50%;background:linear-gradient(90deg,var(--main),var(--glow))"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>撮影した写真・素材をオーナー様へ提供する</div></div></div>
+      <div class="node" style="--c:var(--accent)"><div class="card" style="padding-bottom:4px"><div class="th"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 6日</span><span class="cnt">タスク 1/3</span></div><p class="t" style="margin-top:6px">🍰 焼き菓子専門店 おかしはかがく</p><div class="pg" style="margin:8px 0 6px"><i style="width:33%;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>撮影した写真・素材をオーナー様へ提供する</div><div class="more">ほか 1件のタスクを見る ⌄</div></div></div>
       <div class="node" style="--c:var(--blue)"><div class="card" style="background:var(--blue-s)"><span class="chip" style="background:var(--blue);color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
     </div>
     <p class="sec">成績 <span>12月</span></p>
@@ -142,7 +149,7 @@
 
 <!-- ================= 3 ================= -->
 <div class="col">
-  <p class="tag">3案　やわらかいグラデ<small>画面の上をオレンジ〜紫のうすいグラデで染める。自分の成績を一番上に置いて、毎日目に入るようにする。次の取材は時間割の先頭に入れる。</small></p>
+  <p class="tag">3案　やわらかいグラデ<small>画面の上をオレンジ〜紫のうすいグラデで染める。自分の成績を一番上に置いて、毎日目に入るようにする。次の取材は時間割の最後に入れる。</small></p>
   <div class="phone" style="background:linear-gradient(180deg,#FFE7D6 0%,#F2ECFE 210px,var(--bg) 420px)">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <p style="font-size:20px;font-weight:800">キムラさん、おはよう 👋</p>
@@ -155,12 +162,12 @@
     <div style="display:flex;gap:8px;margin-top:12px">
       <span class="chip" style="background:#fff;padding:8px 12px;font-size:12px">📣 お知らせ 1</span>
       <span class="chip" style="background:#fff;padding:8px 12px;font-size:12px">↻ 再対応 3件</span>
-      <span class="chip" style="background:#fff;padding:8px 12px;font-size:12px">📝 やること 2</span>
+      <span class="chip" style="background:#fff;padding:8px 12px;font-size:12px;color:var(--main)">📝 タスク 3 ›</span>
     </div>
     <p class="sec">今日の時間割</p>
     <div class="tl fixed">
-      <div class="node" style="--c:var(--main)"><div class="card"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 9日</span><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><p class="s" style="margin-top:4px">☑ お礼メッセージ　□ 写真・素材</p><div class="pg"><i style="width:50%;background:linear-gradient(90deg,var(--main),var(--glow))"></i></div></div></div>
-      <div class="node" style="--c:var(--accent)"><div class="card"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 6日</span><p class="t" style="margin-top:6px">🍰 おかしはかがく</p><div class="pg"><i style="width:50%;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></i></div></div></div>
+      <div class="node" style="--c:var(--main)"><div class="card" style="padding-bottom:4px"><div class="th"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 9日</span><span class="cnt">タスク 1/2</span></div><p class="t" style="margin-top:6px">🍺 食と酒 なかむた 薬院</p><div class="pg" style="margin:8px 0 6px"><i style="width:50%;background:linear-gradient(90deg,var(--main),var(--glow))"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>撮影した写真・素材をオーナー様へ提供する</div></div></div>
+      <div class="node" style="--c:var(--accent)"><div class="card" style="padding-bottom:4px"><div class="th"><span class="chip" style="background:var(--red-s);color:var(--red)">すぐ・期限切れ 6日</span><span class="cnt">タスク 1/3</span></div><p class="t" style="margin-top:6px">🍰 焼き菓子専門店 おかしはかがく</p><div class="pg" style="margin:8px 0 6px"><i style="width:33%;background:linear-gradient(90deg,var(--accent),#9B7BFF)"></i></div><div class="task done"><span class="box">✓</span>お礼メッセージを伝える</div><div class="task"><span class="box"></span>撮影した写真・素材をオーナー様へ提供する</div><div class="more">ほか 1件のタスクを見る ⌄</div></div></div>
       <div class="node" style="--c:var(--blue)"><div class="card" style="background:var(--blue-s)"><span class="chip" style="background:var(--blue);color:#fff">15:00</span><p class="t" style="margin-top:6px">🍴 医療記事編集長 商談</p></div></div>
       <div class="node" style="--c:var(--green)"><div class="card" style="background:var(--yellow-s);display:flex;align-items:center;gap:10px"><span style="font-size:24px">🍰</span><div><span class="chip" style="background:var(--green);color:#fff">12/14 10:00・次の取材</span><p class="t" style="margin-top:4px">NewYork Sakuraya</p></div><span style="margin-left:auto;background:var(--main);color:#fff;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700">開く</span></div></div>
     </div>
