@@ -46,6 +46,7 @@ import {
 } from "../services/recordingService";
 import { Toast, useToast } from "./Toast";
 import { GenreTile } from "./GenreTile";
+import { HomeInterviewTasks } from "./HomeInterviewTasks";
 
 /** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
 const GURUPO_NEXT_PICK3 = "gurupo-next-pick3";
@@ -851,6 +852,13 @@ export function TodayScreen({
             </section>
           )}
 
+
+          {/* 取材のあとのタスク：自分の取材記録の、まだ終わっていないタスク（なければ出さない） */}
+          <HomeInterviewTasks
+            uid={profile.uid}
+            genreOf={(storeName, storeId) => genreOfSchedule("", storeName, storeId)}
+            onOpenRecording={() => onNavigateTab("recording")}
+          />
 
           {/* 期限切れのやること警告：0件のときは赤い警告を出さず、落ち着いた表示にする */}
           {data.kickFollowUps.length > 0 ? (
