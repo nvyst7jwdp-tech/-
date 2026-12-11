@@ -62,6 +62,8 @@ ok("テレアポ：担当者名の さん を外して 様", a.teleapo.includes(
 ok("いいところは2文まで", !a.teleapo.includes("三つ目") && a.teleapo.includes("入りやすいそうです。"));
 ok("担当者名が無ければご担当者", buildSalesScripts({ slots: { ...slots, contactName: "" }, intro: base, salesRepName: "山田", storeName: "店" }).teleapo.includes("ご担当者様"));
 
+const signed = buildSalesScripts({ slots, intro: base, salesRepName: "山田", storeName: "店", signature: { url: " https://example.com ", contact: "" } });
+ok("登録した署名の URL だけ出す", signed.emailBody.includes("URL：https://example.com\n――") && !signed.emailBody.includes("連絡先："), signed.emailBody.slice(-80));
 ok("埋め忘れの {} が残らない", !/[{}]/.test(a.dm + a.emailBody + a.teleapo));
 ok("limitSentences", limitSentences("あ。い！う？え。") === "あ。い！");
 ok("tidyHighlight", tidyHighlight("「炭火のつくね」がとても魅力的です。") === "炭火のつくね");
