@@ -733,7 +733,53 @@ details[open] > .sd-notes {
 }
 
 /* 動きを減らす設定：移動・回転・繰り返しを止める。必要な状態は文字や色で残る（Apple HIG）。 */
+/* 営業スクリプトのカード上部の帯：ブランドのオレンジ→琥珀色のグラデーションを、ゆっくり横に流す
+   （background-position だけ。transform は使わない。利用者の依頼による長い動きの例外） */
+@keyframes gurupoBrandBand {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+.gurupo-brand-band {
+  background-image: linear-gradient(90deg, var(--color-main), var(--color-warning), var(--color-main));
+  background-size: 200% 100%;
+  animation: gurupoBrandBand 6s linear infinite;
+}
+
+/* 読み込み中のシマー（灰色の帯の上を、明るい光が流れる。background-position だけ） */
+@keyframes gurupoSkeleton {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.gurupo-skeleton {
+  background-color: var(--color-surface-2);
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: gurupoSkeleton 1.2s ease-in-out infinite;
+}
+
+/* 選んだタブの背景（左の位置と幅だけ動かす。transform は使わない） */
+.gurupo-tab-slider {
+  transition: left 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .gurupo-brand-band,
+  .gurupo-skeleton,
+  .gurupo-tab-slider,
   .gurupo-screen-enter,
   .gurupo-card-stagger,
   .gurupo-toast-pop,
