@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの見本：C案をもとにした形（③の色）</title>
+<style>
+  :root{--bg:#F6F2EC;--card:#FFFDF9;--ink:#2B2723;--sub:#8A8278;--div:#EDE6DC;--main:#C2532B;--blue:#6E8BA8;--purple:#9C7AA8;--green:#6E8F6A;--gold:#C9963F;--grey:#B9B0A4;--track:#EFE8DE}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;background:#E4E0DA;color:var(--ink);padding:24px;-webkit-font-smoothing:antialiased}
+  h1{font-size:18px;margin-bottom:6px} .lead{font-size:13px;color:#6B645C;margin-bottom:18px;line-height:1.7}
+  .row{display:flex;gap:28px;align-items:flex-start}
+  .tag{font-size:15px;font-weight:700;margin-bottom:8px}
+  .note{margin-top:10px;font-size:12px;color:#6B645C;line-height:1.7}
+  .phone{width:375px;background:var(--bg);border-radius:40px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:22px 16px 26px;flex-shrink:0}
+  .pad{width:1194px;height:834px;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.14);padding:22px 24px}
+  .s{font-size:13px;color:var(--sub)} .t{font-size:15px;font-weight:500} .b{font-weight:700}
+  /* カレンダー（点線の枠） */
+  .cal{outline:2px dashed rgba(156,122,168,.55);outline-offset:6px;border-radius:20px;margin:6px 6px 0;display:flex;justify-content:space-between}
+  .cal div{flex:1;text-align:center;font-size:11px;color:var(--sub);font-weight:600;padding:2px 0}
+  .cal b{display:flex;margin:4px auto 0;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink);position:relative}
+  .cal .on b{background:var(--main);color:#fff}
+  .cal .has b:after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--blue)}
+  .cal .on.has b:after{background:#fff}
+  /* ウィジェット */
+  .w{background:var(--card);border-radius:22px;padding:14px}
+  .wl{font-size:12px;font-weight:700;letter-spacing:.04em}
+  .wh{display:flex;justify-content:space-between;align-items:center}
+  .cell{display:flex;align-items:center;gap:12px;min-height:44px;position:relative}
+  .radio{width:22px;height:22px;border-radius:50%;border:1.5px solid #C4BBB0;flex-shrink:0}
+  .radio.on{border:none;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .strike{color:var(--sub);text-decoration:line-through}
+  .tg{padding:8px 0}.tg+.tg{border-top:1px solid var(--div)}
+  .tgh{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .ck{padding-top:4px}.ck .t{font-size:14px}
+  .ck+.ck{border-top:1px solid var(--div);margin-left:34px;padding-left:0}
+  .ck+.ck .radio{margin-left:-34px}
+  .bar{height:5px;border-radius:5px;background:var(--track);margin-top:6px} .bar i{display:block;height:100%;border-radius:5px}
+  .tl{position:relative;padding-left:20px;margin-top:8px}
+  .tl:before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--main),var(--purple),var(--blue));border-radius:2px}
+  .tn{position:relative;padding:6px 0}
+  .tn:before{content:"";position:absolute;left:-19px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--card)}
+  .tr2{display:flex;gap:10px;align-items:baseline}.tm{font-size:13px;font-weight:600;color:var(--sub);width:40px;flex-shrink:0;font-variant-numeric:tabular-nums}
+  .tind{padding-left:50px}
+  .big{font-size:30px;font-weight:700;letter-spacing:-.01em} .big small{font-size:15px;font-weight:600;color:var(--sub);margin-left:3px}
+  .per{display:flex;background:var(--track);border-radius:9px;padding:2px}
+  .per span{font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px}
+  .per .on{background:var(--card);box-shadow:0 1px 3px rgba(60,40,20,.12)}
+  .lr{display:flex;align-items:center;gap:10px;min-height:44px;position:relative}
+  .lr+.lr:before{content:"";position:absolute;top:0;right:0;left:28px;border-top:1px solid var(--div)}
+  .rk{width:18px;font-size:13px;font-weight:600;color:var(--sub);text-align:center}
+  .trk{flex:1;height:8px;border-radius:8px;background:var(--track);overflow:hidden;display:flex} .trk i{display:block;height:100%}
+  .me{background:#F7E3DA66;border-radius:12px;margin:0 -8px;padding:0 8px}
+  .num{width:54px;text-align:right;white-space:nowrap}
+  .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:10px}
+  .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  .stack>*+*{margin-top:12px}
+</style>
+</head>
+<body>
+<h1>ホームの見本：C案（ウィジェット風）をもとにした形（色は③）</h1>
+<p class="lead">決めてもらったこと：全体はC案／上の「今日」「12月12日」などの見出しはなくし、カレンダーの日付だけ／カレンダーは点線の枠で囲む／あなたの成績はA案の三重の輪／チーム成績は②（内訳つきの横棒）。<br>上の見出しをなくしたので、ベルは置かず、右上の小さなカード「お知らせ」に入れ替えました。予定がある日は、日付の下に小さな点が付きます。</p>
+<div class="row">
+  <div>
+    <p class="tag">スマホ縦（375×812）</p>
+    <div class="phone" id="phone"></div>
+    <p class="note">・上から：カレンダー → 次の取材とお知らせ → タスク → 時間割 → あなたの成績 → チーム成績。<br>・別の日を選んだときだけ、カレンダーのすぐ下に小さく「今日に戻る」を出します。</p>
+  </div>
+  <div>
+    <p class="tag">iPad横（1194×834）</p>
+    <div class="pad" id="pad"></div>
+    <p class="note">・横長の画面では3列に並べて、左右に余白を残しません。左：次の取材・お知らせ・タスク／中：時間割／右：あなたの成績・チーム成績。</p>
+  </div>
+</div>
+
+<script>
+const cal = `<div class="cal">${[['水',9,0],['木',10,1],['金',11,0],['土',12,2],['日',13,0],['月',14,1],['火',15,0]].map(([w,d,f])=>`<div class="${f==2?'on has':f==1?'has':''}">${w}<b>${d}</b></div>`).join('')}</div>`;
+
+const next = `<div class="w" style="background:linear-gradient(160deg,#C2532B,#D9905F);color:#fff;min-height:138px"><p class="wl" style="opacity:.85">次の取材</p><p style="font-size:19px;font-weight:700;margin-top:8px;line-height:1.25">NewYork<br>Sakuraya</p><p style="font-size:13px;opacity:.9;margin-top:6px">12/14 10:00・あと2日</p></div>`;
+const news = `<div class="w" style="min-height:138px"><div class="wh"><p class="wl" style="color:var(--purple)">お知らせ</p><span style="background:var(--main);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px">2</span></div><p class="t" style="margin-top:8px;line-height:1.4">年末年始の訪問予定の出し方について</p><p class="s" style="margin-top:6px">きのう・ほか1件</p></div>`;
+
+const tasks = `<div class="w"><div class="wh"><p class="wl" style="color:var(--main)">タスク</p><p class="s">残り2</p></div>
+  <div class="tg"><div class="tgh"><span class="dot" style="background:var(--main)"></span><span class="t b">食と酒 なかむた 薬院</span><span class="s" style="margin-left:auto;color:var(--main)">期限切れ 9日</span></div>
+    <div class="bar"><i style="width:50%;background:var(--main)"></i></div>
+    <div class="cell ck"><span class="radio on">✓</span><span class="t strike">お礼メッセージを伝える</span></div>
+    <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div>
+  <div class="tg"><div class="tgh"><span class="dot" style="background:var(--purple)"></span><span class="t b">おかしはかがく</span><span class="s" style="margin-left:auto;color:var(--purple)">期限切れ 6日</span></div>
+    <div class="bar"><i style="width:50%;background:var(--purple)"></i></div>
+    <div class="cell ck"><span class="radio"></span><span class="t">写真・素材をオーナー様へ</span></div></div></div>`;
+
+const tl = `<div class="w"><div class="wh"><p class="wl" style="color:var(--blue)">時間割</p><p class="s">3件</p></div>
+  <div class="tl">
+    <div class="tn" style="--c:var(--main)"><div class="tr2"><span class="tm">10:30</span><span class="t b">キッチン田中　訪問</span></div><p class="s tind">博多区・店舗まわり</p></div>
+    <div class="tn" style="--c:var(--purple)"><div class="tr2"><span class="tm">13:00</span><span class="t b">追いメール　カフェ ルポ</span></div><p class="s tind">返事待ち 5日</p></div>
+    <div class="tn" style="--c:var(--blue)"><div class="tr2"><span class="tm">15:00</span><span class="t b">医療記事編集長　商談</span></div><p class="s tind">オンライン</p></div>
+  </div></div>`;
+
+const me = `<div class="w"><div class="wh"><p class="wl" style="color:var(--gold)">あなたの成績</p><p class="s">12月 ›</p></div>
+  <div style="display:flex;align-items:center;gap:16px;margin-top:8px">
+    <svg width="100" height="100" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="40" fill="none" stroke="#C2532B" stroke-width="9" stroke-linecap="round" stroke-dasharray="80 252" transform="rotate(-90 48 48)"/><circle cx="48" cy="48" r="28" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="28" fill="none" stroke="#C9963F" stroke-width="9" stroke-linecap="round" stroke-dasharray="80 176" transform="rotate(-90 48 48)"/><circle cx="48" cy="48" r="16" fill="none" stroke="#EFE8DE" stroke-width="9"/><circle cx="48" cy="48" r="16" fill="none" stroke="#6E8BA8" stroke-width="9" stroke-linecap="round" stroke-dasharray="40 101" transform="rotate(-90 48 48)"/></svg>
+    <div><p class="big">2<small>位</small></p>
+      <p class="s"><span style="color:var(--main)">●</span> 契約 0　<span style="color:var(--gold)">●</span> 掲載 1　<span style="color:var(--blue)">●</span> アポ 1</p>
+      <p class="s" style="margin-top:4px">🔥 1位まで 契約1件</p></div>
+  </div></div>`;
+
+const team = `<div class="w"><div class="wh"><p class="wl" style="color:var(--purple)">チーム成績</p><div class="per"><span>今日</span><span>週間</span><span class="on">月間</span></div></div>
+  <div style="margin-top:8px">
+    <div class="lr"><span class="rk">🥇</span><span class="t" style="width:62px">中嶋</span><span class="trk"><i style="width:20%;background:var(--main)"></i><i style="width:10%;background:var(--gold)"></i><i style="width:30%;background:var(--blue)"></i><i style="width:40%;background:var(--grey)"></i></span><span class="s b num" style="color:var(--ink)">契約2</span></div>
+    <div class="lr me"><span class="rk">🥈</span><span class="t" style="width:62px">あなた</span><span class="trk"><i style="width:10%;background:var(--main)"></i><i style="width:10%;background:var(--gold)"></i><i style="width:10%;background:var(--blue)"></i><i style="width:20%;background:var(--grey)"></i></span><span class="s num">契約1</span></div>
+    <div class="lr"><span class="rk">🥉</span><span class="t" style="width:62px">アプリ</span><span class="trk"><i style="width:20%;background:var(--blue)"></i><i style="width:10%;background:var(--grey)"></i></span><span class="s num">アポ2</span></div>
+    <div class="lr"><span class="rk">4</span><span class="t" style="width:62px">山脇</span><span class="trk"><i style="width:10%;background:var(--blue)"></i></span><span class="s num">アポ1</span></div>
+    <div class="lr"><span class="rk">5</span><span class="t" style="width:62px">佐藤</span><span class="trk"><i style="width:30%;background:var(--grey)"></i></span><span class="s num">キック3</span></div>
+  </div>
+  <div class="lg"><span><i style="background:var(--main)"></i>契約</span><span><i style="background:var(--gold)"></i>掲載のみ</span><span><i style="background:var(--blue)"></i>アポ獲得</span><span><i style="background:var(--grey)"></i>キック</span></div></div>`;
+
+const pair = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${next}${news}</div>`;
+document.getElementById('phone').innerHTML = `${cal}<div class="stack" style="margin-top:22px">${pair}${tasks}${tl}${me}${team}</div>`;
+document.getElementById('pad').innerHTML = `${cal}
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:24px;align-items:start">
+    <div class="stack">${pair}${tasks}</div><div class="stack">${tl}</div><div class="stack">${me}${team}</div></div>`;
+</script>
+</body>
+</html>
