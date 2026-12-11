@@ -6,6 +6,8 @@
 export interface LinkItem {
   label: string;
   url: string;
+  /** どうやって見つけたか（search なら「検索で見つけた候補」と出す） */
+  via?: "site" | "search";
 }
 
 export interface StoreLinksInput {
@@ -29,6 +31,8 @@ export interface ContactLink {
   detail?: string;
   /** Instagram のアカウントが見つからず、Instagram の検索を開くとき true */
   isSearch?: boolean;
+  /** 小さく出す注意書き（例：検索で見つけた候補） */
+  note?: string;
 }
 
 const GOURMET_SITES: [RegExp, string][] = [
@@ -114,7 +118,13 @@ export function buildContactLinks(input: StoreLinksInput): ContactLink[] {
   const igAccount = all.find((l) => /instagram\.com/i.test(l.url) && instagramHandle(l.url));
   if (igAccount) {
     const h = instagramHandle(igAccount.url);
-    push({ kind: "instagram", label: "Instagram", href: `https://www.instagram.com/${h}/`, detail: `@${h}` });
+    push({
+      kind: "instagram",
+      label: "Instagram",
+      href: `https://www.instagram.com/${h}/`,
+      detail: `@${h}`,
+      ...(igAccount.via === "search" ? { note: "検索で見つけた候補" } : {}),
+    });
   } else {
     push({ kind: "instagram", label: "Instagramで探す", href: instagramSearchUrl(input.name), isSearch: true });
   }

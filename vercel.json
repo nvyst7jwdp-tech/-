@@ -1,6 +1,13 @@
 {
   "functions": {
-    "api/store-rich-details.js": { "maxDuration": 120 },
-    "api/search-store-candidates.js": { "maxDuration": 120 }
+    "api/store-rich-details.js": {
+      "maxDuration": 120
+    },
+    "api/search-store-candidates.js": {
+      "maxDuration": 120
+    },
+    "api/find-instagram.js": {
+      "maxDuration": 60
+    }
   }
 }
