@@ -469,7 +469,15 @@ export function CustomerMap({
         if (cancelled) return;
         setRichPhotos(res.photos);
         setRichReviews(res.reviewSources);
-        setRichLinks({ phone: res.phone, email: res.email, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks });
+        setRichLinks({
+          phone: res.phone,
+          email: res.email,
+          websiteUrl: res.websiteUrl,
+          gourmetLinks: res.gourmetLinks,
+          snsLinks: res.snsLinks,
+          siteText: res.siteText,
+          reviewSources: res.reviewSources,
+        });
       })
       .finally(() => {
         if (!cancelled) setLoadingRich(false);

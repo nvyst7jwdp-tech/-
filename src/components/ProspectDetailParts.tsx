@@ -184,6 +184,7 @@ export function TalkHookCard({
   const insight = peekSavedSalesInsight(target);
   const highlight = insight?.slots.highlight?.trim() ?? "";
   const good = insight?.slots.goodPoints?.trim() || insight?.strengths?.slice(0, 2).join("。") || "";
+  const reasons = insight?.reasons ?? [];
   return (
     <section className={`${Q_CARD} gurupo-card-stagger p-4`}>
       <QDecor tone="accent" icon={MessageCircleHeart} />
@@ -194,7 +195,25 @@ export function TalkHookCard({
       {insight && (highlight || good) ? (
         <>
           {highlight && <p className="mt-2 text-sm font-semibold text-ink">{highlight}</p>}
-          {good && <p className="mt-1 text-xs leading-relaxed text-ink">{good}</p>}
+          {reasons.length > 0 ? (
+            <ul className="mt-2 space-y-1.5">
+              {reasons.map((r, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs leading-relaxed text-ink">
+                  <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="min-w-0">
+                    {r.text}
+                    {r.source && (
+                      <span className="ml-1.5 inline-block rounded-full bg-accent-soft px-2 py-0.5 align-middle text-[10px] text-accent-text">
+                        {r.source}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            good && <p className="mt-1 text-xs leading-relaxed text-ink">{good}</p>
+          )}
           <button
             type="button"
             onClick={onOpenSales}
@@ -265,5 +284,58 @@ export function ReviewSourceLinks({
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * リンクの欄：公式サイト・Instagram・TikTok はいつも同じ場所に出す（無ければ薄い「なし」）。
+ * Instagram・TikTok は検索の画面ではなく、アカウントに直接飛ぶ。そのあとにグルメサイトなど。
+ */
+export function StoreLinkPills({
+  websiteUrl,
+  snsLinks,
+  gourmetLinks,
+  loading,
+}: {
+  websiteUrl?: string;
+  snsLinks?: { label: string; url: string }[];
+  gourmetLinks?: { label: string; url: string }[];
+  loading: boolean;
+}) {
+  const sns = snsLinks ?? [];
+  const ig = sns.find((l) => /instagram\.com\/(?!p\/|reel|explore|stories)[A-Za-z0-9._]+/i.test(l.url));
+  const tt = sns.find((l) => /tiktok\.com\/@/i.test(l.url));
+  const fixed = [
+    { key: "site", label: "公式サイト", url: websiteUrl || "" },
+    { key: "ig", label: "Instagram", url: ig?.url || "" },
+    { key: "tt", label: "TikTok", url: tt?.url || "" },
+  ];
+  const fixedUrls = new Set(fixed.map((f) => f.url).filter(Boolean));
+  const others = [...sns, ...(gourmetLinks ?? [])]
+    .filter((l) => !fixedUrls.has(l.url))
+    .filter((l, i, arr) => arr.findIndex((x) => x.url === l.url) === i)
+    .slice(0, 5);
+  const pill =
+    "inline-flex min-h-[36px] items-center rounded-full border px-3 text-xs transition-none [-webkit-tap-highlight-color:transparent]";
+  return (
+    <span className="flex min-w-0 flex-wrap gap-1.5">
+      {fixed.map((f) =>
+        f.url ? (
+          <a key={f.key} href={f.url} target="_blank" rel="noopener noreferrer" className={`${pill} border-line bg-surface text-ink active:bg-surface-2`}>
+            {f.label}
+          </a>
+        ) : (
+          <span key={f.key} aria-disabled="true" className={`${pill} border-dashed border-line bg-transparent text-sub`}>
+            {f.label}
+            <span className="ml-1 text-[10px]">{loading ? "調べ中" : "なし"}</span>
+          </span>
+        )
+      )}
+      {others.map((l) => (
+        <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className={`${pill} border-line bg-surface text-ink active:bg-surface-2`}>
+          {l.label}
+        </a>
+      ))}
+    </span>
   );
 }

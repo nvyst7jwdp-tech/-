@@ -28,7 +28,22 @@ export interface PlaceSalesDetails {
   instagramPostCount?: number;
 }
 
+/** 話のきっかけを具体的に書くための材料（Google 以外の口コミ・公式サイトの文・SNS のアカウント） */
+export interface SalesMaterial {
+  siteText?: string;
+  webReviews?: { source: string; rating?: string; text: string }[];
+  snsAccounts?: string[];
+}
+
+/** このお店を選んだ理由の1つと、その根拠がどこに書かれていたか */
+export interface SalesReason {
+  text: string;
+  source: string;
+}
+
 export interface SalesInsightResult {
+  /** このお店を選んだ理由（根拠つき、2〜3個）。古い保存分には無い */
+  reasons?: SalesReason[];
   strengths: string[];
   /** 悪いところ・改善点。営業文には入れず、黄色いメモ欄にだけ出す */
   challenges: string[];
@@ -65,8 +80,9 @@ export function buildInstagramSearchUrl(storeName: string, address: string): str
 export async function generateSalesInsight(params: {
   details: PlaceSalesDetails;
   geminiApiKey: string;
+  material?: SalesMaterial;
 }): Promise<SalesInsightResult> {
-  const { details, geminiApiKey } = params;
+  const { details, geminiApiKey, material = {} } = params;
   const key = geminiApiKey.trim();
   if (!key) {
     throw new Error(
@@ -84,6 +100,17 @@ export async function generateSalesInsight(params: {
 
   const summaryText = details.editorialSummary?.trim() || "なし";
 
+  // Google 以外の口コミ（食べログ・ホットペッパーなど）。Google の口コミと同じ文は除く
+  const googleTexts = new Set(details.reviews.map((r) => r.text.slice(0, 60)));
+  const webReviewText =
+    (material.webReviews ?? [])
+      .filter((r) => r.text.trim() && !googleTexts.has(r.text.slice(0, 60)))
+      .slice(0, 12)
+      .map((r) => `[${r.source}${r.rating ? ` ★${r.rating}` : ""}] ${r.text.slice(0, 200)}`)
+      .join("\n") || "なし";
+  const siteText = material.siteText?.trim().slice(0, 1500) || "なし";
+  const snsText = (material.snsAccounts ?? []).slice(0, 6).join(" / ") || "なし";
+
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
 営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる3カ所（このお店を選んだ理由・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
 
@@ -95,13 +122,19 @@ export async function generateSalesInsight(params: {
 - 属性・特徴: ${details.attributes.length > 0 ? details.attributes.join("、") : "特記なし"}
 - 営業時間: ${details.weekdayText.length > 0 ? details.weekdayText.join(" / ") : "不明"}
 - お店の紹介文: ${summaryText}
-- 口コミ抜粋:
+- Google の口コミ:
 ${reviewText}
+- グルメサイトなどの口コミ:
+${webReviewText}
+- お店の公式サイトに書かれていること:
+${siteText}
+- お店の SNS アカウント: ${snsText}
 
 【書くもの】
 1. highlight（このお店を選んだ理由）：営業文の「〇〇を拝見し、ぜひご紹介したいと思いご連絡しました」の〇〇に入る、名詞で終わる言い方（20〜40文字）。
    - 読んだお店の人が「うちのことをちゃんと見て、わざわざ選んでくれた」と分かるものにする。ほかのお店には当てはまらない、このお店ならではのことを書く。
-   - 料理名・食材・作り方・お店の形（例：ケーキ店なのに本格ランチもある）など、上の口コミ・紹介文・属性に書かれている具体的なことを必ず1つ以上入れる。2つ組み合わせるとなお良い。
+   - 料理名・食材・作り方・数（例：ケーキが10種類以上）・お店の形（例：温泉施設の中のカフェ、ケーキ店なのに本格ランチもある）など、上の口コミ・公式サイト・紹介文・属性に書かれている具体的なことを必ず2つ組み合わせる。
+   - 口コミだけでなく、公式サイトに書かれていることも使う。いくつもの口コミで同じことが褒められていれば、それを優先する。
    - 「素敵な雰囲気」「こだわりの料理」「美味しいお料理」「居心地の良さ」のような、どのお店にも言える言葉だけで作らない。
    - 口コミをそのまま引用しない（かぎかっこで抜き出さない）。最後に「。」「です」「が魅力」は付けない。
    - 例：「ショーケースに並ぶ季節のフルーツケーキと、ケーキ店で味わえる本格ランチコース」「備長炭で一本ずつ焼く朝びき鶏の焼き鳥」
@@ -109,6 +142,9 @@ ${reviewText}
 3. contactName（担当者名）：口コミや紹介文に名前が出ているお店の人（例「店主の田中」）。出ていなければ空文字にする（推測で名前を作らない）。
 4. strengths（強み）：口コミ・紹介文・属性・営業時間・価格帯から分かる強みをすべて。営業担当が読むメモ用。
 5. challenges（課題点）：口コミの指摘や集客の伸びしろなど 0〜4個。営業担当が読むメモ用で、営業文には入れない。
+6. reasons（このお店を選んだ理由の根拠）：営業担当が「なぜこのお店なのか」を話せるよう、具体的な理由を2〜3個。
+   - 1つずつ text（30〜60文字、です・ます調でなくてよい、具体的な料理名・数・特徴を入れる）と source（根拠が書かれていた所：「Google口コミ」「食べログ」「ホットペッパー」「公式サイト」「Instagram」など、上の材料に実際にあるものだけ）を書く。
+   - 上の材料に書かれていないことは書かない。同じ内容を2回書かない。
 
 必ず次の JSON だけを出力してください:
 {
@@ -116,7 +152,8 @@ ${reviewText}
   "goodPoints": "いいところ（2文まで）",
   "contactName": "",
   "strengths": ["強み1", "強み2"],
-  "challenges": ["課題点1"]
+  "challenges": ["課題点1"],
+  "reasons": [{ "text": "理由", "source": "Google口コミ" }]
 }`;
 
   type GeminiResp = {
@@ -280,7 +317,7 @@ ${reviewText}
     .replace(/```\s*$/i, "")
     .trim();
 
-  let parsed: { highlight?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown };
+  let parsed: { highlight?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
   try {
     parsed = JSON.parse(cleaned) as typeof parsed;
   } catch {
@@ -303,5 +340,15 @@ ${reviewText}
     throw new Error("十分な分析結果を取得できませんでした。再分析をお試しください。");
   }
 
-  return { strengths, challenges, slots };
+  const reasons: SalesReason[] = Array.isArray(parsed.reasons)
+    ? parsed.reasons
+        .map((r) => {
+          const o = (r && typeof r === "object" ? r : {}) as { text?: unknown; source?: unknown };
+          return { text: String(o.text ?? "").trim(), source: String(o.source ?? "").trim() };
+        })
+        .filter((r) => r.text)
+        .slice(0, 3)
+    : [];
+
+  return { strengths, challenges, slots, reasons };
 }

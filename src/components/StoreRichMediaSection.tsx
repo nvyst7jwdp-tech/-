@@ -6,8 +6,7 @@ import type {
   ExternalReviewSource,
 } from "../services/placesService";
 
-const PHOTO_CATEGORIES = ["すべて", "料理", "メニュー", "外観", "内装", "その他"] as const;
-type PhotoCatFilter = (typeof PHOTO_CATEGORIES)[number];
+// 写真の種類（料理・メニュー・外観など）は正しく見分けられないので、分けずに並べる（利用者の指摘）
 
 function parseStarBucket(ratingStr: string): number | null {
   const n = Number.parseFloat(String(ratingStr || "").replace(/[^\d.]/g, ""));
@@ -33,17 +32,10 @@ export function StoreRichMediaSection({
   loading: boolean;
   mode?: "all" | "photos" | "reviews";
 }) {
-  const [photoCatFilter, setPhotoCatFilter] = useState<PhotoCatFilter>("すべて");
   const [starFilter, setStarFilter] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const visiblePhotos = useMemo(
-    () =>
-      photos
-        .slice(0, 100)
-        .filter((p) => photoCatFilter === "すべて" || p.category === photoCatFilter),
-    [photos, photoCatFilter]
-  );
+  const visiblePhotos = useMemo(() => photos.slice(0, 100), [photos]);
 
   // 全サイト口コミを1件ずつフラット化し、星1〜5がバランスよく分散するよう最大50件まで整形
   const flattenedReviews = useMemo(() => {
@@ -108,7 +100,7 @@ export function StoreRichMediaSection({
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-ink">
           {mode === "photos"
-            ? `写真（最大100枚：${Math.min(100, photos.length)}枚）`
+            ? `写真 ${Math.min(100, photos.length)}枚`
             : mode === "reviews"
             ? `口コミ（全${flattenedReviews.length}件）`
             : `店舗写真（最大100枚：${Math.min(100, photos.length)}枚）＆ 口コミ詳細`}
@@ -118,59 +110,17 @@ export function StoreRichMediaSection({
 
       {/* 写真セクション（細く潰れない 4:3 カード＆タップ拡大） */}
       {mode !== "reviews" && (photos.length > 0 ? (
-        <div className="space-y-2">
-          <div className="flex gap-1 overflow-x-auto gurupo-hscroll pb-0.5">
-            {PHOTO_CATEGORIES.map((cat) => {
-              const count =
-                cat === "すべて"
-                  ? Math.min(100, photos.length)
-                  : photos.slice(0, 100).filter((p) => p.category === cat).length;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setPhotoCatFilter(cat)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                    photoCatFilter === cat
-                      ? "border-main bg-main text-on-main"
-                      : "border-line bg-surface text-sub"
-                  }`}
-                >
-                  {cat} ({count})
-                </button>
-              );
-            })}
-          </div>
-
-          {visiblePhotos.length === 0 ? (
-            <p className="rounded-control bg-surface p-3 text-center text-xs font-medium text-sub">
-              このカテゴリの写真はありません
-            </p>
-          ) : (
-            <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-3">
+        <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-3">
               {visiblePhotos.map((p, i) => (
                 <button
                   key={`${p.url}-${i}`}
                   type="button"
                   onClick={() => setLightboxIndex(i)}
-                  className="group relative block aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-surface text-left"
+                  className="relative block aspect-[4/3] w-full overflow-hidden rounded-control bg-surface-2 text-left transition-none [-webkit-tap-highlight-color:transparent]"
                 >
-                  <img
-                    src={p.url}
-                    alt={`${p.category} ${i + 1}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-opacity duration-100 group-hover:scale-105"
-                  />
-                  <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                    {p.category}
-                  </span>
-                  <span className="absolute right-1 top-1 rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                    {i + 1}
-                  </span>
+                  <img src={p.url} alt={`写真 ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
                 </button>
               ))}
-            </div>
-          )}
         </div>
       ) : (
         !loading && (
@@ -278,7 +228,7 @@ export function StoreRichMediaSection({
         >
           <div className="mb-3 flex w-full max-w-2xl items-center justify-between text-white">
             <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              {visiblePhotos[lightboxIndex].category}（{lightboxIndex + 1} / {visiblePhotos.length}枚）
+              {lightboxIndex + 1} / {visiblePhotos.length}枚
             </span>
             <button
               type="button"
@@ -292,7 +242,7 @@ export function StoreRichMediaSection({
           <div className="relative flex w-full max-w-2xl items-center justify-center">
             <img
               src={visiblePhotos[lightboxIndex].url}
-              alt={visiblePhotos[lightboxIndex].category}
+              alt={`写真 ${lightboxIndex + 1}`}
               className="max-h-[70dvh] w-auto rounded-card object-contain"
             />
           </div>

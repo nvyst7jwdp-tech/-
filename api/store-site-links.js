@@ -1,6 +1,6 @@
-import { findEmail, findInstagramHandle, findSiteImages, findTiktokHandle, isFetchableUrl } from "./_lib/siteLinks.js";
+import { findEmail, findInstagramHandle, findSiteImages, findSiteText, findTiktokHandle, isFetchableUrl } from "./_lib/siteLinks.js";
 
-// お店の公式サイトを1ページだけ見て、Instagram・TikTok のアカウント・メールアドレス・お店の写真を返す
+// お店の公式サイトを1ページだけ見て、Instagram・TikTok のアカウント・メールアドレス・お店の写真・お店の紹介の文を返す
 const TIMEOUT_MS = 6000;
 const MAX_BYTES = 1_500_000;
 
@@ -23,7 +23,7 @@ async function readText(res) {
 }
 
 export default async function handler(req, res) {
-  const empty = { instagramUrl: "", tiktokUrl: "", email: "", photos: [] };
+  const empty = { instagramUrl: "", tiktokUrl: "", email: "", photos: [], siteText: "" };
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -57,6 +57,7 @@ export default async function handler(req, res) {
       tiktokUrl: tt ? `https://www.tiktok.com/@${tt}` : "",
       email: findEmail(html),
       photos: findSiteImages(html, finalUrl),
+      siteText: findSiteText(html),
     });
   } catch {
     return res.status(200).json(empty);
