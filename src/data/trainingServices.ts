@@ -479,12 +479,12 @@ export const SERVICE_TOPICS_BY_ID: Record<string, ServiceTopic> = Object.fromEnt
   SERVICE_TOPICS.map((t) => [t.id, t])
 );
 
-/** 覚えた印（端末ごと・人ごと） */
-const LEARNED_KEY = (uid: string) => `gurupo_training_services_learned_v1:${uid}`;
+/** クイズに全問正解した項目（「済」。端末ごと・人ごと） */
+const PASSED_KEY = (uid: string) => `gurupo_training_services_passed_v1:${uid}`;
 
-export function loadLearnedServices(uid: string): string[] {
+export function loadPassedServices(uid: string): string[] {
   try {
-    const raw = localStorage.getItem(LEARNED_KEY(uid));
+    const raw = localStorage.getItem(PASSED_KEY(uid));
     const arr = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === "string") : [];
   } catch {
@@ -492,9 +492,9 @@ export function loadLearnedServices(uid: string): string[] {
   }
 }
 
-export function saveLearnedServices(uid: string, ids: string[]): void {
+export function savePassedServices(uid: string, ids: string[]): void {
   try {
-    localStorage.setItem(LEARNED_KEY(uid), JSON.stringify(ids));
+    localStorage.setItem(PASSED_KEY(uid), JSON.stringify(ids));
   } catch {
     // ignore storage errors
   }

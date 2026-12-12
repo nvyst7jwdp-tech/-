@@ -1,5 +1,6 @@
 // 研修タブ「その他サービス」「ワード」の中身の確かめ：id の重なり・関係するワードのつながり・金額の書き込みがないこと
 import { SERVICE_TOPICS, SERVICE_CATEGORIES } from "../src/data/trainingServices.ts";
+import { SERVICE_DEEP, searchLinksFor } from "../src/data/trainingServiceDeep.ts";
 import { WORDS, WORDS_BY_ID, WORD_CATEGORIES, searchWords, wordOfTheDay } from "../src/data/trainingWords.ts";
 
 let pass = 0;
@@ -26,6 +27,26 @@ for (const w of WORDS) {
 const yen = /[0-9０-９][0-9０-９,，]*\s*(円|％|%)/;
 for (const t of SERVICE_TOPICS) ok(!yen.test(JSON.stringify(t)), `サービス ${t.id} に金額・率の数字がない`);
 for (const w of WORDS) ok(!yen.test(JSON.stringify(w)), `ワード ${w.id} に金額・率の数字がない`);
+// 詳しい中身：全項目にあり、数がそろっていて、クイズの答えが選択肢の中にあり、金額・率の数字がない
+const VERIFIED_HOSTS = /^https:\/\/[a-z0-9.-]+\//;
+for (const t of SERVICE_TOPICS) {
+  const d = SERVICE_DEEP[t.id];
+  ok(Boolean(d), `詳しい中身がある：${t.id}`);
+  if (!d) continue;
+  ok(d.keyPoints.length === 3, `要点が3つ：${t.id}`);
+  ok(d.faq.length === 3, `よくある質問が3つ：${t.id}`);
+  ok(d.quizzes.length === 5, `クイズが5問：${t.id}`);
+  ok(d.goals.length >= 2 && d.benefits.length >= 3 && d.cautions.length >= 2 && d.checkPoints.length >= 2, `ゴール・よいところ・注意点・確かめることがそろう：${t.id}`);
+  for (const q of d.quizzes) {
+    ok(q.answer >= 0 && q.answer <= 3 && q.choices.length === 4, `クイズの答えが選択肢の中：${t.id} ${q.q}`);
+    ok(new Set(q.choices).size === 4, `選択肢が重ならない：${t.id} ${q.q}`);
+  }
+  for (const l of d.officialLinks) ok(VERIFIED_HOSTS.test(l.url), `公式サイトのURLの形：${t.id} ${l.url}`);
+  ok(d.searchQuery.trim().length > 0, `検索の言葉がある：${t.id}`);
+  ok(!yen.test(JSON.stringify(d)), `詳しい中身 ${t.id} に金額・率の数字がない`);
+}
+ok(Object.keys(SERVICE_DEEP).every((id) => SERVICE_TOPICS.some((t) => t.id === id)), "詳しい中身の id はすべて項目にある");
+ok(searchLinksFor("光回線").length === 3 && searchLinksFor("光回線")[0].url.includes("%E5%85%89"), "検索のリンクを作れる");
 ok(searchWords("コラボ").some((w) => w.id === "hikari-collabo"), "かたかなで探せる");
 ok(searchWords("こらぼ").some((w) => w.id === "hikari-collabo"), "ひらがなで探せる");
 ok(searchWords("").length === WORDS.length, "空なら全部");
