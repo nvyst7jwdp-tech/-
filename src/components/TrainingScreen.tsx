@@ -30,7 +30,8 @@ import {
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
 import { Toast, useToast } from "./Toast";
-import { TrainingField } from "./TrainingField";
+import { TrainingServices } from "./TrainingServices";
+import { TrainingWords } from "./TrainingWords";
 import { loadTrainingMode, saveTrainingMode, type TrainingMode } from "../data/trainingField";
 import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
 
@@ -480,13 +481,14 @@ function dayHash(): number {
 }
 
 /**
- * 研修タブ：「現場」（すぐ使う）と「勉強」（腰を据えて覚える）の切り替え。
- * 前回開いていた方を人ごとに端末に保存し、次もそちらで開く。
+ * 研修タブ：「勉強」（商材をじっくり）・「その他サービス」（回線・電気など業界の知識）・「ワード」（専門用語）の切り替え。
+ * 以前の「現場」は利用者の判断で外した。前回開いていた方を人ごとに端末に保存し、次もそちらで開く。
  * openRequest（店舗タブなどからの「詳しく学ぶ」）が来たら、勉強側でその商材を開く。
  */
 export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?: { id: string; n: number } | null }) {
   const [mode, setMode] = useState<TrainingMode>(() => loadTrainingMode(uid));
   const [studyRequest, setStudyRequest] = useState<{ id: string; n: number } | null>(null);
+  const [wordRequest, setWordRequest] = useState<{ id: string; n: number } | null>(null);
   const changeMode = (next: TrainingMode) => {
     setMode(next);
     saveTrainingMode(uid, next);
@@ -494,6 +496,10 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const learnMore = (id: string) => {
     changeMode("study");
     setStudyRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+  };
+  const openWord = (id: string) => {
+    changeMode("words");
+    setWordRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
   };
   // 外から来た「詳しく学ぶ」
   const handledOuter = useRef(0);
@@ -505,12 +511,13 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
 
   return (
     <div>
-      <div className="mx-auto mb-3 max-w-6xl">
-        <div role="tablist" aria-label="研修の使い方" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1">
+      <div className="mx-auto mb-4 max-w-6xl">
+        <div role="tablist" aria-label="研修の中身" className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
           {(
             [
-              ["field", "現場", "要点をすぐ確認"],
-              ["study", "勉強", "じっくり覚える"],
+              ["study", "勉強", "商材をじっくり"],
+              ["services", "その他サービス", "回線・電気など"],
+              ["words", "ワード", "専門用語の辞典"],
             ] as const
           ).map(([key, label, sub]) => {
             const on = mode === key;
@@ -521,19 +528,21 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
                 role="tab"
                 aria-selected={on}
                 onClick={() => changeMode(key)}
-                className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-2 leading-tight transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  on ? "bg-surface text-accent shadow-[0_1px_3px_rgba(42,31,23,0.12)]" : "text-sub"
+                className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1.5 leading-tight transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  on ? "bg-linear-to-br from-main to-main-glow text-white shadow-card" : "text-sub"
                 }`}
               >
-                <span className="text-[15px] font-bold">{label}</span>
-                <span className="text-[11px] font-medium text-sub">{sub}</span>
+                <span className="text-[14px] font-bold sm:text-[15px]">{label}</span>
+                <span className={`text-[10px] sm:text-[11px] ${on ? "text-white/85" : "text-sub"}`}>{sub}</span>
               </button>
             );
           })}
         </div>
       </div>
-      {mode === "field" ? (
-        <TrainingField uid={uid} onLearnMore={learnMore} />
+      {mode === "services" ? (
+        <TrainingServices uid={uid} onOpenWord={openWord} />
+      ) : mode === "words" ? (
+        <TrainingWords focusRequest={wordRequest} />
       ) : (
         <TrainingStudy uid={uid} openRequest={studyRequest} />
       )}
