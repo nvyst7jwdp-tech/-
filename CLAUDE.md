@@ -56,7 +56,7 @@ firestore.rules（全承認済みメンバー isActiveApproved() 閲覧可）と
 - iPad・PC で左右に大きな余白を残さない。一覧は2〜3列や段組みで並べる。スマホは1列。
 - 押す場所は44px以上。主なボタンは画面の下半分に置く。
 - 画面を変えたときは、縦と横の両方で見た目を確かめる（スマホ縦 375×812・スマホ横 812×375・iPad縦 820×1180・iPad横 1194×834）。報告にも、確かめた向きを書く。
-- 研修タブの「現場」は開く速さを優先し、演出は入れない。
+- 研修タブは「勉強（商材）・その他サービス・ワード」の3つ（「現場」は利用者の判断で外した）。「その他サービス」は回線・電気・決済・集客など商材以外も含むお店まわりのサービスの基礎知識（`src/data/trainingServices.ts`・`src/components/TrainingServices.tsx`、押すと下から詳しい画面、覚えた印は端末に保存）。「ワード」は専門用語の辞典（`src/data/trainingWords.ts`・`src/components/TrainingWords.tsx`、今日のワード・意味あてクイズ・探す・分類）。どちらも金額や率の数字は書かない（公式で確かめたものしか書かない決まり）。中身の確かめは `scripts/trainingKnowledge.test.ts`。
 - 動きを付けるときは、`src/index.css` に transform を足さない（上の必須コードルールのとおり）。
 - 取材タブの例外（利用者が確認済み）：登録店舗カードの押したときの浮き上がり、取り込みボタンの光沢と Sparkles の揺れ、バッジの脈動、600ms の円形スコアゲージ（`.gurupo-rec-pulse` / `.gurupo-check-pop` / `.gurupo-ring-draw` / `.gurupo-shimmer-btn` / `.gurupo-sparkle-wiggle`）。黒い背景は使わない（利用者の指摘でやめた）。これらも `src/index.css` では transform を使わず、動きを減らす設定では止める。
 - 営業情報パネルの例外（利用者が依頼）：営業スクリプトのカード上部のオレンジ→琥珀色の帯をゆっくり流す（`.gurupo-brand-band`）、生成中のシマー（`.gurupo-skeleton`）、DM／メール／テレアポのタブの背景のスライド（`.gurupo-tab-slider`、0.25秒）、コピーしたときの軽い弾み（`src/components/SalesInsightPanel.tsx` の中で動かす）。`src/index.css` では transform を使わず、動きを減らす設定では止める。

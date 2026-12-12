@@ -80,7 +80,7 @@ export function StoreTrainingShortcuts({
   if (rows.length === 0) {
     return (
       <p className="mt-2 rounded-control bg-surface-2 px-3 py-2 text-[12px] font-semibold text-sub">
-        取材で選んだ提案商材・契約商材はまだありません（研修タブの「現場」から探せます）
+        取材で選んだ提案商材・契約商材はまだありません（研修タブの「勉強」から探せます）
       </p>
     );
   }

@@ -80,11 +80,13 @@ const MODE_KEY = (uid: string) => `gurupo_training_mode_v1:${uid}`;
 const RECENT_KEY = (uid: string) => `gurupo_training_recent_v1:${uid}`;
 export const RECENT_MAX = 5;
 
-export type TrainingMode = "field" | "study";
+/** 研修タブの切り替え：勉強（商材）・その他サービス・ワード。以前の「現場」は外した（保存されていたら勉強で開く） */
+export type TrainingMode = "study" | "services" | "words";
 
 export function loadTrainingMode(uid: string): TrainingMode {
   try {
-    return localStorage.getItem(MODE_KEY(uid)) === "field" ? "field" : "study";
+    const v = localStorage.getItem(MODE_KEY(uid));
+    return v === "services" || v === "words" ? v : "study";
   } catch {
     return "study";
   }
