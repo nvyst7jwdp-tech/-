@@ -36,6 +36,8 @@ import {
   setGoogleCalendarSyncEnabled,
 } from "../services/googleCalendarService";
 import { Toast, useToast } from "./Toast";
+import { useNowTick } from "../lib/useNowTick";
+import { staggerDelay } from "./StoreCardParts";
 
 function fmtDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -73,6 +75,11 @@ function getMonthGridDates(anchorStr: string): { date: string; inMonth: boolean 
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
+/** カレンダーの点の色分け：取材・アポは青、商談・そのほかは紫 */
+function isInterviewEvent(ev: CalendarVisitEvent): boolean {
+  return ev.source === "store_appt" || (/取材|アポ|再対応|訪問/.test(ev.purpose) && !/商談/.test(ev.purpose));
+}
+
 export function VisitScreen({
   profile,
   onOpenTraining,
@@ -97,6 +104,8 @@ export function VisitScreen({
   const [scope, setScope] = useState<"mine" | "team">(isLeader ? "team" : "mine");
   const effectiveScope: "mine" | "team" = scope;
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  // 月を変えた向き（カレンダーを横にすべらせる）
+  const [monthDir, setMonthDir] = useState<"next" | "prev" | null>(null);
   const [toast, showToast] = useToast(2600);
   const [deletingEvent, setDeletingEvent] = useState<CalendarVisitEvent | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
@@ -313,16 +322,97 @@ export function VisitScreen({
     }
   };
 
+  // 次の予定（今日を選んでいるときだけ。いまより後でいちばん早いもの）
+  const nowMs = useNowTick(60000);
+  const nextEventId = useMemo(() => {
+    if (selectedDate !== todayStr) return null;
+    const d = new Date(nowMs);
+    const nowMin = d.getHours() * 60 + d.getMinutes();
+    const sorted = [...selectedDayEvents].sort((x, y) => x.time.localeCompare(y.time));
+    const hit = sorted.find((ev) => {
+      const [h, m] = ev.time.split(":").map(Number);
+      return (h || 0) * 60 + (m || 0) >= nowMin;
+    });
+    return hit?.id ?? null;
+  }, [selectedDate, todayStr, selectedDayEvents, nowMs]);
+  const untilLabel = (time: string) => {
+    const d = new Date(nowMs);
+    const [h, m] = time.split(":").map(Number);
+    const diff = (h || 0) * 60 + (m || 0) - (d.getHours() * 60 + d.getMinutes());
+    if (diff <= 0) return "まもなく";
+    const hh = Math.floor(diff / 60);
+    const mm = diff % 60;
+    return hh > 0 ? `あと${hh}時間${mm > 0 ? `${mm}分` : ""}` : `あと${mm}分`;
+  };
+  const sortedDayEvents = useMemo(
+    () => [...selectedDayEvents].sort((x, y) => x.time.localeCompare(y.time)),
+    [selectedDayEvents]
+  );
+  const selDt = parseDate(selectedDate);
+  const selWeekday = ["日", "月", "火", "水", "木", "金", "土"][selDt.getDay()];
+
+  const lineBtn =
+    "inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2";
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-ink">予定</h1>
-        <div className="flex items-center gap-1.5">
+      {/* 上の段：自分／チームの切り替え・Googleカレンダー・再読み込み・予定を追加 */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="予定の表示範囲" className="flex rounded-full bg-surface-2 p-1">
+          {(
+            [
+              { key: "mine", label: `自分 ${mineMonthCount}` },
+              { key: "team", label: `チーム ${teamMonthCount}` },
+            ] as const
+          ).map((o) => {
+            const on = effectiveScope === o.key;
+            return (
+              <button
+                key={o.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setScope(o.key)}
+                className={`min-h-[40px] rounded-full px-4 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                  on ? "bg-linear-to-r from-main to-main-glow font-bold text-white shadow-card" : "font-medium text-sub"
+                }`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="order-last flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 sm:order-none sm:w-auto">
+          <CalendarIcon className="h-4 w-4 text-sub" />
+          <span className="flex-1 text-xs text-sub sm:flex-none">Googleカレンダー連携</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={gcalEnabled}
+            aria-label="Googleカレンダー連携"
+            onClick={handleToggleGcal}
+            className={`relative h-6 w-10 shrink-0 rounded-full transition-none ${gcalEnabled ? "bg-success" : "bg-surface-2"}`}
+          >
+            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-card ${gcalEnabled ? "left-[18px]" : "left-0.5"}`} />
+          </button>
+          {gcalEnabled && (
+            <button
+              type="button"
+              disabled={syncingGcal}
+              onClick={() => void handleSyncToGoogleCalendar()}
+              className="min-h-[32px] rounded-full bg-success-soft px-2.5 text-[11px] font-semibold text-success-text disabled:text-sub"
+            >
+              {syncingGcal ? "同期中..." : "今すぐ同期"}
+            </button>
+          )}
+        </div>
+
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={loadEvents}
             aria-label="予定を再読み込み"
-            className="flex h-10 w-10 items-center justify-center rounded-control border-2 border-line bg-surface text-ink active:opacity-80"
+            className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-sub transition-none active:bg-surface-2"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -332,7 +422,7 @@ export function VisitScreen({
               setNewDate(selectedDate);
               setShowAddModal(true);
             }}
-            className="flex min-h-[40px] items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+            className="flex min-h-[44px] items-center gap-1 rounded-control border border-line bg-surface px-3.5 text-xs font-bold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
           >
             <Plus className="h-4 w-4" />
             <span>予定を追加</span>
@@ -342,334 +432,307 @@ export function VisitScreen({
 
       <Toast message={toast} />
 
-      {/* 翌日の予定リマインドバナー */}
+      {/* 翌日の予定リマインド */}
       {!reminderDismissed && tomorrowEvents.length > 0 && (
-        <div
-          role="alert"
-          className="space-y-2 rounded-card border border-main bg-main-soft p-3.5"
-        >
+        <div role="alert" className="gurupo-drop-reveal space-y-1.5 rounded-card bg-linear-to-r from-main-soft to-surface p-3.5 shadow-card">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-main-text">
-              <Bell className="h-4 w-4 text-main-text" />
-              <span>明日の予定リマインド（{tomorrowEvents.length}件）</span>
+              <Bell className="h-4 w-4" />
+              <span>あしたの予定（{tomorrowEvents.length}件）</span>
             </p>
             <button
               type="button"
               onClick={() => setReminderDismissed(true)}
-              className="text-xs font-semibold text-main-text underline"
+              className="min-h-[36px] rounded-full bg-surface px-3 text-[11px] font-medium text-main-text"
             >
-              確認済み
+              確認した
             </button>
           </div>
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             {tomorrowEvents.slice(0, 3).map((ev) => (
-              <li key={ev.id} className="text-xs font-semibold text-ink">
-                ・{ev.time} {ev.storeName}{ev.isFollowUp ? "【再対応】" : ""}（担当：{ev.interviewerName}）
+              <li key={ev.id} className="text-xs text-ink">
+                <span className="font-semibold tabular-nums">{ev.time}</span> {ev.storeName}
+                {ev.isFollowUp ? "（再対応）" : ""}　<span className="text-sub">担当：{ev.interviewerName}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      {/* 自分の予定 / チーム予定 ＆ 週 / 月 切り替え */}
-      <div className="space-y-2">
-        <div
-          role="group"
-          aria-label="予定の表示範囲"
-          className="grid grid-cols-2 gap-1 rounded-card border border-line bg-surface-2 p-1"
-        >
-          <button
-            type="button"
-            onClick={() => setScope("mine")}
-            className={`min-h-[38px] rounded-control text-xs font-semibold ${
-              effectiveScope === "mine" ? "bg-accent text-white" : "text-sub"
-            }`}
-          >
-            自分の予定（今月{mineMonthCount}）
-          </button>
-          <button
-            type="button"
-            onClick={() => setScope("team")}
-            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-control text-xs font-semibold ${
-              effectiveScope === "team"
-                ? "bg-accent text-white"
-                : "text-sub"
-            }`}
-          >
-            <span>チーム予定（今月{teamMonthCount}）</span>
-          </button>
-        </div>
-
-        {/* Googleカレンダー連携オン/オフ */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface px-3.5 py-2.5">
+      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+        {/* 濃淡のカレンダー（予定が多い日ほど濃いオレンジ。点の色で取材・アポ／商談・そのほか） */}
+        <section className={`${Q_CARD} p-3.5 md:p-4`}>
+          <QDecor tone="appo" />
           <div className="flex items-center gap-2">
-            <CalendarIcon className="h-4 w-4 text-main-text" />
-            <div>
-              <p className="text-xs font-semibold text-ink">Googleカレンダー連携</p>
-              <p className="text-xs font-medium text-sub">
-                {gcalEnabled ? "オン（予定をGoogleカレンダーへ同期可能）" : "オフ"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {gcalEnabled && (
-              <button
-                type="button"
-                disabled={syncingGcal}
-                onClick={() => void handleSyncToGoogleCalendar()}
-                className="min-h-[32px] rounded-badge bg-accent px-2.5 text-[11px] font-semibold text-white disabled:opacity-100 disabled:bg-surface-2 disabled:text-sub disabled:border disabled:border-line disabled:shadow-none"
-              >
-                {syncingGcal ? "同期中..." : "今すぐ同期"}
-              </button>
-            )}
             <button
               type="button"
-              role="switch"
-              aria-checked={gcalEnabled}
-              onClick={handleToggleGcal}
-              className={`min-h-[32px] rounded-full px-3 text-[11px] font-semibold ${
-                gcalEnabled
-                  ? "bg-success text-white"
-                  : "border border-line bg-surface-2 text-sub"
-              }`}
-            >
-              {gcalEnabled ? "ON" : "OFF"}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* カレンダー本体（週表示 / 月表示） */}
-      <section className={`${Q_CARD} space-y-3 p-3.5`}>
-        <QDecor tone="appo" icon={CalendarIcon} />
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="前の期間"
-              onClick={() => handleShiftPeriod(-1)}
-              className="flex h-8 w-8 items-center justify-center rounded-badge bg-surface-2"
+              aria-label="前の月"
+              onClick={() => {
+                setMonthDir("prev");
+                handleShiftPeriod(-1);
+              }}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-sub transition-none active:bg-line"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="px-1.5 text-sm font-semibold text-ink">
-              {selectedMonthLabel}
-            </span>
+            <span className="min-w-[7.5em] text-center text-base font-bold text-ink">{selectedMonthLabel}</span>
             <button
               type="button"
-              aria-label="次の期間"
-              onClick={() => handleShiftPeriod(1)}
-              className="flex h-8 w-8 items-center justify-center rounded-badge bg-surface-2"
+              aria-label="次の月"
+              onClick={() => {
+                setMonthDir("next");
+                handleShiftPeriod(1);
+              }}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-sub transition-none active:bg-line"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-          </div>
-
-          <div className="flex items-center gap-1.5">
             {selectedDate !== todayStr && (
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayStr)}
-                className="rounded-badge border border-main bg-main-soft px-2 py-1 text-[11px] font-semibold text-main-text"
+                className="ml-1 min-h-[36px] rounded-full border border-line bg-surface px-3 text-[11px] font-medium text-main-text"
               >
                 今日
               </button>
             )}
-            <span className="rounded-badge border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-ink">
-              月表示
-            </span>
+            <span className="ml-auto hidden text-[11px] text-sub sm:inline">色が濃い日ほど予定が多い</span>
           </div>
-        </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-sub">
-          {WEEKDAY_LABELS.map((w) => (
-            <div key={w}>{w}</div>
-          ))}
-        </div>
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] text-sub md:gap-1.5">
+            {WEEKDAY_LABELS.map((w) => (
+              <div key={w}>{w}</div>
+            ))}
+          </div>
 
-        <div className="grid grid-cols-7 gap-1">
-          {monthGrid.map((cell) => {
-            const dt = parseDate(cell.date);
-            const count = eventsByDate.get(cell.date)?.length ?? 0;
-            const isSelected = cell.date === selectedDate;
-            const isToday = cell.date === todayStr;
-            return (
-              <button
-                key={cell.date}
-                type="button"
-                onClick={() => setSelectedDate(cell.date)}
-                className={`flex min-h-[42px] flex-col items-center justify-center rounded-badge border text-[11px] font-semibold ${
-                  isSelected
-                    ? "border-main bg-main text-on-main"
-                    : isToday
-                    ? "border-main bg-main-soft text-main-text"
-                    : cell.inMonth
-                    ? "border-line bg-surface text-ink"
-                    : "border-transparent bg-transparent text-sub"
-                }`}
-              >
-                <span>{dt.getDate()}</span>
-                {count > 0 ? (
-                  <span
-                    aria-label={`予定${count}件`}
-                    className={`mt-0.5 min-w-[18px] rounded-full px-1 text-[11px] leading-[14px] font-semibold ${
-                      isSelected ? "bg-surface text-main-text" : "bg-appo text-white"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                ) : (
-                  <span className="mt-0.5 h-[14px]" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-        {effectiveScope === "mine" && mineMonthCount === 0 && teamMonthCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setScope("team")}
-            className="w-full rounded-badge border border-dashed border-line py-2 text-[11px] font-semibold text-appo-text"
+          <div
+            key={monthPrefix}
+            className={`mt-1 grid grid-cols-7 gap-1 md:gap-1.5 ${monthDir === "next" ? "gurupo-slide-next" : monthDir === "prev" ? "gurupo-slide-prev" : ""}`}
           >
-            この月の自分の予定はありません。チーム予定（{teamMonthCount}件）を見る
-          </button>
-        )}
-      </section>
-
-      {/* 選択日の予定一覧 */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">
-            {parseDate(selectedDate).getMonth() + 1}月{parseDate(selectedDate).getDate()}
-            日の予定（{selectedDayEvents.length}件）
-          </h2>
-          <span className="text-xs font-medium text-sub">
-            店舗画面のアポは自動連動
-          </span>
-        </div>
-
-        {selectedDayEvents.length === 0 ? (
-          <div className="rounded-card border border-line bg-surface p-4 text-center text-xs font-medium text-sub">
-            この日の予定はありません。
+            {monthGrid.map((cell) => {
+              const dt = parseDate(cell.date);
+              const dayEvents = eventsByDate.get(cell.date) ?? [];
+              const count = dayEvents.length;
+              const isSelected = cell.date === selectedDate;
+              const isToday = cell.date === todayStr;
+              const heat =
+                count === 0
+                  ? cell.inMonth
+                    ? "bg-surface"
+                    : "bg-transparent"
+                  : count === 1
+                    ? "bg-main-soft/60"
+                    : count === 2
+                      ? "bg-main-soft"
+                      : count === 3
+                        ? "bg-main-glow/30"
+                        : "bg-main-glow/45";
+              return (
+                <button
+                  key={cell.date}
+                  type="button"
+                  onClick={() => setSelectedDate(cell.date)}
+                  aria-label={`${dt.getMonth() + 1}月${dt.getDate()}日${count > 0 ? `・予定${count}件` : ""}${isToday ? "・今日" : ""}`}
+                  aria-pressed={isSelected}
+                  className={`flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-control text-xs transition-none [-webkit-tap-highlight-color:transparent] md:min-h-[60px] md:text-sm ${
+                    isSelected
+                      ? "bg-linear-to-br from-main to-main-glow font-bold text-white shadow-raised"
+                      : `${heat} ${cell.inMonth ? "text-ink" : "text-sub/50"} ${isToday ? "font-bold text-main-text" : ""}`
+                  }`}
+                >
+                  <span>{dt.getDate()}</span>
+                  <span className="flex h-1.5 gap-0.5" aria-hidden="true">
+                    {dayEvents.slice(0, 4).map((ev) => (
+                      <i
+                        key={ev.id}
+                        className={`block h-1.5 w-1.5 rounded-full ${
+                          isSelected ? "bg-surface" : isInterviewEvent(ev) ? "bg-appo" : "bg-accent"
+                        }`}
+                      />
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          selectedDayEvents.map((ev) => {
-            const isSynced = syncedIds.has(ev.id);
-            const gcalUrl = buildGoogleCalendarTemplateUrl({
-              title: ev.title,
-              date: ev.date,
-              time: ev.time,
-              location: ev.address,
-              description: `担当：${ev.interviewerName}`,
-            });
-            return (
-              <article
-                key={ev.id}
-                className="space-y-2 rounded-card bg-surface p-3.5 shadow-card"
+
+          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-sub">
+            <span className="flex items-center gap-1">
+              <i className="block h-2 w-2 rounded-full bg-appo" />
+              取材・アポ
+            </span>
+            <span className="flex items-center gap-1">
+              <i className="block h-2 w-2 rounded-full bg-accent" />
+              商談・そのほか
+            </span>
+            <span className="ml-auto">店舗画面のアポは自動で入ります</span>
+          </div>
+
+          {effectiveScope === "mine" && mineMonthCount === 0 && teamMonthCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setScope("team")}
+              className="mt-3 min-h-[44px] w-full rounded-control border border-dashed border-line text-[11px] font-medium text-appo-text"
+            >
+              この月の自分の予定はありません。チームの予定（{teamMonthCount}件）を見る
+            </button>
+          )}
+        </section>
+
+        {/* 選んだ日の流れ（時間の線でつなぐ。次の予定は薄いグラデーション） */}
+        <section className="min-w-0">
+          <div className="mb-3 flex items-baseline gap-2">
+            <h2 className="text-xl font-bold text-ink">
+              {selDt.getMonth() + 1}月{selDt.getDate()}日（{selWeekday}）
+            </h2>
+            <span className="text-xs text-sub">{sortedDayEvents.length}件</span>
+            {selectedDate === todayStr && (
+              <span className="rounded-full bg-main-soft px-2 py-0.5 text-[10px] font-semibold text-main-text">今日</span>
+            )}
+          </div>
+
+          {sortedDayEvents.length === 0 ? (
+            <div key={selectedDate} className="gurupo-card-stagger rounded-card bg-surface p-6 text-center shadow-card">
+              <p className="text-xs text-sub">この日の予定はありません。</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewDate(selectedDate);
+                  setShowAddModal(true);
+                }}
+                className={`${lineBtn} mt-3 text-main-text`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-badge bg-accent px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+                <Plus className="h-4 w-4" />
+                この日に予定を追加
+              </button>
+            </div>
+          ) : (
+            <ol key={selectedDate} className="relative pl-[58px]">
+              <span
+                aria-hidden="true"
+                className="gurupo-drop-reveal absolute top-3 bottom-3 left-[44px] w-0.5 rounded-full bg-linear-to-b from-main via-main-glow to-surface-2"
+              />
+              {sortedDayEvents.map((ev, idx) => {
+                const isSynced = syncedIds.has(ev.id);
+                const isNext = ev.id === nextEventId;
+                const interview = isInterviewEvent(ev);
+                const gcalUrl = buildGoogleCalendarTemplateUrl({
+                  title: ev.title,
+                  date: ev.date,
+                  time: ev.time,
+                  location: ev.address,
+                  description: `担当：${ev.interviewerName}`,
+                });
+                return (
+                  <li key={ev.id} className="relative mb-3 last:mb-0">
+                    <span
+                      className={`absolute top-4 -left-[62px] w-[38px] text-right text-[11px] font-bold tabular-nums ${
+                        isNext ? "text-main-text" : "text-sub"
+                      }`}
+                    >
                       {ev.time}
                     </span>
                     <span
-                      className={`rounded-badge px-2 py-0.5 text-[11px] font-semibold ${
-                        ev.source === "store_appt"
-                          ? "bg-appo-soft text-appo-text"
-                          : "bg-kick-soft text-kick-text"
+                      aria-hidden="true"
+                      className={`absolute top-[17px] -left-[19px] h-3 w-3 rounded-full border-2 border-main ${
+                        isNext ? "bg-main outline-4 outline-main-soft" : "bg-surface"
+                      }`}
+                    />
+                    <article
+                      style={staggerDelay(idx, 60)}
+                      className={`gurupo-card-stagger space-y-2.5 rounded-card p-3.5 shadow-card ${
+                        isNext ? "bg-linear-to-br from-main-soft to-surface" : "bg-surface"
                       }`}
                     >
-                      {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}
-                    </span>
-                    {ev.isFollowUp && (
-                      <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
-                        再対応
-                      </span>
-                    )}
-                    {isSynced && (
-                      <span className="rounded-badge bg-success-soft px-1.5 py-0.5 text-[11px] font-semibold text-success-text">
-                        同期済み
-                      </span>
-                    )}
-                  </div>
-                  {canDeleteSchedule(ev) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError("");
-                        setDeletingEvent(ev);
-                      }}
-                      aria-label="予定を削除"
-                      className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-error/40 bg-error-soft text-error-text"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                      <div className="flex items-start gap-2">
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                              interview ? "bg-appo-soft text-appo-text" : "bg-accent-soft text-accent-text"
+                            }`}
+                          >
+                            {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}
+                          </span>
+                          {isNext && (
+                            <span className="rounded-full bg-main px-2 py-0.5 text-[11px] font-semibold text-white">
+                              次の予定・{untilLabel(ev.time)}
+                            </span>
+                          )}
+                          {ev.isFollowUp && (
+                            <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-text">再対応</span>
+                          )}
+                          {isSynced && (
+                            <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-text">同期済み</span>
+                          )}
+                        </div>
+                        {canDeleteSchedule(ev) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError("");
+                              setDeletingEvent(ev);
+                            }}
+                            aria-label="予定を削除"
+                            className="-mt-1 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-error-text transition-none active:bg-error-soft"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
 
-                <div className="flex items-center gap-3">
-                  <GenreTile
-                    genre={((ev.storeId && storesMap[ev.storeId]) || storesMap[`name:${ev.storeName}`])?.genre}
-                    name={ev.storeName}
-                    size="sm"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-semibold text-ink">{ev.storeName}</h3>
-                    <p className="text-xs font-medium text-sub">
-                      取材担当：{ev.interviewerName}
-                    </p>
-                  </div>
-                </div>
-                {ev.address && (
-                  <p className="flex items-center gap-1 text-xs text-sub">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-main-text" />
-                    <span>{ev.address}</span>
-                  </p>
-                )}
+                      <div className="flex items-center gap-3">
+                        <GenreTile
+                          genre={((ev.storeId && storesMap[ev.storeId]) || storesMap[`name:${ev.storeName}`])?.genre}
+                          name={ev.storeName}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-sm font-semibold text-ink">{ev.storeName}</h3>
+                          <p className="text-xs text-sub">取材担当：{ev.interviewerName}</p>
+                        </div>
+                      </div>
+                      {ev.address && (
+                        <p className="flex items-center gap-1 text-xs text-sub">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-sub" />
+                          <span className="truncate">{ev.address}</span>
+                        </p>
+                      )}
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setDetailEvent(ev)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line-strong bg-accent px-2.5 text-[11px] font-semibold text-white active:opacity-80"
-                  >
-                    <Store className="h-3 w-3" />
-                    <span>店舗詳細を見る</span>
-                  </button>
-
-                  {(ev.ownerUid === profile.uid || ev.interviewerUid === profile.uid || isLeader) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingEvent(ev);
-                        setEditEvDate(ev.date);
-                        setEditEvTime(ev.time);
-                        setEditEvPurpose(ev.purpose);
-                      }}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-ink active:opacity-80"
-                    >
-                      <Pencil className="h-3 w-3 text-main-text" />
-                      <span>日時変更</span>
-                    </button>
-                  )}
-
-                  {gcalEnabled && (
-                    <a
-                      href={gcalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-ink"
-                    >
-                      <ExternalLink className="h-3 w-3 text-main-text" />
-                      <span>Googleカレンダーで開く</span>
-                    </a>
-                  )}
-                </div>
-              </article>
-            );
-          })
-        )}
-      </section>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => setDetailEvent(ev)} className={lineBtn}>
+                          <Store className="h-3.5 w-3.5 text-sub" />
+                          <span>お店を見る</span>
+                        </button>
+                        {(ev.ownerUid === profile.uid || ev.interviewerUid === profile.uid || isLeader) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingEvent(ev);
+                              setEditEvDate(ev.date);
+                              setEditEvTime(ev.time);
+                              setEditEvPurpose(ev.purpose);
+                            }}
+                            className={lineBtn}
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-sub" />
+                            <span>日時を変える</span>
+                          </button>
+                        )}
+                        {gcalEnabled && (
+                          <a href={gcalUrl} target="_blank" rel="noopener noreferrer" className={lineBtn}>
+                            <ExternalLink className="h-3.5 w-3.5 text-sub" />
+                            <span>Googleカレンダー</span>
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      </div>
 
       {/* 予定削除確認モーダル */}
       {deletingEvent && (
