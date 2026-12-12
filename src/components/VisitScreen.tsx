@@ -12,8 +12,10 @@ import {
   RefreshCw,
   Pencil,
   Store,
+  BarChart3,
 } from "lucide-react";
-import { QDecor, Q_CARD } from "./QDecor";
+import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { CountUpNumber } from "./CountUpNumber";
 import type { UserProfile } from "../types/gurupo";
 import {
   createManualVisitSchedule,
@@ -219,7 +221,12 @@ export function VisitScreen({
   const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
   const tomorrowEvents = eventsByDate.get(tomorrowStr) ?? [];
 
-  const monthGrid = useMemo(() => getMonthGridDates(selectedDate), [selectedDate]);
+  // 月のマス（最後の週がまるごと翌月なら出さない）
+  const monthGrid = useMemo(() => {
+    const all = getMonthGridDates(selectedDate);
+    const rows = [0, 1, 2, 3, 4, 5].map((r) => all.slice(r * 7, r * 7 + 7)).filter((row) => row.some((c) => c.inMonth));
+    return rows.flat();
+  }, [selectedDate]);
 
   const selectedMonthLabel = useMemo(() => {
     const d = parseDate(selectedDate);
@@ -349,6 +356,48 @@ export function VisitScreen({
     [selectedDayEvents]
   );
   const selDt = parseDate(selectedDate);
+
+  // 今月のまとめ（表示中の月・いまの表示範囲）
+  const monthStats = useMemo(() => {
+    const list = scopedEvents.filter((ev) => ev.date.startsWith(monthPrefix));
+    const interview = list.filter(isInterviewEvent).length;
+    const weeks: { label: string; count: number }[] = [];
+    for (let r = 0; r < 6; r++) {
+      const row = monthGrid.slice(r * 7, r * 7 + 7).filter((c) => c.inMonth);
+      if (row.length === 0) continue;
+      const first = parseDate(row[0].date).getDate();
+      const last = parseDate(row[row.length - 1].date).getDate();
+      const count = row.reduce((n, c) => n + (eventsByDate.get(c.date)?.length ?? 0), 0);
+      weeks.push({ label: `${first}〜${last}日`, count });
+    }
+    const maxWeek = Math.max(0, ...weeks.map((w) => w.count));
+    const personMap = new Map<string, number>();
+    list.forEach((ev) => {
+      const k = ev.interviewerName || "未設定";
+      personMap.set(k, (personMap.get(k) ?? 0) + 1);
+    });
+    const people = [...personMap.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((x, y) => y.count - x.count)
+      .slice(0, 5);
+    let busiest: { date: string; count: number } | null = null;
+    for (const c of monthGrid) {
+      if (!c.inMonth) continue;
+      const n = eventsByDate.get(c.date)?.length ?? 0;
+      if (n > 0 && (!busiest || n > busiest.count)) busiest = { date: c.date, count: n };
+    }
+    return { total: list.length, interview, other: list.length - interview, weeks, maxWeek, people, busiest };
+  }, [scopedEvents, monthPrefix, monthGrid, eventsByDate]);
+
+  // このあとの予定（選んだ日より先を近い順に6件）
+  const upcomingEvents = useMemo(
+    () =>
+      scopedEvents
+        .filter((ev) => ev.date > selectedDate)
+        .sort((x, y) => (x.date === y.date ? x.time.localeCompare(y.time) : x.date.localeCompare(y.date)))
+        .slice(0, 6),
+    [scopedEvents, selectedDate]
+  );
   const selWeekday = ["日", "月", "火", "水", "木", "金", "土"][selDt.getDay()];
 
   const lineBtn =
@@ -459,9 +508,11 @@ export function VisitScreen({
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.25fr_1fr] lg:items-start">
+        {/* 左の列（スマホ・iPad縦は中身を順番どおりに上下へ並べる） */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
         {/* 濃淡のカレンダー（予定が多い日ほど濃いオレンジ。点の色で取材・アポ／商談・そのほか） */}
-        <section className={`${Q_CARD} p-3.5 md:p-4`}>
+        <section className={`${Q_CARD} order-1 p-3.5 md:p-4 lg:order-none`}>
           <QDecor tone="appo" />
           <div className="flex items-center gap-2">
             <button
@@ -579,8 +630,91 @@ export function VisitScreen({
           )}
         </section>
 
+        {/* 今月のまとめ（件数・週ごと・担当ごと） */}
+        <section className={`${Q_CARD} order-4 p-4 lg:order-none`}>
+          <QDecor tone="main" icon={BarChart3} />
+          <p className={qPill("main")}>{parseDate(selectedDate).getMonth() + 1}月のまとめ</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {(
+              [
+                { label: "予定", value: monthStats.total, cls: "text-ink" },
+                { label: "取材・アポ", value: monthStats.interview, cls: "text-appo-text" },
+                { label: "商談など", value: monthStats.other, cls: "text-accent-text" },
+              ] as const
+            ).map((t) => (
+              <div key={t.label} className="rounded-control bg-surface/80 px-3 py-2.5">
+                <p className="text-[11px] text-sub">{t.label}</p>
+                <p className={`text-2xl font-bold tabular-nums ${t.cls}`}>
+                  <CountUpNumber value={t.value} trigger={`${monthPrefix}-${effectiveScope}`} />
+                  <span className="ml-0.5 text-xs font-normal text-sub">件</span>
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold text-ink">週ごとの件数</p>
+              <ul className="mt-2 space-y-1.5">
+                {monthStats.weeks.map((w, i) => (
+                  <li key={w.label} className="flex items-center gap-2 text-[11px]">
+                    <span className="w-[5.5em] shrink-0 text-sub">{w.label}</span>
+                    <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                      <span
+                        className="gurupo-bar-grow block h-full rounded-full bg-linear-to-r from-main to-main-glow"
+                        style={{ width: `${monthStats.maxWeek ? (w.count / monthStats.maxWeek) * 100 : 0}%`, animationDelay: `${i * 50}ms` }}
+                      />
+                    </span>
+                    <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-ink">{w.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-ink">{effectiveScope === "team" ? "取材担当ごと" : "いちばん多い日"}</p>
+              {effectiveScope === "team" ? (
+                monthStats.people.length === 0 ? (
+                  <p className="mt-2 text-[11px] text-sub">この月の予定はまだありません。</p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5">
+                    {monthStats.people.map((pp, i) => (
+                      <li key={pp.name} className="flex items-center gap-2 text-[11px]">
+                        <span className="w-[5.5em] shrink-0 truncate text-sub">{pp.name}</span>
+                        <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                          <span
+                            className="gurupo-bar-grow block h-full rounded-full bg-linear-to-r from-appo to-accent"
+                            style={{ width: `${(pp.count / monthStats.people[0].count) * 100}%`, animationDelay: `${i * 50}ms` }}
+                          />
+                        </span>
+                        <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-ink">{pp.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : monthStats.busiest ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(monthStats.busiest!.date)}
+                  className="mt-2 flex min-h-[44px] w-full items-center gap-3 rounded-control bg-surface/80 px-3 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                >
+                  <span className="text-lg font-bold text-main-text">
+                    {parseDate(monthStats.busiest.date).getDate()}日
+                  </span>
+                  <span className="text-xs text-sub">{monthStats.busiest.count}件の予定</span>
+                  <ChevronRight className="ml-auto h-4 w-4 text-sub" />
+                </button>
+              ) : (
+                <p className="mt-2 text-[11px] text-sub">この月の予定はまだありません。</p>
+              )}
+            </div>
+          </div>
+        </section>
+        </div>
+
+        {/* 右の列 */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
         {/* 選んだ日の流れ（時間の線でつなぐ。次の予定は薄いグラデーション） */}
-        <section className="min-w-0">
+        <section className="order-2 min-w-0 lg:order-none">
           <div className="mb-3 flex items-baseline gap-2">
             <h2 className="text-xl font-bold text-ink">
               {selDt.getMonth() + 1}月{selDt.getDate()}日（{selWeekday}）
@@ -732,6 +866,48 @@ export function VisitScreen({
             </ol>
           )}
         </section>
+
+        {/* このあとの予定（選んだ日より先。押すとその日へ） */}
+        <section className="order-3 min-w-0 lg:order-none">
+          <div className="mb-2 flex items-baseline gap-2">
+            <h2 className="text-sm font-bold text-ink">このあとの予定</h2>
+            <span className="text-[11px] text-sub">{upcomingEvents.length > 0 ? `近い順に${upcomingEvents.length}件` : ""}</span>
+          </div>
+          {upcomingEvents.length === 0 ? (
+            <div className="rounded-card bg-surface p-4 text-center text-xs text-sub shadow-card">この先の予定はまだありません。</div>
+          ) : (
+            <ul key={`${selectedDate}-${effectiveScope}`} className="overflow-hidden rounded-card bg-surface shadow-card">
+              {upcomingEvents.map((ev, i) => {
+                const d = parseDate(ev.date);
+                const showDate = i === 0 || upcomingEvents[i - 1].date !== ev.date;
+                return (
+                  <li key={ev.id} style={staggerDelay(i, 80)} className={`gurupo-card-stagger ${i > 0 ? "border-t border-line" : ""}`}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(ev.date)}
+                      className="flex min-h-[52px] w-full items-center gap-3 px-3.5 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                    >
+                      <span className={`w-[3.6em] shrink-0 text-center text-[11px] leading-tight ${showDate ? "text-ink" : "text-transparent"}`}>
+                        <span className="block text-base font-bold">{d.getDate()}</span>
+                        {["日", "月", "火", "水", "木", "金", "土"][d.getDay()]}曜
+                      </span>
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${isInterviewEvent(ev) ? "bg-appo" : "bg-accent"}`} aria-hidden="true" />
+                      <span className="w-[3em] shrink-0 text-xs font-semibold tabular-nums text-sub">{ev.time}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm text-ink">{ev.storeName}</span>
+                        <span className="block truncate text-[11px] text-sub">
+                          {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}・{ev.interviewerName}
+                        </span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        </div>
       </div>
 
       {/* 予定削除確認モーダル */}
