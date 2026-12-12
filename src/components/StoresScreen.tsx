@@ -14,6 +14,7 @@ import {
   ChevronUp,
   ClipboardList,
   Globe,
+  Check,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
@@ -102,6 +103,36 @@ function formatTravelTimeLabel(minutes?: number, meters?: number): string {
   const estMin = Math.max(1, Math.round((meters / 1000 / 4.5) * 60));
   return estMin <= 15 ? `徒歩約${estMin}分` : `移動約${Math.max(5, Math.round((meters / 1000 / 20) * 60))}分`;
 }
+
+/** ステータス変更（C案）：いまのステータスから、ふつう次に進む先 */
+const STATUS_NEXT_STEP: Record<CustomerStatus, CustomerStatus | null> = {
+  キック: "対応中",
+  対応中: "アポ獲得",
+  アポ獲得: "契約済み",
+  掲載のみ: "契約済み",
+  再訪問: "アポ獲得",
+  契約済み: null,
+};
+
+/** ステータスごとの一言（次にやること） */
+const STATUS_STEP_HINT: Record<CustomerStatus, string> = {
+  キック: "これから声をかける",
+  対応中: "話を進めている",
+  アポ獲得: "取材の日時を決める",
+  掲載のみ: "無料の掲載だけ",
+  再訪問: "日をおいてもう一度",
+  契約済み: "契約日と商材を入れる",
+};
+
+/** 「◯◯に戻す」と出すための進み具合の順 */
+const STATUS_ORDER: Record<CustomerStatus, number> = {
+  キック: 0,
+  対応中: 1,
+  再訪問: 1,
+  アポ獲得: 2,
+  掲載のみ: 3,
+  契約済み: 4,
+};
 
 export function StoresScreen({
   profile,
@@ -926,7 +957,7 @@ export function StoresScreen({
   const openEditor = (store: StoreRecord) => {
     if (!canChangeStatus(store)) return;
     setEditingStore(store);
-    setEditStatus(store.status);
+    setEditStatus(STATUS_NEXT_STEP[store.status] ?? store.status);
     setEditApptDate(store.appointmentDate || "");
     setEditApptTime(store.appointmentTime || "");
     setEditInterviewerUid(store.interviewerUid || profile.uid);
@@ -2122,165 +2153,232 @@ export function StoresScreen({
         </div>
       )}
 
-      {/* ステータス変更モーダル（契約金額削除・アポ獲得時日時必須） */}
-      {editingStore && (
-        <ModalPortal>
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <form
-            onSubmit={handleSaveStatus}
-            className="gurupo-toast-pop max-h-[88dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-sheet border border-line bg-surface p-5 shadow-raised"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">{editingStore.name}</h2>
-              <button
-                type="button"
-                onClick={() => setEditingStore(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {STORE_STATUS_LIST.map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => {
-                    setEditStatus(st);
-                    setEditError("");
-                  }}
-                  className={`min-h-[42px] rounded-control border-2 text-xs font-semibold ${
-                    editStatus === st
-                      ? "border-main bg-main text-on-main"
-                      : "border-line bg-surface text-ink"
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
-            </div>
-            {editStatus === "アポ獲得" && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-appo-text">
-                  アポ獲得日時（必須）＆ 取材担当
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
-                    aria-label="アポ日付"
-                    value={editApptDate}
-                    onChange={(e) => {
-                      setEditApptDate(e.target.value);
-                      setEditError("");
-                    }}
-                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
-                  />
-                  <input
-                    type="time"
-                    aria-label="アポ時間"
-                    value={editApptTime}
-                    onChange={(e) => {
-                      setEditApptTime(e.target.value);
-                      setEditError("");
-                    }}
-                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-2 text-sm font-semibold"
-                  />
-                </div>
-                <select
-                  aria-label="取材担当"
-                  value={editInterviewerUid}
-                  onChange={(e) => setEditInterviewerUid(e.target.value)}
-                  className="min-h-[44px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold"
-                >
-                  {teamMembers.map((m) => (
-                    <option key={m.uid} value={m.uid}>
-                      取材担当：{m.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {editStatus === "契約済み" && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-success-text">契約日（必須）</p>
-                  <input
-                    type="date"
-                    aria-label="契約日"
-                    value={editContractDate}
-                    onChange={(e) => {
-                      setEditContractDate(e.target.value);
-                      setEditError("");
-                    }}
-                    className="min-h-[46px] w-full rounded-control border-2 border-line-strong bg-surface px-3 text-sm font-semibold"
-                  />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-sub">
-                    契約商材（複数選択可・{editContractProducts.length}件）
+      {/* ステータス変更（C案：次の一歩を大きく出す。アポ獲得は日時必須・契約済みは契約日必須） */}
+      {editingStore && (() => {
+        const current = editingStore.status;
+        const next = STATUS_NEXT_STEP[current];
+        const target = editStatus;
+        const tok = getStatusToken(target);
+        const tokText = tok.badgeClass.split(" ").find((c) => c.startsWith("text-")) ?? "text-ink";
+        const curTok = getStatusToken(current);
+        const cardLabel = target === next ? "次の一歩" : target === current ? "いまのステータスを直す" : "変える先";
+        const saveLabel = savingEdit
+          ? "保存中..."
+          : target === current
+            ? "保存する"
+            : target === next
+              ? `${target}に進める`
+              : `${target}にする`;
+        const pick = (st: CustomerStatus) => {
+          setEditStatus(st);
+          setEditError("");
+        };
+        const field =
+          "min-h-[46px] w-full rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink";
+        return (
+          <ModalPortal>
+            <div className="gurupo-toast-pop fixed inset-0 z-50 bg-ink/30" onClick={() => setEditingStore(null)} aria-hidden="true" />
+            <form
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${editingStore.name}のステータスを変える`}
+              onSubmit={handleSaveStatus}
+              className="gurupo-sheet-rise fixed inset-x-0 bottom-0 z-[51] mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-sheet bg-surface px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] shadow-raised md:max-w-xl"
+            >
+              <div className="mx-auto mb-2 h-1.5 w-12 shrink-0 rounded-full bg-line-strong/60" />
+              <div className="flex shrink-0 items-center gap-3">
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg ${curTok.badgeClass}`} aria-hidden="true">
+                  {curTok.symbol}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-base font-bold text-ink">{editingStore.name}</h2>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-sub">
+                    いま
+                    <span className={`rounded-full px-2 py-0.5 font-semibold ${curTok.badgeClass}`}>{statusWithSymbol(current)}</span>
                   </p>
-                  <div className="mt-1.5 grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto">
-                    {PRODUCT_MASTER.map((pm) => {
-                      const picked = editContractProducts.includes(pm.name);
+                </div>
+                <button
+                  type="button"
+                  aria-label="閉じる"
+                  onClick={() => setEditingStore(null)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sub"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-1">
+                {/* 次の一歩（選んでいる変える先）を大きなカードで */}
+                <div className="relative overflow-hidden rounded-card bg-linear-to-br from-main-soft to-surface-2/40 p-4">
+                  <span aria-hidden="true" className={`pointer-events-none absolute -right-3 -bottom-8 text-[96px] leading-none font-bold opacity-[0.08] ${tokText}`}>
+                    {tok.symbol}
+                  </span>
+                  <p className="text-[11px] font-semibold text-main-text">{cardLabel}</p>
+                  <div className="mt-1.5 flex items-center gap-3">
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-surface text-xl shadow-card ${tokText}`} aria-hidden="true">
+                      {tok.symbol}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xl font-bold text-ink">{target}</p>
+                      <p className="text-xs text-sub">{STATUS_STEP_HINT[target]}</p>
+                    </div>
+                  </div>
+
+                  {target === "アポ獲得" && (
+                    <div className="relative mt-3 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="date"
+                          aria-label="アポ日付（必須）"
+                          value={editApptDate}
+                          onChange={(e) => {
+                            setEditApptDate(e.target.value);
+                            setEditError("");
+                          }}
+                          className={field}
+                        />
+                        <input
+                          type="time"
+                          aria-label="アポ時間（必須）"
+                          value={editApptTime}
+                          onChange={(e) => {
+                            setEditApptTime(e.target.value);
+                            setEditError("");
+                          }}
+                          className={field}
+                        />
+                      </div>
+                      <select
+                        aria-label="取材担当"
+                        value={editInterviewerUid}
+                        onChange={(e) => setEditInterviewerUid(e.target.value)}
+                        className={field}
+                      >
+                        {teamMembers.map((m) => (
+                          <option key={m.uid} value={m.uid}>
+                            取材担当：{m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {target === "契約済み" && (
+                    <div className="relative mt-3 space-y-2">
+                      <label className="block">
+                        <span className="text-[11px] text-sub">契約日（必須）</span>
+                        <input
+                          type="date"
+                          aria-label="契約日"
+                          value={editContractDate}
+                          onChange={(e) => {
+                            setEditContractDate(e.target.value);
+                            setEditError("");
+                          }}
+                          className={`mt-1 ${field}`}
+                        />
+                      </label>
+                      <p className="text-[11px] text-sub">契約商材（複数選べます・{editContractProducts.length}件）</p>
+                      <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto">
+                        {PRODUCT_MASTER.map((pm) => {
+                          const picked = editContractProducts.includes(pm.name);
+                          return (
+                            <button
+                              key={pm.id}
+                              type="button"
+                              onClick={() =>
+                                setEditContractProducts((prev) =>
+                                  picked ? prev.filter((x) => x !== pm.name) : [...prev, pm.name]
+                                )
+                              }
+                              className={`min-h-[40px] rounded-control px-2 py-1 text-left text-[11px] transition-none [-webkit-tap-highlight-color:transparent] ${
+                                picked ? "bg-contract-soft font-semibold text-contract-text" : "border border-line bg-surface text-ink"
+                              }`}
+                            >
+                              {picked ? "✓ " : ""}
+                              {pm.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {next && target !== next && (
+                    <button
+                      type="button"
+                      onClick={() => pick(next)}
+                      className="relative mt-3 min-h-[44px] text-xs font-semibold text-main-text underline-offset-2 transition-none [-webkit-tap-highlight-color:transparent] active:underline"
+                    >
+                      ‹ 次の一歩（{next}）に戻す
+                    </button>
+                  )}
+                </div>
+
+                {target === "アポ獲得" && editBufferWarning && (
+                  <div role="alert" className="space-y-1 rounded-control bg-warning-soft p-3 text-xs text-warning-text">
+                    <p className="flex items-start gap-1.5 font-semibold">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                      <span>{editBufferWarning.message}</span>
+                    </p>
+                    <p className="pl-5 text-xs font-medium text-warning-text">{editBufferWarning.detail}</p>
+                  </div>
+                )}
+
+                {/* ほかのステータスに変える・戻す */}
+                <div>
+                  <p className="mb-1.5 text-[11px] text-sub">{next ? "ほかのステータスに変える" : "ステータスを選ぶ"}</p>
+                  <div className="overflow-hidden rounded-card bg-canvas">
+                    {STORE_STATUS_LIST.filter((st) => st !== next).map((st, i) => {
+                      const t = getStatusToken(st);
+                      const on = st === target;
+                      const isCur = st === current;
+                      const backward = STATUS_ORDER[st] < STATUS_ORDER[current];
                       return (
                         <button
-                          key={pm.id}
+                          key={st}
                           type="button"
-                          onClick={() =>
-                            setEditContractProducts((prev) =>
-                              picked ? prev.filter((x) => x !== pm.name) : [...prev, pm.name]
-                            )
-                          }
-                          className={`min-h-[36px] rounded-badge border px-2 py-1 text-left text-[11px] font-semibold ${
-                            picked
-                              ? "border-success bg-success-soft text-success-text"
-                              : "border-line bg-surface text-ink"
-                          }`}
+                          onClick={() => pick(st)}
+                          aria-pressed={on}
+                          className={`flex min-h-[48px] w-full items-center gap-3 px-3.5 text-left text-sm transition-none [-webkit-tap-highlight-color:transparent] ${
+                            i > 0 ? "border-t border-line" : ""
+                          } ${on ? "bg-main-soft" : "active:bg-surface-2"}`}
                         >
-                          {picked ? "✓ " : ""}
-                          {pm.name}
+                          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-badge text-xs ${t.badgeClass}`} aria-hidden="true">
+                            {t.symbol}
+                          </span>
+                          <span className={on ? "font-semibold text-main-text" : "text-ink"}>
+                            {isCur ? st : backward ? `${st}に戻す` : st}
+                          </span>
+                          {isCur && <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] text-sub">いま</span>}
+                          <span className="ml-auto text-[11px] text-sub">
+                            {on ? <Check className="h-4 w-4 text-main" /> : isCur ? (st === "アポ獲得" ? "日時や担当を直す" : st === "契約済み" ? "契約日や商材を直す" : "いまのまま") : STATUS_STEP_HINT[st]}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
+
+                {editError && (
+                  <p className="flex items-center gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{editError}</span>
+                  </p>
+                )}
               </div>
-            )}
-            {editStatus === "アポ獲得" && editBufferWarning && (
-              <div
-                role="alert"
-                className="space-y-1 rounded-control border-2 border-warning bg-warning-soft p-3 text-xs text-warning-text"
+
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="mt-3 min-h-[50px] w-full shrink-0 rounded-card bg-main-soft text-sm font-bold text-main-text disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
-                <p className="flex items-start gap-1.5 font-semibold">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                  <span>{editBufferWarning.message}</span>
-                </p>
-                <p className="pl-5 text-xs font-medium text-warning-text">
-                  {editBufferWarning.detail}
-                </p>
-              </div>
-            )}
-            {editError && (
-              <p className="flex items-center gap-1.5 rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{editError}</span>
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={savingEdit}
-              className="min-h-[48px] w-full rounded-card bg-main text-sm font-bold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-            >
-              {savingEdit ? "保存中..." : "保存する"}
-            </button>
-          </form>
-        </div>
-        </ModalPortal>
-      )}
+                {saveLabel}
+              </button>
+            </form>
+          </ModalPortal>
+        );
+      })()}
 
       {/* 削除確認モーダル */}
       {deletingStore && (
