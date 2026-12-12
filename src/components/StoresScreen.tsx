@@ -80,7 +80,7 @@ import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerListCard } from "./CustomerListCard";
 import { ProspectListCard } from "./ProspectListCard";
-import { DetailPhotoHero, ReviewPeek, ReviewSourceLinks, TalkHookCard } from "./ProspectDetailParts";
+import { DetailPhotoHero, ReviewPeek, ReviewSourceLinks, StoreLinkPills, TalkHookCard } from "./ProspectDetailParts";
 import { StageTrack } from "./StoreCardParts";
 import { Q_CARD, QDecor, qPill } from "./QDecor";
 import { stageOf } from "../lib/customerNextStep";
@@ -207,7 +207,7 @@ export function StoresScreen({
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
   const [sheetTouchStartTime, setSheetTouchStartTime] = useState<number>(0);
   const [recenterUserTick, setRecenterUserTick] = useState<number>(0);
-  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; email?: string; loading: boolean }>>({});
+  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; email?: string; siteText?: string; loading: boolean }>>({});
   const [candidateTravelMap, setCandidateTravelMap] = useState<Record<string, number>>({});
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
@@ -685,7 +685,7 @@ export function StoresScreen({
       .then((res) => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [key]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, loading: false },
+          [key]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, siteText: res.siteText, loading: false },
         }));
       })
       .catch(() => {
@@ -1239,6 +1239,8 @@ export function StoresScreen({
                               websiteUrl: r?.websiteUrl,
                               gourmetLinks: r?.gourmetLinks,
                               snsLinks: r?.snsLinks,
+                              siteText: r?.siteText,
+                              reviewSources: r?.reviewSources,
                               loading: Boolean(r?.loading),
                             };
                           })()}
@@ -1692,11 +1694,6 @@ export function StoresScreen({
                           };
                           (rich?.photos ?? []).forEach((rp) => addPhoto(rp.url));
                           (cand.previewPhotos ?? []).forEach((u) => addPhoto(u));
-                          const links = [
-                            ...(rich?.websiteUrl ? [{ label: "公式サイト", url: rich.websiteUrl }] : []),
-                            ...(rich?.snsLinks ?? []),
-                            ...(rich?.gourmetLinks ?? []),
-                          ].filter((l, i, arr) => arr.findIndex((x) => x.url === l.url) === i);
                           const openTab = (id: "basic" | "sales" | "photos" | "reviews") => {
                             setDetailTabMap((prev) => ({ ...prev, [cand.placeId]: id }));
                             // 営業情報は長いので、下からの画面を全部の高さまで広げる
@@ -1817,23 +1814,12 @@ export function StoresScreen({
                                         <li className="flex items-start gap-2.5 py-3">
                                           <Globe className="mt-0.5 h-4 w-4 shrink-0 text-sub" aria-hidden="true" />
                                           <span className="w-14 shrink-0 pt-0.5 text-sub">リンク</span>
-                                          {links.length > 0 ? (
-                                            <span className="flex min-w-0 flex-wrap gap-1.5">
-                                              {links.slice(0, 6).map((l) => (
-                                                <a
-                                                  key={l.url}
-                                                  href={l.url}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  className="inline-flex min-h-[32px] items-center rounded-full border border-line bg-surface px-3 text-xs text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                                                >
-                                                  {l.label}
-                                                </a>
-                                              ))}
-                                            </span>
-                                          ) : (
-                                            <span className="pt-0.5 text-xs text-sub">{rich?.loading ? "調べています…" : "見つかりませんでした"}</span>
-                                          )}
+                                          <StoreLinkPills
+                                            websiteUrl={rich?.websiteUrl}
+                                            snsLinks={rich?.snsLinks}
+                                            gourmetLinks={rich?.gourmetLinks}
+                                            loading={Boolean(rich?.loading)}
+                                          />
                                         </li>
                                       </ul>
                                     )}
@@ -1855,6 +1841,8 @@ export function StoresScreen({
                                             websiteUrl: rich?.websiteUrl,
                                             gourmetLinks: rich?.gourmetLinks,
                                             snsLinks: rich?.snsLinks,
+                                            siteText: rich?.siteText,
+                                            reviewSources: rich?.reviewSources,
                                             loading: Boolean(rich?.loading),
                                           }}
                                         />
