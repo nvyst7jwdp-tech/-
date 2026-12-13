@@ -9,7 +9,8 @@
  * AI が書くのは、その理由の案・テレアポの「いいところ」・担当者名だけ。ほかはひな形のとおりに出す。
  * DM は「取材のお願い」の形（利用者が実際に送った文を手本にした）。固定の文（名乗り・地域密着で無料の取材・撮影・
  * 写真や動画の提供と個人のグルメSNS・まだ成長途中・詳しい取材内容を送ってよいかの確認）と、お店ごとに書く2段落目からなる。
- * 2段落目は DM でいちばん長くする：きっかけ → お店の魅力（口コミ・グルメサイト・公式サイトなど複数の情報源から、情報源の名前つきで）→ 取材したいこと。
+ * 2段落目は DM でいちばん長くする。文の形はテンプレで固定し、AI が書くのは、お店のこだわりを具体的に書いた短い言い方（情報源の名前つき・2〜4個）と
+ * 取材したいことだけ：きっかけの1行 →「{情報源}では{こだわり}、{情報源}では{こだわり}を拝見し、{店名}様のこだわりがとても印象的でした。」→ 取材したいこと。
  * メール・テレアポは、今までの掲載のご案内のまま（費用の説明は入れない）。
  * 名乗りは「ぐるポ」編集部の{ログイン中の営業担当の名前}。
  */
@@ -27,8 +28,17 @@ export interface IntroOptions {
   highlight: string;
   /** DM の「〇〇を取材したく」の〇〇（AI の案を営業担当が直したもの。空なら AI の案。どちらも空なら「ぜひ取材させていただきたく」） */
   angle: string;
-  /** DM の2段落目の中心：お店の魅力を、複数の情報源の名前つきで書いた文（AI の案を営業担当が直したもの。空なら AI の案。どちらも空なら理由1つだけの短い文） */
-  body: string;
+  /**
+   * DM の2段落目に入る、お店のこだわり（1行に1つ「情報源：こだわり」）。AI の案を営業担当が直したもの。
+   * 空なら AI の案。どちらも空なら、このお店を選んだ理由1つだけで文を作る。
+   */
+  points: string;
+}
+
+/** お店のこだわり1つ分。source は書かれていた所（公式サイト・Googleの口コミ・食べログ など） */
+export interface DmPoint {
+  source: string;
+  text: string;
 }
 
 /** AI が書く部分 */
@@ -37,8 +47,8 @@ export interface ScriptSlots {
   highlight: string;
   /** DM の「〇〇を取材したく」の〇〇。取材で掘り下げたいこと（名詞で終わる短い言い方）。古い保存には無い */
   angle?: string;
-  /** DM の2段落目の中心。お店の魅力を、口コミ・公式サイトなど複数の情報源の名前つきで書いた2〜4文。古い保存には無い */
-  body?: string;
+  /** DM の2段落目に入る、お店の具体的なこだわり（2〜4個、情報源の名前つき）。古い保存には無い */
+  points?: DmPoint[];
   /** テレアポの「いいところ」（2文まで） */
   goodPoints: string;
   /** 口コミなどに名前が出ているお店の人。無ければ空 */
@@ -118,11 +128,57 @@ export function tidyAngle(text: string): string {
     .slice(0, 40);
 }
 
-/** DM の「お店の魅力」の文：改行を外し、長すぎるものは切り、終わりを「。」にそろえる */
-export function tidyBody(text: string): string {
-  const t = text.replace(/\s+/g, "").replace(/[「」『』]/g, "").trim().slice(0, 400);
-  if (!t) return "";
-  return /[。！？!?]$/u.test(t) ? t : `${t}。`;
+/** こだわり1つ分を整える（情報源は短く、こだわりは名詞で終わる短い言い方に） */
+function tidyPoint(source: string, text: string): DmPoint | null {
+  const s = source.replace(/\s+/g, "").replace(/[「」『』：:]/g, "").replace(/では$/u, "").slice(0, 16);
+  const t = tidyHighlight(text).replace(/(と評判|が評判|と紹介されて(いる|います))$/u, "").trim().slice(0, 50);
+  return s && t ? { source: s, text: t } : null;
+}
+
+/** AI が返した配列を、こだわりの一覧にする（最大4個） */
+export function tidyPoints(raw: unknown): DmPoint[] {
+  if (!Array.isArray(raw)) return [];
+  const out: DmPoint[] = [];
+  for (const r of raw) {
+    const o = (r && typeof r === "object" ? r : {}) as { source?: unknown; text?: unknown };
+    const p = tidyPoint(String(o.source ?? ""), String(o.text ?? ""));
+    if (p && !out.some((x) => x.source === p.source && x.text === p.text)) out.push(p);
+  }
+  return out.slice(0, 4);
+}
+
+/** 入力欄に出す形（1行に1つ「情報源：こだわり」） */
+export function formatPoints(points: DmPoint[] | undefined): string {
+  return (points ?? []).map((p) => `${p.source}：${p.text}`).join("\n");
+}
+
+/** 入力欄の文字（1行に1つ「情報源：こだわり」）を、こだわりの一覧に戻す。「：」が無い行は無視する */
+export function parsePoints(text: string | undefined): DmPoint[] {
+  const out: DmPoint[] = [];
+  for (const line of (text ?? "").split("\n")) {
+    const m = line.match(/^\s*([^：:]+)[：:](.+)$/u);
+    if (!m) continue;
+    const p = tidyPoint(m[1], m[2]);
+    if (p) out.push(p);
+  }
+  return out.slice(0, 4);
+}
+
+/** 「公式サイトでは〜、Googleの口コミでは〜」の形にする。同じ情報源は1つにまとめる（A、BやC） */
+function joinPoints(points: DmPoint[]): string {
+  const order: string[] = [];
+  const by = new Map<string, string[]>();
+  for (const p of points) {
+    if (!by.has(p.source)) { by.set(p.source, []); order.push(p.source); }
+    by.get(p.source)!.push(p.text);
+  }
+  return order
+    .map((src) => {
+      const t = by.get(src)!;
+      const joined = t.length <= 1 ? t[0] : `${t.slice(0, -1).join("、")}や${t[t.length - 1]}`;
+      return `${src}では${joined}`;
+    })
+    .join("、");
 }
 
 function tidyContact(text: string): string {
@@ -135,23 +191,26 @@ function seen(o: IntroOptions): string {
 }
 
 /**
- * DM の2段落目（いちばん長くする）：きっかけ → お店の魅力（複数の情報源）→ 取材したいこと。
- * 嘘を書かないよう、きっかけに合わせて書き分ける（見たものは「拝見」、人から聞いたものは「伺い」）。
- * お店の魅力が空のときは、このお店を選んだ理由1つだけの短い文にする。
+ * DM の2段落目（いちばん長くする）。文の形はテンプレで、お店ごとに変わるのは、こだわり（情報源の名前つき・具体的）と取材したいことだけ。
+ *   きっかけの1行 → 「{情報源}では{こだわり}、…を拝見し、{店名}様のこだわりがとても印象的でした。」 → 「{取材したいこと}を取材したく、ご連絡いたしました。」
+ * きっかけは、嘘を書かないよう書き分ける（A：アカウントを拝見／B：人から教えてもらった／C：口コミで評判を拝見）。
+ * こだわりが空のときは、このお店を選んだ理由1つだけで同じ形の文にする。
  */
-function dmIntro(o: IntroOptions, reason: string, body: string, angle: string): string {
+function dmIntro(o: IntroOptions, store: string, reason: string, points: DmPoint[], angle: string): string {
   if (!o.choice) return NOT_CHOSEN;
   if (!reason) return NO_REASON;
+  const seen = points.length > 0 ? joinPoints(points) : reason;
+  const impression = `${seen}を拝見し、${store}様のこだわりがとても印象的でした。`;
   const ask = angle ? `${angle}を取材したく、ご連絡いたしました。` : "ぜひ取材させていただきたく、ご連絡いたしました。";
   switch (o.choice) {
     case "sns":
-      return `貴店のアカウントを拝見し、ご連絡しました！\n${body || `${reason}を拝見しました。`}\n${ask}`;
+      return `貴店のアカウントを拝見し、ご連絡しました！\n${impression}\n${ask}`;
     case "word": {
       const from = o.wordFrom === "フォロワーさん" ? "私のフォロワーさん" : o.wordFrom;
-      return `${from}からお店のことを教えていただき、ご連絡しました！\n${body || `${reason}がとても素敵だと伺いました。`}\n${ask}`;
+      return `${from}からお店のことを教えていただき、ご連絡しました！\n${impression}\n${ask}`;
     }
     case "review":
-      return `口コミでお店の評判を拝見し、ご連絡しました！\n${body || `${reason}が評判だと拝見しました。`}\n${ask}`;
+      return `口コミでお店の評判を拝見し、ご連絡しました！\n${impression}\n${ask}`;
   }
 }
 
@@ -196,12 +255,13 @@ export function buildSalesScripts(params: {
   const area = areaFromAddress(params.address);
   const reason = tidyHighlight(intro.highlight || slots.highlight);
   const angle = tidyAngle(intro.angle || slots.angle || "");
-  const body = tidyBody(intro.body || slots.body || "");
+  const editedPoints = parsePoints(intro.points);
+  const points = editedPoints.length > 0 ? editedPoints : tidyPoints(slots.points);
   const goodPoints = limitSentences(slots.goodPoints) || "お店のこだわりを、ぜひ多くの方にご紹介したいと思っています。";
 
   const dm = [
     `はじめまして！突然のご連絡失礼いたします。\nグルメ専用SNS「ぐるポ」編集部の${rep}と申します！`,
-    dmIntro(intro, reason, body, angle),
+    dmIntro(intro, store, reason, points, angle),
     "現在、地域に根ざした飲食店様の魅力を発掘し、より多くの方に届けることを目指す地域密着型のグルメサービスとして、無料取材・撮影活動を行っております。",
     "また、撮影した写真・動画素材は店舗様にもご提供しており、個人のグルメSNSでのご紹介も可能です。",
     "「ぐるポ」はまだ成長途中のサービスですが、飲食店様と一緒に、より良いグルメサービスを作っていきたいと考えています！",

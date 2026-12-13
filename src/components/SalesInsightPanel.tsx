@@ -28,6 +28,7 @@ import {
 import {
   INTRO_CHOICES,
   buildSalesScripts,
+  formatPoints,
   isIntroChosen,
   type IntroChoice,
   type IntroOptions,
@@ -178,7 +179,7 @@ function IntroChooser({
   intro,
   aiHighlight,
   aiAngle,
-  aiBody,
+  aiPoints,
   showSnsKind,
   showAngle,
   onChange,
@@ -186,7 +187,7 @@ function IntroChooser({
   intro: IntroOptions;
   aiHighlight: string;
   aiAngle: string;
-  aiBody: string;
+  aiPoints: string;
   showSnsKind: boolean;
   showAngle: boolean;
   onChange: (patch: Partial<IntroOptions>) => void;
@@ -255,13 +256,13 @@ function IntroChooser({
       {intro.choice && showAngle && (
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-sub">
-            お店の魅力（DMの2段落目の中心です。口コミ・公式サイトなど、調べた情報源の名前つきで書かれています。直せます）
+            お店のこだわり（DMの2段落目に入ります。1行に1つ、「情報源：こだわり」の形。「公式サイトでは〜、Googleの口コミでは〜」の文になります。直せます）
           </span>
           <textarea
-            rows={7}
-            value={intro.body}
-            placeholder={aiBody || "例：公式サイトでは〜と紹介されていて、Googleの口コミでも〜と評判でした。"}
-            onChange={(e) => onChange({ body: e.target.value.replace(/\n/g, "") })}
+            rows={5}
+            value={intro.points}
+            placeholder={aiPoints || "例：\n公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ"}
+            onChange={(e) => onChange({ points: e.target.value })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
         </label>
@@ -483,7 +484,7 @@ export function SalesInsightPanel({
     // AI の案を最初から入れておく（消したら「理由を入れてください」になり、コピーできない）
     highlight: insight?.slots.highlight ?? "",
     angle: insight?.slots.angle ?? "",
-    body: insight?.slots.body ?? "",
+    points: formatPoints(insight?.slots.points),
   };
   const intro = introState?.key === linkKey ? introState.intro : defaultIntro;
   const updateIntro = (patch: Partial<IntroOptions>) =>
@@ -666,7 +667,7 @@ export function SalesInsightPanel({
                     intro={intro}
                     aiHighlight={insight.slots.highlight}
                     aiAngle={insight.slots.angle ?? ""}
-                    aiBody={insight.slots.body ?? ""}
+                    aiPoints={formatPoints(insight.slots.points)}
                     showSnsKind={scriptTab !== "dm"}
                     showAngle={scriptTab === "dm"}
                     onChange={updateIntro}
