@@ -29,10 +29,10 @@ import {
 import {
   INTRO_CHOICES,
   buildSalesScripts,
-  POINTS_MIN,
-  formatPoints,
+  POINTS_TEXT_MIN,
+  aiPointsText,
   isIntroChosen,
-  parsePoints,
+  pointsProseOf,
   type IntroChoice,
   type IntroOptions,
   vagueWordsIn,
@@ -299,18 +299,18 @@ function IntroChooser({
       {intro.choice && showAngle && (
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-sub">
-            お店のこだわり（DMの2段落目に、1行に1つ入ります。「情報源：こだわり」の形で、最低3行。直せます）
+            お店のこだわり（DMの2段落目に、そのまま文で入ります。直せます）
           </span>
           <textarea
-            rows={5}
+            rows={7}
             value={intro.points}
-            placeholder={aiPoints || "例：\n公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ"}
+            placeholder={aiPoints || "例：公式サイトでは、朝びき鶏を備長炭で一本ずつ焼き上げていることを拝見しました。また、Googleの口コミでも、店主さんと話せるカウンター席が喜ばれているのが伝わってきました。"}
             onChange={(e) => onChange({ points: e.target.value })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
-          {parsePoints(intro.points).length < POINTS_MIN && (
+          {pointsProseOf(intro.points || aiPoints).length < POINTS_TEXT_MIN && (
             <span className="block text-[11px] font-medium text-warning-text">
-              こだわりが{POINTS_MIN}行に足りません。口コミや公式サイトで見つけたことを足してください。
+              こだわりの文が短めです。口コミや公式サイトで見つけた料理・作り方・お店の様子を足すと、ちゃんと見てくれたと伝わります。
             </span>
           )}
         </label>
@@ -321,9 +321,9 @@ function IntroChooser({
             取材したいこと（DMの「〇〇を取材したく」に入ります。空ならAIの案、AIの案も空なら「ぜひ取材させていただきたく」）
           </span>
           <textarea
-            rows={2}
+            rows={3}
             value={intro.angle}
-            placeholder={aiAngle || "例：お茶と器の組み合わせ方"}
+            placeholder={aiAngle || "例：朝びき鶏を備長炭で焼き上げるまでの仕込みと、カウンターだけのお店にした思い"}
             onChange={(e) => onChange({ angle: e.target.value.replace(/\n/g, "") })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
@@ -537,7 +537,7 @@ export function SalesInsightPanel({
   const ai: AiFields = {
     highlight: insight?.slots.highlight ?? "",
     angle: insight?.slots.angle ?? "",
-    points: formatPoints(insight?.slots.points),
+    points: aiPointsText(insight?.slots),
   };
   const defaultIntro: IntroOptions = {
     choice: details && (details.reviews.length > 0 || details.rating) ? "review" : null,
@@ -736,7 +736,7 @@ export function SalesInsightPanel({
                     intro={intro}
                     aiHighlight={insight.slots.highlight}
                     aiAngle={insight.slots.angle ?? ""}
-                    aiPoints={formatPoints(insight.slots.points)}
+                    aiPoints={aiPointsText(insight.slots)}
                     showSnsKind={scriptTab !== "dm"}
                     showAngle={scriptTab === "dm"}
                     outdated={isOldInsight(insight) && !loading}

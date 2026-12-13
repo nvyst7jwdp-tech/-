@@ -11,6 +11,9 @@ import {
   limitSentences,
   tidyHighlight,
   vagueWordsIn,
+  tidyPointsText,
+  aiPointsText,
+  pointsProseOf,
   type IntroOptions,
 } from "../src/lib/salesScriptTemplates.ts";
 
@@ -57,13 +60,20 @@ const pts = [
 ];
 const rich = buildSalesScripts({ slots: { ...slots, points: pts, angle: "備長炭の火入れ" }, intro: { ...base, choice: "review" }, salesRepName: "山田", storeName: "炭火 たなか", address: "福岡県福岡市城南区堤2丁目1-1" });
 const paras = rich.dm.split("\n\n");
-ok("DM：こだわりが1行に1つ、最低3行入る", paras[1].includes("公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミでは、焼き加減とタレの香ばしさ\n食べログでは、店主と話せるカウンター席の落ち着いた空間\nといった点を拝見し、炭火 たなか様のこだわりがとても印象的でした。"), paras[1]);
+ok("DM：前の形のこだわりは、情報源ごとにまとめた文に組み直す（情報源の名前は1回ずつ）", paras[1].includes("公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串を拝見しました。また、Googleの口コミでも、焼き加減とタレの香ばしさが紹介されていました。さらに、食べログでも、店主と話せるカウンター席の落ち着いた空間が紹介されていました。\nどれも炭火 たなか様ならではのこだわりが感じられ、とても印象的でした。"), paras[1]);
 ok("DM：2段落目の形（きっかけ→こだわり→取材したいこと）", paras[1].startsWith("口コミでお店の評判を拝見し、ご連絡しました！\n") && paras[1].endsWith("\n備長炭の火入れを取材したく、ご連絡いたしました。"), paras[1]);
 ok("DM：2段落目がDMでいちばん長い", paras[1].length === Math.max(...paras.map((x) => x.length)), paras.map((x) => x.length));
-ok("DM：同じ情報源が続くときは、2行目以降を「同じく〜では」にする", buildSalesScripts({ slots: { ...slots, points: [{ source: "公式サイト", text: "A" }, { source: "公式サイト", text: "B" }, { source: "公式サイト", text: "C" }] }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("公式サイトでは、A\n同じく公式サイトでは、B\n同じく公式サイトでは、C\nといった点を拝見し、"));
-ok("DM：こだわりが1つだけでも成り立つ（最低3行は AI への指示で守らせる）", buildSalesScripts({ slots: { ...slots, points: [pts[0]] }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串\nといった点を拝見し、店様のこだわりがとても印象的でした。"));
-const edited = buildSalesScripts({ slots: { ...slots, points: pts }, intro: { ...base, points: "公式サイト：季節の土鍋ごはん\nメモだけの行\n食べログ：ひとり席" }, salesRepName: "山田", storeName: "店" }).dm;
-ok("DM：営業担当が直したこだわりを優先（「：」が無い行は無視）", edited.includes("公式サイトでは、季節の土鍋ごはん\n食べログでは、ひとり席\nといった点を拝見し、") && !edited.includes("備長炭"));
+const same = buildSalesScripts({ slots: { ...slots, points: [{ source: "公式サイト", text: "A" }, { source: "公式サイト", text: "B" }, { source: "公式サイト", text: "C" }] }, intro: base, salesRepName: "山田", storeName: "店" }).dm;
+ok("DM：同じ情報源は1回にまとめる", same.includes("公式サイトでは、A、B、そしてCを拝見しました。\nどれも店様ならではの") && (same.match(/公式サイト/g) ?? []).length === 1, same);
+const proseText = "公式サイトでは、朝びき鶏を備長炭で焼いていることを拝見しました。また、口コミでもカウンター席が喜ばれていました。";
+const withProse = buildSalesScripts({ slots: { ...slots, points: pts, pointsText: proseText }, intro: base, salesRepName: "山田", storeName: "店" }).dm;
+ok("DM：AI のこだわりの文をそのまま入れる（前の形より優先）", withProse.includes(`${proseText}\nどれも店様ならではのこだわりが感じられ、とても印象的でした。`) && !withProse.includes("備長炭で一本ずつ"), withProse);
+const edited = buildSalesScripts({ slots: { ...slots, pointsText: proseText }, intro: { ...base, points: "・季節の土鍋ごはんが看板です\n・ひとり席もあります。" }, salesRepName: "山田", storeName: "店" }).dm;
+ok("DM：営業担当が直した文を優先（箇条書きの印と改行は外して1つの段落に）", edited.includes("季節の土鍋ごはんが看板です。ひとり席もあります。\nどれも") && !edited.includes("朝びき鶏"), edited);
+const editedOld = buildSalesScripts({ slots, intro: { ...base, points: "公式サイト：季節の土鍋ごはん\n食べログ：ひとり席" }, salesRepName: "山田", storeName: "店" }).dm;
+ok("DM：前の形で直した欄も文に組み直す", editedOld.includes("公式サイトでは、季節の土鍋ごはんを拝見しました。また、食べログでも、ひとり席が紹介されていました。"), editedOld);
+ok("tidyPointsText：締めの「印象的でした」は外す", tidyPointsText("炭火の串を拝見しました。とても印象的でした。") === "炭火の串を拝見しました。");
+ok("aiPointsText：新しい文が無ければ前の形から作る", aiPointsText({ points: [pts[0]] }) === "公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串を拝見しました。" && aiPointsText(undefined) === "" && pointsProseOf("") === "");
 ok("formatPoints／parsePoints／tidyPoints", formatPoints(pts) === "公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ\n食べログ：店主と話せるカウンター席の落ち着いた空間" && parsePoints(formatPoints(pts)).length === 3 && tidyPoints([{ source: "公式サイトでは", text: "炭火の串が魅力。" }, { source: "", text: "x" }, 5])[0].text === "炭火の串" && tidyPoints("x").length === 0 && tidyPoints(Array.from({ length: 9 }, (_, i) => ({ source: "s", text: `t${i}` }))).length === POINTS_MAX && POINTS_MIN === 3);
 ok("DM：固定の文（3・4・5・6）は、魅力の文が変わっても同じ", paras.slice(2).join("\n\n") === a.dm.split("\n\n").slice(2).join("\n\n"));
 ok("DM：店名は2段落目の「◯◯様のこだわり」の1か所だけ", (a.dm.match(/炭火 たなか/g) ?? []).length === 1 && a.dm.split("\n\n")[1].includes("炭火 たなか様のこだわり"), a.dm);

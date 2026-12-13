@@ -5,7 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { limitSentences, tidyAngle, tidyHighlight, tidyPoints, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { limitSentences, tidyAngle, tidyHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
 
@@ -42,7 +42,7 @@ export interface SalesReason {
 }
 
 /** いまの指示の版。選んだ理由・こだわり・取材したいことの書き方を変えたら1つ上げる */
-export const SALES_PROMPT_VERSION = 2;
+export const SALES_PROMPT_VERSION = 3;
 
 export interface SalesInsightResult {
   /** このお店を選んだ理由（根拠つき、2〜3個）。古い保存分には無い */
@@ -117,7 +117,7 @@ export async function generateSalesInsight(params: {
   const snsText = (material.snsAccounts ?? []).slice(0, 6).join(" / ") || "なし";
 
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
-営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる4カ所（このお店を選んだ理由・お店のこだわり・取材したいこと・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
+営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる所（このお店を選んだ理由・お店のこだわりの文・取材したいこと・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
 
 【店舗情報】
 - 店名: ${details.name}
@@ -152,28 +152,28 @@ ${siteText}
 6. reasons（このお店を選んだ理由の根拠）：営業担当が「なぜこのお店なのか」を話せるよう、具体的な理由を2〜3個。
    - 1つずつ text（30〜60文字、です・ます調でなくてよい、具体的な料理名・数・特徴を入れる）と source（根拠が書かれていた所：「Google口コミ」「食べログ」「ホットペッパー」「公式サイト」「Instagram」など、上の材料に実際にあるものだけ）を書く。
    - 上の材料に書かれていないことは書かない。同じ内容を2回書かない。
-7. angle（取材したいこと）：DM の「〇〇を取材したく、ご連絡しました」の〇〇に入る、名詞で終わる言い方（8〜20文字）。
-   - highlight に書いたことのうち、取材で掘り下げて聞きたいこと・撮りたいことを1つ選び、「〜の組み合わせ方」「〜のこだわり」「〜の作り方」のような言い方にする。
+7. angle（取材したいこと）：DM の「〇〇を取材したく、ご連絡いたしました。」の〇〇に入る、名詞で終わる言い方（25〜50文字）。
+   - 短すぎると、どのお店にも送っている文に見えて不信感を持たれる。このお店のどこに興味を持ち、取材で何を聞きたい・撮りたいのかが、読んだお店の人に具体的に伝わるようにする。
+   - 材料に出てくる料理名・食材・作り方・お店の形などを1〜2つ入れ、聞きたいこと（仕込みの工夫・作り方・始めたきっかけ・お店の人の思い・器や盛り付け など）とつなげる。
+   - 「ケーキのこだわり」「料理のこだわり」のような、短くて何にでも言える言い方は書かない。
    - 上の口コミ・公式サイト・紹介文・属性に書かれていることだけで作る。書かれていないことは作らない。書けなければ空文字にする。
    - 最後に「を取材」「。」「です」は付けない。
-   - 形の見本（中身はまねしない）：「〔料理名〕の〔作り方〕」「〔食材〕と〔器・飲み物〕の組み合わせ方」
-8. points（お店のこだわり）：DM の文に入れる、お店のこだわりを具体的に。**必ず3〜5個**（最低3行）。文の形はアプリ側で決まっているので、あなたが書くのは source と text だけ。
-   - 1つずつ source（その内容が書かれていた所）と text（具体的なこだわり）を書く。source は、上の材料に実際に文章があるものだけ：「公式サイト」「Googleの口コミ」「お店の紹介文」、グルメサイトは材料に書かれた名前（「食べログ」「ホットペッパー」など）。
-   - アプリ側で、1つずつ1行にして「{source}では、{text}」の形に組み立てる（形：source「公式サイト」、text「〔作り方〕で仕上げる〔料理名〕」→「公式サイトでは、〔作り方〕で仕上げる〔料理名〕」）。だから text は、20〜45文字の名詞で終わる言い方にし、最後に「。」「です」「が魅力」「と評判」「と紹介」は付けない。
-   - text は1行ごとに「何を（料理名・食材など）」と「どうしているか（作り方・産地・数・出し方・お店の人の工夫）」の両方を入れ、こった中身にする。材料に書かれていることだけ。
-   - highlight と同じ言い方をくり返さない。highlight で書かなかったことも材料から拾い、行ごとに別の話（料理・食材・作り方・お店の形や空間・お店の人や接客の具体的な様子など）にする。
-   - 「こだわりの食材」「雰囲気の良い店内」「居心地の良い空間」「美味しい料理」「種類豊富なメニュー」「満足感のある食事」のような、どのお店にも言えることは書かない。
-   - できるだけ別々の情報源から。使える情報源が1つだけでも、その1つから3個以上を、材料に書かれている別々のことで書く。無い情報源・無い内容は作らない。
-   - 3個書けるだけの材料がない場合だけ、書ける分（2個以下）にする。
-   - SNS アカウントは、あることしか分からないので、内容を書かない。
-   - 口コミをそのまま引用せず（かぎかっこで抜き出さない）、短い名詞の言い方に直す。悪いところ・改善点・課題・値段への不満は書かない。
-   - 1つも書けなければ空の配列 [] にする。
+   - 形の見本（中身はまねしない。〔 〕には材料に書かれた、このお店だけのことばが入る）：「〔料理名〕を〔作り方〕で仕上げるまでの仕込みと、〔お店の形〕にした思い」「〔食材〕を使った〔料理名〕が生まれたきっかけや、〔もう1つの料理〕との組み合わせ」
+8. pointsText（お店のこだわりの文）：DM の2段落目、「貴店のアカウントを拝見し、ご連絡しました！」のようなきっかけの1行のすぐ後に入る、お店のこだわりを紹介する自然な文章。です・ます調で2〜4文、120〜250文字。
+   - 箇条書きにしない。改行しない。メニュー名をただ並べない。何がどう良いのか、どこに惹かれたのかが伝わる、お店の人に話しかけるような文にする。
+   - 情報源の名前（「公式サイト」「Googleの口コミ」「食べログ」など、上の材料に実際に文章があるものだけ）は、1つの情報源につき1回だけ出す。同じ情報源のことは1つの文にまとめ、別の情報源は「また、〜の口コミでも」のようにつなぐ。
+   - 料理名・食材・産地・作り方・器・数・お店の形・お店の人の工夫など、材料に書かれている具体的なことを3つ以上入れる。highlight と同じ言い方はくり返さない。
+   - 「美味しい」「種類豊富」「満足感」「こだわりの食材」「雰囲気の良い店内」「〜並み」のような、どのお店にも言える言葉は使わない。
+   - 口コミをそのまま引用しない（かぎかっこで抜き出さない）。悪いところ・改善点・課題・値段への不満・金額は書かない。材料に書かれていないことは作らない。
+   - この文のすぐ後にアプリが「どれも{店名}様ならではのこだわりが感じられ、とても印象的でした。」と続けるので、「印象的でした」「素敵だと思いました」のような締めくくりと店名は書かない。
+   - 形の見本（中身はまねしない）：「公式サイトでは、〔料理名〕を〔作り方〕で仕上げていることや、〔もう1つの料理〕まで一つのお店で味わえることを拝見しました。また、Googleの口コミでも、〔お店の形・様子〕が多くの方に喜ばれているのが伝わってきました。」
+   - 書けるだけの材料がなければ空文字にする。
 
 必ず次の JSON だけを出力してください:
 {
   "highlight": "このお店を選んだ理由",
   "angle": "取材したいこと",
-  "points": [{ "source": "公式サイト", "text": "具体的なこだわり" }],
+  "pointsText": "お店のこだわりの文",
   "goodPoints": "いいところ（2文まで）",
   "contactName": "",
   "strengths": ["強み1", "強み2"],
@@ -342,7 +342,7 @@ ${siteText}
     .replace(/```\s*$/i, "")
     .trim();
 
-  let parsed: { highlight?: unknown; angle?: unknown; points?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
+  let parsed: { highlight?: unknown; angle?: unknown; points?: unknown; pointsText?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
   try {
     parsed = JSON.parse(cleaned) as typeof parsed;
   } catch {
@@ -359,6 +359,7 @@ ${siteText}
     highlight: tidyHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
     angle: tidyAngle(typeof parsed.angle === "string" ? parsed.angle : ""),
     points: tidyPoints(parsed.points),
+    pointsText: tidyPointsText(typeof parsed.pointsText === "string" ? parsed.pointsText : ""),
     goodPoints: limitSentences(typeof parsed.goodPoints === "string" ? parsed.goodPoints : ""),
     contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
   };
