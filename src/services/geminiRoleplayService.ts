@@ -9,10 +9,10 @@ import {
   buildOwnerPrompt,
   parseFeedback,
   tidyOwnerReply,
+  type OwnerProfile,
   type RoleplayFeedback,
   type RoleplayMessage,
-  type RoleplayPersona,
-  type RoleplayProductInfo,
+  type RoleplayStepId,
 } from "../lib/roleplay";
 
 // 短い返事だけを書かせるので、1回の呼び出しは15秒で切って次のモデルへ回す（無料枠のまま）
@@ -92,8 +92,8 @@ async function generateText(prompt: string, geminiApiKey: string, json: boolean)
 }
 
 export async function generateOwnerReply(params: {
-  product: RoleplayProductInfo;
-  persona: RoleplayPersona;
+  profile: OwnerProfile;
+  step: RoleplayStepId;
   history: RoleplayMessage[];
   geminiApiKey: string;
 }): Promise<string> {
@@ -104,9 +104,10 @@ export async function generateOwnerReply(params: {
 }
 
 export async function generateRoleplayFeedback(params: {
-  product: RoleplayProductInfo;
-  persona: RoleplayPersona;
+  profile: OwnerProfile;
+  steps: RoleplayStepId[];
   history: RoleplayMessage[];
+  fitProducts: string[];
   geminiApiKey: string;
 }): Promise<RoleplayFeedback> {
   const text = await generateText(buildFeedbackPrompt(params), params.geminiApiKey, true);
