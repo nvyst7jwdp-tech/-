@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -14,7 +14,7 @@ import { getFiberFaqs, getFiberFit, type FiberTalkFaq } from "../data/trainingLe
 import { usesQuizSets, type QuizProgress } from "../lib/quizProgress";
 import type { ChapterKind } from "../data/trainingLessonTypes";
 import { renderEmphasis } from "./TrainingEmphasis";
-import { ExpandableList } from "./TrainingExpandable";
+import { ExpandableList, ShowAllContext } from "./TrainingExpandable";
 import { QuizSetsPanel, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
 import { AnswerFlash, Burst, DoneStamp, StreakBadge, trailingStreak } from "./TrainingFun";
 
@@ -137,7 +137,9 @@ export function FaqList({ material }: { material: ProductTrainingMaterial }) {
     category: f.category?.trim() || undefined,
   }));
   const baseId = useId().replace(/:/g, "");
-  const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([0]));
+  // 資料型の研修スライドの中では、全部の返し方を最初から開いておく（奥に隠さない）
+  const showAll = useContext(ShowAllContext);
+  const [openSet, setOpenSet] = useState<Set<number>>(() => (showAll ? new Set(source.map((_, i) => i)) : new Set([0])));
   const [filter, setFilter] = useState<string | null>(null);
   if (faqs.length === 0) {
     return <p className="text-sm text-sub">準備中</p>;

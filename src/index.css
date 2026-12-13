@@ -437,6 +437,26 @@ html.gurupo-app-lock #root {
 }
 /* 研修スライド：スクロールで画面に入ったら、少し右からすっと出る（opacity と left だけ）。
    入る前は opacity: 0 だけ。動きを減らす設定では最初から表示（下の media query と、JS 側でも最初から data-shown）。 */
+/* 資料型の研修スライド（レポート型・利用者が B 案を選んだ）の中に残した、今までの部品の見た目をそろえる。
+   中身・数・出典は変えず、色の枠・左の太い線・影・色の帯だけを消す（transform は使わない） */
+.gurupo-report-legacy .rounded-card,
+.gurupo-report-legacy .rounded-control,
+.gurupo-report-legacy .rounded-badge {
+  border-color: transparent;
+  box-shadow: none;
+}
+.gurupo-report-legacy [class*="border-l-"] {
+  border-left-width: 0;
+}
+.gurupo-report-legacy [class*="bg-main-soft"],
+.gurupo-report-legacy [class*="bg-main/5"],
+.gurupo-report-legacy [class*="bg-accent/10"] {
+  background-color: color-mix(in srgb, var(--color-surface-2) 55%, transparent);
+}
+.gurupo-report-legacy .text-accent {
+  color: var(--color-ink);
+}
+
 .tr-reveal {
   position: relative;
 }

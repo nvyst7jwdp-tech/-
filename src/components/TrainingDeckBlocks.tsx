@@ -397,7 +397,7 @@ function Objections({ block, sources }: { block: Extract<DeckBlock, { type: "obj
   return (
     <ol className="grid grid-cols-1 gap-x-10 @3xl:grid-cols-2">
       {block.items.map((o, i) => (
-        <li key={o.say} className="flex flex-col border-t border-line py-4">
+        <li key={o.say} className="flex flex-col border-t border-line py-4 @3xl:[&:nth-child(odd):last-child]:col-span-2">
           <p className="flex items-baseline gap-3 text-[15px] text-sub">
             <span className="text-[22px] font-light leading-none tabular-nums text-main">{two(i + 1)}</span>
             <span>「{o.say}」</span>
