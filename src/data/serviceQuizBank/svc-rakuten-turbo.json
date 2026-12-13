@@ -1,0 +1,1172 @@
+[
+ {
+  "id": "svc-rakuten-turbo-q01",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo を提供している会社は？",
+  "choices": [
+   "楽天モバイル",
+   "NTTドコモ",
+   "KDDI",
+   "ソフトバンク"
+  ],
+  "answerIndex": 0,
+  "explanation": "Rakuten Turbo は楽天モバイルのホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q02",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo はどんな種類のサービス？",
+  "choices": [
+   "光回線",
+   "QRコード決済",
+   "予約台帳",
+   "ホームルーター"
+  ],
+  "answerIndex": 3,
+  "explanation": "楽天モバイルのホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q03",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo は何を使ってネットにつながる？",
+  "choices": [
+   "楽天モバイルの電波",
+   "光ファイバーの線",
+   "電話線",
+   "ケーブルテレビの線"
+  ],
+  "answerIndex": 0,
+  "explanation": "楽天モバイルの電波を使うホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q04",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo を使い始めるのに工事はいる？",
+  "choices": [
+   "必ず2回いる",
+   "建物の外だけいる",
+   "電柱を立てる工事がいる",
+   "いらない"
+  ],
+  "answerIndex": 3,
+  "explanation": "工事がいらないので、届いたらすぐ使い始められます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q05",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo を使える場所は？",
+  "choices": [
+   "全国どこでも持ち歩ける",
+   "海外ならどこでも",
+   "電車の中",
+   "登録した住所"
+  ],
+  "answerIndex": 3,
+  "explanation": "使えるのは登録した住所です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q06",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo の使い始め方として合うものは？",
+  "choices": [
+   "壁に穴をあけて線を通す",
+   "コンセントにさすだけ",
+   "電柱から線を引く",
+   "アンテナを屋根に立てる"
+  ],
+  "answerIndex": 1,
+  "explanation": "コンセントにさすだけで、携帯の電波を使ってネットにつながります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q07",
+  "aspect": "どんなサービスか",
+  "question": "届いてからいつ使い始められる？",
+  "choices": [
+   "工事の日が決まってから",
+   "届いたらすぐ",
+   "3回の工事のあと",
+   "役所の許可のあと"
+  ],
+  "answerIndex": 1,
+  "explanation": "工事がいらないので、届いたらすぐ使い始められます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q08",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo の分野の小分けとして正しいのは？",
+  "choices": [
+   "独自回線",
+   "光コラボ",
+   "工事なし",
+   "グルメサイト"
+  ],
+  "answerIndex": 2,
+  "explanation": "Rakuten Turbo は回線・ネットの中の「工事なし」に入ります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q09",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo の説明として、まちがっているものは？",
+  "choices": [
+   "光ファイバーを引く工事がいる",
+   "楽天モバイルのホームルーター",
+   "コンセントにさすだけ",
+   "登録した住所で使う"
+  ],
+  "answerIndex": 0,
+  "explanation": "Rakuten Turbo は工事がいらないホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q10",
+  "aspect": "どんなサービスか",
+  "question": "Rakuten Turbo の短い説明として合うものは？",
+  "choices": [
+   "楽天の光コラボ",
+   "楽天モバイルのホームルーター",
+   "楽天のQR決済",
+   "楽天の予約台帳"
+  ],
+  "answerIndex": 1,
+  "explanation": "Rakuten Turbo は楽天モバイルのホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q11",
+  "aspect": "強み",
+  "question": "Rakuten Turbo の強みとして正しいのは？",
+  "choices": [
+   "工事がいらず、すぐ使える",
+   "速さが必ずいつも同じ",
+   "どこへでも持ち歩ける",
+   "料金が必ず下がる"
+  ],
+  "answerIndex": 0,
+  "explanation": "工事がいらず、すぐ使えるのが強みです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q12",
+  "aspect": "強み",
+  "question": "楽天のサービスをよく使う人にとっての強みは？",
+  "choices": [
+   "必ず割引になる",
+   "工事が早く終わる",
+   "なじみやすい",
+   "電波が必ず強い"
+  ],
+  "answerIndex": 2,
+  "explanation": "楽天のサービスをよく使う人にはなじみやすいのが強みです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q13",
+  "aspect": "強み",
+  "question": "光回線が引けない建物のお店にとっての強みは？",
+  "choices": [
+   "光回線を無理に引ける",
+   "建物を建てかえられる",
+   "そうした建物でも使える",
+   "工事の許可がいらなくなる"
+  ],
+  "answerIndex": 2,
+  "explanation": "光回線が引けない建物でも使えるのが強みです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q14",
+  "aspect": "強み",
+  "question": "Rakuten Turbo の強みに入らないものは？",
+  "choices": [
+   "工事がいらない",
+   "すぐ使える",
+   "光回線が引けない建物でも使える",
+   "どこでも持ち歩いて使える"
+  ],
+  "answerIndex": 3,
+  "explanation": "使えるのは登録した住所で、持ち歩いて使うものではありません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q15",
+  "aspect": "強み",
+  "question": "開店日が近く、すぐネットがほしいお店に伝えやすい強みは？",
+  "choices": [
+   "工事なしで届いたらすぐ使える",
+   "光回線より必ず速い",
+   "どこでも持ち歩ける",
+   "料金がかからない"
+  ],
+  "answerIndex": 0,
+  "explanation": "工事がいらず、届いたらすぐ使い始められます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q16",
+  "aspect": "強み",
+  "question": "大家さんの事情で工事ができないお店に伝えやすい強みは？",
+  "choices": [
+   "大家さんの許可が必ずとれる",
+   "工事を代わりにしてもらえる",
+   "光回線が引けない建物でも使える",
+   "建物の線を直せる"
+  ],
+  "answerIndex": 2,
+  "explanation": "光回線が引けない建物でも使えるのが強みです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q17",
+  "aspect": "強み",
+  "question": "Rakuten Turbo の強みを話すときの言い方として、よくないものは？",
+  "choices": [
+   "工事がいりません",
+   "光回線よりいつも速いです",
+   "届いたらすぐ使えます",
+   "楽天をよく使う方にはなじみやすいです"
+  ],
+  "answerIndex": 1,
+  "explanation": "安定は光回線のほうが出やすく、速さは電波の入り方で変わります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q18",
+  "aspect": "強み",
+  "question": "楽天モバイルを使っているオーナーに話しやすい強みは？",
+  "choices": [
+   "スマホ代が必ず下がる",
+   "工事が無料になる",
+   "楽天のサービスになじみやすい",
+   "どこでも持ち歩ける"
+  ],
+  "answerIndex": 2,
+  "explanation": "楽天のサービスをよく使う人にはなじみやすいのが強みです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q19",
+  "aspect": "強み",
+  "question": "工事がいらないことで、お店にとってよいことは？",
+  "choices": [
+   "速さを約束できる",
+   "電波が必ず入る",
+   "工事の日程を待たずに始められる",
+   "住所を自由に変えられる"
+  ],
+  "answerIndex": 2,
+  "explanation": "工事がいらないので、届いたらすぐ使い始められます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q20",
+  "aspect": "強み",
+  "question": "Rakuten Turbo の強みの組み合わせとして正しいのは？",
+  "choices": [
+   "持ち歩ける・海外で使える・電車で使える",
+   "速さを約束・料金なし・工事あり",
+   "工事なし・すぐ使える・光が引けない建物でも使える",
+   "決済・予約・求人"
+  ],
+  "answerIndex": 2,
+  "explanation": "工事がいらず、すぐ使え、光回線が引けない建物でも使えます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q21",
+  "aspect": "向いているお店・合わないお店",
+  "question": "Rakuten Turbo が向いているお店は？",
+  "choices": [
+   "楽天モバイルの電波が入りにくいお店",
+   "光回線の工事ができない建物のお店",
+   "決済の安定を何より優先するお店",
+   "持ち歩いて使いたい屋台だけ"
+  ],
+  "answerIndex": 1,
+  "explanation": "光回線の工事ができない建物のお店に向いています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q22",
+  "aspect": "向いているお店・合わないお店",
+  "question": "Rakuten Turbo が向いているオーナーは？",
+  "choices": [
+   "携帯を持っていないオーナーだけ",
+   "楽天モバイルを使っているオーナー",
+   "ネットを使わないオーナー",
+   "工事をしたいオーナー"
+  ],
+  "answerIndex": 1,
+  "explanation": "楽天モバイルを使っているオーナーに向いています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q23",
+  "aspect": "向いているお店・合わないお店",
+  "question": "Rakuten Turbo が合わないお店は？",
+  "choices": [
+   "楽天モバイルの電波が入りにくい場所のお店",
+   "工事ができない建物のお店",
+   "すぐネットを使いたいお店",
+   "楽天をよく使うオーナーのお店"
+  ],
+  "answerIndex": 0,
+  "explanation": "楽天モバイルの電波が入りにくい場所のお店には合いません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q24",
+  "aspect": "向いているお店・合わないお店",
+  "question": "決済の安定を最優先するお店には、どう考える？",
+  "choices": [
+   "光回線と比べて決める",
+   "何も考えずにすすめる",
+   "必ず Rakuten Turbo にする",
+   "ネットはいらないと言う"
+  ],
+  "answerIndex": 0,
+  "explanation": "決済の安定を最優先するお店は、光回線と比べて決めます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q25",
+  "aspect": "向いているお店・合わないお店",
+  "question": "Rakuten Turbo が向いているお店として、まちがっているものは？",
+  "choices": [
+   "光回線の工事ができないお店",
+   "楽天モバイルを使うオーナーのお店",
+   "店内に楽天モバイルの電波がほとんど入らないお店",
+   "工事を待たずに始めたいお店"
+  ],
+  "answerIndex": 2,
+  "explanation": "電波が入りにくい場所のお店には合いません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q26",
+  "aspect": "向いているお店・合わないお店",
+  "question": "「テナントの決まりで工事ができない」お店へのすすめ方として合うのは？",
+  "choices": [
+   "光回線を無理に引くようすすめる",
+   "ネットをあきらめてもらう",
+   "工事なしの Rakuten Turbo も選べると話す",
+   "大家さんに内緒で工事する"
+  ],
+  "answerIndex": 2,
+  "explanation": "光回線の工事ができない建物のお店に向いています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q27",
+  "aspect": "向いているお店・合わないお店",
+  "question": "カード決済が止まると困るお店に、まず話すとよいことは？",
+  "choices": [
+   "光回線と比べて安定を考える",
+   "ホームルーターなら必ず止まらないと言う",
+   "決済はやめるようにすすめる",
+   "電波は関係ないと言う"
+  ],
+  "answerIndex": 0,
+  "explanation": "決済の安定を最優先するなら、光回線と比べて決めます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q28",
+  "aspect": "向いているお店・合わないお店",
+  "question": "合わないお店かどうかを見分けるとき、確かめることは？",
+  "choices": [
+   "お店の席の数",
+   "メニューの値段",
+   "看板の大きさ",
+   "店内での楽天モバイルの電波の入り方"
+  ],
+  "answerIndex": 3,
+  "explanation": "電波が入りにくい場所のお店には合わないので、電波の入り方を確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q29",
+  "aspect": "向いているお店・合わないお店",
+  "question": "Rakuten Turbo が合うか迷うお店の特ちょうとして、材料にあるものは？",
+  "choices": [
+   "楽天モバイルを使うお店",
+   "決済の安定を最優先するお店",
+   "工事ができないお店",
+   "すぐ使いたいお店"
+  ],
+  "answerIndex": 1,
+  "explanation": "決済の安定を最優先するお店は、光回線と比べて決めます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q30",
+  "aspect": "向いているお店・合わないお店",
+  "question": "Rakuten Turbo が向いているお店の組み合わせは？",
+  "choices": [
+   "電波が入らない場所・安定が最優先",
+   "持ち歩きたい・海外で使う",
+   "工事ができない建物・楽天モバイルを使うオーナー",
+   "ネットを使わない・電話だけ"
+  ],
+  "answerIndex": 2,
+  "explanation": "工事ができない建物のお店と、楽天モバイルを使っているオーナーに向いています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q31",
+  "aspect": "ほかとの違い",
+  "question": "docomo home 5G・ソフトバンクエアーと Rakuten Turbo の違いは？",
+  "choices": [
+   "こちらだけ工事がいる",
+   "使う電波の会社が違う",
+   "こちらだけ光回線",
+   "こちらだけQR決済"
+  ],
+  "answerIndex": 1,
+  "explanation": "同じホームルーターで、使う電波の会社が違います。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q32",
+  "aspect": "ほかとの違い",
+  "question": "Rakuten Turbo と光回線を比べたとき、正しいものは？",
+  "choices": [
+   "光回線は工事がいらない",
+   "Rakuten Turbo のほうが必ず安定する",
+   "どちらも同じしくみ",
+   "光回線は工事がいるが安定が出やすい"
+  ],
+  "answerIndex": 3,
+  "explanation": "光回線は工事がいりますが、安定は光回線のほうが出やすいです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q33",
+  "aspect": "ほかとの違い",
+  "question": "Rakuten Turbo と同じ「ホームルーター」の仲間は？",
+  "choices": [
+   "フレッツ光",
+   "コミュファ光",
+   "docomo home 5G",
+   "NURO光"
+  ],
+  "answerIndex": 2,
+  "explanation": "docomo home 5G も置いて使うホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q34",
+  "aspect": "ほかとの違い",
+  "question": "同じ分野のサービスで、工事がいらない仲間として材料にあるのは？",
+  "choices": [
+   "WiMAX（UQ WiMAX）",
+   "フレッツ光",
+   "楽天ひかり",
+   "メガ・エッグ"
+  ],
+  "answerIndex": 0,
+  "explanation": "WiMAX も「工事なし」の小分けに入っています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q35",
+  "aspect": "ほかとの違い",
+  "question": "「楽天ひかり」と Rakuten Turbo の違いとして正しいのは？",
+  "choices": [
+   "どちらもホームルーター",
+   "楽天ひかりは光コラボ、Rakuten Turbo はホームルーター",
+   "どちらも工事がいらない光回線",
+   "楽天ひかりはQR決済"
+  ],
+  "answerIndex": 1,
+  "explanation": "楽天ひかりは楽天の光コラボ、Rakuten Turbo は楽天モバイルのホームルーターです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q36",
+  "aspect": "ほかとの違い",
+  "question": "ほかとの違いの説明として、まちがっているものは？",
+  "choices": [
+   "docomo home 5G とは電波の会社が違う",
+   "光回線は工事がいる",
+   "Rakuten Turbo は光回線より安定が出やすい",
+   "ソフトバンクエアーも同じホームルーター"
+  ],
+  "answerIndex": 2,
+  "explanation": "安定は光回線のほうが出やすいとされています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q37",
+  "aspect": "ほかとの違い",
+  "question": "ソフトバンクエアーと Rakuten Turbo に共通することは？",
+  "choices": [
+   "どちらも光回線",
+   "どちらもホームルーター",
+   "どちらも工事がいる",
+   "どちらも決済サービス"
+  ],
+  "answerIndex": 1,
+  "explanation": "ソフトバンクエアーも同じホームルーターで、使う電波の会社が違います。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q38",
+  "aspect": "ほかとの違い",
+  "question": "「光回線とホームルーター、どう違う？」と聞かれたときの説明として合うものは？",
+  "choices": [
+   "見た目の色だけが違う",
+   "使う時間帯だけが違う",
+   "違いはまったくない",
+   "工事の有無と安定の出やすさが違う"
+  ],
+  "answerIndex": 3,
+  "explanation": "光回線は工事がいるが安定しやすく、ホームルーターは工事がいりません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q39",
+  "aspect": "ほかとの違い",
+  "question": "持ち歩き型もある、と説明されている同じ分野のサービスは？",
+  "choices": [
+   "Rakuten Turbo",
+   "docomo home 5G",
+   "フレッツ光",
+   "WiMAX（UQ WiMAX）"
+  ],
+  "answerIndex": 3,
+  "explanation": "WiMAX は持ち歩き型も置き型もあると説明されています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q40",
+  "aspect": "ほかとの違い",
+  "question": "Rakuten Turbo と docomo home 5G を比べるときに見るとよいことは？",
+  "choices": [
+   "お店のメニュー",
+   "お店でそれぞれの電波がどう入るか",
+   "店長の年齢",
+   "看板の色"
+  ],
+  "answerIndex": 1,
+  "explanation": "使う電波の会社が違うので、お店でそれぞれの電波の入り方を見ます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q41",
+  "aspect": "よくある質問と返し方",
+  "question": "「楽天の電波ってお店で入る？」と聞かれたら？",
+  "choices": [
+   "どこでも必ず入ると言い切る",
+   "入らないと言い切る",
+   "電波は関係ないと言う",
+   "場所で違うので、店内の入り方を確かめてから決めると話す"
+  ],
+  "answerIndex": 3,
+  "explanation": "場所によって違うので、お店の中で電波がどのくらい入るか確かめてから決めます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q42",
+  "aspect": "よくある質問と返し方",
+  "question": "「楽天の電波入る？」のときに確かめることは？",
+  "choices": [
+   "提供エリアと店内の電波の入り方",
+   "お店の席数",
+   "仕入れ先",
+   "スタッフの人数"
+  ],
+  "answerIndex": 0,
+  "explanation": "提供エリアと、お店の中の電波の入り方を確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q43",
+  "aspect": "よくある質問と返し方",
+  "question": "「移転したらどうなるの？」と聞かれたら？",
+  "choices": [
+   "登録した住所で使うので、住所の変更の手続きがいると話す",
+   "何もしなくてそのまま使えると言う",
+   "移転したら使えなくなると言い切る",
+   "勝手に住所が変わると言う"
+  ],
+  "answerIndex": 0,
+  "explanation": "登録した住所で使うものなので、移転のときは住所の変更の手続きがいります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q44",
+  "aspect": "よくある質問と返し方",
+  "question": "「光回線とどっちがいい？」と聞かれたら？",
+  "choices": [
+   "必ず Rakuten Turbo と言う",
+   "お店の使い方で選ぶと話す",
+   "必ず光回線と言う",
+   "どちらも同じと言う"
+  ],
+  "answerIndex": 1,
+  "explanation": "すぐ使いたい・工事ができないならホームルーター、安定重視なら光回線と、使い方で選びます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q45",
+  "aspect": "よくある質問と返し方",
+  "question": "「すぐ使いたい」お店に、光回線とどちらが向くと話す？",
+  "choices": [
+   "光回線",
+   "どちらも使えない",
+   "電話回線",
+   "ホームルーター"
+  ],
+  "answerIndex": 3,
+  "explanation": "すぐ使いたい・工事ができないならホームルーターが向きます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q46",
+  "aspect": "よくある質問と返し方",
+  "question": "「安定がいちばん大事」と言うお店に向くと話すのは？",
+  "choices": [
+   "ホームルーター",
+   "モバイルの持ち歩き",
+   "光回線",
+   "どれでも同じ"
+  ],
+  "answerIndex": 2,
+  "explanation": "安定を重視するなら光回線が向きます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q47",
+  "aspect": "よくある質問と返し方",
+  "question": "「移転するかも」と言うお店への返し方として、よくないものは？",
+  "choices": [
+   "移転のときは住所の変更がいる",
+   "登録した住所で使うもの",
+   "住所はどこでも自由なので手続きはいらない",
+   "移転の予定を先に聞く"
+  ],
+  "answerIndex": 2,
+  "explanation": "登録した住所で使うので、移転のときは住所変更の手続きがいります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q48",
+  "aspect": "よくある質問と返し方",
+  "question": "電波の質問への返し方で大事な順番は？",
+  "choices": [
+   "確かめてから決める",
+   "決めてから確かめる",
+   "確かめずに決める",
+   "決めずに申しこむ"
+  ],
+  "answerIndex": 0,
+  "explanation": "電波は場所で違うので、確かめてから決めましょう、と返します。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q49",
+  "aspect": "よくある質問と返し方",
+  "question": "「光回線とどっち？」に答えるとき、先に聞くとよいことは？",
+  "choices": [
+   "すぐ使いたいか、工事ができるか、安定をどれくらい重視するか",
+   "店長の好きな色",
+   "席の数",
+   "メニューの数"
+  ],
+  "answerIndex": 0,
+  "explanation": "すぐ使いたいか・工事ができるか・安定重視かで向くものが変わります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q50",
+  "aspect": "よくある質問と返し方",
+  "question": "「楽天の電波」の質問への返し方として、合っているものは？",
+  "choices": [
+   "楽天なら必ず入ります",
+   "電波はどこでも同じです",
+   "入らなくても速いです",
+   "店内でどのくらい入るか確かめましょう"
+  ],
+  "answerIndex": 3,
+  "explanation": "場所によって違うので、店内での入り方を確かめてから決めます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q51",
+  "aspect": "注意点",
+  "question": "Rakuten Turbo の注意点として正しいのは？",
+  "choices": [
+   "どこでも持ち歩いて使える",
+   "速さはいつも同じ",
+   "使えるのは登録した住所",
+   "料金は変わらない"
+  ],
+  "answerIndex": 2,
+  "explanation": "使えるのは登録した住所です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q52",
+  "aspect": "注意点",
+  "question": "Rakuten Turbo の速さについて、注意することは？",
+  "choices": [
+   "いつも最高の速さが出る",
+   "時間帯で変わらない",
+   "建物で変わらない",
+   "電波の入り方で速さが変わる"
+  ],
+  "answerIndex": 3,
+  "explanation": "電波の入り方で速さが変わります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q53",
+  "aspect": "注意点",
+  "question": "料金・条件について、注意することは？",
+  "choices": [
+   "前に聞いた値段を言う",
+   "公式の最新の案内で確かめる",
+   "営業が決める",
+   "どこも同じと言う"
+  ],
+  "answerIndex": 1,
+  "explanation": "料金・条件は公式の最新の案内で確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q54",
+  "aspect": "注意点",
+  "question": "営業が言ってはいけないものは？",
+  "choices": [
+   "必ず速くなります",
+   "電波の入り方で速さは変わります",
+   "登録した住所で使います",
+   "料金は公式で確かめましょう"
+  ],
+  "answerIndex": 0,
+  "explanation": "速さは電波の入り方で変わるので、約束はできません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q55",
+  "aspect": "注意点",
+  "question": "注意点として、まちがっているものはどれ？",
+  "choices": [
+   "電波の入り方で速さが変わる",
+   "料金は公式で確かめる",
+   "登録した住所以外でも自由に使える",
+   "使えるのは登録した住所"
+  ],
+  "answerIndex": 2,
+  "explanation": "使えるのは登録した住所です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q56",
+  "aspect": "注意点",
+  "question": "お店に話してよいことは？",
+  "choices": [
+   "電波の入り方で速さが変わることがあります",
+   "光回線より必ず安定します",
+   "どんな場所でも必ずつながります",
+   "料金は必ずほかより下がります"
+  ],
+  "answerIndex": 0,
+  "explanation": "速さは電波の入り方で変わるので、それを正直に伝えます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q57",
+  "aspect": "注意点",
+  "question": "「家とお店で同じルーターを使いたい」と言われたら、注意することは？",
+  "choices": [
+   "使えるのは登録した住所",
+   "どこでも使えると言う",
+   "持ち歩けると言う",
+   "住所は関係ないと言う"
+  ],
+  "answerIndex": 0,
+  "explanation": "Rakuten Turbo は登録した住所で使うものです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q58",
+  "aspect": "注意点",
+  "question": "料金を聞かれたとき、営業がしてはいけないことは？",
+  "choices": [
+   "記憶の数字で言い切る",
+   "公式の最新の案内を一緒に見る",
+   "条件は変わることがあると伝える",
+   "あとで確かめて伝える"
+  ],
+  "answerIndex": 0,
+  "explanation": "料金・条件は公式の最新の案内で確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q59",
+  "aspect": "注意点",
+  "question": "申しこむ前に確かめておきたいことは？",
+  "choices": [
+   "お店の席数",
+   "メニューの値段",
+   "お店の中で電波が入るか",
+   "看板の大きさ"
+  ],
+  "answerIndex": 2,
+  "explanation": "電波を使うので、お店の中の電波の入り方を確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q60",
+  "aspect": "注意点",
+  "question": "速さについての言い方で、よいものはどれ？",
+  "choices": [
+   "いつも表示どおりの速さです",
+   "場所や電波の入り方で変わります",
+   "光回線より必ず速いです",
+   "どの時間でも同じ速さです"
+  ],
+  "answerIndex": 1,
+  "explanation": "電波の入り方で速さが変わるので、約束はしません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q61",
+  "aspect": "関係するワード",
+  "question": "ワード「ルーター」の意味は？",
+  "choices": [
+   "1本の回線を、いくつもの機械で分けて使うための機械",
+   "お金を払うための機械",
+   "予約を受けるアプリ",
+   "電気をためる機械"
+  ],
+  "answerIndex": 0,
+  "explanation": "ルーターは、1本の回線をいくつもの機械で分けて使うための機械です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q62",
+  "aspect": "関係するワード",
+  "question": "ルーターについて、材料の説明に合うものは？",
+  "choices": [
+   "古いほど速くなる",
+   "ルーターは速さに関係ない",
+   "古いルーターだと遅く感じることがある",
+   "Wi-Fiは飛ばせない"
+  ],
+  "answerIndex": 2,
+  "explanation": "古いルーターだと、回線が速くても遅く感じることがあります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q63",
+  "aspect": "関係するワード",
+  "question": "ワード「ベストエフォート」の意味は？",
+  "choices": [
+   "いつも必ず出る速さ",
+   "いちばん速いときでこの速さ、という表示",
+   "いちばん遅いときの速さ",
+   "料金の上限"
+  ],
+  "answerIndex": 1,
+  "explanation": "ベストエフォートは「いちばん速いときでこの速さ」という意味の表示です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q64",
+  "aspect": "関係するワード",
+  "question": "ベストエフォートについて正しいものは？",
+  "choices": [
+   "いつもその速さが出る",
+   "速さを約束するものではない",
+   "速さを保証する決まり",
+   "時間帯で変わらない"
+  ],
+  "answerIndex": 1,
+  "explanation": "時間帯・建物・機械で変わり、速さを約束するものではありません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q65",
+  "aspect": "関係するワード",
+  "question": "ワード「速度制限」の意味は？",
+  "choices": [
+   "決まった量を使うと通信が遅くなるしくみ",
+   "速さを上げるしくみ",
+   "使える時間を決めるしくみ",
+   "料金を下げるしくみ"
+  ],
+  "answerIndex": 0,
+  "explanation": "速度制限は、決まった量を使うと通信が遅くなるしくみです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q66",
+  "aspect": "関係するワード",
+  "question": "速度制限が多いとされるのは？",
+  "choices": [
+   "携帯の電波を使うホームルーターやモバイルWi-Fi",
+   "紙のレシート",
+   "予約台帳",
+   "求人サイト"
+  ],
+  "answerIndex": 0,
+  "explanation": "携帯の電波を使うホームルーターやモバイルWi-Fiで多いとされています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q67",
+  "aspect": "関係するワード",
+  "question": "速度制限の条件について正しいものは？",
+  "choices": [
+   "どの商品も同じ",
+   "決まりはない",
+   "お店が自由に決める",
+   "商品ごとに違う"
+  ],
+  "answerIndex": 3,
+  "explanation": "速度制限の条件は商品ごとに違います。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q68",
+  "aspect": "関係するワード",
+  "question": "ベストエフォートの速さが変わる理由として、材料に書かれているのは？",
+  "choices": [
+   "料理の種類",
+   "お客さんの数だけ",
+   "看板の色",
+   "時間帯・建物・機械"
+  ],
+  "answerIndex": 3,
+  "explanation": "時間帯・建物・機械で変わります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q69",
+  "aspect": "関係するワード",
+  "question": "Wi-Fiを飛ばすものが多いのは、次のうちどれ？",
+  "choices": [
+   "POSレジ",
+   "QRコード",
+   "ルーター",
+   "予約台帳"
+  ],
+  "answerIndex": 2,
+  "explanation": "ルーターはWi-Fiを飛ばすものが多いです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q70",
+  "aspect": "関係するワード",
+  "question": "「表示の速さが出ない」と言われたとき、関係が深いワードは？",
+  "choices": [
+   "インボイス",
+   "客単価",
+   "ノーショー",
+   "ベストエフォート"
+  ],
+  "answerIndex": 3,
+  "explanation": "ベストエフォートは、いつもその速さが出るわけではないという表示です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q71",
+  "aspect": "お店での場面",
+  "question": "「工事できへん建物やねん」と言われたら？",
+  "choices": [
+   "ネットはあきらめてもらう",
+   "工事のいらない Rakuten Turbo も選べると話す",
+   "内緒で工事しましょうと言う",
+   "光回線しかないと言う"
+  ],
+  "answerIndex": 1,
+  "explanation": "光回線の工事ができない建物のお店に向いています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q72",
+  "aspect": "お店での場面",
+  "question": "「来週オープンやのにネットない」と言われたら？",
+  "choices": [
+   "工事を3か月待ってもらう",
+   "届いたらすぐ使えるホームルーターを話す",
+   "ネットは不要と言う",
+   "必ず速いと約束する"
+  ],
+  "answerIndex": 1,
+  "explanation": "工事がいらないので、届いたらすぐ使い始められます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q73",
+  "aspect": "お店での場面",
+  "question": "「楽天モバイル使ってるよ」と言われたら、つなげやすい話は？",
+  "choices": [
+   "スマホ代が必ず下がる",
+   "楽天ポイントが必ず増える",
+   "工事が無料になる",
+   "楽天のサービスになじみやすいホームルーターがある"
+  ],
+  "answerIndex": 3,
+  "explanation": "楽天のサービスをよく使う人にはなじみやすいのが強みです。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q74",
+  "aspect": "お店での場面",
+  "question": "「レジのカード決済が止まったら困る」と言われたら？",
+  "choices": [
+   "ホームルーターなら絶対止まらないと言う",
+   "光回線とも比べて安定を考えようと話す",
+   "決済をやめようと言う",
+   "気にしなくていいと言う"
+  ],
+  "answerIndex": 1,
+  "explanation": "決済の安定を最優先するなら、光回線と比べて決めます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q75",
+  "aspect": "お店での場面",
+  "question": "「2年後に移転するかも」と言われたら？",
+  "choices": [
+   "移転先でも何もせず使えると言う",
+   "移転したら必ず使えないと言う",
+   "移転の話は無視する",
+   "移転のときは住所の変更の手続きがいると伝える"
+  ],
+  "answerIndex": 3,
+  "explanation": "登録した住所で使うので、移転のときは住所変更の手続きがいります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q76",
+  "aspect": "お店での場面",
+  "question": "「ほんまに速いん？」と聞かれたら？",
+  "choices": [
+   "必ず速いと約束する",
+   "電波の入り方で変わるので店内で確かめようと話す",
+   "光より速いと言う",
+   "速さは関係ないと言う"
+  ],
+  "answerIndex": 1,
+  "explanation": "電波の入り方で速さが変わるので、店内で確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q77",
+  "aspect": "お店での場面",
+  "question": "「表示の速さ出るんやろ？」と聞かれたら？",
+  "choices": [
+   "いちばん速いときの表示で、いつも出るわけではないと話す",
+   "いつも必ず出ると言う",
+   "表示より必ず速いと言う",
+   "表示は関係ないと言う"
+  ],
+  "answerIndex": 0,
+  "explanation": "ベストエフォートは、いつもその速さが出るわけではありません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q78",
+  "aspect": "お店での場面",
+  "question": "「ドコモのやつとどう違うん？」と聞かれたら？",
+  "choices": [
+   "ドコモのほうは工事がいると言う",
+   "まったく同じものと言う",
+   "同じホームルーターで、使う電波の会社が違うと話す",
+   "ドコモのは光回線と言う"
+  ],
+  "answerIndex": 2,
+  "explanation": "docomo home 5G とは同じホームルーターで、使う電波の会社が違います。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q79",
+  "aspect": "お店での場面",
+  "question": "「いくらなん？」と聞かれたら？",
+  "choices": [
+   "記憶の値段を言い切る",
+   "ほかより必ず得と言う",
+   "あとで決まると言ってごまかす",
+   "公式の最新の案内を一緒に見て確かめる"
+  ],
+  "answerIndex": 3,
+  "explanation": "料金・条件は公式の最新の案内で確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q80",
+  "aspect": "お店での場面",
+  "question": "お店で話をつなぐとき、最初に聞くとよいことは？",
+  "choices": [
+   "工事ができる建物か、いつから使いたいか",
+   "店長の好きな食べ物",
+   "家賃の額",
+   "仕入れ先の名前"
+  ],
+  "answerIndex": 0,
+  "explanation": "工事ができるか・すぐ使いたいかで、ホームルーターが向くかが変わります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q81",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo について正しい組み合わせは？",
+  "choices": [
+   "NTT・工事あり・どこでも",
+   "KDDI・工事なし・持ち歩き",
+   "楽天・光回線・海外",
+   "楽天モバイル・工事なし・登録した住所"
+  ],
+  "answerIndex": 3,
+  "explanation": "楽天モバイルのホームルーターで、工事がいらず、登録した住所で使います。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q82",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo をすすめやすいお店は？",
+  "choices": [
+   "電波が入らず安定が最優先のお店",
+   "持ち歩いて使いたいお店",
+   "工事ができず、楽天モバイルの電波が店内に入るお店",
+   "ネットを使わないお店"
+  ],
+  "answerIndex": 2,
+  "explanation": "工事ができない建物で、電波が入るお店に向いています。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q83",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo について、まちがっているものは？",
+  "choices": [
+   "工事がいらない",
+   "速さはいつも同じ",
+   "登録した住所で使う",
+   "料金は公式で確かめる"
+  ],
+  "answerIndex": 1,
+  "explanation": "電波の入り方で速さが変わります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q84",
+  "aspect": "総まとめ",
+  "question": "申しこむ前の確かめとして、いちばん大事なものは？",
+  "choices": [
+   "お店の席数",
+   "看板の大きさ",
+   "メニューの値段",
+   "提供エリアと店内の電波の入り方"
+  ],
+  "answerIndex": 3,
+  "explanation": "提供エリアと、お店の中の電波の入り方を確かめます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q85",
+  "aspect": "総まとめ",
+  "question": "光回線とホームルーターの選び方として正しいのは？",
+  "choices": [
+   "いつでもホームルーター",
+   "いつでも光回線",
+   "すぐ・工事なしならホームルーター、安定重視なら光回線",
+   "値段だけで決める"
+  ],
+  "answerIndex": 2,
+  "explanation": "お店の使い方で選びます。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q86",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo の注意点の組み合わせとして正しいのは？",
+  "choices": [
+   "どこでも使える・速さは一定・料金は不変",
+   "登録した住所で使う・速さは電波で変わる・料金は公式で",
+   "工事がいる・光回線・決済つき",
+   "求人・予約・口コミ"
+  ],
+  "answerIndex": 1,
+  "explanation": "注意点は、登録した住所、電波による速さ、料金は公式で確かめる、です。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q87",
+  "aspect": "総まとめ",
+  "question": "移転のときに必要なことは？",
+  "choices": [
+   "新しい工事",
+   "電柱の設置",
+   "何もいらない",
+   "住所の変更の手続き"
+  ],
+  "answerIndex": 3,
+  "explanation": "登録した住所で使うので、移転のときは住所変更の手続きがいります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q88",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo と同じ「工事なし」の仲間の組み合わせは？",
+  "choices": [
+   "フレッツ光・NURO光",
+   "コミュファ光・ピカラ光",
+   "楽天ひかり・So-net光",
+   "docomo home 5G・WiMAX"
+  ],
+  "answerIndex": 3,
+  "explanation": "docomo home 5G と WiMAX も工事なしの小分けに入ります。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q89",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo の話で、営業が守ることは？",
+  "choices": [
+   "必ず速いと言う",
+   "速さや料金を約束せず、確かめてから決める",
+   "料金は記憶で言う",
+   "電波は確かめない"
+  ],
+  "answerIndex": 1,
+  "explanation": "速さは電波で変わり、料金は公式で確かめるので、約束はしません。"
+ },
+ {
+  "id": "svc-rakuten-turbo-q90",
+  "aspect": "総まとめ",
+  "question": "Rakuten Turbo を一言で説明するなら？",
+  "choices": [
+   "コンセントにさすだけで使える楽天モバイルのホームルーター",
+   "工事で光を引く楽天の回線",
+   "楽天ポイントがたまる決済",
+   "楽天の予約台帳"
+  ],
+  "answerIndex": 0,
+  "explanation": "コンセントにさすだけで、楽天モバイルの電波でネットにつながります。"
+ }
+]
