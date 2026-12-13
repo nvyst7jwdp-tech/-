@@ -62,6 +62,18 @@ for (const id of targets) {
     ok(!seen.has(qs), `${tag} の問題文が同じ問題集の中で重なっていない`);
     seen.add(qs);
   });
+  // 正解だけが長くて見分けられる、にならない（勉強の問題集と同じくらいまで：一番長いのが正解は36問まで、ほかの1.5倍より長いのは8問まで）
+  let longest = 0;
+  let much = 0;
+  for (const q of list as { choices?: unknown; answerIndex?: unknown }[]) {
+    if (!Array.isArray(q.choices) || typeof q.answerIndex !== "number") continue;
+    const a = String(q.choices[q.answerIndex]).length;
+    const o = Math.max(...q.choices.filter((_, i) => i !== q.answerIndex).map((c) => String(c).length));
+    if (a > o) longest += 1;
+    if (a > o * 1.5) much += 1;
+  }
+  ok(longest <= 36, `${id} で「正解が一番長い」問題が36問まで（${longest}問）`);
+  ok(much <= 8, `${id} で「正解がほかの1.5倍より長い」問題が8問まで（${much}問）`);
   // 正解の位置がかたよりすぎない（どの位置も10問以上）
   ok(answers.every((n) => n >= 10), `${id} の正解の位置がかたよっていない（${answers.join("/")}）`);
 }
