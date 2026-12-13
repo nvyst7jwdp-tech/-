@@ -5,7 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { limitSentences, tidyAngle, tidyHighlight, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { limitSentences, tidyAngle, tidyBody, tidyHighlight, type ScriptSlots } from "../lib/salesScriptTemplates";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
 
@@ -112,7 +112,7 @@ export async function generateSalesInsight(params: {
   const snsText = (material.snsAccounts ?? []).slice(0, 6).join(" / ") || "なし";
 
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
-営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる4カ所（このお店を選んだ理由・取材したいこと・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
+営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる4カ所（このお店を選んだ理由・お店の魅力の文・取材したいこと・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
 
 【店舗情報】
 - 店名: ${details.name}
@@ -150,11 +150,21 @@ ${siteText}
    - 上の口コミ・公式サイト・紹介文・属性に書かれていることだけで作る。書かれていないことは作らない。書けなければ空文字にする。
    - 最後に「を取材」「。」「です」は付けない。
    - 例：「お茶と器の組み合わせ方」「備長炭で焼き上げる火入れのこだわり」
+8. body（お店の魅力の文）：DM の2段落目の中心になる、お店のことをしっかり調べたと分かる文。DM でいちばん長い段落にするので、150〜280文字、3〜5文で書く。
+   - 上の材料のうち、実際に文章がある情報源を、できるだけ複数使う。使える情報源は「Googleの口コミ」「グルメサイトの口コミ（食べログ・ホットペッパーなど、材料に書かれた名前）」「公式サイト」「お店の紹介文」だけ。
+   - 文の中に、情報源の名前を入れる。例：「公式サイトでは〜と紹介されていて、Googleの口コミでも〜と評判で、食べログでも〜との声がありました。」
+   - 1つの情報源につき、具体的なこと（料理名・食材・作り方・数・お店の形・接客・雰囲気の具体的な様子）を1〜2個。同じことを2回書かない。highlight と angle の内容を含めてよい。
+   - 材料に書かれていないことは書かない。使える情報源が1つしかなければ、その1つだけで書く（無い情報源を作らない）。
+   - SNS アカウントは、あることしか分からないので、内容を書かない。
+   - 口コミをそのまま引用せず（かぎかっこで抜き出さない）、自分の言葉で言い換える。悪いところ・改善点・課題・値段への不満は書かない。
+   - です・ます調。「〜と拝見しました」「〜と紹介されていました」「〜との声がありました」のように、読んだことを丁寧に伝える。
+   - 書けなければ空文字にする。
 
 必ず次の JSON だけを出力してください:
 {
   "highlight": "このお店を選んだ理由",
   "angle": "取材したいこと",
+  "body": "お店の魅力の文",
   "goodPoints": "いいところ（2文まで）",
   "contactName": "",
   "strengths": ["強み1", "強み2"],
@@ -323,7 +333,7 @@ ${siteText}
     .replace(/```\s*$/i, "")
     .trim();
 
-  let parsed: { highlight?: unknown; angle?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
+  let parsed: { highlight?: unknown; angle?: unknown; body?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
   try {
     parsed = JSON.parse(cleaned) as typeof parsed;
   } catch {
@@ -339,6 +349,7 @@ ${siteText}
   const slots: ScriptSlots = {
     highlight: tidyHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
     angle: tidyAngle(typeof parsed.angle === "string" ? parsed.angle : ""),
+    body: tidyBody(typeof parsed.body === "string" ? parsed.body : ""),
     goodPoints: limitSentences(typeof parsed.goodPoints === "string" ? parsed.goodPoints : ""),
     contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
   };

@@ -7,9 +7,9 @@
  *   C：ネット・マップの評判（口コミ）を見た
  * どのきっかけでも「このお店を選んだ理由」（このお店ならではの具体的なこと）を入れ、わざわざこのお店を選んだと分かるようにする。
  * AI が書くのは、その理由の案・テレアポの「いいところ」・担当者名だけ。ほかはひな形のとおりに出す。
- * DM は「取材のお願い」の形（利用者が実際に送った文を手本にした）：名乗り → きっかけ・このお店を選んだ理由・取材したいこと →
- * 地域密着で無料の取材・撮影をしていること → 写真・動画を店舗にも渡し、個人のグルメSNSでも紹介できること →
- * まだ成長途中で一緒に作っていきたいこと → 詳しい取材内容を送ってよいかの確認。
+ * DM は「取材のお願い」の形（利用者が実際に送った文を手本にした）。固定の文（名乗り・地域密着で無料の取材・撮影・
+ * 写真や動画の提供と個人のグルメSNS・まだ成長途中・詳しい取材内容を送ってよいかの確認）と、お店ごとに書く2段落目からなる。
+ * 2段落目は DM でいちばん長くする：きっかけ → お店の魅力（口コミ・グルメサイト・公式サイトなど複数の情報源から、情報源の名前つきで）→ 取材したいこと。
  * メール・テレアポは、今までの掲載のご案内のまま（費用の説明は入れない）。
  * 名乗りは「ぐるポ」編集部の{ログイン中の営業担当の名前}。
  */
@@ -27,6 +27,8 @@ export interface IntroOptions {
   highlight: string;
   /** DM の「〇〇を取材したく」の〇〇（AI の案を営業担当が直したもの。空なら AI の案。どちらも空なら「ぜひ取材させていただきたく」） */
   angle: string;
+  /** DM の2段落目の中心：お店の魅力を、複数の情報源の名前つきで書いた文（AI の案を営業担当が直したもの。空なら AI の案。どちらも空なら理由1つだけの短い文） */
+  body: string;
 }
 
 /** AI が書く部分 */
@@ -35,6 +37,8 @@ export interface ScriptSlots {
   highlight: string;
   /** DM の「〇〇を取材したく」の〇〇。取材で掘り下げたいこと（名詞で終わる短い言い方）。古い保存には無い */
   angle?: string;
+  /** DM の2段落目の中心。お店の魅力を、口コミ・公式サイトなど複数の情報源の名前つきで書いた2〜4文。古い保存には無い */
+  body?: string;
   /** テレアポの「いいところ」（2文まで） */
   goodPoints: string;
   /** 口コミなどに名前が出ているお店の人。無ければ空 */
@@ -114,6 +118,13 @@ export function tidyAngle(text: string): string {
     .slice(0, 40);
 }
 
+/** DM の「お店の魅力」の文：改行を外し、長すぎるものは切り、終わりを「。」にそろえる */
+export function tidyBody(text: string): string {
+  const t = text.replace(/\s+/g, "").replace(/[「」『』]/g, "").trim().slice(0, 400);
+  if (!t) return "";
+  return /[。！？!?]$/u.test(t) ? t : `${t}。`;
+}
+
 function tidyContact(text: string): string {
   const t = text.replace(/\s+/g, " ").trim().replace(/(様|さま|さん)$/u, "").trim();
   return t || "ご担当者";
@@ -123,20 +134,24 @@ function seen(o: IntroOptions): string {
   return o.snsKind === "website" ? "ホームページ" : "SNS";
 }
 
-/** DM の2段落目：きっかけ → このお店を選んだ理由 → 取材したいこと（嘘を書かないよう、きっかけに合わせて「拝見」「伺い」を使い分ける） */
-function dmIntro(o: IntroOptions, reason: string, angle: string): string {
+/**
+ * DM の2段落目（いちばん長くする）：きっかけ → お店の魅力（複数の情報源）→ 取材したいこと。
+ * 嘘を書かないよう、きっかけに合わせて書き分ける（見たものは「拝見」、人から聞いたものは「伺い」）。
+ * お店の魅力が空のときは、このお店を選んだ理由1つだけの短い文にする。
+ */
+function dmIntro(o: IntroOptions, reason: string, body: string, angle: string): string {
   if (!o.choice) return NOT_CHOSEN;
   if (!reason) return NO_REASON;
-  const ask = angle ? `${angle}を取材したく、ご連絡しました。` : "ぜひ取材させていただきたく、ご連絡しました。";
+  const ask = angle ? `${angle}を取材したく、ご連絡いたしました。` : "ぜひ取材させていただきたく、ご連絡いたしました。";
   switch (o.choice) {
     case "sns":
-      return `貴店のアカウントで${reason}を拝見し、${ask}`;
+      return `貴店のアカウントを拝見し、ご連絡しました！\n${body || `${reason}を拝見しました。`}\n${ask}`;
     case "word": {
       const from = o.wordFrom === "フォロワーさん" ? "私のフォロワーさん" : o.wordFrom;
-      return `${from}からお店のことを教えていただき、ご連絡しました！\n${reason}がとても素敵だと伺い、${ask}`;
+      return `${from}からお店のことを教えていただき、ご連絡しました！\n${body || `${reason}がとても素敵だと伺いました。`}\n${ask}`;
     }
     case "review":
-      return `口コミで${reason}が評判なのを拝見し、${ask}`;
+      return `口コミでお店の評判を拝見し、ご連絡しました！\n${body || `${reason}が評判だと拝見しました。`}\n${ask}`;
   }
 }
 
@@ -181,11 +196,12 @@ export function buildSalesScripts(params: {
   const area = areaFromAddress(params.address);
   const reason = tidyHighlight(intro.highlight || slots.highlight);
   const angle = tidyAngle(intro.angle || slots.angle || "");
+  const body = tidyBody(intro.body || slots.body || "");
   const goodPoints = limitSentences(slots.goodPoints) || "お店のこだわりを、ぜひ多くの方にご紹介したいと思っています。";
 
   const dm = [
     `はじめまして！突然のご連絡失礼いたします。\nグルメ専用SNS「ぐるポ」編集部の${rep}と申します！`,
-    dmIntro(intro, reason, angle),
+    dmIntro(intro, reason, body, angle),
     "現在、地域に根ざした飲食店様の魅力を発掘し、より多くの方に届けることを目指す地域密着型のグルメサービスとして、無料取材・撮影活動を行っております。",
     "また、撮影した写真・動画素材は店舗様にもご提供しており、個人のグルメSNSでのご紹介も可能です。",
     "「ぐるポ」はまだ成長途中のサービスですが、飲食店様と一緒に、より良いグルメサービスを作っていきたいと考えています！",
