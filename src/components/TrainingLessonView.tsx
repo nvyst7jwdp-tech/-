@@ -22,12 +22,10 @@ import { ModalPortal } from "./ModalPortal";
 import { Burst, DoneStamp } from "./TrainingFun";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
-import type { ChapterKind, TrainingLesson } from "../data/trainingLessonTypes";
+import type { TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterBlock } from "./TrainingChapterBlocks";
 import { ShowAllContext } from "./TrainingExpandable";
-import { QuizPanel, type QuizState } from "./TrainingPractice";
-import { useQuizSets, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
-import { QUIZ_BANK_SIZE, useQuizBank } from "../data/quizBank";
+import { QUIZ_BANK_SIZE, hasQuizBank } from "../data/quizBank";
 import { useTrainingVisualSlides } from "./TrainingVisualSlide";
 
 // チェックリストの記録は端末の localStorage にユーザーごとに保存する（サーバー保存はしない）
@@ -44,14 +42,7 @@ function loadChecks(uid: string): Record<string, string[]> {
   return {};
 }
 
-// 実践チェック欄のタブは「チェックリスト」と「クイズ」だけ。
-// 向いている人・断り文句と返し・出典は、研修本文（向いている人・断り文句・出典の章）にあるので、ここには出さない。
-type PanelTab = "checklist" | "quiz";
-const PANEL_TABS: { id: PanelTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "checklist", label: "チェックリスト", icon: ListChecks },
-  { id: "quiz", label: "クイズ", icon: HelpCircle },
-];
-
+// 実践チェック欄はチェックリストだけ。クイズは研修タブの「クイズ」に移した（利用者の依頼）
 const chapterElId = (id: string) => `training-${id}`;
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -61,85 +52,17 @@ function scrollToEl(el: HTMLElement | null) {
 
 interface PanelProps {
   lesson: TrainingLesson;
-  /** クイズの問題（問題集を読み込んだらそれ） */
-  questions: ProductTrainingMaterial["quizzes"];
-  /** 問題集を読み込み中 */
-  quizLoading: boolean;
-  material: ProductTrainingMaterial;
-  quiz: QuizState;
-  tab: PanelTab;
-  onTab: (t: PanelTab) => void;
   checked: string[];
   onToggle: (itemId: string) => void;
   activeChapterId: string;
   chapterNo: (id: string) => number;
   onGoChapter: (id: string) => void;
-  /** 問題が 11 問以上の商材のセット方式の状態（無い商材では使われない） */
-  quizSets: QuizSetsApi;
-  chapterByKind: (kind: ChapterKind) => ChapterLink | undefined;
 }
 
 /** 実践チェック欄の中身（PCの右の欄とスマホの引き出しで共通） */
-/** クイズの読み込み中：進み具合のバーとセットのボタンの形だけを薄く先に出す */
-function QuizSkeleton() {
-  return (
-    <div className="tr-skeleton-wrap space-y-3 py-1" role="status" aria-busy="true">
-      <span className="sr-only">クイズを読み込んでいます</span>
-      <div aria-hidden="true" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="tr-skeleton h-4 w-28 rounded" />
-          <div className="tr-skeleton h-4 w-8 rounded" />
-        </div>
-        <div className="tr-skeleton h-2 w-full rounded-full" />
-        <div className="tr-skeleton h-3 w-11/12 rounded" />
-        <div className="tr-skeleton h-3 w-2/3 rounded" />
-        <div className="grid grid-cols-4 gap-2 pt-1">
-          {Array.from({ length: 9 }, (_, i) => (
-            <div key={i} className="tr-skeleton h-11 rounded-control" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function PracticeBody(p: PanelProps) {
-  const listRef = useRef<HTMLDivElement | null>(null);
-  // 選ばれたタブが横にはみ出して見えないときは、そのタブまで横スクロールする
-  useEffect(() => {
-    const list = listRef.current;
-    const btn = list?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!list || !btn || list.scrollWidth <= list.clientWidth) return;
-    list.scrollTo({
-      left: btn.offsetLeft - list.clientWidth / 2 + btn.clientWidth / 2,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
-  }, [p.tab]);
   return (
     <div className="space-y-3">
-      <div ref={listRef} role="tablist" className="relative flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
-        {PANEL_TABS.map((t) => {
-          const Icon = t.icon;
-          const active = p.tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => p.onTab(t.id)}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-badge px-2.5 py-2 text-xs font-semibold ${
-                active ? "bg-accent text-white" : "bg-surface-2 text-sub hover:bg-line"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {p.tab === "checklist" && (
         <div key="checklist" className="tr-pane space-y-3">
           {/* できた数は上に固定（下の項目をチェックしても見える） */}
           <div className="sticky top-0 z-10 -mx-1 bg-surface px-1 pb-1">
@@ -201,20 +124,6 @@ function PracticeBody(p: PanelProps) {
             })}
           </ul>
         </div>
-      )}
-      {p.tab === "quiz" && p.quizLoading && <QuizSkeleton />}
-      {p.tab === "quiz" && !p.quizLoading && (
-        <div key="quiz" className="tr-pane">
-        <QuizPanel
-          material={p.material}
-          quiz={p.quiz}
-          questions={p.questions}
-          quizSets={p.quizSets}
-          chapterByKind={p.chapterByKind}
-          onGoChapter={p.onGoChapter}
-        />
-        </div>
-      )}
     </div>
   );
 }
@@ -286,14 +195,15 @@ function AudienceSwitch({ value, onChange }: { value: AudienceFilter; onChange: 
 export function TrainingLessonView({
   uid,
   material,
-  quiz,
   onBack,
   onNotify,
+  onOpenQuiz,
 }: {
   uid: string;
   material: ProductTrainingMaterial;
-  quiz: QuizState;
   onBack: () => void;
+  /** まとめの章の「理解度クイズ」から、研修タブの「クイズ」でこの商材のクイズを開く */
+  onOpenQuiz?: () => void;
   /** 区切りの保存（実践チェックをすべて完了など）を知らせる */
   onNotify?: (message: string) => void;
 }) {
@@ -320,7 +230,6 @@ export function TrainingLessonView({
   const [salesOpen, setSalesOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
-  const [tab, setTab] = useState<PanelTab>("checklist");
   const [allChecks, setAllChecks] = useState<Record<string, string[]>>(() => loadChecks(uid));
   const bandRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -348,21 +257,8 @@ export function TrainingLessonView({
   };
 
   const chapterNo = (id: string) => chapters.findIndex((c) => c.id === id) + 1;
-  // クイズの解説の下に出す「章3 基本料金より」の行き先
-  const chapterByKind = (kind: ChapterKind): ChapterLink | undefined => {
-    const idx = chapters.findIndex((c) => c.kind === kind);
-    return idx < 0 ? undefined : { id: chapters[idx].id, no: idx + 1, label: chapters[idx].shortLabel };
-  };
-
-  // セット方式のクイズ（問題が 11 問以上の商材だけ使う）。右の欄と引き出しで同じ状態を見せる
-  // 問題集（90問）がある商材はそれを使う（開いたときに読み込む）。ない商材は今までの問題
-  const bank = useQuizBank(material.productId);
-  const quizLoading = bank === null;
-  const quizQuestions = useMemo(
-    () => bank ?? (lesson.quizzes && lesson.quizzes.length > 0 ? lesson.quizzes : material.quizzes),
-    [bank, lesson, material]
-  );
-  const quizSets = useQuizSets(quizQuestions, quiz.sets);
+  // クイズは研修タブの「クイズ」で解く。ここでは入口に出す問題の数だけ使う
+  const quizCount = hasQuizBank(material.productId) ? QUIZ_BANK_SIZE : (lesson.quizzes?.length ?? 0) || material.quizzes.length;
 
   // 目次・↓で選んだ章。最後のほうの短い章は上端まで来ないことがあるので、下端に着いたときの判定に使う
   const targetIdxRef = useRef<number | null>(null);
@@ -447,7 +343,7 @@ export function TrainingLessonView({
   const activeChapterId = chapters[activeIdx]?.id ?? "";
   useEffect(() => {
     const panel = panelRef.current;
-    if (!panel || !practiceOpen || tab !== "checklist" || panel.offsetParent === null) return;
+    if (!panel || !practiceOpen || panel.offsetParent === null) return;
     const row = panel.querySelector<HTMLElement>('[data-related="true"]');
     if (!row) return;
     const pr = panel.getBoundingClientRect();
@@ -457,7 +353,7 @@ export function TrainingLessonView({
       top: panel.scrollTop + (rr.top - pr.top) - 48,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [activeChapterId, tab, practiceOpen]);
+  }, [activeChapterId, practiceOpen]);
 
   // 開いたら欄へフォーカス（PC・タブレット。スマホは引き出しが出るので何もしない）。閉じたら開くボタンへ戻す
   useEffect(() => {
@@ -470,17 +366,7 @@ export function TrainingLessonView({
     }
   }, [practiceOpen]);
 
-  // 「まとめ・振り返り」の章の入口の行から、実践チェック欄（スマホは引き出し）のクイズタブを開く
-  const quizCount = bank === null ? QUIZ_BANK_SIZE : quizQuestions.length;
-  // 閉じていても欄を開き、クイズタブを選ぶ（タブの見た目は tab の値から決まる）。幅の判定は不要：
-  // 右の欄は md 以上、引き出しは md 未満と、CSS が出し分ける
-  const openQuiz = useCallback(() => {
-    setTab("quiz");
-    setPracticeOpen(true);
-  }, []);
-
   const focusPractice = useCallback(() => {
-    setTab("checklist");
     setPracticeOpen(true);
   }, []);
 
@@ -518,18 +404,10 @@ export function TrainingLessonView({
 
   const panelProps: PanelProps = {
     lesson,
-    questions: quizQuestions,
-    quizLoading,
-    material,
-    quiz,
-    tab,
-    onTab: setTab,
     checked,
     onToggle: toggleCheck,
     activeChapterId,
     chapterNo,
-    quizSets,
-    chapterByKind,
     onGoChapter: (id) => {
       // 右の欄（md 以上）は開いたまま。スマホの引き出しだけ閉じて本文を見せる
       if (!window.matchMedia("(min-width: 768px)").matches) setPracticeOpen(false);
@@ -834,16 +712,16 @@ export function TrainingLessonView({
                         </ShowAllContext.Provider>
                       </Reveal>
                     ))}
-                    {/* まとめ・振り返り：要点のあとにクイズの入口（クイズは実践チェック欄のクイズタブだけ。spec §11 案A） */}
-                    {c.kind === "summary" && quizCount > 0 && (
+                    {/* まとめ・振り返り：要点のあとにクイズの入口（クイズは研修タブの「クイズ」で解く） */}
+                    {c.kind === "summary" && quizCount > 0 && onOpenQuiz && (
                       <button
                         type="button"
-                        onClick={openQuiz}
+                        onClick={onOpenQuiz}
                         className="flex min-h-[56px] w-full items-center gap-3 rounded-control border border-main/40 bg-main-soft/50 px-3 py-2 text-left hover:bg-main-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       >
                         <HelpCircle className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
                         <span className="min-w-0 flex-1 text-sm font-semibold text-ink">
-                          理解度クイズ（{quizCount}問）→ 実践チェック欄で挑戦
+                          理解度クイズ（{quizCount}問）→ クイズタブで挑戦
                         </span>
                         <ChevronRight className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
                       </button>

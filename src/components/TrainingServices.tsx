@@ -32,7 +32,6 @@ import {
   SERVICE_TOPICS,
   SERVICE_TOPICS_BY_ID,
   loadPassedServices,
-  savePassedServices,
   type ServiceCategory,
   type ServiceTopic,
 } from "../data/trainingServices";
@@ -89,17 +88,21 @@ export function TrainingServices({
   onOpenWord,
   onOpenStudy,
   openRequest,
+  onOpenQuiz,
 }: {
   uid: string;
   onOpenWord: (wordId: string) => void;
   onOpenStudy: (productId: string) => void;
   /** 勉強タブの「まず基礎」などから来たとき、その項目を開く */
   openRequest?: { kind: "topic" | "item"; id: string; n: number } | null;
+  /** 研修タブの「クイズ」で、その項目のクイズを開く */
+  onOpenQuiz: (kind: "topic" | "item", id: string) => void;
 }) {
   const [category, setCategory] = useState<ServiceCategory | "すべて">("すべて");
   const [query, setQuery] = useState("");
   const [opened, setOpened] = useState<OpenRef | null>(null);
   const [viewDir, setViewDir] = useState<"in" | "back" | null>(null);
+  // 「済」はクイズタブで付く。ここでは読むだけ
   const [passed, setPassed] = useState<string[]>(() => loadPassedServices(uid));
   const [pickId, setPickId] = useState<string | null>(null);
   useEffect(() => setPassed(loadPassedServices(uid)), [uid]);
@@ -121,14 +124,6 @@ export function TrainingServices({
     };
   }, [q]);
 
-  const markPassed = (id: string) =>
-    setPassed((prev) => {
-      if (prev.includes(id)) return prev;
-      const next = [...prev, id];
-      savePassedServices(uid, next);
-      return next;
-    });
-
   const open = (ref: OpenRef) => {
     setViewDir("in");
     setOpened(ref);
@@ -147,7 +142,7 @@ export function TrainingServices({
         <ServiceLesson
           topic={topic}
           passed={passed.includes(topic.id)}
-          onPassed={() => markPassed(topic.id)}
+          onQuiz={() => onOpenQuiz("topic", topic.id)}
           onBack={back}
           prev={i > 0 ? seq[i - 1] : undefined}
           next={i >= 0 && i < seq.length - 1 ? seq[i + 1] : undefined}
@@ -166,7 +161,7 @@ export function TrainingServices({
         <ItemLesson
           item={item}
           passed={passed.includes(item.id)}
-          onPassed={() => markPassed(item.id)}
+          onQuiz={() => onOpenQuiz("item", item.id)}
           onBack={back}
           prev={i > 0 ? seq[i - 1] : undefined}
           next={i >= 0 && i < seq.length - 1 ? seq[i + 1] : undefined}
@@ -444,7 +439,7 @@ function TileGrid({ items, passed, onOpen }: { items: ServiceItem[]; passed: str
   );
 }
 
-function MarkTile({ item, big = false, huge = false }: { item: ServiceItem; big?: boolean; huge?: boolean }) {
+export function MarkTile({ item, big = false, huge = false }: { item: ServiceItem; big?: boolean; huge?: boolean }) {
   const px = huge ? 56 : big ? 48 : 40;
   const size = huge ? "h-14 w-14 text-xl" : big ? "h-12 w-12 text-lg" : "h-10 w-10 text-base";
   const letter = (
@@ -479,7 +474,7 @@ export function BasicsPanel({ topics, passed, onOpen }: { topics: ServiceTopic[]
   );
 }
 
-function CategoryTile({ category, big = false }: { category: ServiceCategory; big?: boolean }) {
+export function CategoryTile({ category, big = false }: { category: ServiceCategory; big?: boolean }) {
   const st = SERVICE_CATEGORY_STYLE[category];
   const Icon = st.icon;
   return (
@@ -516,7 +511,7 @@ const secId = (topicId: string, id: string) => `svc-${topicId}-${id}`;
 function ServiceLesson({
   topic,
   passed,
-  onPassed,
+  onQuiz,
   onBack,
   prev,
   next,
@@ -525,7 +520,7 @@ function ServiceLesson({
 }: {
   topic: ServiceTopic;
   passed: boolean;
-  onPassed: () => void;
+  onQuiz: () => void;
   onBack: () => void;
   prev?: ServiceTopic;
   next?: ServiceTopic;
@@ -730,7 +725,7 @@ function ServiceLesson({
 
           {d && (
             <Section topicId={topic.id} id="quiz" n={numOf("quiz")} title={`クイズ（${d.quizzes.length}問）`} label={topic.title} conclusion={`${d?.quizzes.length ?? 0}問すべて正解で「済」になる`}>
-              <ServiceQuizBox key={topic.id} quizzes={d.quizzes} passed={passed} onPassed={onPassed} />
+              <QuizEntry count={d.quizzes.length} passed={passed} onOpen={onQuiz} />
             </Section>
           )}
 
@@ -894,7 +889,26 @@ function FaqRow({ q, a, check, defaultOpen }: { q: string; a: string; check?: st
   );
 }
 
-function ServiceQuizBox({ quizzes, passed, onPassed }: { quizzes: ServiceQuiz[]; passed: boolean; onPassed: () => void }) {
+/** 資料の中のクイズの入口。クイズは研修タブの「クイズ」で解く（利用者の依頼で資料から外した） */
+function QuizEntry({ count, passed, onOpen }: { count: number; passed: boolean; onOpen: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="min-w-0 flex-1 text-[14px] leading-relaxed text-ink">
+        {passed ? `${count}問すべて正解して「済」が付いています。もう一度ためすこともできます。` : `${count}問のクイズは、研修タブの「クイズ」で解きます。全問正解で「済」が付きます。`}
+      </p>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+      >
+        クイズタブで挑戦
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export function ServiceQuizBox({ quizzes, passed, onPassed }: { quizzes: ServiceQuiz[]; passed: boolean; onPassed: () => void }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const qs = quizzes;
   const answered = Object.keys(answers).length;
@@ -990,7 +1004,7 @@ function ServiceQuizBox({ quizzes, passed, onPassed }: { quizzes: ServiceQuiz[];
 function ItemLesson({
   item,
   passed,
-  onPassed,
+  onQuiz,
   onBack,
   prev,
   next,
@@ -1000,7 +1014,7 @@ function ItemLesson({
 }: {
   item: ServiceItem;
   passed: boolean;
-  onPassed: () => void;
+  onQuiz: () => void;
   onBack: () => void;
   prev?: ServiceItem;
   next?: ServiceItem;
@@ -1174,7 +1188,7 @@ function ItemLesson({
           </Section>
 
           <Section topicId={item.id} id="quiz" n={numOf("quiz")} title={`クイズ（${item.quizzes.length}問）`} label={item.name} conclusion={`${item.quizzes.length}問すべて正解で「済」になる`}>
-            <ServiceQuizBox key={item.id} quizzes={item.quizzes} passed={passed} onPassed={onPassed} />
+            <QuizEntry count={item.quizzes.length} passed={passed} onOpen={onQuiz} />
           </Section>
 
           {item.words && item.words.length > 0 && (

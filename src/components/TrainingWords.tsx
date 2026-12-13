@@ -23,7 +23,7 @@ import {
 import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { PRODUCT_GENRES } from "../data/productMaster";
-import { QUIZ_LEN, WordQuizRun, loadBest, loadWeak } from "./WordQuizRun";
+import { QUIZ_LEN, loadBest, loadWeak } from "./WordQuizRun";
 import { TRAINING_MATERIALS } from "../data/trainingMaterials";
 
 /** 商材ごとのワードの数（選ぶ所に出す） */
@@ -63,11 +63,14 @@ export function TrainingWords({
   uid,
   focusRequest,
   productRequest,
+  onOpenQuiz,
 }: {
   uid: string;
   focusRequest?: { id: string; n: number } | null;
   /** 勉強の商材から来たとき、その商材のワードにしぼる */
   productRequest?: { id: string; n: number } | null;
+  /** 研修タブの「クイズ」で、ワードのクイズを開く（いまのしぼりこみ＝商材・分類、または苦手） */
+  onOpenQuiz: (range: { product?: string; category?: WordCategory; weak?: boolean }) => void;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<WordCategory | null>(null);
@@ -97,19 +100,12 @@ export function TrainingWords({
     setShown((prev) => ({ ...prev, [c]: undefined }));
     window.setTimeout(() => document.getElementById(`word-cat-${c}`)?.scrollIntoView({ block: "start" }), 30);
   };
-  // 10問クイズ（いまのしぼりこみの言葉から出す）
-  const [run, setRun] = useState<{ pool: Word[]; key: string; label: string } | null>(null);
-  const [quizTick, setQuizTick] = useState(0);
-  const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid, quizTick, run]); // eslint-disable-line react-hooks/exhaustive-deps
-  const best = useMemo(() => loadBest(uid), [uid, quizTick, run]); // eslint-disable-line react-hooks/exhaustive-deps
+  // クイズは研修タブの「クイズ」で解く。ここでは入口だけ（苦手の数と自己ベストを見せる）
+  const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid]);
+  const best = useMemo(() => loadBest(uid), [uid]);
   const productName = product ? TRAINING_MATERIALS.find((m) => m.productId === product)?.productName ?? "" : "";
-  const rangeLabel = product ? productName : category ? category : query.trim() ? `「${query.trim()}」で見つかった言葉` : "すべてのワード";
-  const rangeKey = product ? `p:${product}` : category ? `c:${category}` : query.trim() ? "" : "all";
-  const startQuiz = () => setRun({ pool: narrowed ? list : WORDS, key: rangeKey, label: rangeLabel });
-  const startWeak = () => {
-    const pool = loadWeak(uid).map((id) => WORDS_BY_ID[id]).filter((w): w is Word => Boolean(w));
-    setRun({ pool, key: "", label: "苦手のワード" });
-  };
+  const rangeLabel = product ? productName : category ? category : "すべてのワード";
+  const rangeKey = product ? `p:${product}` : category ? `c:${category}` : "all";
 
   const grouped = useMemo(
     () =>
@@ -150,25 +146,6 @@ export function TrainingWords({
     window.setTimeout(() => document.getElementById("word-list-top")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
   }, [productRequest]);
 
-  if (run) {
-    return (
-      <WordQuizRun
-        uid={uid}
-        pool={run.pool}
-        rangeKey={run.key || "tmp"}
-        rangeLabel={run.label}
-        onBack={() => {
-          setRun(null);
-          setQuizTick((n) => n + 1);
-        }}
-        onOpenWord={(id) => {
-          setRun(null);
-          jumpTo(id);
-        }}
-      />
-    );
-  }
-
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
@@ -191,7 +168,38 @@ export function TrainingWords({
           </button>
         </section>
 
-        <WordQuiz />
+        {/* クイズの入口（意味あて・10問クイズ・苦手は研修タブの「クイズ」で解く） */}
+        <section className={`${Q_CARD} p-4 md:p-5`}>
+          <QDecor tone="accent" icon={Trophy} />
+          <p className={qPill("accent")}>
+            <Trophy className="h-3.5 w-3.5" />
+            ワードのクイズ
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-sub">
+            {rangeLabel}から{QUIZ_LEN}問
+            {best[rangeKey] !== undefined ? `・自己ベスト ${best[rangeKey]}/${QUIZ_LEN}` : ""}。クイズは研修タブの「クイズ」で解きます。
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onOpenQuiz({ product: product || undefined, category: category ?? undefined })}
+              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control bg-main-soft px-4 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+            >
+              <Play className="h-4 w-4" />
+              {product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : `${QUIZ_LEN}問クイズに挑戦`}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenQuiz({ weak: true })}
+              disabled={weakCount === 0}
+              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              苦手のワード（{weakCount}語）
+            </button>
+          </div>
+          {!product && !category && <p className="mt-2 text-[11px] text-sub">下の「商材から」や分類で選ぶと、その言葉だけで出題します。</p>}
+        </section>
       </div>
 
       {/* 探す・分類 */}
@@ -255,42 +263,6 @@ export function TrainingWords({
           )}
         </label>
       </div>
-
-      {/* 10問クイズ：いまのしぼりこみ（商材・分類・探す）の言葉から出す */}
-      <section className={`${Q_CARD} p-4`}>
-        <QDecor tone="main" icon={Trophy} />
-        <div className="flex flex-wrap items-center gap-2">
-          <p className={qPill("main")}>
-            <Trophy className="h-3.5 w-3.5" />
-            {QUIZ_LEN}問クイズ
-          </p>
-          <span className="min-w-0 truncate text-xs text-sub">
-            {rangeLabel}（{(narrowed ? list : WORDS).length}語から）
-            {rangeKey && best[rangeKey] !== undefined ? `・自己ベスト ${best[rangeKey]}/${QUIZ_LEN}` : ""}
-          </span>
-        </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={startQuiz}
-            disabled={(narrowed ? list : WORDS).length < 4}
-            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control bg-main-soft px-4 text-sm font-semibold text-main-text disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-          >
-            <Play className="h-4 w-4" />
-            {product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : "クイズに挑戦"}
-          </button>
-          <button
-            type="button"
-            onClick={startWeak}
-            disabled={weakCount === 0}
-            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-          >
-            <RotateCcw className="h-4 w-4" />
-            苦手のワード（{weakCount}語）
-          </button>
-        </div>
-        {!narrowed && <p className="mt-2 text-[11px] text-sub">「商材から」や分類で選ぶと、その言葉だけで出題します。</p>}
-      </section>
 
       <p id="word-list-top" className="scroll-mt-4 px-1 text-xs text-sub">
         {narrowed ? `${list.length}語が見つかりました` : `全部で ${WORDS.length}語`}
@@ -431,8 +403,8 @@ function WordRow({
   );
 }
 
-/** 意味あてクイズ：ワードを1つ出して、4つの説明から正しいものを選ぶ */
-function WordQuiz() {
+/** 意味あてクイズ：ワードを1つ出して、4つの説明から正しいものを選ぶ（研修タブの「クイズ」で使う） */
+export function WordQuiz() {
   const pick = () => {
     const pool = [...WORDS].sort(() => Math.random() - 0.5);
     const answer = pool[0];
