@@ -5,6 +5,13 @@
 
 import { WORDS_MORE1 } from "./trainingWordsMore1.ts";
 import { WORDS_MORE2 } from "./trainingWordsMore2.ts";
+import { WORDS_PROD_A, WORD_LINKS_A } from "./trainingWordsProdA.ts";
+import { WORDS_PROD_B, WORD_LINKS_B } from "./trainingWordsProdB.ts";
+import { WORDS_PROD_C, WORD_LINKS_C } from "./trainingWordsProdC.ts";
+import { WORDS_PROD_D, WORD_LINKS_D } from "./trainingWordsProdD.ts";
+import { WORDS_PROD_E, WORD_LINKS_E } from "./trainingWordsProdE.ts";
+import { WORDS_PROD_F, WORD_LINKS_F } from "./trainingWordsProdF.ts";
+import { WORDS_PROD_G, WORD_LINKS_G } from "./trainingWordsProdG.ts";
 
 export type WordCategory =
   | "回線・ネット"
@@ -780,7 +787,61 @@ const BASE_WORDS: Word[] = [
   },
 ];
 
-export const WORDS: Word[] = [...BASE_WORDS, ...WORDS_MORE1, ...WORDS_MORE2];
+/**
+ * 全部のワード。商材別に手分けして書いたため、同じ言葉（例：「本人確認書類」）が複数のファイルにあることがある。
+ * 言葉（空白・かっこ・中黒を除いて同じもの）が重なったら先に出た方を残し、商材のつながりをまとめ、
+ * 消した方の id は残した方へつなぎかえる（関係するワードのリンクが切れないように）。
+ */
+const RAW_WORDS: Word[] = [
+  ...BASE_WORDS,
+  ...WORDS_MORE1,
+  ...WORDS_MORE2,
+  ...WORDS_PROD_A,
+  ...WORDS_PROD_B,
+  ...WORDS_PROD_C,
+  ...WORDS_PROD_D,
+  ...WORDS_PROD_E,
+  ...WORDS_PROD_F,
+  ...WORDS_PROD_G,
+];
+const WORD_LINKS: Record<string, string[]>[] = [WORD_LINKS_A, WORD_LINKS_B, WORD_LINKS_C, WORD_LINKS_D, WORD_LINKS_E, WORD_LINKS_F, WORD_LINKS_G];
+
+const normTerm = (t: string) => t.replace(/[\s（）()・]/g, "").toLowerCase();
+/** 消した id → 残した id */
+export const WORD_ALIASES: Record<string, string> = {};
+function buildWords(): Word[] {
+  const keptByTerm = new Map<string, Word>();
+  const out: Word[] = [];
+  for (const w of RAW_WORDS) {
+    const key = normTerm(w.term);
+    const kept = keptByTerm.get(key);
+    if (kept) {
+      WORD_ALIASES[w.id] = kept.id;
+      kept.products = [...new Set([...(kept.products ?? []), ...(w.products ?? [])])];
+      continue;
+    }
+    const copy: Word = { ...w, products: w.products ? [...w.products] : undefined };
+    keptByTerm.set(key, copy);
+    out.push(copy);
+  }
+  const byId = new Map(out.map((w) => [w.id, w]));
+  // 既存のワードにも、その言葉が出てくる商材をつなぐ
+  for (const links of WORD_LINKS) {
+    for (const [pid, ids] of Object.entries(links)) {
+      for (const id of ids) {
+        const w = byId.get(WORD_ALIASES[id] ?? id);
+        if (w && !(w.products ?? []).includes(pid)) w.products = [...(w.products ?? []), pid];
+      }
+    }
+  }
+  for (const w of out) {
+    if (w.related) w.related = [...new Set(w.related.map((r) => WORD_ALIASES[r] ?? r))].filter((r) => r !== w.id && byId.has(r));
+    if (w.products?.length === 0) w.products = undefined;
+  }
+  return out;
+}
+
+export const WORDS: Word[] = buildWords();
 
 export const WORDS_BY_ID: Record<string, Word> = Object.fromEntries(WORDS.map((w) => [w.id, w]));
 
