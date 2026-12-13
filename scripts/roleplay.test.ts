@@ -25,7 +25,26 @@ import {
   type OwnerProfile,
   type TalkSource,
   type RoleplayMessage,
+  ROLEPLAY_CHECKS,
+  DEFAULT_DONTS,
+  checksYes,
+  evidenceInTalk,
+  getStep,
+  parseChecks,
+  stepLabel,
+  stepTurnLimit,
+  trainingPackLines,
 } from "../src/lib/roleplay.ts";
+import { stripNumbers, trainingPackOf } from "../src/lib/roleplayTraining.ts";
+import {
+  ROLEPLAY_HISTORY_MAX,
+  addRoleplayRecord,
+  loadRoleplayHistory,
+  roleplayHistoryKey,
+  summarizeRoleplayHistory,
+  type KeyValueStore,
+} from "../src/lib/roleplayHistory.ts";
+import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
 
 let passed = 0;
 let failed = 0;
@@ -139,6 +158,92 @@ ok("文字起こしがなければ空", pickOwnerSamples([]).length === 0);
 const op2 = buildOwnerPrompt({ profile, step: "intro", history: hist, samples: ["親父の代からやってて、もう長いですわ。"] });
 ok("指示に参考の話し方", op2.includes("本物の取材") && op2.includes("親父の代から") && op2.includes("中身（料理・出来事・人）はまねせず"));
 ok("参考がないときは出さない", !buildOwnerPrompt({ profile, step: "intro", history: hist }).includes("本物の取材"));
+
+// 研修の中身の取り出し
+ok("数字を伏せる", !/[0-9０-９]/.test(stripNumbers("月2,000円（税抜）と10%＋25%、1年の自動更新")));
+ok("かぎかっこを外す", stripNumbers("「注文が入らなかったら赤字？」") === "注文が入らなかったら赤字？");
+const deckPack = trainingPackOf({
+  productName: "出前館",
+  faqCounters: [{ question: "「途中で辞めたくなったら違約金はかかりますか？」" }, { question: "タブレットは何台いりますか？" }],
+  cautions: ["専用LTEタブレット必須（スマホ不可）", "ピークの調理遅延は低評価につながる"],
+  deckBlocks: DEMAECAN_DECK.chapters.flatMap((c) => c.blocks),
+});
+ok("資料型から断り文句が取れる", deckPack !== null && deckPack.objections.some((x) => x.includes("赤字")));
+ok("資料型から言ってはいけないことが取れる", deckPack !== null && deckPack.donts.some((x) => x.includes("一番安い")));
+ok("各5件まで", deckPack !== null && [deckPack.objections, deckPack.concerns, deckPack.faqs, deckPack.donts].every((l) => l.length <= 5));
+ok("取り出した中身に数字がない", deckPack !== null && [...deckPack.objections, ...deckPack.concerns, ...deckPack.faqs, ...deckPack.donts].every((x) => !/[0-9０-９]/.test(x)));
+const oldPack = trainingPackOf({
+  productName: "テスト光",
+  faqCounters: [{ question: "「工事は面倒じゃないですか？」" }, { question: "「いまの回線と何が違うの？」" }],
+  cautions: ["建物によって引けないことがある"],
+});
+ok("資料型がなくても今までのデータから取れる", oldPack !== null && oldPack.objections.length === 1 && oldPack.faqs.length === 1 && oldPack.concerns.length === 1);
+ok("資料型がなければ言ってはいけないことは空", oldPack !== null && oldPack.donts.length === 0);
+ok("何もない商材は null", trainingPackOf({ productName: "なし" }) === null);
+const opT = buildOwnerPrompt({ profile, step: "future", history: hist, training: deckPack });
+ok("相手役の指示に研修の断り文句", opT.includes("言いそうな断り文句") && opT.includes("赤字"));
+ok("相手役の研修の行に数字がない", !/[0-9０-９]/.test(trainingPackLines(deckPack).join("")));
+ok("研修の中身がなければ今までどおり", !buildOwnerPrompt({ profile, step: "future", history: hist }).includes("言いそうな断り文句"));
+
+// 採点の基準
+ok("基準は4つ", ROLEPLAY_CHECKS.length === 4);
+const fpT = buildFeedbackPrompt({ profile, steps: ["future"], history: hist, fitProducts: ["出前館"], training: deckPack });
+ok("フィードバックに基準と研修の言ってはいけないこと", fpT.includes('"checks"') && fpT.includes("一番安い") && fpT.includes("concern"));
+ok("研修になければ共通の言ってはいけないこと", fp.includes(DEFAULT_DONTS[0]));
+const reps = ["本日はお時間いただきありがとうございます。ぐるポ担当の山田です。", "では来週の火曜に資料を持ってうかがってもいいですか？"];
+ok("根拠が会話にある", evidenceInTalk("ぐるポ担当の山田です", reps));
+ok("言いかえた根拠は会話にない", !evidenceInTalk("費用は一切かかりません", reps));
+const checks = parseChecks(
+  [
+    { id: "purpose", ok: true, evidence: "ぐるポ担当の山田です" },
+    { id: "concern", ok: true, evidence: "費用は一切かかりません" },
+    { id: "dont", ok: true, evidence: "" },
+    { id: "next", ok: true, evidence: "来週の火曜に資料を持ってうかがってもいいですか" },
+  ],
+  reps
+);
+ok("基準を読める", checks !== undefined && checks.length === 4);
+ok("会話にない根拠の『はい』は『いいえ』にする", checks?.find((c) => c.id === "concern")?.ok === false && checks?.find((c) => c.id === "concern")?.evidence === "");
+ok("言ってはいけないことは、言っていなければ はい", checks?.find((c) => c.id === "dont")?.ok === true);
+ok("はいの数", checksYes(checks) === 3);
+ok("基準が欠けたら読まない", parseChecks([{ id: "purpose", ok: true, evidence: "" }]) === undefined);
+const fbC = parseFeedback(JSON.stringify({ checks: [
+  { id: "purpose", ok: true, evidence: "ぐるポ担当の山田です" }, { id: "concern", ok: false, evidence: "" },
+  { id: "dont", ok: true, evidence: "" }, { id: "next", ok: true, evidence: "資料を持ってうかがってもいいですか" },
+], good: ["名乗れた"], improve: ["気にすることに答える"], nextLine: "ご心配の点からお答えしますね。" }), reps);
+ok("フィードバックに基準が入る", fbC?.checks?.length === 4 && checksYes(fbC?.checks) === 3);
+ok("基準がない古い形も読める", parseFeedback('{"good":["a"],"improve":["b"],"nextLine":"c"}')?.checks === undefined);
+
+// 場面
+ok("場面ごとの最初の一言（電話は店名を名乗る）", stepOpening("phone", profile).includes("麺屋 こはく"));
+ok("場面の最初の一言に数字がない", (["cold", "phone", "revisit"] as const).every((sc) => ["bright", "normal", "quiet"].every((t) => !/\d/.test(stepOpening(sc, { ...profile, tension: t })))));
+ok("取材以外の場面は1つ", stepsOf("full", "intro", "cold").join() === "cold");
+ok("取材以外の場面は6回", stepTurnLimit("full", "phone") === 6);
+ok("場面の名前に番号を付けない", stepLabel("revisit") === "アポのあとの再訪問" && stepLabel("explain") === "4. ぐるポの説明");
+const opC = buildOwnerPrompt({ profile, step: "cold", history: [{ role: "owner", text: stepOpening("cold", profile), step: "cold" }] });
+ok("飛び込みの指示に状況の一文", opC.includes(getStep("cold").scene) && !opC.includes("取材を受けること自体は断らない"));
+ok("場面の状況の一文に数字がない", (["cold", "phone", "revisit"] as const).every((sc) => !/\d/.test(getStep(sc).scene)));
+
+// 練習の記録
+const mem = new Map<string, string>();
+const store: KeyValueStore = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, v); } };
+ok("記録が0件のとき", loadRoleplayHistory("u1", store).length === 0 && summarizeRoleplayHistory([]).count === 0);
+for (let i = 0; i < 35; i++) {
+  addRoleplayRecord("u1", {
+    at: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(), product: "出前館", type: "飛び込み・ラーメン",
+    yes: i % 5, checks: { purpose: true, concern: i % 2 === 0, dont: true, next: false }, improve: `改善 ${i}`,
+  }, store);
+}
+const list = loadRoleplayHistory("u1", store);
+ok("直近30件だけ残す", list.length === ROLEPLAY_HISTORY_MAX);
+ok("新しい順", list[0].improve === "改善 34");
+ok("ユーザーごとのキー", roleplayHistoryKey("u1") === "gurupo_roleplay_history_v1:u1" && mem.has("gurupo_roleplay_history_v1:u1") && loadRoleplayHistory("u2", store).length === 0);
+ok("会話の本文は保存しない", !mem.get("gurupo_roleplay_history_v1:u1")!.includes("営業："));
+const sum = summarizeRoleplayHistory(list);
+ok("直近5回のはいの数", sum.recentYes.join() === "4,3,2,1,0");
+ok("基準ごとの達成率", sum.rates.purpose === 100 && sum.rates.next === 0 && sum.rates.concern === 50);
+mem.set("gurupo_roleplay_history_v1:u3", "こわれた");
+ok("壊れた記録は空", loadRoleplayHistory("u3", store).length === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

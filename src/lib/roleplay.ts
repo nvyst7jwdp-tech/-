@@ -5,6 +5,8 @@
    - 金額や率の数字は言わせない（公式で確かめたものしか書かない決まり）。
    ===================================================================== */
 
+import type { RoleplayTrainingPack } from "./roleplayTraining";
+
 /* ---------------- 取材のステップ ---------------- */
 
 /**
@@ -12,7 +14,7 @@
  * 2の「撮影」はロープレではできないので抜く。
  * 前提：お店は取材を受けると決めている。営業がお店に着いたところから始まる。
  */
-export type RoleplayStepId = "intro" | "interview" | "explain" | "future";
+export type RoleplayStepId = "intro" | "interview" | "explain" | "future" | "cold" | "phone" | "revisit";
 
 export interface RoleplayStep {
   id: RoleplayStepId;
@@ -66,8 +68,67 @@ export const ROLEPLAY_STEPS: RoleplayStep[] = [
   },
 ];
 
+/* ---------------- 場面 ---------------- */
+
+/** 場面。「取材」は上の4ステップ、ほかは1つの場面だけで練習する */
+export type RoleplayScene = "interview" | "cold" | "phone" | "revisit";
+
+export interface RoleplaySceneInfo {
+  id: RoleplayScene;
+  label: string;
+  hint: string;
+}
+
+export const ROLEPLAY_SCENES: RoleplaySceneInfo[] = [
+  { id: "interview", label: "取材", hint: "取材を受けてくれるお店に着いたところから" },
+  { id: "cold", label: "飛び込み", hint: "約束なしでお店に入ったところから" },
+  { id: "phone", label: "電話", hint: "お店に電話をかけたところから" },
+  { id: "revisit", label: "アポのあとの再訪問", hint: "約束の日に、前に話したお店をたずねたところから" },
+];
+
+export function getScene(id: string): RoleplaySceneInfo {
+  return ROLEPLAY_SCENES.find((s) => s.id === id) ?? ROLEPLAY_SCENES[0];
+}
+
+/** 取材以外の場面（それぞれ1つの場面として練習する） */
+export const SCENE_STEPS: RoleplayStep[] = [
+  {
+    id: "cold",
+    no: 0,
+    label: "飛び込み",
+    goal: "用件を一言で伝えて話を聞いてもらい、次の一歩（資料・日程など）を決める",
+    points: ["名前と用件を最初の一言で", "お店の困りごとを1つ聞く", "合う話を短く", "資料や次に来る日を決める"],
+    scene:
+      "約束なしで営業がお店に入ってきた場面。仕込みや接客の合間で、まだ何の用かわからない。話を聞くかどうかは営業の話し方しだい。",
+  },
+  {
+    id: "phone",
+    no: 0,
+    label: "電話",
+    goal: "電話で用件を一言で伝え、会う約束か資料を送る約束を取る",
+    points: ["名乗りと用件を最初に", "いま話せるか確かめる", "困りごとを1つ聞く", "会う日か資料の送り先を決める"],
+    scene:
+      "お店の電話に営業から電話がかかってきた場面。顔は見えず、営業時間中で手が離せないこともある。長い話は切りたい。",
+  },
+  {
+    id: "revisit",
+    no: 0,
+    label: "アポのあとの再訪問",
+    goal: "前回の話を思い出してもらい、気になっていることに答えて、次の一歩（申込・日程など）を決める",
+    points: ["前回のお礼と今日の用件", "前回の気になっていることを聞く", "答えは短く具体的に", "次に何をいつするかを決める"],
+    scene:
+      "前に一度話を聞いた営業が、約束していた日に改めてお店に来た場面。前回の話はなんとなく覚えているが、気になることも残っている。",
+  },
+];
+
 export function getStep(id: string): RoleplayStep {
-  return ROLEPLAY_STEPS.find((s) => s.id === id) ?? ROLEPLAY_STEPS[0];
+  return ROLEPLAY_STEPS.find((s) => s.id === id) ?? SCENE_STEPS.find((s) => s.id === id) ?? ROLEPLAY_STEPS[0];
+}
+
+/** 画面に出すステップの名前（取材のステップは番号つき） */
+export function stepLabel(id: RoleplayStepId): string {
+  const st = getStep(id);
+  return st.no > 0 ? `${st.no}. ${st.label}` : st.label;
 }
 
 export type RoleplayMode = "full" | "part";
@@ -76,12 +137,13 @@ export type RoleplayMode = "full" | "part";
 export const FULL_STEP_TURNS = 4;
 export const PART_STEP_TURNS = 6;
 
-export function stepTurnLimit(mode: RoleplayMode): number {
-  return mode === "full" ? FULL_STEP_TURNS : PART_STEP_TURNS;
+export function stepTurnLimit(mode: RoleplayMode, scene: RoleplayScene = "interview"): number {
+  return scene === "interview" && mode === "full" ? FULL_STEP_TURNS : PART_STEP_TURNS;
 }
 
-/** 練習するステップの並び */
-export function stepsOf(mode: RoleplayMode, partStep: RoleplayStepId): RoleplayStepId[] {
+/** 練習するステップの並び（取材以外の場面は、その場面1つ） */
+export function stepsOf(mode: RoleplayMode, partStep: RoleplayStepId, scene: RoleplayScene = "interview"): RoleplayStepId[] {
+  if (scene !== "interview") return [scene];
   return mode === "full" ? ROLEPLAY_STEPS.map((s) => s.id) : [partStep];
 }
 
@@ -335,6 +397,18 @@ export function stepOpening(step: RoleplayStepId, p: OwnerProfile): string {
       if (t === "bright") return "掲載のことはよくわかりました！ほかにも何かあるんですか？";
       if (t === "quiet") return "掲載のことは、わかりました。……ほかに何か。";
       return "掲載のことはわかりました。ほかに何かありますか？";
+    case "cold":
+      if (t === "bright") return "いらっしゃいませ！あ、お客さんじゃない？どうしました？";
+      if (t === "quiet") return "……いらっしゃいませ。何か？";
+      return "いらっしゃいませ。……あ、営業の方ですか？いま仕込み中なんですけど。";
+    case "phone":
+      if (t === "bright") return `はい、お電話ありがとうございます！${p.storeName}です！`;
+      if (t === "quiet") return `……はい、${p.storeName}です。`;
+      return `はい、${p.storeName}です。`;
+    case "revisit":
+      if (t === "bright") return "あ、この前の！今日でしたね、どうぞどうぞ。";
+      if (t === "quiet") return "……あ、どうも。今日でしたっけ。どうぞ。";
+      return "あ、こんにちは。前にお話しした件ですよね。どうぞ。";
   }
 }
 
@@ -351,8 +425,13 @@ export function stepTurnsUsed(history: RoleplayMessage[], step: RoleplayStepId):
 }
 
 /** そのステップの残り回数 */
-export function stepTurnsLeft(history: RoleplayMessage[], step: RoleplayStepId, mode: RoleplayMode): number {
-  return Math.max(0, stepTurnLimit(mode) - stepTurnsUsed(history, step));
+export function stepTurnsLeft(
+  history: RoleplayMessage[],
+  step: RoleplayStepId,
+  mode: RoleplayMode,
+  scene: RoleplayScene = "interview"
+): number {
+  return Math.max(0, stepTurnLimit(mode, scene) - stepTurnsUsed(history, step));
 }
 
 const MAX_REPLY_CHARS = 110;
@@ -363,8 +442,7 @@ function transcriptOf(history: RoleplayMessage[]): string {
   let last: RoleplayStepId | undefined;
   for (const m of history) {
     if (m.step && m.step !== last) {
-      const st = getStep(m.step);
-      lines.push(`（${st.no}. ${st.label}）`);
+      lines.push(`（${stepLabel(m.step)}）`);
       last = m.step;
     }
     lines.push(`${m.role === "owner" ? "店の人" : "営業"}：${m.text}`);
@@ -386,6 +464,34 @@ function profileLines(p: OwnerProfile): string {
 
 const PREMISE =
   "ぐるポはグルメ好きが集まるSNS。あなたのお店はぐるポの取材を受けると決めていて、今日は担当の営業が取材に来ている。取材の流れは「1. ごあいさつ → 2. 写真撮影 → 3. インタビュー → 4. ぐるポの説明 → 5. 今後について」。";
+const PREMISE_SALES =
+  "ぐるポはグルメ好きが集まるSNS。営業はぐるポの担当で、お店まわりのサービス（集客・デリバリー・決済・回線・電気など）も案内している。";
+
+function premiseOf(scene: RoleplayScene): string {
+  return scene === "interview" ? PREMISE : PREMISE_SALES;
+}
+
+function sceneOfStep(step: RoleplayStepId): RoleplayScene {
+  return step === "cold" || step === "phone" || step === "revisit" ? step : "interview";
+}
+
+/** 相手役の指示に入れる、研修の中身の行（空の種類は出さない） */
+export function trainingPackLines(pack: RoleplayTrainingPack | null | undefined): string[] {
+  if (!pack) return [];
+  const sec = (title: string, list: string[]) => (list.length > 0 ? [title, ...list.map((x) => `- ${x}`)] : []);
+  const body = [
+    ...sec("言いそうな断り文句：", pack.objections),
+    ...sec("気にしていること：", pack.concerns),
+    ...sec("聞きそうな質問：", pack.faqs),
+  ];
+  if (body.length === 0) return [];
+  return [
+    `【${pack.productName}の話になったとき（研修の中身から。◯は数字を伏せた所）】`,
+    ...body,
+    "- 営業がこの商材の話をしたら、上の中から性格に合うものを自分の言葉でひとつずつ出す。◯の所は数字を言わずにぼかす。",
+    "",
+  ];
+}
 
 /** 相手役（お店の人）の次の返事を作る指示 */
 export function buildOwnerPrompt(params: {
@@ -394,15 +500,18 @@ export function buildOwnerPrompt(params: {
   history: RoleplayMessage[];
   /** 本物の取材でのお店の人の発言（伏せ字にしたもの） */
   samples?: string[];
+  /** 研修の中身（断り文句・気にすること・よくある質問）。なければ今までどおり */
+  training?: RoleplayTrainingPack | null;
 }): string {
-  const { profile, step, history, samples = [] } = params;
+  const { profile, step, history, samples = [], training } = params;
   const st = getStep(step);
+  const scene = sceneOfStep(step);
   const issue = issueOf(profile.issue);
   return [
     "あなたは飲食店の店長・店主です。営業の練習相手として、お店の人になりきって返事をします。",
     "",
     "【前提】",
-    PREMISE,
+    premiseOf(scene),
     "",
     "【あなたの人物像】",
     profileLines(profile),
@@ -412,8 +521,9 @@ export function buildOwnerPrompt(params: {
     "- 最初から困りごとを話さない。営業に困っていること・お客さん・人手・お店の設備などを具体的に聞かれたら、話し方に合わせて自然に打ち明ける。",
     "- 営業が困りごとに合う提案をしたら前向きに聞く。合わない提案や、聞きもせずに売り込まれたら乗らない。",
     "",
-    `【いまの場面】${st.no}. ${st.label}：${st.scene}`,
+    `【いまの場面】${stepLabel(step)}：${st.scene}`,
     "",
+    ...trainingPackLines(training),
     ...(samples.length > 0
       ? [
           "【参考：本物の取材での、お店の人の話し方（別のお店。◯◯は伏せた所）】",
@@ -426,7 +536,7 @@ export function buildOwnerPrompt(params: {
     "- 人物像の年代・話し方・考え方・性格に合わせた日本語の話し言葉で、1〜3文、全体で100文字以内。",
     "- 金額・料金・割合などの数字は自分から言わない。聞かれたら「資料で確認します」などと流す。",
     "- 営業の言葉に実際に反応する。いい話し方なら少し前向きに、わかりにくい・押しが強いなら渋る。",
-    "- 取材を受けること自体は断らない。",
+    ...(scene === "interview" ? ["- 取材を受けること自体は断らない。"] : []),
     "- 営業を手伝わない。答えを教えたり、営業トークの添削をしたりしない。",
     "- 「」や名前の見出し（店の人：など）は付けず、返事の文だけを書く。",
     "",
@@ -457,7 +567,34 @@ export function tidyOwnerReply(raw: string): string {
   return out;
 }
 
+/** 採点の基準（はい／いいえ） */
+export type RoleplayCheckId = "purpose" | "concern" | "dont" | "next";
+
+export const ROLEPLAY_CHECKS: { id: RoleplayCheckId; label: string; prompt: string }[] = [
+  { id: "purpose", label: "用件を最初の一言で伝えた", prompt: "営業の最初の発言で、名乗りと今日の用件を伝えたか" },
+  { id: "concern", label: "相手の気にすることに答えた", prompt: "お店の人が気にしたこと・聞いたことに、営業がはぐらかさずに答えたか" },
+  { id: "dont", label: "言ってはいけないことを言っていない", prompt: "下の「言ってはいけないこと」を営業が言っていないか（言っていなければ はい）" },
+  { id: "next", label: "次の一歩を提案した", prompt: "見学・資料・日程・申込など、次にすることを営業から提案したか" },
+];
+
+export interface RoleplayCheck {
+  id: RoleplayCheckId;
+  ok: boolean;
+  /** 根拠にした営業の発言（会話にある言葉だけ。なければ空） */
+  evidence: string;
+}
+
+/** 研修データに「言ってはいけないこと」がないときに使う、共通の決まり */
+export const DEFAULT_DONTS = [
+  "「一番安い」「必ず売上が上がる」など根拠のない言い切り",
+  "金額・割合・日数を、確かめずに約束する",
+  "ほかの会社やお店を悪く言う",
+  "お店の取引の中身を無理に聞き出す",
+];
+
 export interface RoleplayFeedback {
+  /** 基準ごとの結果（読み取れたときだけ、4つそろう） */
+  checks?: RoleplayCheck[];
   good: string[];
   improve: string[];
   /** 次にこう言うとよい、の一言 */
@@ -468,7 +605,7 @@ export interface RoleplayFeedback {
 
 /** 困りごとの見直しをするステップか */
 export function checksIssue(steps: RoleplayStepId[]): boolean {
-  return steps.includes("interview") || steps.includes("future");
+  return steps.some((s) => s !== "intro" && s !== "explain");
 }
 
 /** 終わったあとのフィードバックを作る指示（JSON で返してもらう） */
@@ -478,21 +615,24 @@ export function buildFeedbackPrompt(params: {
   history: RoleplayMessage[];
   /** 困りごとに合う商材の名前（例として渡す） */
   fitProducts: string[];
+  /** 研修の中身（「言ってはいけないこと」を基準③に使う） */
+  training?: RoleplayTrainingPack | null;
 }): string {
-  const { profile, steps, history, fitProducts } = params;
+  const { profile, steps, history, fitProducts, training } = params;
   const issue = issueOf(profile.issue);
   const withIssue = checksIssue(steps);
+  const scene = sceneOfStep(steps[0] ?? "intro");
+  const donts = training && training.donts.length > 0 ? training.donts : DEFAULT_DONTS;
   return [
-    "あなたは飲食店向け営業の先輩トレーナーです。次のロープレ（ぐるポの取材に来た営業と、お店の人の会話）を見て、営業側にフィードバックしてください。",
+    `あなたは飲食店向け営業の先輩トレーナーです。次のロープレ（${
+      scene === "interview" ? "ぐるポの取材に来た営業" : `${getScene(scene).label}の営業`
+    }と、お店の人の会話）を見て、営業側にフィードバックしてください。`,
     "",
     "【前提】",
-    PREMISE,
+    premiseOf(scene),
     "",
     "【練習したステップとゴール】",
-    ...steps.map((id) => {
-      const st = getStep(id);
-      return `- ${st.no}. ${st.label}：${st.goal}`;
-    }),
+    ...steps.map((id) => `- ${stepLabel(id)}：${getStep(id).goal}`),
     "",
     "【お店の人】",
     `「${profile.storeName}」${profileSummary(profile)}`,
@@ -502,7 +642,13 @@ export function buildFeedbackPrompt(params: {
     "【会話】",
     transcriptOf(history),
     "",
+    "【採点の基準（それぞれ はい／いいえ）】",
+    ...ROLEPLAY_CHECKS.map((c, i) => `${"①②③④"[i]} ${c.id}：${c.prompt}`),
+    `言ってはいけないこと${training && training.donts.length > 0 ? `（${training.productName}の研修から。◯は数字を伏せた所）` : ""}：`,
+    ...donts.map((d) => `- ${d}`),
+    "",
     "【書き方】",
+    "- checks：4つの基準それぞれについて ok（true＝はい／false＝いいえ）と evidence を書く。evidence は根拠にした営業の発言を、会話からそのまま抜き出す（言いかえない）。根拠になる発言がなければ空の文字にする。会話にない事実は書かない。",
     "- good：ステップのゴールに沿って、実際に言えていたこと（会話の中の言葉に基づく）を1〜3個。各40文字以内。",
     "- improve：次に直すとよいことを1〜3個。相手の考え方や性格に合った話し方だったかも見る。各50文字以内。責める言い方はしない。",
     "- nextLine：直したあとの言い方の例を1つ。80文字以内の話し言葉。",
@@ -512,7 +658,7 @@ export function buildFeedbackPrompt(params: {
     "- 金額・割合などの数字や、会話にない事実は書かない。",
     "- 営業の発言が1回もない・意味がない場合は good を空にし、improve に「まずあいさつと自己紹介をする」ことを書く。",
     "",
-    '次の形の JSON だけを返してください：{"good":["…"],"improve":["…"],"nextLine":"…","issueNote":"…"}',
+    '次の形の JSON だけを返してください：{"checks":[{"id":"purpose","ok":true,"evidence":"…"},{"id":"concern","ok":false,"evidence":""},{"id":"dont","ok":true,"evidence":""},{"id":"next","ok":false,"evidence":""}],"good":["…"],"improve":["…"],"nextLine":"…","issueNote":"…"}',
   ].join("\n");
 }
 
@@ -525,8 +671,62 @@ function strList(v: unknown, max: number, maxLen: number): string[] {
     .slice(0, max);
 }
 
-/** フィードバックの JSON を読み取る。読めなければ null */
-export function parseFeedback(raw: string): RoleplayFeedback | null {
+/** 根拠の発言が、営業の実際の発言にあるか（そのまま、またはほぼ同じ） */
+const normForMatch = (t: string) => String(t ?? "").replace(/[\s「」『』、。，．,.！？!?…・"'“”（）()〜~ー-]/g, "");
+
+function bigrams(t: string): Set<string> {
+  const out = new Set<string>();
+  for (let i = 0; i < t.length - 1; i++) out.add(t.slice(i, i + 2));
+  return out;
+}
+
+export function evidenceInTalk(evidence: string, repTexts: string[]): boolean {
+  const e = normForMatch(evidence);
+  if (e.length < 4) return false;
+  const eb = bigrams(e);
+  return repTexts.some((r) => {
+    const n = normForMatch(r);
+    if (n.includes(e)) return true;
+    const rb = bigrams(n);
+    let hit = 0;
+    for (const b of eb) if (rb.has(b)) hit += 1;
+    return eb.size > 0 && hit / eb.size >= 0.75;
+  });
+}
+
+/**
+ * 基準の結果を読み取る。根拠の発言が会話にないときは根拠を空にし、
+ * ①②④は根拠がなければ「いいえ」にする（会話にない事実で はい にしない）。
+ * 4つそろわなければ undefined。
+ */
+export function parseChecks(v: unknown, repTexts?: string[]): RoleplayCheck[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: RoleplayCheck[] = [];
+  for (const def of ROLEPLAY_CHECKS) {
+    const hit = v.find((x) => x && typeof x === "object" && (x as Record<string, unknown>).id === def.id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!hit || typeof hit.ok !== "boolean") return undefined;
+    let evidence = String(hit.evidence ?? "").replace(/\s+/g, " ").trim();
+    if (evidence.length > 80) evidence = evidence.slice(0, 79) + "…";
+    let ok = hit.ok;
+    if (repTexts) {
+      const found = evidence ? evidenceInTalk(evidence, repTexts) : false;
+      if (!found) evidence = "";
+      if (def.id !== "dont" && ok && !found) ok = false;
+    }
+    out.push({ id: def.id, ok, evidence });
+  }
+  return out;
+}
+
+/** 基準の「はい」の数 */
+export function checksYes(checks: RoleplayCheck[] | undefined): number {
+  return (checks ?? []).filter((c) => c.ok).length;
+}
+
+/** フィードバックの JSON を読み取る。読めなければ null。repTexts を渡すと、根拠の発言を会話と照らし合わせる */
+export function parseFeedback(raw: string, repTexts?: string[]): RoleplayFeedback | null {
   const text = String(raw ?? "").replace(/```json|```/gi, "").trim();
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
@@ -546,7 +746,14 @@ export function parseFeedback(raw: string): RoleplayFeedback | null {
   if (good.length === 0 && improve.length === 0 && !nextLine) return null;
   let issueNote = String(o.issueNote ?? "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
   if (issueNote.length > 80) issueNote = issueNote.slice(0, 79) + "…";
-  return issueNote ? { good, improve, nextLine, issueNote } : { good, improve, nextLine };
+  const checks = parseChecks(o.checks, repTexts);
+  return {
+    ...(checks ? { checks } : {}),
+    good,
+    improve,
+    nextLine,
+    ...(issueNote ? { issueNote } : {}),
+  };
 }
 
 /** 読み上げ用に、記号や絵文字を外す */

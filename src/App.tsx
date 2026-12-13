@@ -17,6 +17,7 @@ import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
+import { ROLEPLAY_REQUEST_EVENT } from "./lib/roleplayRequest";
 
 // 使用頻度が低く重い画面（研修データ・公開プレビュー）は必要になったときだけ読み込む。
 const trainingScreenLazy = createRetryableLazy(() =>
@@ -75,6 +76,19 @@ export default function App() {
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
   const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number } | null>(null);
+  // 研修カンペの「AIロープレ」：ロープレタブを開き、その商材を選んだ設定画面へ（trainingRequest と同じ作り）
+  const [roleplayRequest, setRoleplayRequest] = useState<{ id: string; n: number } | null>(null);
+
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      const id = (e as CustomEvent<{ productId?: string }>).detail?.productId;
+      if (!id) return;
+      setRoleplayRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+      setActiveTab("roleplay");
+    };
+    window.addEventListener(ROLEPLAY_REQUEST_EVENT, onRequest);
+    return () => window.removeEventListener(ROLEPLAY_REQUEST_EVENT, onRequest);
+  }, []);
 
   const reloadProfile = async (uid: string) => {
     const p = await fetchUserProfile(uid);
@@ -236,7 +250,7 @@ export default function App() {
         </Suspense>
       ) : activeTab === "roleplay" ? (
         <Suspense fallback={<ScreenFallback />}>
-          <RoleplayScreen />
+          <RoleplayScreen key={profile.uid} uid={profile.uid} openRequest={roleplayRequest} />
         </Suspense>
       ) : activeTab === "menu" ? (
         <MenuScreen

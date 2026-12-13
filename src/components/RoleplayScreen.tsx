@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Mic, MicOff, RotateCcw, Send, Shuffle, Speech, Volume2, VolumeX } from "lucide-react";
-import { PRODUCT_MASTER } from "../data/productMaster";
+import { Check, ChevronRight, Mic, MicOff, RotateCcw, Send, Shuffle, Speech, Volume2, VolumeX, X } from "lucide-react";
+import { PRODUCT_MASTER, type ProductMasterItem } from "../data/productMaster";
+import { getRoleplayTrainingPack } from "../data/roleplayTrainingData";
 import {
   AUTO,
+  OWNER_ISSUES,
   PROFILE_FIELDS,
+  ROLEPLAY_CHECKS,
+  ROLEPLAY_SCENES,
   ROLEPLAY_STEPS,
+  checksYes,
+  getScene,
+  stepLabel,
   allAutoPicks,
   checksIssue,
   pickOwnerSamples,
@@ -24,6 +31,7 @@ import {
   type RoleplayIssue,
   type RoleplayMessage,
   type RoleplayMode,
+  type RoleplayScene,
   type RoleplayStepId,
   type TalkSource,
 } from "../lib/roleplay";
@@ -39,6 +47,8 @@ import {
 } from "../lib/speech";
 import { generateOwnerReply, generateRoleplayFeedback } from "../services/geminiRoleplayService";
 import { fetchTalkSources } from "../services/roleplayTalkService";
+import { addRoleplayRecord, loadRoleplayHistory, summarizeRoleplayHistory, type RoleplayRecord } from "../lib/roleplayHistory";
+import type { RoleplayTrainingPack } from "../lib/roleplayTraining";
 import { Q_CARD, QDecor, qPill } from "./QDecor";
 
 type Phase = "setup" | "talk" | "result";
@@ -53,25 +63,44 @@ const SUB_BTN =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control bg-surface px-3 text-[14px] text-ink shadow-card transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 /** 困りごとに合う商材（商材は選ばず、お店の困りごとに合わせる） */
-function fitProductsOf(issue: RoleplayIssue): string[] {
+function fitProductsOf(issue: RoleplayIssue): ProductMasterItem[] {
   const named = new Set(issue.productNames ?? []);
   const first = PRODUCT_MASTER.filter((p) => named.has(p.name));
   const rest = PRODUCT_MASTER.filter((p) => issue.productGenres.includes(p.genre) && !named.has(p.name));
-  return [...first, ...rest].slice(0, 4).map((p) => p.name);
+  return [...first, ...rest].slice(0, 4);
 }
 
-const stepName = (id: RoleplayStepId) => {
-  const st = getStep(id);
-  return `${st.no}. ${st.label}`;
-};
+/** 研修から選んだ商材に合う困りごと（なければ空） */
+function issuesForProduct(product: ProductMasterItem): RoleplayIssue[] {
+  return OWNER_ISSUES.filter((i) => (i.productNames ?? []).includes(product.name) || i.productGenres.includes(product.genre));
+}
+
+const stepName = stepLabel;
+
+/** 研修カンペからの依頼のうち、もう受けたもの（タブを行き来しても同じ依頼を2回受けない） */
+let handledRoleplayRequest = 0;
 
 /**
  * ロープレ：取材を受けてくれるお店に着いたところから、取材の流れ（撮影はのぞく）を練習する。
  * 相手の返事は Gemini（無料枠）の文章。読み上げと音声入力は端末の機能で、料金はかからない。
  */
-export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string }) {
+export default function RoleplayScreen({
+  geminiApiKey,
+  uid = "",
+  openRequest,
+}: {
+  geminiApiKey?: string;
+  /** 練習の記録をユーザーごとに端末へ残すため */
+  uid?: string;
+  /** 研修カンペの「AIロープレ」：その商材を選んだ設定画面を開く */
+  openRequest?: { id: string; n: number } | null;
+}) {
   const apiKey = geminiApiKey ?? import.meta.env.VITE_GEMINI_API_KEY ?? "";
   const [phase, setPhase] = useState<Phase>("setup");
+  const [scene, setScene] = useState<RoleplayScene>("interview");
+  const [fixedProductId, setFixedProductId] = useState<string | null>(null);
+  const [training, setTraining] = useState<RoleplayTrainingPack | null>(null);
+  const [records, setRecords] = useState<RoleplayRecord[]>(() => loadRoleplayHistory(uid));
   const [mode, setMode] = useState<RoleplayMode>("full");
   const [partStep, setPartStep] = useState<RoleplayStepId>("intro");
   const [picks, setPicks] = useState<ProfilePicks>(() => allAutoPicks());
@@ -89,11 +118,40 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   const listenerRef = useRef<Listener | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
-  const steps = stepsOf(mode, partStep);
+  const steps = stepsOf(mode, partStep, scene);
   const step = steps[Math.min(stepIdx, steps.length - 1)];
   const isLastStep = stepIdx >= steps.length - 1;
-  const turnsLeft = stepTurnsLeft(history, step, mode);
+  const turnsLeft = stepTurnsLeft(history, step, mode, scene);
   const issueHidden = picks.issue === AUTO;
+  const fixedProduct = fixedProductId ? (PRODUCT_MASTER.find((p) => p.id === fixedProductId) ?? null) : null;
+  const summary = useMemo(() => summarizeRoleplayHistory(records), [records]);
+
+  // 研修カンペからの依頼：その商材を選んだ設定画面にする
+  useEffect(() => {
+    if (!openRequest || openRequest.n === handledRoleplayRequest) return;
+    handledRoleplayRequest = openRequest.n;
+    if (!PRODUCT_MASTER.some((p) => p.id === openRequest.id)) return;
+    stopSpeaking();
+    setFixedProductId(openRequest.id);
+    setPhase("setup");
+    setHistory([]);
+    setFeedback(null);
+    setError("");
+  }, [openRequest]);
+
+  useEffect(() => {
+    setRecords(loadRoleplayHistory(uid));
+  }, [uid]);
+
+  /** そのお店で使う研修の中身：研修から選んだ商材、なければ困りごとに合う商材のうち中身があるもの */
+  const trainingFor = (p: OwnerProfile): RoleplayTrainingPack | null => {
+    if (fixedProduct) return getRoleplayTrainingPack(fixedProduct.id);
+    for (const prod of fitProductsOf(issueOf(p.issue))) {
+      const pack = getRoleplayTrainingPack(prod.id);
+      if (pack) return pack;
+    }
+    return null;
+  };
 
   // 本物の取材の文字起こし（お店の人の話し方の参考）を1回だけ読む
   useEffect(() => {
@@ -141,6 +199,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
     const first = steps[0];
     const opening = stepOpening(first, p);
     setProfile(p);
+    setTraining(trainingFor(p));
     // 毎回ちがう取材から選ぶ。店名・名前・電話番号などは伏せてから使う
     setSamples(pickOwnerSamples(talkSources ?? []));
     setStepIdx(0);
@@ -152,7 +211,15 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
     if (voiceOn) speak(speechTextOf(opening));
   };
 
-  const start = () => begin(resolveProfile(picks));
+  const start = () => {
+    let pk = picks;
+    // 研修から商材を選んだときは、困りごとをその商材に合うものから選ぶ
+    if (fixedProduct && pk.issue === AUTO) {
+      const cands = issuesForProduct(fixedProduct);
+      if (cands.length > 0) pk = { ...pk, issue: cands[Math.floor(Math.random() * cands.length)].id };
+    }
+    begin(resolveProfile(pk));
+  };
 
   /** 次のステップへ。最初の一言は AI を呼ばずに出す */
   const nextStep = () => {
@@ -177,13 +244,13 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
     setHistory(next);
     setDraft("");
     // ステップの最後の1回は返事を作らない（AI の呼び出しを増やさない）。次へ進むか、フィードバックへ
-    if (stepTurnsLeft(next, step, mode) <= 0) {
+    if (stepTurnsLeft(next, step, mode, scene) <= 0) {
       if (isLastStep) void finish(next);
       return;
     }
     setBusy(true);
     try {
-      const reply = await generateOwnerReply({ profile, step, history: next, samples, geminiApiKey: apiKey });
+      const reply = await generateOwnerReply({ profile, step, history: next, samples, training, geminiApiKey: apiKey });
       setHistory([...next, { role: "owner", text: reply, step }]);
       say(reply);
     } catch (e) {
@@ -211,15 +278,30 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
     const done = steps.filter((id) => h.some((m) => m.role === "rep" && m.step === id));
     setBusy(true);
     try {
-      setFeedback(
-        await generateRoleplayFeedback({
-          profile,
-          steps: done.length > 0 ? done : steps,
-          history: h,
-          fitProducts: fitProductsOf(issueOf(profile.issue)),
-          geminiApiKey: apiKey,
-        })
-      );
+      const fit = fitProductsOf(issueOf(profile.issue)).map((x) => x.name);
+      const fb = await generateRoleplayFeedback({
+        profile,
+        steps: done.length > 0 ? done : steps,
+        history: h,
+        fitProducts: fixedProduct ? [fixedProduct.name, ...fit.filter((n) => n !== fixedProduct.name)] : fit,
+        training,
+        geminiApiKey: apiKey,
+      });
+      setFeedback(fb);
+      // 練習の記録（端末に保存。会話の本文は残さない）
+      if (fb.checks && uid) {
+        const checks = Object.fromEntries(fb.checks.map((c) => [c.id, c.ok]));
+        setRecords(
+          addRoleplayRecord(uid, {
+            at: new Date().toISOString(),
+            product: fixedProduct?.name ?? `困りごと：${issueOf(profile.issue).label}`,
+            type: `${getScene(scene).label}・${profileSummary(profile)}`,
+            yes: checksYes(fb.checks),
+            checks,
+            improve: fb.improve[0] ?? "",
+          })
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "フィードバックを作れませんでした。");
     } finally {
@@ -263,7 +345,13 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
 
   /* ---------------- 設定 ---------------- */
   if (phase === "setup") {
-    const startLabel = mode === "full" ? "通しで、はじめる" : `「${stepName(partStep)}」を練習する`;
+    const startLabel =
+      scene !== "interview"
+        ? `「${getScene(scene).label}」を練習する`
+        : mode === "full"
+          ? "通しで、はじめる"
+          : `「${stepName(partStep)}」を練習する`;
+    const sceneStep = scene !== "interview" ? getStep(scene) : null;
     return (
       <div className="flex min-h-full w-full flex-col">
         <section className={`${Q_CARD} p-4 md:p-6`}>
@@ -272,16 +360,96 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
             <Speech className="h-3.5 w-3.5" aria-hidden="true" />
             ロープレ
           </span>
-          <h1 className="mt-2 text-[18px] font-semibold text-ink md:text-[22px]">取材の練習</h1>
+          <h1 className="mt-2 text-[18px] font-semibold text-ink md:text-[22px]">お店の人と話す練習</h1>
           <p className="mt-1 text-[13px] leading-[1.6] text-sub md:text-[14.5px]">
-            取材を受けてくれるお店に着いたところから始めます。相手役のAIがお店の人になって返事をします。撮影はロープレではできないので、とばします。商材は選ばず、お店の困りごとを聞き出して合うものを提案してください。
+            相手役のAIがお店の人になって返事をします。取材は、取材を受けてくれるお店に着いたところから始めます（撮影はとばします）。商材は選ばず、お店の困りごとを聞き出して合うものを提案してください。終わると、4つの基準で はい／いいえ が出ます。
           </p>
+          {fixedProduct && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="rounded-badge bg-main-soft px-2.5 py-1.5 text-[13.5px] text-main-text">
+                研修から：{fixedProduct.name}
+              </span>
+              <button type="button" onClick={() => setFixedProductId(null)} className={SUB_BTN} aria-label="研修から選んだ商材を外す">
+                <X className="h-4 w-4" aria-hidden="true" />
+                外す
+              </button>
+              <span className="w-full text-[12.5px] leading-[1.55] text-sub">
+                お店の困りごとをこの商材に合うものにして、研修の断り文句・よくある質問・言ってはいけないことを相手役と採点に使います。
+              </span>
+            </div>
+          )}
         </section>
+
+        {summary.count > 0 && (
+          <section className={`${Q_CARD} mt-3 p-4`}>
+            <QDecor tone="progress" icon={Speech} />
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-ink">これまでの練習</h2>
+              <span className="text-[13px] text-sub">{summary.count}回</span>
+            </div>
+            <div className="mt-2 grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="text-[12.5px] text-sub">直近{summary.recentYes.length}回の「はい」の数（新しい順・4つ中）</p>
+                <ol className="mt-1.5 flex gap-1.5">
+                  {summary.recentYes.map((y, i) => (
+                    <li
+                      key={i}
+                      className={`flex h-11 w-11 items-center justify-center rounded-control text-[15px] ${
+                        i === 0 ? "bg-main-soft font-semibold text-main-text" : "bg-surface-2 text-ink"
+                      }`}
+                    >
+                      {y}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <ul className="divide-y divide-line">
+                {ROLEPLAY_CHECKS.map((c) => {
+                  const r = summary.rates[c.id];
+                  return (
+                    <li key={c.id} className="flex items-center gap-2 py-1.5 text-[13px] text-ink">
+                      <span className="min-w-0 flex-1">{c.label}</span>
+                      <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                        <span className="block h-full rounded-full bg-main" style={{ width: `${r ?? 0}%` }} />
+                      </span>
+                      <span className="w-10 shrink-0 text-right text-sub">{r === null ? "―" : `${r}%`}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+        )}
 
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <section className={`${Q_CARD} p-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">1. 練習のしかた</h2>
+            <h2 className="text-[15px] font-semibold text-ink">1. 場面と練習のしかた</h2>
             <div className="mt-2 grid grid-cols-2 gap-2">
+              {ROLEPLAY_SCENES.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => setScene(sc.id)}
+                  aria-pressed={scene === sc.id}
+                  className={`${choiceClass(scene === sc.id)} py-2`}
+                >
+                  <span className="block">{sc.label}</span>
+                  <span className="block text-[12px] font-normal leading-[1.45] text-sub">{sc.hint}</span>
+                </button>
+              ))}
+            </div>
+            {sceneStep ? (
+              <div className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-[1.6] text-ink">
+                <p>ゴール：{sceneStep.goal}</p>
+                <ul className="mt-1 text-sub">
+                  {sceneStep.points.map((pt) => (
+                    <li key={pt}>・{pt}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+            <>
+            <div className="mt-3 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setMode("full")}
@@ -348,8 +516,10 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
                 );
               })}
             </ul>
+            </>
+            )}
             <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
-              話せるのは1つのステップで{stepTurnLimit(mode)}回までです。終わると、良かった点と直すところが出ます。
+              話せるのは{scene === "interview" ? "1つのステップで" : ""}{stepTurnLimit(mode, scene)}回までです。終わると、良かった点と直すところが出ます。
             </p>
             <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
               {talkSources === null
@@ -440,7 +610,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   /* ---------------- 結果 ---------------- */
   if (phase === "result" && profile) {
     const issue = issueOf(profile.issue);
-    const fit = fitProductsOf(issue);
+    const fit = fitProductsOf(issue).map((x) => x.name);
     const showIssue = checksIssue(steps) || !issueHidden;
     return (
       <div className="flex min-h-full w-full flex-col">
@@ -449,7 +619,8 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           <span className={qPill("progress")}>フィードバック</span>
           <h1 className="mt-2 text-[18px] font-semibold text-ink md:text-[22px]">{profile.storeName}</h1>
           <p className="mt-0.5 text-[13px] text-sub">
-            {mode === "full" ? "全体（通し）" : stepName(steps[0])}・{profileSummary(profile)}
+            {scene !== "interview" ? getScene(scene).label : mode === "full" ? "全体（通し）" : stepName(steps[0])}
+            {fixedProduct ? `・${fixedProduct.name}` : ""}・{profileSummary(profile)}
           </p>
 
           {showIssue && (
@@ -493,6 +664,45 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
 
           {feedback && (
             <>
+              {feedback.checks && (
+                <div className="mt-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="text-[14px] font-semibold text-ink">採点の基準</h2>
+                    <span className="text-[13px] text-sub">はい {checksYes(feedback.checks)} / 4</span>
+                  </div>
+                  <ul className="mt-1 divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
+                    {ROLEPLAY_CHECKS.map((c) => {
+                      const r = feedback.checks?.find((x) => x.id === c.id);
+                      if (!r) return null;
+                      return (
+                        <li key={c.id} className="flex gap-2.5 py-2.5 lg:border-b lg:border-line">
+                          <span
+                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                              r.ok ? "bg-contract-soft text-contract-text" : "bg-surface-2 text-sub"
+                            }`}
+                          >
+                            {r.ok ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
+                          </span>
+                          <span className="min-w-0 flex-1 text-[14px] leading-[1.55] text-ink">
+                            <span className="block">
+                              {c.label}
+                              <span className="ml-1.5 text-[12.5px] text-sub">{r.ok ? "はい" : "いいえ"}</span>
+                            </span>
+                            {r.evidence ? (
+                              <span className="mt-0.5 block text-[12.5px] text-sub">根拠：「{r.evidence}」</span>
+                            ) : (
+                              !r.ok &&
+                              c.id !== "dont" && (
+                                <span className="mt-0.5 block text-[12.5px] text-sub">会話の中に当てはまる発言がありませんでした</span>
+                              )
+                            )}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
               {feedback.issueNote && (
                 <p className="mt-3 text-[14px] leading-[1.6] text-ink">
                   <span className="text-sub">困りごとと提案：</span>
