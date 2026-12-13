@@ -23,6 +23,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { ChapterKind } from "../data/trainingLessonTypes";
+import type { DeckAudience } from "../data/trainingDeckTypes";
 
 const CHAPTER_ICON: Record<ChapterKind, LucideIcon> = {
   overview: BookOpen,
@@ -113,15 +114,12 @@ export function ChapterHero({
   shortLabel,
   title,
   lead,
-  conclusion,
 }: {
   kind: ChapterKind;
   no: number;
   shortLabel: string;
   title: string;
   lead?: string;
-  /** この章の結論（資料型の研修スライド）。lead の代わりに1行で出す */
-  conclusion?: string;
 }) {
   const Icon = CHAPTER_ICON[kind] ?? BookOpen;
   const { ref, shown } = useShown<HTMLDivElement>();
@@ -142,18 +140,56 @@ export function ChapterHero({
           第{no}章　{shortLabel}
         </p>
         <h4 className="text-xl font-bold leading-snug text-accent md:text-3xl">{title}</h4>
-        {conclusion ? (
-          <p className="mt-1.5 rounded-control bg-main-soft/60 px-3 py-1.5 text-sm leading-relaxed text-ink md:text-base">
-            <span className="mr-1.5 font-bold text-main-text">この章の結論</span>
-            {conclusion}
+        {lead && (
+          <p className="mt-1.5 inline-flex max-w-full rounded-full bg-main/10 px-3 py-1 text-sm font-semibold text-main md:text-base">
+            この章で：{lead}
           </p>
-        ) : (
-          lead && (
-            <p className="mt-1.5 inline-flex max-w-full rounded-full bg-main/10 px-3 py-1 text-sm font-semibold text-main md:text-base">
-              この章で：{lead}
-            </p>
-          )
         )}
+      </div>
+    </div>
+  );
+}
+
+const AUDIENCE_LABEL: Record<DeckAudience, string> = { store: "お店に見せる", sales: "営業用", both: "お店・営業" };
+
+/**
+ * 資料型の研修スライドの章の頭（レポート型。利用者が B 案を選んだ）：
+ * 大きな細い章番号「03」・小さな分類・見出し・この章の結論を、下の細い線で区切る。
+ */
+export function DeckHero({
+  no,
+  shortLabel,
+  title,
+  conclusion,
+  audience,
+}: {
+  no: number;
+  shortLabel: string;
+  title: string;
+  conclusion: string;
+  audience?: DeckAudience;
+}) {
+  const { ref, shown } = useShown<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className="tr-reveal mb-8 grid grid-cols-1 gap-1 border-b border-line pb-6 md:mb-10 md:grid-cols-[120px_1fr] md:gap-5 md:pb-8"
+      data-shown={shown ? "true" : undefined}
+    >
+      <div aria-hidden="true" className="text-[48px] font-light leading-[0.9] tracking-[-0.04em] text-main md:text-[72px]">
+        {String(no).padStart(2, "0")}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs tracking-[0.14em] text-sub">
+          <span className="sr-only">第{no}章　</span>
+          {shortLabel}
+          {audience ? `　／　${AUDIENCE_LABEL[audience]}` : ""}
+        </p>
+        <h4 className="mt-1.5 text-[23px] font-bold leading-snug text-ink md:text-[30px]">{title}</h4>
+        <p className="mt-2.5 max-w-[42em] text-[15px] leading-[1.8] text-sub md:text-base">
+          <span className="sr-only">この章の結論：</span>
+          {conclusion}
+        </p>
       </div>
     </div>
   );

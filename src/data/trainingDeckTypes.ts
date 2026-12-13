@@ -141,6 +141,11 @@ export interface DeckChapter {
   /** この章の結論（1行）。章の頭に出す */
   conclusion: string;
   blocks: DeckBlock[];
+  /**
+   * 今までの研修スライドの章（ChapterKind）の中身（画像・表・グラフ・リスト・FAQ など）を、この章にそのまま残す。
+   * 消さない・置き換えないため。at が "start" なら新しい部品の前、"end"（既定）なら後ろに置く。
+   */
+  keep?: { kinds: ChapterKind[]; at?: "start" | "end" };
 }
 
 export interface DeckSource {

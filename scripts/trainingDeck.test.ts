@@ -89,6 +89,14 @@ for (const deck of DECKS) {
   for (const item of deck.checklist) ok(chapterIds.has(item.chapterId), `${p}：実践チェック ${item.id} の行き先の章がある`);
 }
 
+// 出前館：今までの章の中身（画像・表・グラフ・リスト・FAQ）をすべてどこかの章に残している（消さない決まり）
+{
+  const kept = DEMAECAN_DECK.chapters.flatMap((c) => c.keep?.kinds ?? []);
+  for (const k of ["overview", "fit_and_pitch", "plans", "initial_campaign", "comparison", "flow", "objections"]) {
+    ok(kept.filter((x) => x === k).length === 1, `出前館：今までの章「${k}」の中身を1か所に残している`);
+  }
+}
+
 // 出前館：実践チェックの id は今までと同じ（保存済みのチェックを消さない）
 ok(
   JSON.stringify(DEMAECAN_DECK.checklist.map((c) => c.id)) === JSON.stringify(["overview", "fit", "price", "flow", "cautions", "counter"]),

@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { getSalesDeck } from "../data/salesDecks";
-import { ChapterHero, Reveal } from "./TrainingReveal";
+import { ChapterHero, DeckHero, Reveal } from "./TrainingReveal";
 import { SalesDeckView } from "./SalesDeckView";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
 import { formatCheckedDate, getFieldSheet } from "../data/trainingField";
@@ -24,6 +24,7 @@ import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
 import type { ChapterKind, TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterBlock } from "./TrainingChapterBlocks";
+import { ShowAllContext } from "./TrainingExpandable";
 import { QuizPanel, type QuizState } from "./TrainingPractice";
 import { useQuizSets, type ChapterLink, type QuizSetsApi } from "./TrainingQuizSets";
 import { QUIZ_BANK_SIZE, useQuizBank } from "../data/quizBank";
@@ -800,22 +801,37 @@ export function TrainingLessonView({
               <div key={c.id} className="mb-11">
                 <section
                   id={chapterElId(c.id)}
-                  className="relative scroll-mt-36 rounded-card border border-line bg-surface p-4 pb-[60px] shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
+                  className={
+                    c.conclusion
+                      ? "relative scroll-mt-36 rounded-[22px] bg-surface px-5 pt-7 pb-[64px] shadow-card sm:px-8 md:scroll-mt-32 md:px-11 md:pt-10 lg:scroll-mt-2"
+                      : "relative scroll-mt-36 rounded-card border border-line bg-surface p-4 pb-[60px] shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
+                  }
                 >
                   {/* 章の頭：大きなアイコン・見出し・この章で伝えること（1章1メッセージ） */}
-                  <ChapterHero
-                    kind={c.kind}
-                    no={i + 1}
-                    shortLabel={c.shortLabel}
-                    title={c.title}
-                    lead={c.lead}
-                    conclusion={c.conclusion}
-                  />
+                  {c.conclusion ? (
+                    // 資料型の研修スライド（レポート型）：大きな章番号・見出し・この章の結論
+                    <DeckHero no={i + 1} shortLabel={c.shortLabel} title={c.title} conclusion={c.conclusion} audience={c.audience} />
+                  ) : (
+                    <ChapterHero kind={c.kind} no={i + 1} shortLabel={c.shortLabel} title={c.title} lead={c.lead} />
+                  )}
                   {/* 章の中身の幅で並びを切り替えるための @container（section には付けない） */}
-                  <div className="@container space-y-3">
+                  <div className={`@container ${c.conclusion ? "space-y-10 md:space-y-12" : "space-y-3"}`}>
                     {c.blocks.filter((b) => b.type !== "quiz").map((b, bi) => (
-                      <Reveal key={bi} delayMs={Math.min(bi, 3) * 90}>
-                        <ChapterBlock block={b} material={material} visualSlides={visualSlides} sources={lesson.sources} />
+                      <Reveal
+                        key={bi}
+                        delayMs={Math.min(bi, 3) * 90}
+                        className={c.conclusion && b.type !== "deck" ? "gurupo-report-legacy" : ""}
+                      >
+                        {/* 資料型の章では「もっと見る」を使わず全部出す（今までの中身を奥に隠さない） */}
+                        <ShowAllContext.Provider value={!!c.conclusion}>
+                          <ChapterBlock
+                            block={b}
+                            material={material}
+                            visualSlides={visualSlides}
+                            sources={lesson.sources}
+                            report={!!c.conclusion}
+                          />
+                        </ShowAllContext.Provider>
                       </Reveal>
                     ))}
                     {/* まとめ・振り返り：要点のあとにクイズの入口（クイズは実践チェック欄のクイズタブだけ。spec §11 案A） */}

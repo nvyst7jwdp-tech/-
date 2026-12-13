@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 /** 閉じる動きの長さ（index.css の .tr-expand-out と同じ） */
@@ -6,6 +6,11 @@ const CLOSE_MS = 180;
 
 const reducedMotion = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * true のあいだは「もっと見る」を使わず全部の行を出す（資料型の研修スライドでは、今までの中身を奥に隠さない決まり）。
+ */
+export const ShowAllContext = createContext(false);
 
 /**
  * 最初の previewCount 件だけ見せ、「もっと見る（あとN件）」で残りを出すリスト。
@@ -35,7 +40,8 @@ export function ExpandableList<T>({
   }, []);
   const autoId = useId();
   const listId = `${idPrefix}-${autoId.replace(/:/g, "")}`;
-  const limit = Math.max(0, previewCount);
+  const showAll = useContext(ShowAllContext);
+  const limit = showAll ? items.length : Math.max(0, previewCount);
   const rest = items.length - limit;
   const canExpand = rest > 0;
 
