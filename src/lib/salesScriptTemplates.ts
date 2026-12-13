@@ -10,7 +10,7 @@
  * DM は「取材のお願い」の形（利用者が実際に送った文を手本にした）。固定の文（名乗り・地域密着で無料の取材・撮影・
  * 写真や動画の提供と個人のグルメSNS・まだ成長途中・詳しい取材内容を送ってよいかの確認）と、お店ごとに書く2段落目からなる。
  * 2段落目は DM でいちばん長くする。文の形はテンプレで固定し、AI が書くのは、お店のこだわりを具体的に書いた短い言い方（情報源の名前つき・2〜4個）と
- * 取材したいことだけ：きっかけの1行 →「{情報源}では{こだわり}、{情報源}では{こだわり}を拝見し、{店名}様のこだわりがとても印象的でした。」→ 取材したいこと。
+ * 取材したいことだけ：きっかけの1行 → こだわりを1行に1つ（「{情報源}では、{こだわり}」を最低3行）→「といった点を拝見し、{店名}様のこだわりがとても印象的でした。」→ 取材したいこと。
  * メール・テレアポは、今までの掲載のご案内のまま（費用の説明は入れない）。
  * 名乗りは「ぐるポ」編集部の{ログイン中の営業担当の名前}。
  */
@@ -135,7 +135,11 @@ function tidyPoint(source: string, text: string): DmPoint | null {
   return s && t ? { source: s, text: t } : null;
 }
 
-/** AI が返した配列を、こだわりの一覧にする（最大4個） */
+/** DM に入れるこだわりの数：最低3個（AI にはそう書かせる）、最大5個 */
+export const POINTS_MIN = 3;
+export const POINTS_MAX = 5;
+
+/** AI が返した配列を、こだわりの一覧にする（最大5個） */
 export function tidyPoints(raw: unknown): DmPoint[] {
   if (!Array.isArray(raw)) return [];
   const out: DmPoint[] = [];
@@ -144,7 +148,7 @@ export function tidyPoints(raw: unknown): DmPoint[] {
     const p = tidyPoint(String(o.source ?? ""), String(o.text ?? ""));
     if (p && !out.some((x) => x.source === p.source && x.text === p.text)) out.push(p);
   }
-  return out.slice(0, 4);
+  return out.slice(0, POINTS_MAX);
 }
 
 /** 入力欄に出す形（1行に1つ「情報源：こだわり」） */
@@ -161,24 +165,19 @@ export function parsePoints(text: string | undefined): DmPoint[] {
     const p = tidyPoint(m[1], m[2]);
     if (p) out.push(p);
   }
-  return out.slice(0, 4);
+  return out.slice(0, POINTS_MAX);
 }
 
-/** 「公式サイトでは〜、Googleの口コミでは〜」の形にする。同じ情報源は1つにまとめる（A、BやC） */
-function joinPoints(points: DmPoint[]): string {
-  const order: string[] = [];
-  const by = new Map<string, string[]>();
-  for (const p of points) {
-    if (!by.has(p.source)) { by.set(p.source, []); order.push(p.source); }
-    by.get(p.source)!.push(p.text);
-  }
-  return order
-    .map((src) => {
-      const t = by.get(src)!;
-      const joined = t.length <= 1 ? t[0] : `${t.slice(0, -1).join("、")}や${t[t.length - 1]}`;
-      return `${src}では${joined}`;
+/** こだわりを1行に1つ：「公式サイトでは、〜」。同じ情報源が続くときは、2行目以降を「同じく公式サイトでは、〜」にする */
+function pointLines(points: DmPoint[]): string {
+  const seen = new Set<string>();
+  return points
+    .map((p) => {
+      const head = seen.has(p.source) ? `同じく${p.source}では` : `${p.source}では`;
+      seen.add(p.source);
+      return `${head}、${p.text}`;
     })
-    .join("、");
+    .join("\n");
 }
 
 function tidyContact(text: string): string {
@@ -199,8 +198,10 @@ function seen(o: IntroOptions): string {
 function dmIntro(o: IntroOptions, store: string, reason: string, points: DmPoint[], angle: string): string {
   if (!o.choice) return NOT_CHOSEN;
   if (!reason) return NO_REASON;
-  const seen = points.length > 0 ? joinPoints(points) : reason;
-  const impression = `${seen}を拝見し、${store}様のこだわりがとても印象的でした。`;
+  const impression =
+    points.length > 0
+      ? `${pointLines(points)}\nといった点を拝見し、${store}様のこだわりがとても印象的でした。`
+      : `${reason}を拝見し、${store}様のこだわりがとても印象的でした。`;
   const ask = angle ? `${angle}を取材したく、ご連絡いたしました。` : "ぜひ取材させていただきたく、ご連絡いたしました。";
   switch (o.choice) {
     case "sns":

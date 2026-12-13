@@ -28,8 +28,10 @@ import {
 import {
   INTRO_CHOICES,
   buildSalesScripts,
+  POINTS_MIN,
   formatPoints,
   isIntroChosen,
+  parsePoints,
   type IntroChoice,
   type IntroOptions,
 } from "../lib/salesScriptTemplates";
@@ -256,7 +258,7 @@ function IntroChooser({
       {intro.choice && showAngle && (
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-sub">
-            お店のこだわり（DMの2段落目に入ります。1行に1つ、「情報源：こだわり」の形。「公式サイトでは〜、Googleの口コミでは〜」の文になります。直せます）
+            お店のこだわり（DMの2段落目に、1行に1つ入ります。「情報源：こだわり」の形で、最低3行。直せます）
           </span>
           <textarea
             rows={5}
@@ -265,6 +267,11 @@ function IntroChooser({
             onChange={(e) => onChange({ points: e.target.value })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
+          {parsePoints(intro.points).length < POINTS_MIN && (
+            <span className="block text-[11px] font-medium text-warning-text">
+              こだわりが{POINTS_MIN}行に足りません。口コミや公式サイトで見つけたことを足してください。
+            </span>
+          )}
         </label>
       )}
       {intro.choice && showAngle && (

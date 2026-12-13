@@ -2,6 +2,8 @@ import {
   areaFromAddress,
   buildSalesScripts,
   tidyAngle,
+  POINTS_MAX,
+  POINTS_MIN,
   formatPoints,
   parsePoints,
   tidyPoints,
@@ -54,14 +56,14 @@ const pts = [
 ];
 const rich = buildSalesScripts({ slots: { ...slots, points: pts, angle: "備長炭の火入れ" }, intro: { ...base, choice: "review" }, salesRepName: "山田", storeName: "炭火 たなか", address: "福岡県福岡市城南区堤2丁目1-1" });
 const paras = rich.dm.split("\n\n");
-ok("DM：こだわり（複数の情報源）がテンプレの文に入る", paras[1].includes("公式サイトでは備長炭で一本ずつ焼き上げる朝びき鶏の串、Googleの口コミでは焼き加減とタレの香ばしさ、食べログでは店主と話せるカウンター席の落ち着いた空間を拝見し、炭火 たなか様のこだわりがとても印象的でした。"), paras[1]);
+ok("DM：こだわりが1行に1つ、最低3行入る", paras[1].includes("公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミでは、焼き加減とタレの香ばしさ\n食べログでは、店主と話せるカウンター席の落ち着いた空間\nといった点を拝見し、炭火 たなか様のこだわりがとても印象的でした。"), paras[1]);
 ok("DM：2段落目の形（きっかけ→こだわり→取材したいこと）", paras[1].startsWith("口コミでお店の評判を拝見し、ご連絡しました！\n") && paras[1].endsWith("\n備長炭の火入れを取材したく、ご連絡いたしました。"), paras[1]);
 ok("DM：2段落目がDMでいちばん長い", paras[1].length === Math.max(...paras.map((x) => x.length)), paras.map((x) => x.length));
-ok("DM：同じ情報源は1つにまとめる（A、BやC）", buildSalesScripts({ slots: { ...slots, points: [{ source: "公式サイト", text: "A" }, { source: "公式サイト", text: "B" }, { source: "公式サイト", text: "C" }] }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("公式サイトではA、BやCを拝見し、"));
-ok("DM：こだわりが1つだけでも成り立つ", buildSalesScripts({ slots: { ...slots, points: [pts[0]] }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("公式サイトでは備長炭で一本ずつ焼き上げる朝びき鶏の串を拝見し、店様のこだわりがとても印象的でした。"));
+ok("DM：同じ情報源が続くときは、2行目以降を「同じく〜では」にする", buildSalesScripts({ slots: { ...slots, points: [{ source: "公式サイト", text: "A" }, { source: "公式サイト", text: "B" }, { source: "公式サイト", text: "C" }] }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("公式サイトでは、A\n同じく公式サイトでは、B\n同じく公式サイトでは、C\nといった点を拝見し、"));
+ok("DM：こだわりが1つだけでも成り立つ（最低3行は AI への指示で守らせる）", buildSalesScripts({ slots: { ...slots, points: [pts[0]] }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串\nといった点を拝見し、店様のこだわりがとても印象的でした。"));
 const edited = buildSalesScripts({ slots: { ...slots, points: pts }, intro: { ...base, points: "公式サイト：季節の土鍋ごはん\nメモだけの行\n食べログ：ひとり席" }, salesRepName: "山田", storeName: "店" }).dm;
-ok("DM：営業担当が直したこだわりを優先（「：」が無い行は無視）", edited.includes("公式サイトでは季節の土鍋ごはん、食べログではひとり席を拝見し、") && !edited.includes("備長炭"));
-ok("formatPoints／parsePoints／tidyPoints", formatPoints(pts) === "公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ\n食べログ：店主と話せるカウンター席の落ち着いた空間" && parsePoints(formatPoints(pts)).length === 3 && tidyPoints([{ source: "公式サイトでは", text: "炭火の串が魅力。" }, { source: "", text: "x" }, 5])[0].text === "炭火の串" && tidyPoints("x").length === 0 && tidyPoints(Array.from({ length: 9 }, (_, i) => ({ source: "s", text: `t${i}` }))).length === 4);
+ok("DM：営業担当が直したこだわりを優先（「：」が無い行は無視）", edited.includes("公式サイトでは、季節の土鍋ごはん\n食べログでは、ひとり席\nといった点を拝見し、") && !edited.includes("備長炭"));
+ok("formatPoints／parsePoints／tidyPoints", formatPoints(pts) === "公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ\n食べログ：店主と話せるカウンター席の落ち着いた空間" && parsePoints(formatPoints(pts)).length === 3 && tidyPoints([{ source: "公式サイトでは", text: "炭火の串が魅力。" }, { source: "", text: "x" }, 5])[0].text === "炭火の串" && tidyPoints("x").length === 0 && tidyPoints(Array.from({ length: 9 }, (_, i) => ({ source: "s", text: `t${i}` }))).length === POINTS_MAX && POINTS_MIN === 3);
 ok("DM：固定の文（3・4・5・6）は、魅力の文が変わっても同じ", paras.slice(2).join("\n\n") === a.dm.split("\n\n").slice(2).join("\n\n"));
 ok("DM：店名は2段落目の「◯◯様のこだわり」の1か所だけ", (a.dm.match(/炭火 たなか/g) ?? []).length === 1 && a.dm.split("\n\n")[1].includes("炭火 たなか様のこだわり"), a.dm);
 ok("tidyAngle", tidyAngle("「お茶と器の組み合わせ方」を取材したく。") === "お茶と器の組み合わせ方" && tidyAngle("火入れのこだわり") === "火入れのこだわり");
