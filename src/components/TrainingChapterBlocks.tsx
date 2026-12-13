@@ -505,11 +505,14 @@ export function ChapterBlock({
   material,
   visualSlides,
   sources,
+  report,
 }: {
   block: Block;
   material: ProductTrainingMaterial;
   visualSlides: VisualSlides;
   sources?: import("../data/trainingLessonTypes").Source[];
+  /** 資料型の研修スライド（レポート型）の中で出すとき。画像を同じ大きさで横に並べる */
+  report?: boolean;
 }) {
   switch (block.type) {
     case "text":
@@ -546,7 +549,7 @@ export function ChapterBlock({
       return <BundleView bundle={block.bundle} />;
     case "image":
       // 該当スライド番号の画像がなければ何も出ない
-      return <TrainingVisualSlide slides={visualSlides} slideNo={block.slideNo} />;
+      return <TrainingVisualSlide slides={visualSlides} slideNo={block.slideNo} report={report} />;
     case "callout": {
       const { box, Icon } = CALLOUT_STYLE[block.tone];
       return (
@@ -607,7 +610,7 @@ export function ChapterBlock({
       // クイズは実践チェック欄のクイズタブだけで出す（spec §11 案A）。章の中には出さない（入口の行は「まとめ・振り返り」の章の頭）
       return null;
     case "references":
-      return <ReferenceList material={material} sources={sources} />;
+      return <ReferenceList material={material} sources={block.fromMaterial ? undefined : sources} />;
     case "deck":
       return <DeckBlockView block={block.block} sources={sources ?? []} />;
     case "needsConfirmation":

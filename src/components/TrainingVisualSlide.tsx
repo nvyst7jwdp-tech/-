@@ -63,7 +63,16 @@ function hostLabel(url: string): string {
  * 研修スライドの「公式ビジュアル」ブロック。
  * 素材がない項目・スライドでは何も表示しない（既存のスライド表示のまま）。
  */
-export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[] | null; slideNo: number }) {
+export function TrainingVisualSlide({
+  slides,
+  slideNo,
+  report,
+}: {
+  slides: VisualSlide[] | null;
+  slideNo: number;
+  /** レポート型（資料型の研修スライド）：枠なし・同じ大きさで横に並べる（3枚なら3列。スマホは1列） */
+  report?: boolean;
+}) {
   const [zoom, setZoom] = useState<VisualImage | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const openZoom = (img: VisualImage) => {
@@ -79,15 +88,22 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
   const slide = slides?.find((s) => s.no === slideNo);
   if (!slide || slide.images.length === 0) return null;
 
+  const n = slide.images.length;
+  const gridClass = report
+    ? `grid grid-cols-1 gap-x-6 gap-y-5 ${n >= 3 ? "@xl:grid-cols-3" : n === 2 ? "@xl:grid-cols-2" : ""}`
+    : `grid grid-cols-1 gap-3 ${n > 1 ? "md:grid-cols-2" : ""}`;
   return (
-    <section className="mb-4 space-y-3 rounded-card border border-main/40 bg-surface p-3 sm:p-4">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-main-text">
+    <section className={report ? "space-y-3" : "mb-4 space-y-3 rounded-card border border-main/40 bg-surface p-3 sm:p-4"}>
+      <div className={report ? "flex items-center gap-1.5 text-xs tracking-[0.14em] text-sub" : "flex items-center gap-1.5 text-xs font-semibold text-main-text"}>
         <ImageIcon className="h-4 w-4" />
         <span>公式ビジュアル：{slide.title}</span>
       </div>
-      <div className={`grid grid-cols-1 gap-3 ${slide.images.length > 1 ? "md:grid-cols-2" : ""}`}>
+      <div className={gridClass}>
         {slide.images.map((img) => (
-          <figure key={img.src} className="overflow-hidden rounded-control border border-line bg-surface-2">
+          <figure
+            key={img.src}
+            className={report ? "flex flex-col overflow-hidden rounded-control bg-surface-2/50" : "overflow-hidden rounded-control border border-line bg-surface-2"}
+          >
             <button
               type="button"
               onClick={() => openZoom(img)}
@@ -99,11 +115,11 @@ export function TrainingVisualSlide({ slides, slideNo }: { slides: VisualSlide[]
                 alt={img.caption.slice(0, 60)}
                 loading="lazy"
                 decoding="async"
-                className="mx-auto max-h-64 w-full object-contain"
+                className={report ? "mx-auto aspect-[4/3] w-full object-contain p-2" : "mx-auto max-h-64 w-full object-contain"}
               />
             </button>
-            <figcaption className="space-y-1.5 p-2.5">
-              <p className="text-[13px] font-semibold leading-relaxed text-ink">{img.caption}</p>
+            <figcaption className={report ? "space-y-1.5 bg-surface px-0.5 pt-2.5 pb-1" : "space-y-1.5 p-2.5"}>
+              <p className={report ? "text-sm leading-relaxed text-ink" : "text-[13px] font-semibold leading-relaxed text-ink"}>{img.caption}</p>
               {img.sources.length > 0 && (
                 <p className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-sub">
                   <span className="font-semibold">出典</span>

@@ -191,7 +191,7 @@ export type Block =
   | { type: "beforeAfter"; items?: BeforeAfterItem[] } // items が無い従来データは先頭の1組を出す
   | { type: "faq" }
   | { type: "quiz" }
-  | { type: "references" }
+  | { type: "references"; fromMaterial?: boolean } // fromMaterial：資料型でも商材データの参考リンク（YouTube・検索など）を出す
   | { type: "needsConfirmation" }
   | { type: "chart"; chart: TrainingChart } // 横棒グラフ（公式以外のデータ・公式の金額からの計算）
   | { type: "deck"; block: import("./trainingDeckTypes").DeckBlock }; // 資料型の研修スライドの部品

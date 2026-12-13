@@ -5,7 +5,6 @@ import type { TrainingDeck } from "./trainingDeckTypes";
 
 const D = "2026-12-13";
 const OTHER = "2026-11-29";
-const IMG = "/training-visuals/prod-1-1";
 
 export const DEMAECAN_DECK: TrainingDeck = {
   productId: "prod-1-1",
@@ -48,6 +47,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "出前館をひと目で",
       shortLabel: "概要",
       conclusion: "初期費用・月額運営費用0円で始められ、注文が入った分だけ手数料がかかる出前のサービス",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["overview"] },
       blocks: [
         {
           type: "kpis",
@@ -85,14 +86,6 @@ export const DEMAECAN_DECK: TrainingDeck = {
               sourceIds: ["dc-merit"],
               notes: ["2025年は見込み。もとになった調査の名前は公式ページに書かれていない"],
             },
-          ],
-        },
-        {
-          type: "images",
-          items: [
-            { src: `${IMG}/s1_1.webp`, caption: "飲食店向けの出前のサービス", sourceUrl: "https://service.demae-can.co.jp/restaurant/", sourceLabel: "出前館 出店のご案内" },
-            { src: `${IMG}/s2_1.png`, caption: "加盟店の数の移り変わり（2019〜2022年）", sourceUrl: "https://service.demae-can.co.jp/restaurant/advantage/", sourceLabel: "出前館 当社の強み" },
-            { src: `${IMG}/s2_2.png`, caption: "1日に使う人の割合（DAUシェア。自社調査）", sourceUrl: "https://service.demae-can.co.jp/restaurant/advantage/", sourceLabel: "出前館 当社の強み" },
           ],
         },
       ],
@@ -140,14 +133,6 @@ export const DEMAECAN_DECK: TrainingDeck = {
           ],
           sourceIds: ["dc-cost"],
         },
-        {
-          type: "images",
-          items: [
-            { src: `${IMG}/s3_3.webp`, caption: "配達のしかたは2つから選べる", sourceUrl: "https://service.demae-can.co.jp/restaurant/advantage/plan/", sourceLabel: "出前館 選べる配達プラン" },
-            { src: `${IMG}/s3_2.webp`, caption: "注文を受けるタブレット", sourceUrl: "https://service.demae-can.co.jp/restaurant/cost/", sourceLabel: "出前館 出店費用" },
-            { src: `${IMG}/s5_2.png`, caption: "毎月の精算のしくみ", sourceUrl: "https://service.demae-can.co.jp/restaurant/cost/", sourceLabel: "出前館 出店費用" },
-          ],
-        },
       ],
     },
 
@@ -159,6 +144,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "かかる費用の一覧",
       shortLabel: "費用の一覧",
       conclusion: "決まってかかるのは、タブレットを借りるときの月2,000円（税抜）だけ。あとは注文の分だけ",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["plans"] },
       blocks: [
         {
           type: "table",
@@ -191,6 +178,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "向いているお店・出店の条件",
       shortLabel: "向いているお店",
       conclusion: "席を増やさずに売上を足したいお店に向く。出店には決まった条件がある",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["fit_and_pitch"] },
       blocks: [
         {
           type: "cards",
@@ -235,6 +224,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "申込から使い始めるまで",
       shortLabel: "申込〜開始",
       conclusion: "3つの手順で始められる。かかる日数は公式に書かれていないので、申込のときに確かめる",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["flow"] },
       blocks: [
         {
           type: "steps",
@@ -248,30 +239,17 @@ export const DEMAECAN_DECK: TrainingDeck = {
           sourceIds: ["dc-start"],
         },
         {
-          type: "split",
-          left: [
-            {
-              type: "points",
-              title: "準備するもの",
-              items: [
-                "店舗の基本情報",
-                "店舗のロゴ画像",
-                "メニュー表・メニューの画像",
-                "営業許可証",
-                "配達エリア（自社配達のときだけ）",
-                "酒類販売業免許（お酒を出すときだけ）",
-              ],
-              sourceIds: ["dc-start"],
-            },
+          type: "points",
+          title: "準備するもの",
+          items: [
+            "店舗の基本情報",
+            "店舗のロゴ画像",
+            "メニュー表・メニューの画像",
+            "営業許可証",
+            "配達エリア（自社配達のときだけ）",
+            "酒類販売業免許（お酒を出すときだけ）",
           ],
-          right: [
-            {
-              type: "images",
-              items: [
-                { src: `${IMG}/s3_1.webp`, caption: "出店は3つの手順", sourceUrl: "https://service.demae-can.co.jp/restaurant/start-guide/", sourceLabel: "出前館 出店の流れ" },
-              ],
-            },
-          ],
+          sourceIds: ["dc-start"],
         },
       ],
     },
@@ -284,6 +262,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "プランと費用を比べる",
       shortLabel: "プラン・費用の比較",
       conclusion: "配る人がいなければ配達代行、自店で配れるなら自社配達。条件に合えば最初の3か月はキャンペーン",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["initial_campaign"] },
       blocks: [
         {
           type: "table",
@@ -368,6 +348,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "他の出前サービスと比べる",
       shortLabel: "他社との比較",
       conclusion: "公式で確かめられたことだけを並べる。分からないところは「要確認」として商談前に調べる",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["comparison"] },
       blocks: [
         {
           type: "table",
@@ -529,6 +511,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
       title: "断り文句と返し方",
       shortLabel: "断り文句",
       conclusion: "否定せずに受け止め、公式の事実で返す。分からないことはその場で約束しない",
+      // 今までの章の中身（画像・表・グラフ・リストなど）をこの章に残す
+      keep: { kinds: ["objections"] },
       blocks: [
         {
           type: "objections",

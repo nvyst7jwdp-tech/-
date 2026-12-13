@@ -207,16 +207,39 @@ function hasBundleData(blocks: Block[]): boolean {
  * 資料型の研修スライド（trainingDeck*.ts）がある商材は、その章を並べ、最後に「まとめ・振り返り」と「出典と要確認事項」を足す。
  * まとめの章にはクイズと実践チェックの入口が出る（今までと同じ）。
  */
+/** 今までの章の中身（buildTrainingLesson と同じ組み立て）。資料型でも消さずに残すために使う。「準備中」は除く */
+function legacyChapterBlocks(kind: ChapterKind, m: ProductTrainingMaterial, checklist: PracticeCheckItem[]): Block[] {
+  const base = [...(getFiberChapterContent(m.productId, kind) ?? blocksFor(kind, m)), ...chartBlocksFor(m.productId, kind)];
+  const blocks: Block[] =
+    kind === "overview"
+      ? [
+          ...goalBlock(m, checklist),
+          ...(m.genreSummary ? ([{ type: "genreSummary", body: m.genreSummary }] as Block[]) : []),
+          ...base,
+        ]
+      : base;
+  return blocks
+    .filter((b) => b.type !== "pending")
+    .map((b) => (b.type === "references" ? ({ type: "references", fromMaterial: true } as Block) : b));
+}
+
 function lessonFromDeck(material: ProductTrainingMaterial, deck: TrainingDeck): TrainingLesson {
-  const chapters: Chapter[] = deck.chapters.map((c) => ({
-    id: c.id,
-    kind: c.kind,
-    title: c.title,
-    shortLabel: c.shortLabel,
-    conclusion: c.conclusion,
-    audience: c.audience,
-    blocks: c.blocks.map((block) => ({ type: "deck", block }) as Block),
-  }));
+  const checklist: PracticeCheckItem[] = deck.checklist.map((c) => ({ id: c.id, label: c.label, relatedChapterId: c.chapterId }));
+  const chapters: Chapter[] = deck.chapters.map((c) => {
+    const fresh = c.blocks.map((block) => ({ type: "deck", block }) as Block);
+    const kept = (c.keep?.kinds ?? []).flatMap((k) => legacyChapterBlocks(k, material, checklist));
+    return {
+      id: c.id,
+      kind: c.kind,
+      title: c.title,
+      shortLabel: c.shortLabel,
+      conclusion: c.conclusion,
+      audience: c.audience,
+      blocks: c.keep?.at === "start" ? [...kept, ...fresh] : [...fresh, ...kept],
+    };
+  });
+  const keptSummary = legacyChapterBlocks("summary", material, checklist);
+  const keptSources = legacyChapterBlocks("quiz_sources", material, checklist);
   chapters.push(
     {
       id: `${CHAPTER_ID_PREFIX}summary`,
@@ -225,7 +248,13 @@ function lessonFromDeck(material: ProductTrainingMaterial, deck: TrainingDeck): 
       shortLabel: "まとめ",
       conclusion: "要点を振り返り、クイズと実践チェックで覚えたかを確かめる",
       audience: "both",
-      blocks: deck.summary.length > 0 ? [{ type: "keypoint", items: deck.summary }] : [],
+      // 今までの要点（強調マークつき）を残し、そのあとに資料型の要点を足す
+      blocks: [
+        ...keptSummary,
+        ...(deck.summary.length > 0
+          ? ([{ type: keptSummary.length > 0 ? "bullets" : "keypoint", ...(keptSummary.length > 0 ? { title: "あわせて押さえること" } : {}), items: deck.summary }] as Block[])
+          : []),
+      ],
     },
     {
       id: `${CHAPTER_ID_PREFIX}quiz_sources`,
@@ -239,13 +268,15 @@ function lessonFromDeck(material: ProductTrainingMaterial, deck: TrainingDeck): 
         ...(deck.toConfirm.length > 0
           ? ([{ type: "bullets", title: "商談の前に確かめること（要確認）", items: deck.toConfirm, tone: "warning" }] as Block[])
           : []),
+        // 今までの参考リンク（公式・YouTube・検索・SNS）と要確認事項も残す
+        ...keptSources,
       ],
     },
   );
   return {
     productId: material.productId,
     chapters,
-    practice: { checklist: deck.checklist.map((c) => ({ id: c.id, label: c.label, relatedChapterId: c.chapterId })) },
+    practice: { checklist },
     sources: deck.sources.map((s) => ({ ...s })),
     quizzes: getFiberQuizzes(material.productId),
   };
