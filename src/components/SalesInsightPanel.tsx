@@ -34,6 +34,7 @@ import {
   parsePoints,
   type IntroChoice,
   type IntroOptions,
+  vagueWordsIn,
 } from "../lib/salesScriptTemplates";
 import { loadMailSignature, onMailSignatureChange } from "../services/mailSignatureStore";
 
@@ -184,6 +185,9 @@ function IntroChooser({
   aiPoints,
   showSnsKind,
   showAngle,
+  outdated,
+  reanalyzing,
+  onReanalyze,
   onChange,
 }: {
   intro: IntroOptions;
@@ -192,8 +196,13 @@ function IntroChooser({
   aiPoints: string;
   showSnsKind: boolean;
   showAngle: boolean;
+  /** 前の形で作った営業情報（こだわり・取材したいことが無い） */
+  outdated: boolean;
+  reanalyzing: boolean;
+  onReanalyze: () => void;
   onChange: (patch: Partial<IntroOptions>) => void;
 }) {
+  const vague = vagueWordsIn(intro.highlight || aiHighlight);
   const pill = (on: boolean) =>
     `min-h-[44px] rounded-control border px-3 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
       on ? "border-main bg-main-soft font-semibold text-main-text" : "border-line bg-surface font-medium text-ink"
@@ -253,7 +262,28 @@ function IntroChooser({
             onChange={(e) => onChange({ highlight: e.target.value.replace(/\n/g, "") })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
+          {vague.length > 0 && (
+            <span className="block text-[11px] font-medium text-warning-text">
+              「{vague.join("」「")}」はどのお店にも言える言葉です。料理の名前・食材・作り方・お店の形など、このお店だけのことに直すと伝わります。
+            </span>
+          )}
         </label>
+      )}
+      {intro.choice && showAngle && outdated && (
+        <div className="flex flex-col gap-2 rounded-control bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[11px] leading-relaxed text-sub">
+            前に作った営業情報です。「作り直す」を押すと、選んだ理由を作り直し、お店のこだわりと取材したいことも作ります。
+          </p>
+          <button
+            type="button"
+            disabled={reanalyzing}
+            onClick={onReanalyze}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${reanalyzing ? "animate-spin motion-reduce:animate-none" : ""}`} />
+            <span>作り直す</span>
+          </button>
+        </div>
       )}
       {intro.choice && showAngle && (
         <label className="block space-y-1">
@@ -335,6 +365,7 @@ export function SalesInsightPanel({
   // AI が書くのはお店ごとの部分だけ（名乗りやきっかけは表示のときに入れる）ので、お店ごとに覚える
   const cacheKey = `v8:${target.placeId || target.id}:${target.name}`;
   const reloadNonce = reload.key === cacheKey ? reload.n : 0;
+  const reanalyze = () => setReload((r) => ({ key: cacheKey, n: (r.key === cacheKey ? r.n : 0) + 1 }));
   // 連絡先とリンク：呼び出し元が取ったものがあればそれを使い、無ければここで取る
   const [ownLinks, setOwnLinks] = useState<StoreLinksProp | null>(null);
   const linkKey = `${target.placeId || target.id}:${target.name}`;
@@ -560,7 +591,7 @@ export function SalesInsightPanel({
         <button
           type="button"
           disabled={loading}
-          onClick={() => setReload((r) => ({ key: cacheKey, n: (r.key === cacheKey ? r.n : 0) + 1 }))}
+          onClick={reanalyze}
           className="inline-flex min-h-[32px] items-center gap-1 rounded-badge border border-line bg-surface px-2.5 text-[11px] font-semibold text-sub active:opacity-80 disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
@@ -677,6 +708,9 @@ export function SalesInsightPanel({
                     aiPoints={formatPoints(insight.slots.points)}
                     showSnsKind={scriptTab !== "dm"}
                     showAngle={scriptTab === "dm"}
+                    outdated={!Array.isArray(insight.slots.points) && !insight.slots.angle}
+                    reanalyzing={loading}
+                    onReanalyze={reanalyze}
                     onChange={updateIntro}
                   />
                   <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">

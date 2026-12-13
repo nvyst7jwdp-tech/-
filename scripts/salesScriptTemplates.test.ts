@@ -10,6 +10,7 @@ import {
   isIntroChosen,
   limitSentences,
   tidyHighlight,
+  vagueWordsIn,
   type IntroOptions,
 } from "../src/lib/salesScriptTemplates.ts";
 
@@ -109,6 +110,10 @@ ok("登録した署名の URL だけ出す", signed.emailBody.includes("URL：ht
 ok("埋め忘れの {} が残らない", !/[{}]/.test(a.dm + a.emailBody + a.teleapo));
 ok("limitSentences", limitSentences("あ。い！う？え。") === "あ。い！");
 ok("tidyHighlight", tidyHighlight("「炭火のつくね」がとても魅力的です。") === "炭火のつくね" && tidyHighlight("つくねが魅力") === "つくね");
+
+// どのお店にも言える言葉を見つける
+ok("あいまいな言葉を見つける", vagueWordsIn("ケーキ屋さん並みに美味しいケーキと、種類豊富で満足感のある食事").join(",") === "美味しい,種類豊富,満足感,並み");
+ok("具体的な文には何も出さない", vagueWordsIn("朝びき鶏を備長炭で焼く串と、カウンター8席だけの店内").length === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
