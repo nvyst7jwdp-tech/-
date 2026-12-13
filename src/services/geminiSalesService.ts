@@ -41,12 +41,17 @@ export interface SalesReason {
   source: string;
 }
 
+/** いまの指示の版。選んだ理由・こだわり・取材したいことの書き方を変えたら1つ上げる */
+export const SALES_PROMPT_VERSION = 2;
+
 export interface SalesInsightResult {
   /** このお店を選んだ理由（根拠つき、2〜3個）。古い保存分には無い */
   reasons?: SalesReason[];
   strengths: string[];
   /** 悪いところ・改善点。営業文には入れず、黄色いメモ欄にだけ出す */
   challenges: string[];
+  /** どの指示で作ったか。古い指示で作った保存は、開いたときに自動で作り直す */
+  promptVersion?: number;
   /** AI が書いた3カ所（魅力に感じたところ・いいところ・担当者名）。文はパネルで、選んだきっかけと合わせて組み立てる */
   slots: ScriptSlots;
 }
@@ -372,5 +377,5 @@ ${siteText}
         .slice(0, 3)
     : [];
 
-  return { strengths, challenges, slots, reasons };
+  return { strengths, challenges, slots, reasons, promptVersion: SALES_PROMPT_VERSION };
 }

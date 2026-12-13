@@ -23,6 +23,7 @@ import {
   generateSalesInsight,
   type SalesMaterial,
   type PlaceSalesDetails,
+  SALES_PROMPT_VERSION,
   type SalesInsightResult,
 } from "../services/geminiSalesService";
 import {
@@ -109,10 +110,20 @@ export interface SalesInsightTarget {
   placeId?: string;
 }
 
+type AiFields = Pick<IntroOptions, "highlight" | "angle" | "points">;
+
 type CachedInsight = { details: PlaceSalesDetails; insight: SalesInsightResult | null; error?: string };
 
 /** 開いている間の覚え（エラーも含む） */
 const insightCache = new Map<string, CachedInsight>();
+
+/** 前の指示で作った文を、開いている間に自動で作り直したお店（1回だけにする） */
+const autoRefreshed = new Set<string>();
+
+/** 前の指示で作った文か（選んだ理由・こだわり・取材したいことの書き方が古い） */
+function isOldInsight(insight: SalesInsightResult): boolean {
+  return (insight.promptVersion ?? 1) < SALES_PROMPT_VERSION;
+}
 
 /**
  * 作った営業文は、この端末にお店ごとに保存する（開き直しても一瞬で出す。「再分析」を押したときだけ作り直す）。
@@ -272,7 +283,7 @@ function IntroChooser({
       {intro.choice && showAngle && outdated && (
         <div className="flex flex-col gap-2 rounded-control bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[11px] leading-relaxed text-sub">
-            前に作った営業情報です。「作り直す」を押すと、選んだ理由を作り直し、お店のこだわりと取材したいことも作ります。
+            前に作った営業情報のままです（自動の作り直しができませんでした）。「作り直す」を押すと、選んだ理由・お店のこだわり・取材したいことを作り直します。
           </p>
           <button
             type="button"
@@ -372,7 +383,7 @@ export function SalesInsightPanel({
   // お店を知ったきっかけ（A〜C）。お店ごとに選び直す
   const [signature, setSignature] = useState(loadMailSignature);
   useEffect(() => onMailSignatureChange(() => setSignature(loadMailSignature())), []);
-  const [introState, setIntroState] = useState<{ key: string; intro: IntroOptions } | null>(null);
+  const [introState, setIntroState] = useState<{ key: string; intro: IntroOptions; ai: AiFields } | null>(null);
   useEffect(() => {
     if (links !== undefined) return;
     const cached = linksCache.get(linkKey);
@@ -429,21 +440,27 @@ export function SalesInsightPanel({
     let cancelled = false;
     // 店舗切替時に前の店舗のWebサイトURLや分析結果が残らないよう即座にリセット
     // 「再分析」のときは、前の文を出したまま作り直す（作り直している間も読める）
-    const keepPrevious = reloadNonce > 0;
+    const saved = reloadNonce === 0 ? loadSavedInsight(cacheKey) : null;
+    const cached = reloadNonce === 0 ? insightCache.get(cacheKey) ?? (saved ? { details: saved.details, insight: saved.insight } : undefined) : undefined;
+    // 前の指示で作った文は、前の文を出したまま自動で1回だけ作り直す（失敗しても何度も呼ばない）
+    const autoRefresh = Boolean(cached?.insight && isOldInsight(cached.insight) && !autoRefreshed.has(cacheKey));
+    const keepPrevious = reloadNonce > 0 || autoRefresh;
     if (!keepPrevious) {
       setDetails(null);
       setInsight(null);
     }
     setError("");
 
-    const saved = reloadNonce === 0 ? loadSavedInsight(cacheKey) : null;
-    const cached = reloadNonce === 0 ? insightCache.get(cacheKey) ?? (saved ? { details: saved.details, insight: saved.insight } : undefined) : undefined;
-    if (cached) {
+    if (cached && !autoRefresh) {
       setDetails(cached.details);
       setInsight(cached.insight);
       setError(cached.error ?? "");
       setLoading(false);
       return;
+    }
+    if (cached && autoRefresh) {
+      setDetails(cached.details);
+      setInsight(cached.insight);
     }
     // 公式サイト・口コミなどの材料を調べている間は待つ（そろってから1回だけ作る）
     if (!linksReady) {
@@ -452,6 +469,7 @@ export function SalesInsightPanel({
     }
 
     async function run() {
+      if (autoRefresh) autoRefreshed.add(cacheKey);
       setLoading(true);
       try {
         const fetchedDetails = await fetchPlaceSalesDetails({
@@ -515,18 +533,31 @@ export function SalesInsightPanel({
     };
   }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, reloadNonce, linksReady]);
 
+  // AI の案（選んだ理由・取材したいこと・こだわり）
+  const ai: AiFields = {
+    highlight: insight?.slots.highlight ?? "",
+    angle: insight?.slots.angle ?? "",
+    points: formatPoints(insight?.slots.points),
+  };
   const defaultIntro: IntroOptions = {
     choice: details && (details.reviews.length > 0 || details.rating) ? "review" : null,
     snsKind: "sns",
     wordFrom: "知人",
     // AI の案を最初から入れておく（消したら「理由を入れてください」になり、コピーできない）
-    highlight: insight?.slots.highlight ?? "",
-    angle: insight?.slots.angle ?? "",
-    points: formatPoints(insight?.slots.points),
+    ...ai,
   };
-  const intro = introState?.key === linkKey ? introState.intro : defaultIntro;
+  // 作り直して AI の案が変わったら、自分で直していない欄は新しい案に入れかえる
+  const intro: IntroOptions =
+    introState?.key === linkKey
+      ? {
+          ...introState.intro,
+          highlight: introState.intro.highlight === introState.ai.highlight ? ai.highlight : introState.intro.highlight,
+          angle: introState.intro.angle === introState.ai.angle ? ai.angle : introState.intro.angle,
+          points: introState.intro.points === introState.ai.points ? ai.points : introState.intro.points,
+        }
+      : defaultIntro;
   const updateIntro = (patch: Partial<IntroOptions>) =>
-    setIntroState({ key: linkKey, intro: { ...intro, ...patch } });
+    setIntroState({ key: linkKey, intro: { ...intro, ...patch }, ai });
   const scripts = insight
     ? buildSalesScripts({
         slots: { ...insight.slots, highlight: "" },
@@ -708,7 +739,7 @@ export function SalesInsightPanel({
                     aiPoints={formatPoints(insight.slots.points)}
                     showSnsKind={scriptTab !== "dm"}
                     showAngle={scriptTab === "dm"}
-                    outdated={!Array.isArray(insight.slots.points) && !insight.slots.angle}
+                    outdated={isOldInsight(insight) && !loading}
                     reanalyzing={loading}
                     onReanalyze={reanalyze}
                     onChange={updateIntro}
