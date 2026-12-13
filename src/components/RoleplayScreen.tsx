@@ -184,7 +184,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   /* ---------------- 設定 ---------------- */
   if (phase === "setup") {
     return (
-      <div className="mx-auto w-full max-w-5xl pb-2">
+      <div className="flex min-h-full w-full flex-col">
         <section className={`${Q_CARD} p-4 md:p-6`}>
           <QDecor tone="main" icon={Speech} />
           <span className={qPill("main")}>
@@ -197,10 +197,10 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           </p>
         </section>
 
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
           <section className={`${Q_CARD} p-4`}>
             <h2 className="text-[15px] font-semibold text-ink">1. 商材を選ぶ</h2>
-            <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+            <div className="mt-2 flex flex-wrap gap-2">
               {PRODUCT_GENRES.filter((g) => PRODUCT_MASTER.some((p) => p.genre === g)).map((g) => (
                 <button
                   key={g}
@@ -213,7 +213,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
                 </button>
               ))}
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-3">
               {genreProducts.map((p) => (
                 <button
                   key={p.id}
@@ -264,7 +264,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           </section>
         </div>
 
-        <div className="sticky bottom-0 z-20 -mx-3 mt-3 bg-canvas px-3 pb-1 pt-2">
+        <div className="sticky -bottom-4 z-20 -mx-3 mt-auto bg-canvas px-3 pb-5 pt-3">
           <button
             type="button"
             disabled={!productInfo}
@@ -282,7 +282,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   /* ---------------- 結果 ---------------- */
   if (phase === "result") {
     return (
-      <div className="mx-auto w-full max-w-3xl pb-2">
+      <div className="flex min-h-full w-full flex-col">
         <section className={`${Q_CARD} p-4 md:p-6`}>
           <QDecor tone="progress" icon={Speech} />
           <span className={qPill("progress")}>フィードバック</span>
@@ -315,7 +315,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           )}
 
           {feedback && (
-            <div className="mt-3 divide-y divide-line">
+            <div className="mt-3 divide-y divide-line lg:grid lg:grid-cols-3 lg:gap-6 lg:divide-y-0">
               {feedback.good.length > 0 && (
                 <div className="py-3">
                   <h2 className="text-[14px] font-semibold text-contract-text">良かったところ</h2>
@@ -348,7 +348,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           )}
         </section>
 
-        <div className="sticky bottom-0 z-20 -mx-3 mt-3 bg-canvas px-3 pb-1 pt-2">
+        <div className="sticky -bottom-4 z-20 -mx-3 mt-auto bg-canvas px-3 pb-5 pt-3">
           <div className="mx-auto grid max-w-md grid-cols-2 gap-2">
             <button
               type="button"
@@ -374,7 +374,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   /* ---------------- 会話 ---------------- */
   const micOk = canListen();
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col pb-2">
+    <div className="flex min-h-full w-full flex-col">
       <section className={`${Q_CARD} flex items-center justify-between gap-2 px-4 py-3`}>
         <div className="min-w-0">
           <p className="truncate text-[15px] font-semibold text-ink">{productInfo?.name}</p>
@@ -413,7 +413,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
             className={`gurupo-card-stagger flex ${m.role === "rep" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[85%] rounded-card px-3.5 py-2.5 text-[14.5px] leading-[1.65] md:max-w-[70%] ${
+              className={`max-w-[85%] rounded-card px-3.5 py-2.5 text-[14.5px] leading-[1.65] md:max-w-[70%] lg:max-w-[60%] ${
                 m.role === "rep" ? "bg-main-soft text-ink" : "bg-surface text-ink shadow-card"
               }`}
             >
@@ -424,7 +424,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
                   type="button"
                   onClick={() => speak(speechTextOf(m.text))}
                   aria-label="もう一度聞く"
-                  className="ml-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full align-middle text-sub transition-none [-webkit-tap-highlight-color:transparent]"
+                  className="-my-2.5 -mr-2 ml-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full align-middle text-sub transition-none [-webkit-tap-highlight-color:transparent]"
                 >
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -438,9 +438,8 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           </li>
         )}
       </ul>
-      <div ref={endRef} />
 
-      <div className="sticky bottom-0 z-20 -mx-3 mt-3 bg-canvas px-3 pb-1 pt-2">
+      <div className="sticky -bottom-4 z-20 -mx-3 mt-auto bg-canvas px-3 pb-5 pt-3">
         {error && (
           <p role="alert" className="mb-1.5 text-[13px] leading-[1.55] text-error-text">
             {error}
@@ -491,6 +490,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
           <p className="mt-1 text-[12px] text-sub">この端末では音声入力ボタンが使えません。キーボードのマイクで話して入れてください。</p>
         )}
       </div>
+      <div ref={endRef} />
     </div>
   );
 }
