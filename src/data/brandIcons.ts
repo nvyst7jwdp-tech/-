@@ -99,6 +99,15 @@ export function rootDomain(domain: string): string {
 }
 
 /**
+ * アプリの中に持っている公式サイトのアイコン（public/brand/<元のドメイン>.png）。
+ * 各社の公式サイトが出しているアイコン（apple-touch-icon・favicon）を写して 128px にそろえたもの。
+ */
+const LOCAL_ICONS: Record<string, "png" | "svg"> = Object.fromEntries([
+  ...["arcana-energy.co.jp", "au.com", "bbiq.jp", "commufa.jp", "daikin.co.jp", "demae-can.co.jp", "docomo.ne.jp", "enepal.co.jp", "eonet.jp", "flets-w.com", "flets.com", "hoken-mammoth.com", "lvnmatch.jp", "mitsubishielectric.co.jp", "netbk.co.jp", "pocket-research.jp", "premium-water.net", "re-guide.jp", "saisoncard.co.jp", "sm-mn.jp", "softbank.jp", "sumikamatch.jp", "t-com.ne.jp", "toshiba-carrier.co.jp", "u-power.jp", "usen.com", "wifigo.jp"].map((d) => [d, "png" as const]),
+  ["iekatu-life.com", "svg" as const],
+]);
+
+/**
  * 公式サイトのアイコンを探す順番。前のものが読めない・小さすぎる（見つからないときの既定の絵）なら次へ。
  * minWidth より小さい画像は「見つからなかった」とみなす。
  */
@@ -106,6 +115,8 @@ export function iconSources(domain: string): { url: string; minWidth: number }[]
   const root = rootDomain(domain);
   const hosts = root === domain ? [domain] : [domain, root];
   const out: { url: string; minWidth: number }[] = [];
+  const local = LOCAL_ICONS[root];
+  if (local) out.push({ url: `/brand/${root}.${local}`, minWidth: 0 });
   for (const h of hosts) out.push({ url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=128`, minWidth: 24 });
   for (const h of hosts) out.push({ url: `https://${h}/apple-touch-icon.png`, minWidth: 32 });
   for (const h of hosts) out.push({ url: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(h)}.ico`, minWidth: 24 });
