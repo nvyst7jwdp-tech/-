@@ -120,6 +120,33 @@ export function tidyHighlight(text: string): string {
     .slice(0, 60);
 }
 
+/** どのお店にも言えてしまう言葉。「このお店を選んだ理由」に入っていたら、具体的なことに直すよう知らせる */
+const VAGUE_WORDS = [
+  "美味しい",
+  "おいしい",
+  "絶品",
+  "本格的",
+  "こだわりの",
+  "種類豊富",
+  "品数が多い",
+  "満足感",
+  "ボリューム",
+  "コスパ",
+  "素敵な雰囲気",
+  "おしゃれ",
+  "居心地",
+  "丁寧な接客",
+  "並み",
+  "顔負け",
+  "に負けない",
+];
+
+/** 文の中にある、どのお店にも言えてしまう言葉（重ならないように、出てきた順） */
+export function vagueWordsIn(text: string): string[] {
+  const t = text.replace(/\s+/g, "");
+  return VAGUE_WORDS.filter((w) => t.includes(w));
+}
+
 /** 取材したいことを、「を取材したく」の前に入る短い言い方にする */
 export function tidyAngle(text: string): string {
   return tidyHighlight(text)
