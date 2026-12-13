@@ -592,7 +592,7 @@ function ServiceLesson({
               {d && d.officialLinks.length > 0 && (
                 <ul className="mt-3 grid gap-2 md:grid-cols-2">
                   {d.officialLinks.map((l) => (
-                    <li key={l.url}>
+                    <li key={l.url} className="min-w-0">
                       <LinkRow title={l.title} summary={l.summary} url={l.url} badge="公式サイト" tone="appo" />
                     </li>
                   ))}
@@ -709,12 +709,12 @@ function ServiceLesson({
           <Section topicId={topic.id} id="more" n={numOf("more")} title="もっと調べる" icon={Search}>
             <ul className="grid gap-2 md:grid-cols-2">
               {d?.officialLinks.map((l) => (
-                <li key={l.url}>
+                <li key={l.url} className="min-w-0">
                   <LinkRow title={l.title} summary={l.summary} url={l.url} badge="公式サイト" tone="appo" />
                 </li>
               ))}
               {searchLinksFor(d?.searchQuery ?? topic.title).map((l) => (
-                <li key={l.url}>
+                <li key={l.url} className="min-w-0">
                   <LinkRow title={l.title} url={l.url} badge={l.platform} tone="kick" />
                 </li>
               ))}
@@ -1150,7 +1150,7 @@ function ItemLesson({
               <p className="mb-2 text-xs text-sub">関係が深い商材です。勉強タブでくわしく学べます。</p>
               <ul className="grid gap-2 md:grid-cols-2">
                 {studies.map((m) => (
-                  <li key={m.productId}>
+                  <li key={m.productId} className="min-w-0">
                     <button
                       type="button"
                       onClick={() => onOpenStudy(m.productId)}
@@ -1172,12 +1172,12 @@ function ItemLesson({
           <Section topicId={item.id} id="more" n={numOf("more")} title="公式サイト・調べる" icon={Search}>
             <ul className="grid gap-2 md:grid-cols-2">
               {item.officialLinks.map((l) => (
-                <li key={l.url}>
+                <li key={l.url} className="min-w-0">
                   <LinkRow title={l.title} summary={l.summary} url={l.url} badge="公式サイト" tone="appo" />
                 </li>
               ))}
               {searchLinksFor(item.searchQuery).map((l) => (
-                <li key={l.url}>
+                <li key={l.url} className="min-w-0">
                   <LinkRow title={l.title} url={l.url} badge={l.platform} tone="kick" />
                 </li>
               ))}

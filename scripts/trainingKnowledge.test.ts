@@ -2,7 +2,7 @@
 import { SERVICE_TOPICS, SERVICE_CATEGORIES } from "../src/data/trainingServices.ts";
 import { SERVICE_DEEP, searchLinksFor } from "../src/data/trainingServiceDeep.ts";
 import { SERVICE_ITEMS } from "../src/data/trainingServiceItems.ts";
-import { TRAINING_MATERIALS } from "../src/data/trainingMaterials.ts";
+import { readFileSync } from "node:fs";
 import { WORDS, WORDS_BY_ID, WORD_CATEGORIES, searchWords, wordOfTheDay } from "../src/data/trainingWords.ts";
 
 let pass = 0;
@@ -52,8 +52,14 @@ ok(searchLinksFor("光回線").length === 3 && searchLinksFor("光回線")[0].ur
 // サービス1つずつ：id の重なり・数・クイズの答え・金額がないこと・勉強の商材を入れていないこと
 const topicIds = new Set(SERVICE_TOPICS.map((t) => t.id));
 ok(new Set(SERVICE_ITEMS.map((s) => s.id)).size === SERVICE_ITEMS.length, "サービス1つずつの id が重なっていない");
-const studyNames = TRAINING_MATERIALS.map((m) => m.productName);
-const studyIds = new Set(TRAINING_MATERIALS.map((m) => m.productId));
+// 勉強の商材（読み込むと重いので、ファイルから id と名前だけ拾う）
+const catalogText = ["trainingCatalogPart1.ts", "trainingCatalogPart2.ts", "trainingGenreOverviews.ts"]
+  .map((f) => readFileSync(new URL(`../src/data/${f}`, import.meta.url), "utf8"))
+  .join("\n");
+const studyPairs = [...catalogText.matchAll(/productId:\s*"([^"]+)",\s*productName:\s*"([^"]+)"/g)];
+const studyNames = studyPairs.map((m) => m[2]);
+const studyIds = new Set(studyPairs.map((m) => m[1]));
+ok(studyIds.size > 50, "勉強の商材を拾えた");
 for (const s of SERVICE_ITEMS) {
   ok(!topicIds.has(s.id), `基礎の項目と id が重ならない：${s.id}`);
   ok(SERVICE_CATEGORIES.includes(s.category), `分類がある：${s.id}`);
