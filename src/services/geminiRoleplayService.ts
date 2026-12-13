@@ -14,6 +14,7 @@ import {
   type RoleplayMessage,
   type RoleplayStepId,
 } from "../lib/roleplay";
+import type { RoleplayTrainingPack } from "../lib/roleplayTraining";
 
 // 短い返事だけを書かせるので、1回の呼び出しは15秒で切って次のモデルへ回す（無料枠のまま）
 const CALL_TIMEOUT_MS = 15_000;
@@ -96,6 +97,7 @@ export async function generateOwnerReply(params: {
   step: RoleplayStepId;
   history: RoleplayMessage[];
   samples?: string[];
+  training?: RoleplayTrainingPack | null;
   geminiApiKey: string;
 }): Promise<string> {
   const text = await generateText(buildOwnerPrompt(params), params.geminiApiKey, false);
@@ -109,10 +111,13 @@ export async function generateRoleplayFeedback(params: {
   steps: RoleplayStepId[];
   history: RoleplayMessage[];
   fitProducts: string[];
+  training?: RoleplayTrainingPack | null;
   geminiApiKey: string;
 }): Promise<RoleplayFeedback> {
   const text = await generateText(buildFeedbackPrompt(params), params.geminiApiKey, true);
-  const fb = parseFeedback(text);
+  // 根拠の発言は、営業の実際の発言と照らし合わせる（会話にない事実で「はい」にしない）
+  const repTexts = params.history.filter((m) => m.role === "rep").map((m) => m.text);
+  const fb = parseFeedback(text, repTexts);
   if (!fb) throw new Error("フィードバックを読み取れませんでした。もう一度お試しください。");
   return fb;
 }
