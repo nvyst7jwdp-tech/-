@@ -1,6 +1,8 @@
 // 研修タブ「その他サービス」「ワード」の中身の確かめ：id の重なり・関係するワードのつながり・金額の書き込みがないこと
 import { SERVICE_TOPICS, SERVICE_CATEGORIES } from "../src/data/trainingServices.ts";
 import { SERVICE_DEEP, searchLinksFor } from "../src/data/trainingServiceDeep.ts";
+import { SERVICE_ITEMS } from "../src/data/trainingServiceItems.ts";
+import { TRAINING_MATERIALS } from "../src/data/trainingMaterials.ts";
 import { WORDS, WORDS_BY_ID, WORD_CATEGORIES, searchWords, wordOfTheDay } from "../src/data/trainingWords.ts";
 
 let pass = 0;
@@ -47,6 +49,25 @@ for (const t of SERVICE_TOPICS) {
 }
 ok(Object.keys(SERVICE_DEEP).every((id) => SERVICE_TOPICS.some((t) => t.id === id)), "詳しい中身の id はすべて項目にある");
 ok(searchLinksFor("光回線").length === 3 && searchLinksFor("光回線")[0].url.includes("%E5%85%89"), "検索のリンクを作れる");
+// サービス1つずつ：id の重なり・数・クイズの答え・金額がないこと・勉強の商材を入れていないこと
+const topicIds = new Set(SERVICE_TOPICS.map((t) => t.id));
+ok(new Set(SERVICE_ITEMS.map((s) => s.id)).size === SERVICE_ITEMS.length, "サービス1つずつの id が重なっていない");
+const studyNames = TRAINING_MATERIALS.map((m) => m.productName);
+const studyIds = new Set(TRAINING_MATERIALS.map((m) => m.productId));
+for (const s of SERVICE_ITEMS) {
+  ok(!topicIds.has(s.id), `基礎の項目と id が重ならない：${s.id}`);
+  ok(SERVICE_CATEGORIES.includes(s.category), `分類がある：${s.id}`);
+  ok(s.mark.length >= 1 && s.mark.length <= 2, `タイルの文字は1〜2文字：${s.id}`);
+  ok(s.faq.length === 3 && s.quizzes.length === 5, `質問3つ・クイズ5問：${s.id}`);
+  ok(s.overview.length >= 2 && s.strengths.length >= 3 && s.fitFor.length >= 2 && s.notFor.length >= 1 && s.compare.length >= 2 && s.cautions.length >= 2, `中身がそろう：${s.id}`);
+  for (const q of s.quizzes) {
+    ok(q.answer >= 0 && q.answer <= 3 && new Set(q.choices).size === 4, `クイズの形：${s.id} ${q.q}`);
+  }
+  for (const w of s.words ?? []) ok(Boolean(WORDS_BY_ID[w]), `${s.id} の関係ワード ${w} がある`);
+  for (const id of s.studyIds ?? []) ok(studyIds.has(id), `${s.id} の勉強のつながり ${id} がある`);
+  ok(!studyNames.includes(s.name), `勉強に入っている商材ではない：${s.name}`);
+  ok(!yen.test(JSON.stringify(s)), `サービス ${s.id} に金額・率の数字がない`);
+}
 ok(searchWords("コラボ").some((w) => w.id === "hikari-collabo"), "かたかなで探せる");
 ok(searchWords("こらぼ").some((w) => w.id === "hikari-collabo"), "ひらがなで探せる");
 ok(searchWords("").length === WORDS.length, "空なら全部");

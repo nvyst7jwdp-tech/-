@@ -40,8 +40,10 @@ import {
   type ServiceCategory,
   type ServiceTopic,
 } from "../data/trainingServices";
-import { SERVICE_DEEP, searchLinksFor, type ServiceDeep } from "../data/trainingServiceDeep";
+import { SERVICE_DEEP, searchLinksFor, type ServiceDeep, type ServiceQuiz } from "../data/trainingServiceDeep";
 import { WORDS_BY_ID } from "../data/trainingWords";
+import { SERVICE_ITEMS, SERVICE_ITEMS_BY_ID, type ServiceItem } from "../data/trainingServiceItems";
+import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { staggerDelay } from "./StoreCardParts";
 import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
@@ -78,28 +80,38 @@ function dayHash(): number {
   return h;
 }
 
-export function TrainingServices({ uid, onOpenWord }: { uid: string; onOpenWord: (wordId: string) => void }) {
-  const [category, setCategory] = useState<ServiceCategory | null>(null);
+type OpenRef = { kind: "topic" | "item"; id: string };
+
+const TONE_TILE: Record<ServiceCategory, string> = Object.fromEntries(
+  SERVICE_CATEGORIES.map((c) => [c, SERVICE_CATEGORY_STYLE[c].tile])
+) as Record<ServiceCategory, string>;
+
+export function TrainingServices({
+  uid,
+  onOpenWord,
+  onOpenStudy,
+}: {
+  uid: string;
+  onOpenWord: (wordId: string) => void;
+  onOpenStudy: (productId: string) => void;
+}) {
+  const [category, setCategory] = useState<ServiceCategory>(SERVICE_CATEGORIES[0]);
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<OpenRef | null>(null);
   const [viewDir, setViewDir] = useState<"in" | "back" | null>(null);
   const [passed, setPassed] = useState<string[]>(() => loadPassedServices(uid));
   const [pickId, setPickId] = useState<string | null>(null);
   useEffect(() => setPassed(loadPassedServices(uid)), [uid]);
 
   const q = query.trim().toLowerCase();
-  const list = useMemo(
-    () =>
-      SERVICE_TOPICS.filter((t) => {
-        if (category && t.category !== category) return false;
-        if (!q) return true;
-        const d = SERVICE_DEEP[t.id];
-        return [t.title, t.summary, ...(t.players ?? []), ...t.howItWorks, ...(d?.keyPoints ?? [])].some((s) =>
-          s.toLowerCase().includes(q)
-        );
-      }),
-    [category, q]
-  );
+  const hits = useMemo(() => {
+    if (!q) return null;
+    const has = (arr: (string | undefined)[]) => arr.some((s) => s && s.toLowerCase().includes(q));
+    return {
+      items: SERVICE_ITEMS.filter((s) => has([s.name, s.short, s.company, s.group, ...s.overview])),
+      topics: SERVICE_TOPICS.filter((t) => has([t.title, t.summary, ...(t.players ?? []), ...t.howItWorks])),
+    };
+  }, [q]);
 
   const markPassed = (id: string) =>
     setPassed((prev) => {
@@ -109,18 +121,18 @@ export function TrainingServices({ uid, onOpenWord }: { uid: string; onOpenWord:
       return next;
     });
 
-  const open = (id: string) => {
+  const open = (ref: OpenRef) => {
     setViewDir("in");
-    setOpenId(id);
+    setOpened(ref);
   };
   const back = () => {
     setViewDir("back");
-    setOpenId(null);
+    setOpened(null);
   };
 
-  const topic = openId ? SERVICE_TOPICS_BY_ID[openId] : undefined;
-  if (topic) {
-    const seq = list.some((t) => t.id === topic.id) ? list : SERVICE_TOPICS;
+  if (opened?.kind === "topic" && SERVICE_TOPICS_BY_ID[opened.id]) {
+    const topic = SERVICE_TOPICS_BY_ID[opened.id];
+    const seq = SERVICE_TOPICS.filter((t) => t.category === topic.category);
     const i = seq.findIndex((t) => t.id === topic.id);
     return (
       <div key={topic.id} className={`tr-scope ${viewDir ? "tr-view-in" : ""}`}>
@@ -131,25 +143,47 @@ export function TrainingServices({ uid, onOpenWord }: { uid: string; onOpenWord:
           onBack={back}
           prev={i > 0 ? seq[i - 1] : undefined}
           next={i >= 0 && i < seq.length - 1 ? seq[i + 1] : undefined}
-          onOpen={(id) => {
-            setViewDir("in");
-            setOpenId(id);
-          }}
+          onOpen={(id) => open({ kind: "topic", id })}
           onOpenWord={onOpenWord}
         />
       </div>
     );
   }
+  if (opened?.kind === "item" && SERVICE_ITEMS_BY_ID[opened.id]) {
+    const item = SERVICE_ITEMS_BY_ID[opened.id];
+    const seq = SERVICE_ITEMS.filter((s) => s.category === item.category);
+    const i = seq.findIndex((s) => s.id === item.id);
+    return (
+      <div key={item.id} className={`tr-scope ${viewDir ? "tr-view-in" : ""}`}>
+        <ItemLesson
+          item={item}
+          passed={passed.includes(item.id)}
+          onPassed={() => markPassed(item.id)}
+          onBack={back}
+          prev={i > 0 ? seq[i - 1] : undefined}
+          next={i >= 0 && i < seq.length - 1 ? seq[i + 1] : undefined}
+          onOpen={(id) => open({ kind: "item", id })}
+          onOpenWord={onOpenWord}
+          onOpenStudy={onOpenStudy}
+        />
+      </div>
+    );
+  }
 
-  const total = SERVICE_TOPICS.length;
-  const passedCount = SERVICE_TOPICS.filter((t) => passed.includes(t.id)).length;
+  const allIds = [...SERVICE_ITEMS.map((s) => s.id), ...SERVICE_TOPICS.map((t) => t.id)];
+  const total = allIds.length;
+  const passedCount = allIds.filter((id) => passed.includes(id)).length;
   const rank = rankOf(passedCount, total);
-  const pool = SERVICE_TOPICS.filter((t) => !passed.includes(t.id));
-  const pick = (pickId ? SERVICE_TOPICS_BY_ID[pickId] : undefined) ?? (pool.length ? pool[dayHash() % pool.length] : undefined);
+  const pool = SERVICE_ITEMS.filter((s) => !passed.includes(s.id));
+  const pick = (pickId ? SERVICE_ITEMS_BY_ID[pickId] : undefined) ?? (pool.length ? pool[dayHash() % pool.length] : undefined);
   const shuffle = () => {
-    const c = pool.filter((t) => t.id !== pick?.id);
+    const c = pool.filter((s) => s.id !== pick?.id);
     if (c.length) setPickId(c[Math.floor(Math.random() * c.length)].id);
   };
+
+  const catItems = SERVICE_ITEMS.filter((s) => s.category === category);
+  const catTopics = SERVICE_TOPICS.filter((t) => t.category === category);
+  const groups = [...new Set(catItems.map((s) => s.group))];
 
   return (
     <div key="list" className={`tr-scope mx-auto max-w-6xl space-y-4 pb-20 ${viewDir === "back" ? "tr-view-back" : ""}`}>
@@ -190,12 +224,12 @@ export function TrainingServices({ uid, onOpenWord }: { uid: string; onOpenWord:
                 </p>
               </>
             ) : (
-              <p className="mt-1 text-xs text-white/85">全項目のクイズに全問正解しました。おみごと！</p>
+              <p className="mt-1 text-xs text-white/85">全部のクイズに全問正解しました。おみごと！</p>
             )}
           </div>
         </div>
         <p className="relative mt-3 text-xs text-white/80">
-          回線・電気・決済・集客など、お店のまわりのサービス全{total}項目（{SERVICE_CATEGORIES.length}分類）。各項目のクイズ5問に全問正解すると「済」のはんこが押されます。
+          勉強に入っていない、お店まわりのサービス{SERVICE_ITEMS.length}件と基礎{SERVICE_TOPICS.length}項目。クイズ5問に全問正解すると「済」のはんこが押されます。
         </p>
       </div>
 
@@ -207,21 +241,23 @@ export function TrainingServices({ uid, onOpenWord }: { uid: string; onOpenWord:
             <Dices className="h-3.5 w-3.5" aria-hidden="true" />
             今日のおすすめ
           </p>
-          {pool.length > 0 && <span className="text-xs text-sub">まだ済んでいない {pool.length}項目から</span>}
+          {pool.length > 0 && <span className="text-xs text-sub">まだ済んでいない {pool.length}件から</span>}
         </div>
         {pick ? (
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-stretch">
             <div key={pick.id} className="gurupo-toast-pop flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-control bg-surface-2/60 px-3 py-2">
-              <CategoryTile category={pick.category} />
+              <MarkTile item={pick} />
               <div className="min-w-0">
-                <p className="truncate text-xs text-sub">{pick.category}</p>
-                <p className="truncate text-base font-bold text-ink md:text-lg">{pick.title}</p>
+                <p className="truncate text-xs text-sub">
+                  {pick.category} ・ {pick.group}
+                </p>
+                <p className="truncate text-base font-bold text-ink md:text-lg">{pick.name}</p>
               </div>
             </div>
             <div className="flex gap-2 sm:w-64 sm:flex-col">
               <button
                 type="button"
-                onClick={() => open(pick.id)}
+                onClick={() => open({ kind: "item", id: pick.id })}
                 className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main-soft px-3 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 これを学ぶ
@@ -239,92 +275,157 @@ export function TrainingServices({ uid, onOpenWord }: { uid: string; onOpenWord:
             </div>
           </div>
         ) : (
-          <p className="mt-2 text-sm font-semibold text-success-text">全部の項目が「済」です。気になる項目をおさらいしましょう。</p>
+          <p className="mt-2 text-sm font-semibold text-success-text">全部のサービスが「済」です。気になるものをおさらいしましょう。</p>
         )}
       </div>
 
-      {/* 探す・分類 */}
-      <div className="space-y-2.5">
-        <label className="flex min-h-[46px] items-center gap-2 rounded-control bg-surface px-3.5 shadow-card">
-          <Search className="h-4 w-4 shrink-0 text-sub" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="サービスや会社の名前で探す（例：光コラボ、PayPay）"
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-sub"
-          />
-          {query && (
-            <button type="button" aria-label="消す" onClick={() => setQuery("")} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </label>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {([null, ...SERVICE_CATEGORIES] as const).map((c) => {
-            const items = c ? SERVICE_TOPICS.filter((t) => t.category === c) : SERVICE_TOPICS;
-            const done = items.filter((t) => passed.includes(t.id)).length;
-            const on = category === c;
-            const Icon = c ? SERVICE_CATEGORY_STYLE[c].icon : Layers;
-            return (
-              <button key={c ?? "all"} type="button" aria-pressed={on} onClick={() => setCategory(c)} className={chip(on)}>
-                <Icon className={`h-3.5 w-3.5 ${on ? "text-white" : "text-main"}`} />
-                {c ?? "すべて"}
-                <span className={`text-[11px] tabular-nums ${on ? "text-white/80" : "text-sub"}`}>
-                  {done}/{items.length}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`tr-bar absolute bottom-0 left-0 h-[3px] ${on ? "bg-white/70" : "bg-main/60"}`}
-                  style={{ width: `${items.length ? Math.round((done / items.length) * 100) : 0}%` }}
-                />
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* 探す */}
+      <label className="flex min-h-[46px] items-center gap-2 rounded-control bg-surface px-3.5 shadow-card">
+        <Search className="h-4 w-4 shrink-0 text-sub" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="サービスや会社の名前で探す（例：フレッツ光、Airペイ）"
+          className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-sub"
+        />
+        {query && (
+          <button type="button" aria-label="消す" onClick={() => setQuery("")} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </label>
 
-      {/* カードの一覧（スマホ1列・iPad縦2列・iPad横3列） */}
-      <p className="px-1 text-xs font-medium text-sub">項目を選ぶ（{list.length}件）</p>
-      {list.length === 0 ? (
-        <p className="rounded-card bg-surface p-6 text-center text-xs text-sub shadow-card">見つかりませんでした。言葉を変えて探してみてください。</p>
+      {hits ? (
+        <div className="space-y-4">
+          {hits.items.length + hits.topics.length === 0 && (
+            <p className="rounded-card bg-surface p-6 text-center text-xs text-sub shadow-card">見つかりませんでした。言葉を変えて探してみてください。</p>
+          )}
+          {hits.items.length > 0 && (
+            <div>
+              <p className="mb-2 px-1 text-xs font-medium text-sub">サービス（{hits.items.length}件）</p>
+              <TileGrid items={hits.items} passed={passed} onOpen={(id) => open({ kind: "item", id })} />
+            </div>
+          )}
+          {hits.topics.length > 0 && (
+            <div>
+              <p className="mb-2 px-1 text-xs font-medium text-sub">基礎（{hits.topics.length}項目）</p>
+              <BasicsPanel topics={hits.topics} passed={passed} onOpen={(id) => open({ kind: "topic", id })} />
+            </div>
+          )}
+        </div>
       ) : (
-        <ul key={`${category ?? "all"}-${q}`} className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {list.map((t, i) => {
-            const done = passed.includes(t.id);
-            const d = SERVICE_DEEP[t.id];
-            return (
-              <li key={t.id} style={staggerDelay(i)} className="gurupo-card-stagger">
-                <button
-                  type="button"
-                  onClick={() => open(t.id)}
-                  className="flex h-full w-full flex-col gap-2 rounded-card bg-surface p-4 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <CategoryTile category={t.category} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[11px] text-sub">{t.category}</span>
-                      <span className="block text-sm font-semibold text-ink">{t.title}</span>
-                    </span>
-                    {done ? <DoneStamp size={34} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
+        <>
+          {/* 分野のタブ */}
+          <div role="tablist" aria-label="分野" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {SERVICE_CATEGORIES.map((c) => {
+              const ids = [...SERVICE_ITEMS.filter((s) => s.category === c).map((s) => s.id), ...SERVICE_TOPICS.filter((t) => t.category === c).map((t) => t.id)];
+              const done = ids.filter((id) => passed.includes(id)).length;
+              const on = category === c;
+              const Icon = SERVICE_CATEGORY_STYLE[c].icon;
+              return (
+                <button key={c} type="button" role="tab" aria-selected={on} onClick={() => setCategory(c)} className={chip(on)}>
+                  <Icon className={`h-3.5 w-3.5 ${on ? "text-white" : "text-main"}`} />
+                  {c}
+                  <span className={`text-[11px] tabular-nums ${on ? "text-white/80" : "text-sub"}`}>
+                    {done}/{ids.length}
                   </span>
-                  <span className="line-clamp-2 text-xs leading-relaxed text-sub">{t.summary}</span>
-                  {d && (
-                    <span className="mt-auto flex flex-wrap gap-1.5 pt-1 text-[11px] text-sub">
-                      <span className="rounded-full bg-surface-2 px-2 py-0.5">要点 {d.keyPoints.length}</span>
-                      <span className="rounded-full bg-surface-2 px-2 py-0.5">質問と返し方 {d.faq.length}</span>
-                      <span className="rounded-full bg-surface-2 px-2 py-0.5">クイズ {d.quizzes.length}問</span>
-                      {d.officialLinks.length > 0 && (
-                        <span className="rounded-full bg-appo-soft px-2 py-0.5 text-appo-text">公式サイト {d.officialLinks.length}</span>
-                      )}
-                    </span>
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className={`tr-bar absolute bottom-0 left-0 h-[3px] ${on ? "bg-white/70" : "bg-main/60"}`}
+                    style={{ width: `${ids.length ? Math.round((done / ids.length) * 100) : 0}%` }}
+                  />
                 </button>
-              </li>
-            );
-          })}
-        </ul>
+              );
+            })}
+          </div>
+
+          <div key={category} className="gurupo-drop-reveal space-y-4">
+            {catTopics.length > 0 && (
+              <div>
+                <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-sub">
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  まず基礎（{catTopics.length}項目）
+                </p>
+                <BasicsPanel topics={catTopics} passed={passed} onOpen={(id) => open({ kind: "topic", id })} />
+              </div>
+            )}
+            {groups.map((g) => {
+              const items = catItems.filter((s) => s.group === g);
+              return (
+                <div key={g}>
+                  <p className="mb-2 px-1 text-xs font-medium text-sub">
+                    {g}（{items.length}件）
+                  </p>
+                  <TileGrid items={items} passed={passed} onOpen={(id) => open({ kind: "item", id })} />
+                </div>
+              );
+            })}
+            {catItems.length === 0 && (
+              <p className="rounded-card bg-surface p-5 text-center text-xs text-sub shadow-card">この分野のサービスは勉強タブに入っています。</p>
+            )}
+          </div>
+        </>
       )}
     </div>
+  );
+}
+
+/** サービスの名前入りタイルの格子（スマホ3列・iPad縦4列・iPad横6列） */
+function TileGrid({ items, passed, onOpen }: { items: ServiceItem[]; passed: string[]; onOpen: (id: string) => void }) {
+  return (
+    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+      {items.map((s, i) => (
+        <li key={s.id} style={staggerDelay(i)} className="gurupo-card-stagger">
+          <button
+            type="button"
+            onClick={() => onOpen(s.id)}
+            className="relative flex h-full min-h-[118px] w-full flex-col items-center gap-1.5 rounded-card bg-surface px-1.5 pt-3.5 pb-3 text-center shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+          >
+            {passed.includes(s.id) && (
+              <span className="absolute top-1.5 right-1.5">
+                <DoneStamp size={26} />
+              </span>
+            )}
+            <MarkTile item={s} big />
+            <span className="text-[12px] leading-snug font-semibold text-ink">{s.name}</span>
+            <span className="hidden text-[10.5px] leading-snug text-sub md:line-clamp-2">{s.short}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MarkTile({ item, big = false, huge = false }: { item: ServiceItem; big?: boolean; huge?: boolean }) {
+  const size = huge ? "h-14 w-14 text-xl" : big ? "h-12 w-12 text-lg" : "h-10 w-10 text-base";
+  return (
+    <span className={`flex shrink-0 items-center justify-center rounded-control font-bold ${TONE_TILE[item.category]} ${size}`} aria-hidden="true">
+      {item.mark}
+    </span>
+  );
+}
+
+/** まず基礎：白いパネルの中を細い区切り線で並べる */
+function BasicsPanel({ topics, passed, onOpen }: { topics: ServiceTopic[]; passed: string[]; onOpen: (id: string) => void }) {
+  return (
+    <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
+      {topics.map((t) => (
+        <li key={t.id} className="md:border-b md:border-line md:odd:border-r">
+          <button
+            type="button"
+            onClick={() => onOpen(t.id)}
+            className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+          >
+            <CategoryTile category={t.category} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-ink">{t.title}</span>
+              <span className="block truncate text-[11px] text-sub">{t.summary}</span>
+            </span>
+            {passed.includes(t.id) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -579,7 +680,7 @@ function ServiceLesson({
 
           {d && (
             <Section topicId={topic.id} id="quiz" n={numOf("quiz")} title={`クイズ（${d.quizzes.length}問）`} icon={ListChecks}>
-              <ServiceQuizBox key={topic.id} deep={d} passed={passed} onPassed={onPassed} />
+              <ServiceQuizBox key={topic.id} quizzes={d.quizzes} passed={passed} onPassed={onPassed} />
             </Section>
           )}
 
@@ -739,9 +840,9 @@ function FaqRow({ q, a, check, defaultOpen }: { q: string; a: string; check?: st
   );
 }
 
-function ServiceQuizBox({ deep, passed, onPassed }: { deep: ServiceDeep; passed: boolean; onPassed: () => void }) {
+function ServiceQuizBox({ quizzes, passed, onPassed }: { quizzes: ServiceQuiz[]; passed: boolean; onPassed: () => void }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  const qs = deep.quizzes;
+  const qs = quizzes;
   const answered = Object.keys(answers).length;
   const correct = qs.filter((q, i) => answers[i] === q.answer).length;
   const finished = answered === qs.length;
@@ -826,6 +927,301 @@ function ServiceQuizBox({ deep, passed, onPassed }: { deep: ServiceDeep; passed:
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ───────── サービス1つずつの詳しい画面 ───────── */
+
+function ItemLesson({
+  item,
+  passed,
+  onPassed,
+  onBack,
+  prev,
+  next,
+  onOpen,
+  onOpenWord,
+  onOpenStudy,
+}: {
+  item: ServiceItem;
+  passed: boolean;
+  onPassed: () => void;
+  onBack: () => void;
+  prev?: ServiceItem;
+  next?: ServiceItem;
+  onOpen: (id: string) => void;
+  onOpenWord: (id: string) => void;
+  onOpenStudy: (productId: string) => void;
+}) {
+  const studies = (item.studyIds ?? []).map((id) => TRAINING_MATERIALS_BY_ID[id]).filter(Boolean);
+  const sections: SectionDef[] = [
+    { id: "overview", label: "どんなサービス" },
+    { id: "strengths", label: "強み・特ちょう" },
+    { id: "fit", label: "向いているお店" },
+    { id: "compare", label: "ほかとの違い" },
+    { id: "faq", label: "よくある質問と返し方" },
+    { id: "cautions", label: "注意点" },
+    { id: "quiz", label: "クイズ" },
+    ...((item.words?.length ?? 0) > 0 ? [{ id: "words", label: "関係するワード" }] : []),
+    ...(studies.length > 0 ? [{ id: "study", label: "勉強でくわしく" }] : []),
+    { id: "more", label: "公式サイト・調べる" },
+  ];
+  const numOf = (id: string) => sections.findIndex((s) => s.id === id) + 1;
+  const jump = (id: string) => {
+    const el = document.getElementById(secId(item.id, id));
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+  useEffect(() => {
+    document.getElementById("svc-top")?.scrollIntoView({ block: "start" });
+  }, [item.id]);
+  const dot = (cls: string) => <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${cls}`} />;
+
+  return (
+    <div id="svc-top" className="mx-auto max-w-6xl scroll-mt-3 space-y-4 pb-24">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-3.5 text-sm text-ink transition-none active:bg-surface-2"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        その他サービス一覧
+      </button>
+
+      <header className={`${Q_CARD} p-4 md:p-6`}>
+        <QDecor tone="appo" icon={SERVICE_CATEGORY_STYLE[item.category].icon as never} />
+        <div className="flex items-start gap-3">
+          <MarkTile item={item} huge />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-sub">
+              {item.category} ・ {item.group}
+            </p>
+            <h2 className="text-xl leading-snug font-bold text-ink md:text-2xl">{item.name}</h2>
+            <p className="mt-0.5 text-[13px] text-sub">{item.short}</p>
+          </div>
+          {passed && <DoneStamp size={48} />}
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {item.company && (
+            <div className="rounded-control bg-surface-2/60 px-3 py-2">
+              <dt className="text-[11px] text-sub">運営</dt>
+              <dd className="text-[13px] font-semibold text-ink">{item.company}</dd>
+            </div>
+          )}
+          {item.facts.map((f) => (
+            <div key={f.label} className="rounded-control bg-surface-2/60 px-3 py-2">
+              <dt className="text-[11px] text-sub">{f.label}</dt>
+              <dd className="text-[13px] font-semibold text-ink">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+
+      <div className="lg:grid lg:grid-cols-[220px_1fr] lg:items-start lg:gap-4">
+        <nav
+          aria-label="目次"
+          className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 lg:sticky lg:top-3 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card"
+        >
+          {sections.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => jump(s.id)}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 text-xs text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 lg:rounded-control lg:border-0 lg:px-2.5 lg:text-left"
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-main-soft text-[10px] font-bold text-main-text">{i + 1}</span>
+              {s.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="min-w-0 space-y-4">
+          <Section topicId={item.id} id="overview" n={numOf("overview")} title="どんなサービス" icon={Lightbulb}>
+            <div className="space-y-2">
+              {item.overview.map((s, i) => (
+                <p key={i} className="text-[13px] leading-relaxed text-ink">{s}</p>
+              ))}
+            </div>
+          </Section>
+
+          <Section topicId={item.id} id="strengths" n={numOf("strengths")} title="強み・特ちょう" icon={Sparkles}>
+            <ol className="grid gap-2.5 md:grid-cols-2">
+              {item.strengths.map((p, i) => (
+                <li key={i} className="flex gap-2.5 rounded-control bg-linear-to-br from-main-soft/70 to-surface p-3.5">
+                  <span className="text-xl leading-none font-bold text-main/70 tabular-nums">{i + 1}</span>
+                  <p className="text-[13px] leading-relaxed text-ink">{p}</p>
+                </li>
+              ))}
+            </ol>
+          </Section>
+
+          <Section topicId={item.id} id="fit" n={numOf("fit")} title="向いているお店" icon={Target}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-contract-text">
+                  <ThumbsUp className="h-3.5 w-3.5" />
+                  向いている
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {item.fitFor.map((s, i) => (
+                    <li key={i} className="flex gap-2 text-[13px] leading-relaxed text-ink">
+                      {dot("bg-contract")}
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-sub">
+                  <X className="h-3.5 w-3.5" />
+                  合わないかも
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {item.notFor.map((s, i) => (
+                    <li key={i} className="flex gap-2 text-[13px] leading-relaxed text-ink">
+                      {dot("bg-line-strong")}
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Section>
+
+          <Section topicId={item.id} id="compare" n={numOf("compare")} title="ほかとの違い" icon={Layers}>
+            <ul className="space-y-2">
+              {item.compare.map((s, i) => (
+                <li key={i} className="flex gap-2 rounded-control bg-appo-soft/60 p-3 text-[13px] leading-relaxed text-ink">
+                  <Layers className="mt-0.5 h-4 w-4 shrink-0 text-appo" />
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section topicId={item.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" icon={HelpCircle}>
+            <div className="divide-y divide-line overflow-hidden rounded-control bg-surface-2/40">
+              {item.faq.map((f, i) => (
+                <FaqRow key={i} q={f.q} a={f.a} check={f.check} defaultOpen={i === 0} />
+              ))}
+            </div>
+          </Section>
+
+          <Section topicId={item.id} id="cautions" n={numOf("cautions")} title="注意点" icon={AlertTriangle}>
+            <ul className="space-y-2">
+              {item.cautions.map((s, i) => (
+                <li key={i} className="flex gap-2 rounded-control bg-warning-soft/60 p-3 text-[13px] leading-relaxed text-ink">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section topicId={item.id} id="quiz" n={numOf("quiz")} title={`クイズ（${item.quizzes.length}問）`} icon={ListChecks}>
+            <ServiceQuizBox key={item.id} quizzes={item.quizzes} passed={passed} onPassed={onPassed} />
+          </Section>
+
+          {item.words && item.words.length > 0 && (
+            <Section topicId={item.id} id="words" n={numOf("words")} title="関係するワード" icon={Layers}>
+              <div className="flex flex-wrap gap-1.5">
+                {item.words.map((id) => {
+                  const w = WORDS_BY_ID[id];
+                  if (!w) return null;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onOpenWord(id)}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs text-ink transition-none active:bg-surface-2"
+                    >
+                      {w.term}
+                      <ChevronRight className="h-3 w-3 text-sub" />
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+          )}
+
+          {studies.length > 0 && (
+            <Section topicId={item.id} id="study" n={numOf("study")} title="勉強でくわしく" icon={Award}>
+              <p className="mb-2 text-xs text-sub">関係が深い商材です。勉強タブでくわしく学べます。</p>
+              <ul className="grid gap-2 md:grid-cols-2">
+                {studies.map((m) => (
+                  <li key={m.productId}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenStudy(m.productId)}
+                      className="flex min-h-[56px] w-full items-center gap-3 rounded-control border border-line bg-surface p-3 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                    >
+                      <span className="shrink-0 rounded-full bg-main-soft px-2 py-0.5 text-[10px] font-semibold text-main-text">勉強</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-semibold text-ink">{m.productName}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-sub">{m.tagline}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          <Section topicId={item.id} id="more" n={numOf("more")} title="公式サイト・調べる" icon={Search}>
+            <ul className="grid gap-2 md:grid-cols-2">
+              {item.officialLinks.map((l) => (
+                <li key={l.url}>
+                  <LinkRow title={l.title} summary={l.summary} url={l.url} badge="公式サイト" tone="appo" />
+                </li>
+              ))}
+              {searchLinksFor(item.searchQuery).map((l) => (
+                <li key={l.url}>
+                  <LinkRow title={l.title} url={l.url} badge={l.platform} tone="kick" />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-sub">
+              {item.officialLinks.length === 0 ? "公式サイトはこちらから開けることを確かめられなかったため、検索から開いてください。" : ""}
+              料金・条件は必ず公式の最新の案内で確かめてください。
+            </p>
+          </Section>
+
+          <div className="grid grid-cols-2 gap-2">
+            {prev ? (
+              <button
+                type="button"
+                onClick={() => onOpen(prev.id)}
+                className="flex min-h-[56px] items-center gap-2 rounded-card bg-surface p-3 text-left shadow-card transition-none active:bg-surface-2"
+              >
+                <ChevronLeft className="h-4 w-4 shrink-0 text-sub" />
+                <span className="min-w-0">
+                  <span className="block text-[11px] text-sub">前のサービス</span>
+                  <span className="block truncate text-xs font-semibold text-ink">{prev.name}</span>
+                </span>
+              </button>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <button
+                type="button"
+                onClick={() => onOpen(next.id)}
+                className="flex min-h-[56px] items-center justify-end gap-2 rounded-card bg-surface p-3 text-right shadow-card transition-none active:bg-surface-2"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[11px] text-sub">次のサービス</span>
+                  <span className="block truncate text-xs font-semibold text-ink">{next.name}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-sub" />
+              </button>
+            ) : (
+              <span />
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
