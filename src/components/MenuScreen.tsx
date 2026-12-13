@@ -10,6 +10,7 @@ import {
 import { AdminPanel } from "./AdminPanel";
 import { ModalPortal } from "./ModalPortal";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
+import { DeviceSetupGuide } from "./DeviceSetupGuide";
 import { loadMailSignature, saveMailSignature } from "../services/mailSignatureStore";
 import { Toast, useToast } from "./Toast";
 
@@ -179,6 +180,9 @@ export function MenuScreen({
 
       {/* 取材の録音（ボイスメモ）用ショートカットの作り方。iPhone・iPad だけに出る */}
       <ShortcutSetupGuide variant="menu" />
+
+      {/* ロープレの声（拡張の声）と位置情報の許可の案内 */}
+      <DeviceSetupGuide />
 
       <MailSignatureSection repName={profile.name} onSaved={notify} />
 
