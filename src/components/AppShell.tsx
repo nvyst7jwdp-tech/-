@@ -158,7 +158,6 @@ export function AppShell({
                   type="button"
                   onClick={() => onTabChange(item.id)}
                   aria-current={active ? "page" : undefined}
-                  aria-label={item.id === "roleplay" ? "ロープレ、準備中" : undefined}
                   className={`relative flex min-h-[52px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-control pt-2 transition-colors duration-200 active:opacity-80 ${
                     active ? "text-main-text" : "text-sub hover:bg-surface-2"
                   }`}
@@ -171,14 +170,6 @@ export function AppShell({
                   )}
                   <span className="relative">
                     <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.9} />
-                    {/* 上に3pxの選択バーがあるので、バッジの上端はボタン上端から4px以上あける（ボタンの pt-2 とあわせて） */}
-                    {item.id === "roleplay" && (
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-2 flex justify-center">
-                        <span className="whitespace-nowrap rounded-full bg-warning-soft px-[3px] py-px text-[10px] font-bold leading-none tracking-tighter text-warning-text">
-                          準備中
-                        </span>
-                      </span>
-                    )}
                   </span>
                   <span className={`whitespace-nowrap tracking-tighter text-[11px] leading-none ${active ? "font-semibold" : "font-medium"}`}>
                     {item.label}
