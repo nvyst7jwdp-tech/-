@@ -33,7 +33,7 @@ ok("検索結果が無ければ空", (await instagramHandlesFromGrounding({})).l
 
 const links = buildContactLinks({ name: "店", snsLinks: [{ label: "Instagram", url: "https://www.instagram.com/visavis_kasuga/", via: "search" }] });
 const ig = links.find((l) => l.kind === "instagram");
-ok("検索で見つけたものは候補と出す", ig?.note === "検索で見つけた候補" && ig?.href === "https://www.instagram.com/visavis_kasuga/");
+ok("検索で見つけたものはそう出す", ig?.note === "検索で見つけたアカウント" && ig?.href === "https://www.instagram.com/visavis_kasuga/");
 const siteIg = buildContactLinks({ name: "店", snsLinks: [{ label: "Instagram", url: "https://www.instagram.com/visavis_kasuga/", via: "site" }] }).find((l) => l.kind === "instagram");
 ok("公式サイトのものは候補と出さない", siteIg !== undefined && !siteIg.note);
 

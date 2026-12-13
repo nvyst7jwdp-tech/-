@@ -6,8 +6,8 @@
 export interface LinkItem {
   label: string;
   url: string;
-  /** どうやって見つけたか（search なら「検索で見つけた候補」と出す） */
-  via?: "site" | "search";
+  /** どうやって見つけたか（search なら「検索で見つけた」、candidate なら「候補・開いて確かめて」と出す） */
+  via?: "site" | "search" | "candidate";
 }
 
 export interface StoreLinksInput {
@@ -114,17 +114,21 @@ export function buildContactLinks(input: StoreLinksInput): ContactLink[] {
     ...(input.gourmetLinks ?? []),
   ].filter((l) => isHttpUrl(l.url));
 
-  // Instagram：アカウントの URL を一番に使う。無ければ Instagram の中の検索を開く
-  const igAccount = all.find((l) => /instagram\.com/i.test(l.url) && instagramHandle(l.url));
-  if (igAccount) {
-    const h = instagramHandle(igAccount.url);
-    push({
-      kind: "instagram",
-      label: "Instagram",
-      href: `https://www.instagram.com/${h}/`,
-      detail: `@${h}`,
-      ...(igAccount.via === "search" ? { note: "検索で見つけた候補" } : {}),
-    });
+  // Instagram：アカウントの URL を一番に使う（確かなもの → 候補の順）。どこにも無いときだけ Instagram の中の検索を開く
+  const igAll = all.filter((l) => /instagram\.com/i.test(l.url) && instagramHandle(l.url));
+  const igSure = igAll.filter((l) => l.via !== "candidate");
+  const igCand = igAll.filter((l) => l.via === "candidate");
+  const igNote = (l: LinkItem) =>
+    l.via === "candidate" ? { note: "候補・開いて確かめてください" } : l.via === "search" ? { note: "検索で見つけたアカウント" } : {};
+  const igMain = igSure[0] ?? igCand[0];
+  if (igMain) {
+    const h = instagramHandle(igMain.url);
+    push({ kind: "instagram", label: "Instagram", href: `https://www.instagram.com/${h}/`, detail: `@${h}`, ...igNote(igMain) });
+    for (const l of igCand) {
+      if (l === igMain) continue;
+      const c = instagramHandle(l.url);
+      push({ kind: "instagram", label: "Instagram候補", href: `https://www.instagram.com/${c}/`, detail: `@${c}`, note: "候補・開いて確かめてください" });
+    }
   } else {
     push({ kind: "instagram", label: "Instagramで探す", href: instagramSearchUrl(input.name), isSearch: true });
   }
