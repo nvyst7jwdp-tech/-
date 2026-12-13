@@ -282,6 +282,43 @@ function lessonFromDeck(material: ProductTrainingMaterial, deck: TrainingDeck): 
   };
 }
 
+/** 「この章の結論」の1行。今までのデータの最初の1文を使い（数字や言い切りを新しく作らない）、長すぎるときは章の目的にする */
+function firstLine(items: (string | undefined)[], fallback: string): string {
+  for (const raw of items) {
+    const t = (raw ?? "").trim();
+    if (!t) continue;
+    const one = t.split(/(?<=。)/)[0].replace(/。$/, "").trim();
+    // かっこが閉じていない（文の途中で切れた）ものは使わない
+    const open = (one.match(/[（(「]/g) ?? []).length;
+    const close = (one.match(/[）)」]/g) ?? []).length;
+    if (open === close && one.length >= 8 && one.length <= 60) return one;
+  }
+  return fallback;
+}
+
+function reportConclusion(kind: ChapterKind, m: ProductTrainingMaterial, lead: string): string {
+  switch (kind) {
+    case "overview":
+      // 「何を学ぶか」に出る tagline と重ねないよう、説明文の最初の1文を先に使う
+      return firstLine([m.overview, ...m.keyPoints, m.tagline], lead);
+    case "fit_and_pitch":
+      return firstLine([...m.recommendedFor.slice(0, 2).map((r) => `${r}に向いている`), ...m.solvedIssues], lead);
+    case "plans":
+      return firstLine(m.pricingAndCampaigns, lead);
+    case "comparison":
+      return firstLine(m.strengths, lead);
+    case "flow":
+      return firstLine(
+        m.flowSteps.length > 0 ? [`${m.flowSteps.length}つの手順で進む（最初は「${m.flowSteps[0]}」）`, `${m.flowSteps.length}つの手順で進む`] : [],
+        lead,
+      );
+    case "objections":
+      return firstLine(m.cautions, lead);
+    default:
+      return lead;
+  }
+}
+
 export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
   const deck = getTrainingDeck(material.productId);
   if (deck) return lessonFromDeck(material, deck);
@@ -316,10 +353,21 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
       title: f.title,
       shortLabel: f.shortLabel,
       lead: f.lead,
-      // まとめ・振り返りは、要点が無くてもクイズ・実践チェックの入口を出すので「準備中」にしない
-      blocks: blocks.length > 0 || f.kind === "summary" ? blocks : [{ type: "pending", label: f.title }],
+      // レポート型：章の頭に「この章の結論」を1行出す（中身は今までのまま、「もっと見る」なしで全部出す）
+      conclusion: reportConclusion(f.kind, material, f.lead),
+      // 他社との違い・断り文句は営業用、ほかはお店にも見せられる
+      audience: f.kind === "comparison" || f.kind === "objections" ? ("sales" as const) : ("both" as const),
+      blocks: blocks.filter((b) => b.type !== "pending"),
     };
   });
+  // レポート型では「準備中」を出さない。中身のない章は外す（まとめ・出典は残す）
+  const shown = chapters.filter((c) => c.blocks.length > 0 || c.kind === "summary" || c.kind === "quiz_sources");
+  const shownIds = new Set(shown.map((c) => c.id));
+  const fallbackId = shownIds.has(`${CHAPTER_ID_PREFIX}plans`) ? `${CHAPTER_ID_PREFIX}plans` : `${CHAPTER_ID_PREFIX}summary`;
+  // 外した章を指す実践チェックは、id はそのままで行き先だけ近い章にする
+  const shownChecklist = checklist.map((item) =>
+    !item.relatedChapterId || shownIds.has(item.relatedChapterId) ? item : { ...item, relatedChapterId: fallbackId },
+  );
 
   const fiberSources = getFiberSources(material.productId);
   const sources: Source[] =
@@ -333,8 +381,8 @@ export function buildTrainingLesson(material: ProductTrainingMaterial): Training
 
   return {
     productId: material.productId,
-    chapters,
-    practice: { checklist },
+    chapters: shown,
+    practice: { checklist: shownChecklist },
     sources,
     quizzes: getFiberQuizzes(material.productId),
   };
