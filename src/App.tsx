@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, isFirebaseConfigured } from "./lib/firebase";
 import { fetchUserProfile, logoutUser } from "./services/authService";
@@ -9,7 +9,6 @@ import {
   PendingApprovalScreen,
   SetupRequiredScreen,
 } from "./components/StatusScreens";
-import { Speech } from "lucide-react";
 import { AppShell } from "./components/AppShell";
 import { MenuScreen } from "./components/MenuScreen";
 import { TodayScreen } from "./components/TodayScreen";
@@ -23,6 +22,7 @@ import { createRetryableLazy } from "./lib/retryableLazy";
 const trainingScreenLazy = createRetryableLazy(() =>
   import("./components/TrainingScreen").then((m) => ({ default: m.TrainingScreen }))
 );
+const roleplayScreenLazy = createRetryableLazy(() => import("./components/RoleplayScreen"));
 const PublicPreviewShell = lazy(() =>
   import("./components/PublicPreviewShell").then((m) => ({ default: m.PublicPreviewShell }))
 );
@@ -162,6 +162,8 @@ export default function App() {
   // 研修画面の読み込みに失敗していたら、別タブにいる間に作り直して、戻ったときに再取得する
   if (activeTab !== "training") trainingScreenLazy.resetIfFailed();
   const TrainingScreen = trainingScreenLazy.get();
+  if (activeTab !== "roleplay") roleplayScreenLazy.resetIfFailed();
+  const RoleplayScreen = roleplayScreenLazy.get();
 
   // 店舗詳細のカンペ「詳しく学ぶ」：研修タブを開き、その商材の10章へ
   const openTraining = (productId: string) => {
@@ -233,31 +235,9 @@ export default function App() {
           <TrainingScreen key={profile.uid} uid={profile.uid} openRequest={trainingRequest} />
         </Suspense>
       ) : activeTab === "roleplay" ? (
-        <section className="mx-auto w-full max-w-md rounded-card border border-line bg-surface p-5 shadow-card md:p-8">
-          <div className="flex justify-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-[16px] bg-main-soft text-main-text">
-              <Speech className="h-8 w-8" />
-            </span>
-          </div>
-          <div className="mt-4 flex items-center justify-center gap-2">
-            <h1 className="text-[20px] font-bold text-ink md:text-[26px]">音声ロープレ</h1>
-            <span className="rounded-badge border border-dashed border-line-strong bg-surface-2 px-1.5 py-0.5 text-[12px] font-bold text-sub">
-              準備中
-            </span>
-          </div>
-          <p className="mt-3 text-[13.5px] leading-[1.55] text-ink md:text-[15.5px] md:leading-[1.7]">
-            試作の結果が出てから使えます。研修は、研修タブから今までどおり学べます。
-          </p>
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={() => setActiveTab("training")}
-              className="mt-4 inline-flex min-h-11 items-center text-[14px] font-bold text-main-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              研修タブを開く
-            </button>
-          </div>
-        </section>
+        <Suspense fallback={<ScreenFallback />}>
+          <RoleplayScreen />
+        </Suspense>
       ) : activeTab === "menu" ? (
         <MenuScreen
           profile={profile}
