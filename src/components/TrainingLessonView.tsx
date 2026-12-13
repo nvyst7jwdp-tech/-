@@ -249,6 +249,39 @@ function ChecklistHeader({ done, total }: { done: number; total: number }) {
   );
 }
 
+type AudienceFilter = "all" | "store" | "sales";
+const AUDIENCE_OPTIONS: { id: AudienceFilter; label: string; note: string }[] = [
+  { id: "all", label: "すべて", note: "全部の章" },
+  { id: "store", label: "お店に見せる", note: "費用・流れ・比較" },
+  { id: "sales", label: "営業用", note: "商談の流れ・断り文句" },
+];
+
+/** 「お店に見せる／営業用」の切り替え。白地に細い線、選んでいるものだけ色を付ける */
+function AudienceSwitch({ value, onChange }: { value: AudienceFilter; onChange: (v: AudienceFilter) => void }) {
+  return (
+    <div role="radiogroup" aria-label="見せる相手で章をしぼる" className="grid grid-cols-3 gap-1.5 rounded-card bg-surface p-1.5 shadow-card">
+      {AUDIENCE_OPTIONS.map((o) => {
+        const on = o.id === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.id)}
+            className={`flex min-h-[48px] flex-col items-center justify-center rounded-control border px-1.5 py-1 text-center transition-none [-webkit-tap-highlight-color:transparent] ${
+              on ? "border-main bg-main-soft text-main-text" : "border-line bg-surface text-ink"
+            }`}
+          >
+            <span className={`text-sm ${on ? "font-bold" : ""}`}>{o.label}</span>
+            <span className="hidden text-[11px] text-sub sm:block">{o.note}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TrainingLessonView({
   uid,
   material,
@@ -265,7 +298,16 @@ export function TrainingLessonView({
 }) {
   const lesson = useMemo(() => buildTrainingLesson(material), [material]);
   const visualSlides = useTrainingVisualSlides(material.productId);
-  const chapters = lesson.chapters;
+  // 資料型の研修スライドは「お店に見せる／営業用」で章をしぼれる（だれにでも出す章は両方に出る）
+  const hasAudience = lesson.chapters.some((c) => c.audience === "store" || c.audience === "sales");
+  const [audience, setAudience] = useState<AudienceFilter>("all");
+  const chapters = useMemo(
+    () =>
+      audience === "all"
+        ? lesson.chapters
+        : lesson.chapters.filter((c) => !c.audience || c.audience === "both" || c.audience === audience),
+    [lesson, audience],
+  );
   const total = chapters.length;
 
   const [activeIdx, setActiveIdx] = useState(0);
@@ -736,6 +778,22 @@ export function TrainingLessonView({
             {sheetButton}
             {salesButton}
           </div>
+          {hasAudience && (
+            <AudienceSwitch
+              value={audience}
+              onChange={(v) => {
+                setAudience(v);
+                setActiveIdx(0);
+                // しぼったあとは最初の章へ戻す
+                window.requestAnimationFrame(() => {
+                  const first = lesson.chapters.find(
+                    (c) => v === "all" || !c.audience || c.audience === "both" || c.audience === v,
+                  );
+                  if (first) scrollToEl(document.getElementById(chapterElId(first.id)));
+                });
+              }}
+            />
+          )}
           {chapters.map((c, i) => {
             const next = chapters[i + 1];
             return (
@@ -745,7 +803,14 @@ export function TrainingLessonView({
                   className="relative scroll-mt-36 rounded-card border border-line bg-surface p-4 pb-[60px] shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
                 >
                   {/* 章の頭：大きなアイコン・見出し・この章で伝えること（1章1メッセージ） */}
-                  <ChapterHero kind={c.kind} no={i + 1} shortLabel={c.shortLabel} title={c.title} lead={c.lead} />
+                  <ChapterHero
+                    kind={c.kind}
+                    no={i + 1}
+                    shortLabel={c.shortLabel}
+                    title={c.title}
+                    lead={c.lead}
+                    conclusion={c.conclusion}
+                  />
                   {/* 章の中身の幅で並びを切り替えるための @container（section には付けない） */}
                   <div className="@container space-y-3">
                     {c.blocks.filter((b) => b.type !== "quiz").map((b, bi) => (

@@ -1,6 +1,24 @@
 // 研修スライドの見た目を分かりやすくする部品：章の見出し（大きなアイコンつき）と、スクロールで順に出てくる枠。
 // 動きは opacity と left だけ（transform は使わない。index.css の「動きの共通ルール」どおり）。
-import { BookOpen, ClipboardCheck, Gift, Layers, Library, MessagesSquare, Receipt, Scale, Store, Trophy } from "lucide-react";
+import {
+  Ban,
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  Gift,
+  Layers,
+  Library,
+  ListOrdered,
+  MessageCircle,
+  MessagesSquare,
+  Receipt,
+  Scale,
+  Sparkles,
+  Store,
+  Trophy,
+  Truck,
+  Wallet,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -17,6 +35,13 @@ const CHAPTER_ICON: Record<ChapterKind, LucideIcon> = {
   objections: MessagesSquare,
   summary: Trophy,
   quiz_sources: Library,
+  store_flow: Truck,
+  plan_compare: Wallet,
+  strengths: Sparkles,
+  sales_flow: ListOrdered,
+  sales_talk: MessageCircle,
+  donts: Ban,
+  prep: ClipboardList,
 };
 
 function prefersReducedMotion(): boolean {
@@ -88,12 +113,15 @@ export function ChapterHero({
   shortLabel,
   title,
   lead,
+  conclusion,
 }: {
   kind: ChapterKind;
   no: number;
   shortLabel: string;
   title: string;
   lead?: string;
+  /** この章の結論（資料型の研修スライド）。lead の代わりに1行で出す */
+  conclusion?: string;
 }) {
   const Icon = CHAPTER_ICON[kind] ?? BookOpen;
   const { ref, shown } = useShown<HTMLDivElement>();
@@ -114,10 +142,17 @@ export function ChapterHero({
           第{no}章　{shortLabel}
         </p>
         <h4 className="text-xl font-bold leading-snug text-accent md:text-3xl">{title}</h4>
-        {lead && (
-          <p className="mt-1.5 inline-flex max-w-full rounded-full bg-main/10 px-3 py-1 text-sm font-semibold text-main md:text-base">
-            この章で：{lead}
+        {conclusion ? (
+          <p className="mt-1.5 rounded-control bg-main-soft/60 px-3 py-1.5 text-sm leading-relaxed text-ink md:text-base">
+            <span className="mr-1.5 font-bold text-main-text">この章の結論</span>
+            {conclusion}
           </p>
+        ) : (
+          lead && (
+            <p className="mt-1.5 inline-flex max-w-full rounded-full bg-main/10 px-3 py-1 text-sm font-semibold text-main md:text-base">
+              この章で：{lead}
+            </p>
+          )
         )}
       </div>
     </div>

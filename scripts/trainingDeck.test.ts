@@ -1,0 +1,122 @@
+// 研修スライド（資料型）の中身の確かめ：大きな数字は3つまで・数字には出典・「準備中」がない・試算の計算が合う など
+import { readFileSync } from "node:fs";
+import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
+import { simulatePlan } from "../src/lib/trainingDeckSim.ts";
+import type { DeckBlock, TrainingDeck } from "../src/data/trainingDeckTypes.ts";
+
+let pass = 0;
+let fail = 0;
+const ok = (cond: boolean, name: string) => {
+  if (cond) pass += 1;
+  else {
+    fail += 1;
+    console.error("NG:", name);
+  }
+};
+
+const DECKS: TrainingDeck[] = [DEMAECAN_DECK];
+
+function walk(blocks: DeckBlock[], f: (b: DeckBlock) => void) {
+  for (const b of blocks) {
+    f(b);
+    if (b.type === "split") {
+      walk(b.left, f);
+      walk(b.right, f);
+    }
+  }
+}
+
+for (const deck of DECKS) {
+  const ids = new Set(deck.sources.map((s) => s.id));
+  const p = deck.productId;
+  ok(ids.size === deck.sources.length, `${p}：出典の id が重なっていない`);
+  for (const s of deck.sources) {
+    ok(/^https:\/\//.test(s.url), `${p}：出典 ${s.id} の URL が https`);
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(s.checkedDate), `${p}：出典 ${s.id} に確認日がある`);
+  }
+  ok(new Set(deck.chapters.map((c) => c.id)).size === deck.chapters.length, `${p}：章の id が重なっていない`);
+  ok(deck.chapters.some((c) => c.audience === "store"), `${p}：お店に見せる章がある`);
+  ok(deck.chapters.some((c) => c.audience === "sales"), `${p}：営業用の章がある`);
+  ok(deck.summary.length > 0 && deck.summary.length <= 3, `${p}：まとめの要点は1〜3行`);
+
+  let kpiCount = 0;
+  for (const c of deck.chapters) {
+    ok(c.conclusion.trim().length > 0, `${p}/${c.id}：この章の結論がある`);
+    ok(!JSON.stringify(c).includes("準備中"), `${p}/${c.id}：「準備中」を出していない`);
+    walk(c.blocks, (b) => {
+      const ref = (list: string[] | undefined, what: string) => {
+        for (const id of list ?? []) ok(ids.has(id), `${p}/${c.id}：${what} の出典 ${id} がある`);
+      };
+      if (b.type === "kpis") {
+        kpiCount += b.items.length;
+        for (const k of b.items) {
+          ok(k.sourceIds.length > 0, `${p}/${c.id}：大きな数字「${k.label}」に出典がある`);
+          ref(k.sourceIds, k.label);
+        }
+      }
+      if (b.type === "table") {
+        ok(b.sourceIds.length > 0, `${p}/${c.id}：表「${b.title}」に出典がある`);
+        ok(b.checked.length > 0, `${p}/${c.id}：表「${b.title}」の上に確認日がある`);
+        ok(b.rows.every((r) => r.cells.length === b.columns.length - 1), `${p}/${c.id}：表「${b.title}」の列の数がそろっている`);
+        // 金額・率を書いた表には「最新を確認」の注意を付ける
+        if (/[0-9][0-9,]*\s*(円|%)/.test(JSON.stringify(b.rows))) ok(!!b.latestNotice, `${p}/${c.id}：表「${b.title}」に最新確認の注意がある`);
+        ref(b.sourceIds, b.title);
+      }
+      if (b.type === "bars") {
+        ok(b.sourceIds.length > 0, `${p}/${c.id}：グラフ「${b.title}」に出典がある`);
+        ok(b.items.every((i) => /\d{4}年/.test(i.label)), `${p}/${c.id}：グラフ「${b.title}」に年がある`);
+        ref(b.sourceIds, b.title);
+      }
+      if (b.type === "strengths") {
+        ok(b.items.length >= 3 && b.items.length <= 5, `${p}/${c.id}：強みは3〜5つ`);
+        for (const s of b.items) {
+          ok(s.sourceIds.length > 0 && s.evidence.length > 0, `${p}/${c.id}：強み「${s.what}」に根拠と出典がある`);
+          ref(s.sourceIds, s.what);
+        }
+      }
+      if (b.type === "objections") ok(b.items.length >= 5, `${p}/${c.id}：断り文句は5つ以上`);
+      if (b.type === "images") for (const im of b.items) ok(im.caption.length > 0 && /^https:\/\//.test(im.sourceUrl), `${p}/${c.id}：画像 ${im.src} に一言と出典がある`);
+      if (b.type === "simulation") {
+        ok(b.sim.assumptions.length > 0, `${p}/${c.id}：試算の前提がある`);
+        ref(b.sim.sourceIds, "試算");
+      }
+      // 根拠のない言い切りをしない（言ってはいけない章で例として書くものは除く）
+      if (b.type !== "donts") ok(!/一番安い|必ず売|業界最安|No\.?1/.test(JSON.stringify(b)), `${p}/${c.id}：根拠のない言い切りがない`);
+    });
+  }
+  ok(kpiCount <= 3, `${p}：大きな数字は3つまで（${kpiCount}）`);
+  const chapterIds = new Set(deck.chapters.map((c) => c.id));
+  for (const item of deck.checklist) ok(chapterIds.has(item.chapterId), `${p}：実践チェック ${item.id} の行き先の章がある`);
+}
+
+// 出前館：実践チェックの id は今までと同じ（保存済みのチェックを消さない）
+ok(
+  JSON.stringify(DEMAECAN_DECK.checklist.map((c) => c.id)) === JSON.stringify(["overview", "fit", "price", "flow", "cautions", "counter"]),
+  "出前館：実践チェックの id が今までと同じ",
+);
+
+// 出前館：試算の計算（売上30万円・税8%・キャッシュレス8割）
+{
+  const sim = DEMAECAN_DECK.chapters.flatMap((c) => c.blocks).find((b) => b.type === "simulation");
+  ok(!!sim, "出前館：試算がある");
+  if (sim && sim.type === "simulation") {
+    const r = simulatePlan(sim.sim, sim.sim.plans[0], 300000);
+    ok(r.net === 277777, `配達代行：商品代金（税抜）${r.net}`);
+    ok(r.lines.map((l) => l.yen).join(",") === "27777,69444,7200,2000", `配達代行：内訳 ${r.lines.map((l) => l.yen).join(",")}`);
+    ok(r.total === 106421 && r.remain === 193579, `配達代行：合計 ${r.total}・残り ${r.remain}`);
+    const s = simulatePlan(sim.sim, sim.sim.plans[1], 300000);
+    ok(s.total === 27777 + 7200 + 2000, `自社配達：合計 ${s.total}`);
+  }
+}
+
+// 「理解度クイズ（90問）」の数が、問題集の実際の数と合う
+{
+  const bank = JSON.parse(readFileSync(new URL("../src/data/quizBank/prod-1-1.json", import.meta.url), "utf8"));
+  const list = Array.isArray(bank) ? bank : bank.questions;
+  const sizeSrc = readFileSync(new URL("../src/data/quizBank/index.ts", import.meta.url), "utf8");
+  const m = /QUIZ_BANK_SIZE\s*=\s*(\d+)/.exec(sizeSrc);
+  ok(!!m && Number(m[1]) === list.length, `出前館：クイズの数 ${list.length} と表示の数 ${m?.[1]} が合う`);
+}
+
+console.log(`trainingDeck: ${pass} 件 OK、${fail} 件 NG`);
+if (fail > 0) process.exit(1);

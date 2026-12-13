@@ -31,7 +31,15 @@ export type ChapterKind =
   | "flow" // 7 申込の流れ
   | "objections" // 8 断り文句と返し方・注意点
   | "summary" // まとめ・振り返り（研修資料の型：本題のあとに要点とクイズ・実践チェック）
-  | "quiz_sources"; // クイズと出典
+  | "quiz_sources" // クイズと出典
+  // ↓ 資料型の研修スライド（trainingDeckTypes.ts）で使う章
+  | "store_flow" // お店：注文から売上まで
+  | "plan_compare" // プラン・費用の比較
+  | "strengths" // 強み
+  | "sales_flow" // 営業：商談の流れ
+  | "sales_talk" // 営業：場面ごとの一言
+  | "donts" // 営業：言ってはいけないこと
+  | "prep"; // 営業：商談前の確認リスト
 
 /** 基本料金の全プラン表 */
 export interface PlanTable {
@@ -185,7 +193,8 @@ export type Block =
   | { type: "quiz" }
   | { type: "references" }
   | { type: "needsConfirmation" }
-  | { type: "chart"; chart: TrainingChart }; // 横棒グラフ（公式以外のデータ・公式の金額からの計算）
+  | { type: "chart"; chart: TrainingChart } // 横棒グラフ（公式以外のデータ・公式の金額からの計算）
+  | { type: "deck"; block: import("./trainingDeckTypes").DeckBlock }; // 資料型の研修スライドの部品
 
 export interface Chapter {
   id: string;
@@ -194,6 +203,10 @@ export interface Chapter {
   shortLabel: string; // 章の帯・目次用の短い名前
   /** この章で伝えること（1章1メッセージ）。見出しの下に1行で出す */
   lead?: string;
+  /** この章の結論（1行）。資料型の研修スライドだけ。章の頭に出す */
+  conclusion?: string;
+  /** だれに見せる章か（資料型の研修スライドだけ）。お店用・営業用の切り替えでしぼる */
+  audience?: import("./trainingDeckTypes").DeckAudience;
   blocks: Block[];
 }
 

@@ -16,6 +16,7 @@ import { FaqList, FitLists, ReferenceList } from "./TrainingPractice";
 import { PricingTables } from "./TrainingPricingTables";
 import { TrainingDataChart } from "./TrainingDataChart";
 import { TrainingVisualSlide } from "./TrainingVisualSlide";
+import { DeckBlockView } from "./TrainingDeckBlocks";
 
 type VisualSlides = Parameters<typeof TrainingVisualSlide>[0]["slides"];
 
@@ -607,6 +608,8 @@ export function ChapterBlock({
       return null;
     case "references":
       return <ReferenceList material={material} sources={sources} />;
+    case "deck":
+      return <DeckBlockView block={block.block} sources={sources ?? []} />;
     case "needsConfirmation":
       return (
         <div className="rounded-control border border-warning/40 bg-warning-soft p-3 text-xs text-warning-text">
