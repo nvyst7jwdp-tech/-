@@ -818,8 +818,8 @@ export interface ExternalReviewSource {
 export interface StoreLinkItem {
   label: string;
   url: string;
-  /** どうやって見つけたか（site：お店の公式サイトに載っていた、search：検索結果に出ていた） */
-  via?: "site" | "search";
+  /** どうやって見つけたか（site：お店の公式サイトに載っていた、search：検索結果に出ていた、candidate：確かめてほしい候補） */
+  via?: "site" | "search" | "candidate";
 }
 
 export interface StoreRichDetailsResult {
@@ -849,23 +849,34 @@ function classifyPhotoFromHint(
   return "料理";
 }
 
-/** Instagram・TikTok を狙って検索する（api/find-instagram）。見つからなければ空 */
-async function findSnsBySearch(name: string, address: string): Promise<{ instagramUrl: string; tiktokUrl: string }> {
+/**
+ * Instagram・TikTok を、ありとあらゆる探し方で探す（api/find-instagram：公式サイトの別のページ・グルメサイトのお店のページ・
+ * 何通りもの検索・AI の検索）。はっきり選べないときは、確かめてほしい候補も返す。見つからなければ空
+ */
+async function findSnsBySearch(params: {
+  name: string;
+  address: string;
+  phone?: string;
+  websiteUrl?: string;
+  gourmetUrls: string[];
+}): Promise<{ instagramUrl: string; tiktokUrl: string; instagramCandidates: string[] }> {
+  const empty = { instagramUrl: "", tiktokUrl: "", instagramCandidates: [] };
+  const isIg = (u: unknown): u is string => typeof u === "string" && /^https:\/\/www\.instagram\.com\/[A-Za-z0-9._]+\/$/.test(u);
   try {
     const res = await fetch("/api/find-instagram", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, address }),
+      body: JSON.stringify(params),
     });
-    if (!res.ok) return { instagramUrl: "", tiktokUrl: "" };
-    const data = (await res.json()) as { instagramUrl?: string; tiktokUrl?: string };
+    if (!res.ok) return empty;
+    const data = (await res.json()) as { instagramUrl?: string; tiktokUrl?: string; instagramCandidates?: unknown };
     return {
-      instagramUrl:
-        typeof data.instagramUrl === "string" && /^https:\/\/www\.instagram\.com\//.test(data.instagramUrl) ? data.instagramUrl : "",
+      instagramUrl: isIg(data.instagramUrl) ? data.instagramUrl : "",
       tiktokUrl: typeof data.tiktokUrl === "string" && /^https:\/\/www\.tiktok\.com\/@/.test(data.tiktokUrl) ? data.tiktokUrl : "",
+      instagramCandidates: Array.isArray(data.instagramCandidates) ? data.instagramCandidates.filter(isIg).slice(0, 3) : [],
     };
   } catch {
-    return { instagramUrl: "", tiktokUrl: "" };
+    return empty;
   }
 }
 
@@ -1059,10 +1070,22 @@ export async function fetchStoreRichDetails(params: {
   const hasIg = snsLinks.some((l) => /instagram\.com\/(?!p\/|reel|explore|stories)[A-Za-z0-9._]+/i.test(l.url));
   const hasTt = snsLinks.some((l) => /tiktok\.com\/@/i.test(l.url));
   if (!hasIg || !hasTt) {
-    // 公式サイトにも最初の調べものにも無ければ、Instagram・TikTok を狙ってもう一度だけ検索する
-    const found = await findSnsBySearch(name, address);
+    // 公式サイトにも最初の調べものにも無ければ、ありとあらゆる探し方で探す（電話番号・グルメサイトのページ・公式サイトの別のページも使う）
+    const found = await findSnsBySearch({
+      name,
+      address,
+      phone: placesData.phone,
+      websiteUrl: websiteUrl || undefined,
+      gourmetUrls: gourmetLinks.map((l) => l.url).filter((u) => typeof u === "string"),
+    });
     if (!hasIg && found.instagramUrl) snsLinks.unshift({ label: "Instagram", url: found.instagramUrl, via: "search" });
     if (!hasTt && found.tiktokUrl) snsLinks.push({ label: "TikTok", url: found.tiktokUrl, via: "search" });
+    // はっきり選べなかった候補は、確かめてもらえるように後ろに並べる
+    for (const url of found.instagramCandidates) {
+      if (!snsLinks.some((l) => l.url.replace(/\/+$/, "").toLowerCase() === url.replace(/\/+$/, "").toLowerCase())) {
+        snsLinks.push({ label: "Instagram候補", url, via: "candidate" });
+      }
+    }
   }
   const webEmail = typeof webData.email === "string" ? webData.email.trim() : "";
   return {

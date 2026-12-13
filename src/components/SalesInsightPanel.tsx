@@ -637,6 +637,9 @@ export function SalesInsightPanel({
           {contactLinks.map((l) => {
             const Icon = CONTACT_ICON[l.kind];
             const external = l.href.startsWith("http");
+            // Instagram はアカウント名を大きく出す（スマホでも切れないように）。種類と注意書きは下の行に
+            const handleFirst = l.kind === "instagram" && Boolean(l.detail);
+            const sub = handleFirst ? l.note ?? "Instagram" : l.note;
             return (
               <a
                 key={`${l.kind}-${l.href}`}
@@ -647,10 +650,16 @@ export function SalesInsightPanel({
                 <Icon className="h-3.5 w-3.5 shrink-0 text-main-text" />
                 <span className="flex min-w-0 flex-col py-1">
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0">{l.label}</span>
-                    {l.detail && <span className="truncate text-sub">{l.detail}</span>}
+                    {handleFirst ? (
+                      <span className="truncate">{l.detail}</span>
+                    ) : (
+                      <>
+                        <span className="shrink-0">{l.label}</span>
+                        {l.detail && <span className="truncate text-sub">{l.detail}</span>}
+                      </>
+                    )}
                   </span>
-                  {l.note && <span className="truncate text-[10px] text-sub">{l.note}</span>}
+                  {sub && <span className="truncate text-[10px] text-sub">{sub}</span>}
                 </span>
               </a>
             );
