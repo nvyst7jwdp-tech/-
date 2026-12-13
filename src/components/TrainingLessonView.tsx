@@ -721,7 +721,7 @@ export function TrainingLessonView({
                       >
                         <HelpCircle className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
                         <span className="min-w-0 flex-1 text-sm font-semibold text-ink">
-                          理解度クイズ（{quizCount}問）→ クイズタブで挑戦
+                          {material.isGenreOverview ? "ジャンルまとめクイズ（20・50・100問）" : `理解度クイズ（${quizCount}問）`}→ クイズタブで挑戦
                         </span>
                         <ChevronRight className="h-5 w-5 shrink-0 text-main-text" aria-hidden="true" />
                       </button>

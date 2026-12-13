@@ -12,46 +12,48 @@ import { WORDS, type Word } from "../data/trainingWords";
 
 /**
  * ごちゃまぜなんでもクイズ（利用者の依頼）：勉強の商材・その他サービス・ワードの問題をまぜて出す。
- * 問題数は 5・10・20・30・50 から選べる（選んだ数は端末に覚える）。
+ * 問題数は 20・50・100 から選べる（選んだ数は端末に覚える）。
+ * ジャンルまとめのクイズもこの画面を使う（genre を渡すと、そのジャンルの商材の問題集からだけランダムに出す）。
  * 問題は今ある問題集・クイズ・ワードの説明から選ぶだけ（新しい問題や数字は作らない）。
- * 「済」の記録には使わない（あくまで腕だめし）。自己ベストだけを端末にユーザーごとに、問題数ごとに保存する
- * （10問は今までと同じ保存場所。ほかの数は後ろに「:問題数」を付けた場所）。
+ * ごちゃまぜは「済」の記録には使わない（あくまで腕だめし）。ジャンルまとめは全問正解で「済」。
+ * 自己ベストは端末にユーザーごとに、問題数ごと（ジャンルまとめはジャンルごとも）に保存する。
  */
 
-export const MIX_LENGTHS = [5, 10, 20, 30, 50] as const;
+export const MIX_LENGTHS = [20, 50, 100] as const;
 export type MixLen = (typeof MIX_LENGTHS)[number];
-const DEFAULT_LEN: MixLen = 10;
-const bestKey = (uid: string, len: MixLen) => (len === 10 ? `gurupo_mix_quiz_best_v1:${uid}` : `gurupo_mix_quiz_best_v1:${uid}:${len}`);
-const lenKey = (uid: string) => `gurupo_mix_quiz_len_v1:${uid}`;
+const DEFAULT_LEN: MixLen = 20;
+const bestKey = (uid: string, len: MixLen, genre?: string) =>
+  genre ? `gurupo_genre_quiz_best_v1:${uid}:${genre}:${len}` : `gurupo_mix_quiz_best_v1:${uid}:${len}`;
+const lenKey = (uid: string, genre?: string) => (genre ? `gurupo_genre_quiz_len_v1:${uid}` : `gurupo_mix_quiz_len_v1:${uid}`);
 
-export function loadMixLen(uid: string): MixLen {
+export function loadMixLen(uid: string, genre?: string): MixLen {
   try {
-    const v = Number(localStorage.getItem(lenKey(uid)));
+    const v = Number(localStorage.getItem(lenKey(uid, genre)));
     return (MIX_LENGTHS as readonly number[]).includes(v) ? (v as MixLen) : DEFAULT_LEN;
   } catch {
     return DEFAULT_LEN;
   }
 }
-export function saveMixLen(uid: string, len: MixLen) {
+export function saveMixLen(uid: string, len: MixLen, genre?: string) {
   try {
-    localStorage.setItem(lenKey(uid), String(len));
+    localStorage.setItem(lenKey(uid, genre), String(len));
   } catch {
     // ignore storage errors
   }
 }
 
-export function loadMixBest(uid: string, len: MixLen): number | undefined {
+export function loadMixBest(uid: string, len: MixLen, genre?: string): number | undefined {
   try {
-    const v = localStorage.getItem(bestKey(uid, len));
+    const v = localStorage.getItem(bestKey(uid, len, genre));
     return v === null ? undefined : Number(v);
   } catch {
     return undefined;
   }
 }
-function saveMixBest(uid: string, len: MixLen, score: number) {
+function saveMixBest(uid: string, len: MixLen, score: number, genre?: string) {
   try {
-    const prev = loadMixBest(uid, len);
-    if (prev === undefined || score > prev) localStorage.setItem(bestKey(uid, len), String(score));
+    const prev = loadMixBest(uid, len, genre);
+    if (prev === undefined || score > prev) localStorage.setItem(bestKey(uid, len, genre), String(score));
   } catch {
     // ignore storage errors
   }
@@ -86,16 +88,7 @@ const pickOne = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 async function productQuestions(n: number): Promise<MixQuestion[]> {
   // 商材を先に選び、問題集はまとめて読みこむ（問題数が多くても待ち時間をのばさない）
   const mats = shuffle(TRAINING_MATERIALS.filter((m) => !m.isGenreOverview)).slice(0, n);
-  const lists = await Promise.all(
-    mats.map(async (m) => {
-      if (!hasQuizBank(m.productId)) return quizzesFor(m);
-      try {
-        return (await loadQuizBank(m.productId)) ?? quizzesFor(m);
-      } catch {
-        return quizzesFor(m); // 読み込めないときは今までの問題で続ける
-      }
-    }),
-  );
+  const lists = await Promise.all(mats.map(questionsOf));
   const out: MixQuestion[] = [];
   for (const [i, m] of mats.entries()) {
     const list = lists[i];
@@ -163,6 +156,38 @@ function wordQuestions(n: number): MixQuestion[] {
     });
 }
 
+/** 商材の問題集（ないときは今までの問題）を読みこむ */
+async function questionsOf(m: (typeof TRAINING_MATERIALS)[number]) {
+  if (!hasQuizBank(m.productId)) return quizzesFor(m);
+  try {
+    return (await loadQuizBank(m.productId)) ?? quizzesFor(m);
+  } catch {
+    return quizzesFor(m);
+  }
+}
+
+/** ジャンルまとめ：そのジャンルの商材の問題集を全部まぜ、毎回ランダムに len 問（同じ問題は出さない） */
+async function buildGenre(genre: string, len: MixLen): Promise<MixQuestion[]> {
+  const mats = TRAINING_MATERIALS.filter((m) => m.genre === genre);
+  const lists = await Promise.all(mats.map(questionsOf));
+  const all: MixQuestion[] = mats.flatMap((m, i) =>
+    lists[i].map((q) => ({
+      key: `g:${m.productId}:${q.id}`,
+      question: q.question,
+      choices: [...q.choices],
+      answer: q.answerIndex,
+      explanation: q.explanation,
+      origin: { kind: "product" as const, id: m.productId, label: m.isGenreOverview ? `ジャンルまとめ・${genre}` : m.productName },
+    })),
+  );
+  return shuffle(all).slice(0, len);
+}
+
+/** ジャンルまとめで出せる問題の数（問題集を読む前の目安：問題集のある商材は90問） */
+export function genreQuestionCount(genre: string): number {
+  return TRAINING_MATERIALS.filter((m) => m.genre === genre).reduce((n, m) => n + (hasQuizBank(m.productId) ? 90 : quizzesFor(m).length), 0);
+}
+
 async function buildMix(len: MixLen): Promise<MixQuestion[]> {
   // 割合は 勉強4：その他サービス3：ワード3（足りない分はワードで埋める）
   const products = await productQuestions(Math.round(len * 0.4));
@@ -181,6 +206,8 @@ const ORIGIN_TONE: Record<Origin["kind"], string> = {
 export function MixQuizRun({
   uid,
   len,
+  genre,
+  onPerfect,
   onBack,
   onOpenStudy,
   onOpenService,
@@ -188,6 +215,10 @@ export function MixQuizRun({
 }: {
   uid: string;
   len: MixLen;
+  /** ジャンルまとめのとき：そのジャンルの名前 */
+  genre?: string;
+  /** 全問正解したとき（ジャンルまとめの「済」） */
+  onPerfect?: () => void;
   onBack: () => void;
   onOpenStudy: (productId: string) => void;
   onOpenService: (kind: "topic" | "item", id: string) => void;
@@ -200,12 +231,12 @@ export function MixQuizRun({
   const [results, setResults] = useState<{ q: MixQuestion; ok: boolean }[]>([]);
   // 最後の問題の解説を読んでから「結果を見る」で結果へ
   const [finished, setFinished] = useState(false);
-  const [best, setBest] = useState<number | undefined>(() => loadMixBest(uid, len));
+  const [best, setBest] = useState<number | undefined>(() => loadMixBest(uid, len, genre));
 
   useEffect(() => {
     let alive = true;
     setQuestions(null);
-    buildMix(len).then((qs) => {
+    (genre ? buildGenre(genre, len) : buildMix(len)).then((qs) => {
       if (!alive) return;
       setQuestions(qs);
       setIdx(0);
@@ -222,8 +253,9 @@ export function MixQuizRun({
   const right = results.filter((r) => r.ok).length;
   useEffect(() => {
     if (!done) return;
-    saveMixBest(uid, len, right);
-    setBest(loadMixBest(uid, len));
+    saveMixBest(uid, len, right, genre);
+    setBest(loadMixBest(uid, len, genre));
+    if (questions && questions.length > 0 && right === questions.length) onPerfect?.();
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openOrigin = (o: Origin) => {
@@ -242,7 +274,7 @@ export function MixQuizRun({
         <ChevronLeft className="h-4 w-4" />
         クイズの一覧
       </button>
-      <span className="min-w-0 truncate text-xs text-sub">ごちゃまぜなんでもクイズ・{len}問</span>
+      <span className="min-w-0 truncate text-xs text-sub">{genre ? `ジャンルまとめ・${genre}` : "ごちゃまぜなんでもクイズ"}・{len}問</span>
     </div>
   );
 

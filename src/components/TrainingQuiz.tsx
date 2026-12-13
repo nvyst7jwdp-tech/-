@@ -39,9 +39,9 @@ import { SERVICE_DEEP } from "../data/trainingServiceDeep";
 import { SERVICE_ITEMS, SERVICE_ITEMS_BY_ID } from "../data/trainingServiceItems";
 import { CategoryTile, MarkTile, ServiceQuizBox } from "./TrainingServices";
 import { WORDS, WORDS_BY_ID, WORD_CATEGORIES, type Word, type WordCategory } from "../data/trainingWords";
-import { QUIZ_LEN, WordQuizRun, loadBest, loadWeak } from "./WordQuizRun";
+import { WordQuizRun, loadStreakBest, loadWeak } from "./WordQuizRun";
 import { WordQuiz } from "./TrainingWords";
-import { MIX_LENGTHS, MixQuizRun, loadMixBest, loadMixLen, saveMixLen, type MixLen } from "./MixQuizRun";
+import { MIX_LENGTHS, MixQuizRun, genreQuestionCount, loadMixBest, loadMixLen, saveMixLen, type MixLen } from "./MixQuizRun";
 
 /**
  * 研修タブの「クイズ」。資料（勉強・その他サービス・ワード）の中にあったクイズをここにまとめた（利用者の依頼）。
@@ -99,7 +99,7 @@ export function TrainingQuiz({
   const [section, setSection] = useState<Section>("product");
   const [openProduct, setOpenProduct] = useState<string | null>(null);
   const [openService, setOpenService] = useState<{ kind: "topic" | "item"; id: string } | null>(null);
-  const [wordRun, setWordRun] = useState<{ pool: Word[]; key: string; label: string } | null>(null);
+  const [wordRun, setWordRun] = useState<{ pool: Word[]; key: string; label: string; weak?: boolean } | null>(null);
   // ごちゃまぜなんでもクイズ（勉強・その他サービス・ワードから10問まぜて出す）
   const [mixOpen, setMixOpen] = useState(false);
   const [toast, notify] = useToast(2600);
@@ -167,7 +167,7 @@ export function TrainingQuiz({
   const startWords = (range: { product?: string; category?: WordCategory; weak?: boolean }) => {
     if (range.weak) {
       const pool = loadWeak(uid).map((id) => WORDS_BY_ID[id]).filter((w): w is Word => Boolean(w));
-      if (pool.length > 0) setWordRun({ pool, key: "", label: "苦手のワード" });
+      if (pool.length > 0) setWordRun({ pool, key: "weak", label: "苦手のワード", weak: true });
       return;
     }
     const pool = WORDS.filter(
@@ -216,6 +216,25 @@ export function TrainingQuiz({
           uid={uid}
           len={mixLen}
           onBack={() => setMixOpen(false)}
+          onOpenStudy={onOpenStudy}
+          onOpenService={onOpenService}
+          onOpenWord={onOpenWord}
+        />
+      </div>
+    );
+  }
+
+  if (openProduct && TRAINING_MATERIALS_BY_ID[openProduct]?.isGenreOverview) {
+    const m = TRAINING_MATERIALS_BY_ID[openProduct];
+    return (
+      <div id="quiz-top" className="tr-scope tr-view-in scroll-mt-3">
+        <GenreQuizView
+          key={m.productId}
+          uid={uid}
+          material={m}
+          passed={isPassedMaterial(m)}
+          onPerfect={() => markProductPassed(m.productId)}
+          onBack={() => setOpenProduct(null)}
           onOpenStudy={onOpenStudy}
           onOpenService={onOpenService}
           onOpenWord={onOpenWord}
@@ -282,8 +301,9 @@ export function TrainingQuiz({
         <WordQuizRun
           uid={uid}
           pool={wordRun.pool}
-          rangeKey={wordRun.key || "tmp"}
+          rangeKey={wordRun.key}
           rangeLabel={wordRun.label}
+          weakMode={wordRun.weak}
           backLabel="クイズの一覧"
           onBack={() => {
             setWordRun(null);
@@ -329,22 +349,7 @@ export function TrainingQuiz({
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2.5 md:flex-nowrap">
           <span className="shrink-0 text-xs text-sub">問題数</span>
-          <div role="radiogroup" aria-label="問題数" className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 md:flex md:flex-none">
-            {MIX_LENGTHS.map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={mixLen === n}
-                onClick={() => pickMixLen(n)}
-                className={`flex min-h-[44px] items-center justify-center rounded-full text-xs tabular-nums transition-none [-webkit-tap-highlight-color:transparent] md:min-w-[60px] ${
-                  mixLen === n ? "bg-main-soft font-semibold text-main-text" : "border border-line bg-surface text-ink active:bg-surface-2"
-                }`}
-              >
-                {n}問
-              </button>
-            ))}
-          </div>
+          <LenPicker value={mixLen} onPick={pickMixLen} />
           <button
             type="button"
             onClick={() => setMixOpen(true)}
@@ -454,7 +459,9 @@ function ProductList({
                           {m.isGenreOverview ? `ジャンルまとめ・${m.genre}` : m.productName}
                         </span>
                         <span className="block truncate text-[11px] text-sub">
-                          {ids.length}問{sets ? `・正解 ${ok}/${ids.length}` : ""}
+                          {m.isGenreOverview
+                            ? `${MIX_LENGTHS.join("・")}問から選んでランダム`
+                            : `${ids.length}問${sets ? `・正解 ${ok}/${ids.length}` : ""}`}
                         </span>
                       </span>
                       {passed ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
@@ -466,6 +473,124 @@ function ProductList({
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** 問題数の選択（20・50・100）。max より多い数は選べない */
+function LenPicker({ value, onPick, max }: { value: MixLen; onPick: (n: MixLen) => void; max?: number }) {
+  return (
+    <div role="radiogroup" aria-label="問題数" className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 md:flex md:flex-none">
+      {MIX_LENGTHS.map((n) => {
+        const off = max !== undefined && n > max;
+        return (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            disabled={off}
+            onClick={() => onPick(n)}
+            className={`flex min-h-[44px] items-center justify-center rounded-full text-xs tabular-nums transition-none [-webkit-tap-highlight-color:transparent] disabled:opacity-40 md:min-w-[72px] ${
+              value === n ? "bg-main-soft font-semibold text-main-text" : "border border-line bg-surface text-ink active:bg-surface-2"
+            }`}
+          >
+            {n}問
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** ジャンルまとめのクイズ：そのジャンルの商材の問題集から、選んだ数だけ毎回ランダムに出す */
+function GenreQuizView({
+  uid,
+  material,
+  passed,
+  onPerfect,
+  onBack,
+  onOpenStudy,
+  onOpenService,
+  onOpenWord,
+}: {
+  uid: string;
+  material: ProductTrainingMaterial;
+  passed: boolean;
+  onPerfect: () => void;
+  onBack: () => void;
+  onOpenStudy: (productId: string) => void;
+  onOpenService: (kind: "topic" | "item", id: string) => void;
+  onOpenWord: (wordId: string) => void;
+}) {
+  const genre = material.genre;
+  const total = genreQuestionCount(genre);
+  const products = TRAINING_MATERIALS.filter((m) => m.genre === genre && !m.isGenreOverview);
+  const fit = (n: MixLen): MixLen => (n <= total ? n : MIX_LENGTHS.filter((x) => x <= total).pop() ?? MIX_LENGTHS[0]);
+  const [len, setLen] = useState<MixLen>(() => fit(loadMixLen(uid, "genre")));
+  const [running, setRunning] = useState(false);
+  const best = useMemo(() => loadMixBest(uid, len, genre), [uid, len, genre, running]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (n: MixLen) => {
+    setLen(n);
+    saveMixLen(uid, n, "genre");
+  };
+
+  if (running) {
+    return (
+      <MixQuizRun
+        uid={uid}
+        len={len}
+        genre={genre}
+        onPerfect={onPerfect}
+        onBack={() => setRunning(false)}
+        onOpenStudy={onOpenStudy}
+        onOpenService={onOpenService}
+        onOpenWord={onOpenWord}
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 pb-24">
+      <button type="button" onClick={onBack} className={BACK_BTN}>
+        <ChevronLeft className="h-4 w-4" />
+        クイズの一覧
+      </button>
+      <header className={`${Q_CARD} p-4 md:p-6`}>
+        <QDecor tone="main" icon={HelpCircle} />
+        <div className="flex items-start gap-3">
+          <GenreBubble genre={genre} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-sub">ジャンルまとめ</p>
+            <h2 className="text-xl leading-snug font-bold text-ink md:text-2xl">{genre}</h2>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-sub">
+              {genre}の商材{products.length}件の問題（{total}問）から、毎回ランダムに出します。全問正解で「済」。
+            </p>
+          </div>
+          {passed && <DoneStamp size={48} />}
+        </div>
+        <ReadAgain onClick={() => onOpenStudy(material.productId)} />
+      </header>
+      <section className="rounded-card bg-surface p-4 shadow-card md:p-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 md:flex-nowrap">
+          <span className="shrink-0 text-xs text-sub">問題数</span>
+          <LenPicker value={len} onPick={pick} max={total} />
+          <button
+            type="button"
+            onClick={() => setRunning(true)}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-control bg-main-soft px-5 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] md:w-auto"
+          >
+            <Play className="h-4 w-4" />
+            {len}問に挑戦する
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-sub">{best !== undefined ? `${len}問の自己ベスト ${best}/${len}` : `${len}問はまだ挑戦していません`}</p>
+        {products.length > 0 && (
+          <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-sub">
+            出る商材：{products.map((m) => m.productName).join("・")}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
@@ -639,7 +764,7 @@ function WordsSection({
 }) {
   const [product, setProduct] = useState("");
   const [category, setCategory] = useState<WordCategory | null>(null);
-  const best = useMemo(() => loadBest(uid), [uid, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const best = useMemo(() => loadStreakBest(uid), [uid, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const pool = WORDS.filter((w) => (!category || w.category === category) && (!product || (w.products ?? []).includes(product)));
   const key = product ? `p:${product}` : category ? `c:${category}` : "all";
   const label = product ? TRAINING_MATERIALS_BY_ID[product]?.productName ?? "" : category ? category : "すべてのワード";
@@ -650,10 +775,11 @@ function WordsSection({
         <QDecor tone="main" icon={Trophy} />
         <p className={qPill("main")}>
           <Trophy className="h-3.5 w-3.5" />
-          {QUIZ_LEN}問クイズ
+          ワードのクイズ
         </p>
-        <p className="mt-2 text-xs text-sub">
-          {label}（{pool.length}語から）{best[key] !== undefined ? `・自己ベスト ${best[key]}/${QUIZ_LEN}` : ""}
+        <p className="mt-2 text-xs leading-relaxed text-sub">
+          {label}（{pool.length}語から）ランダムに出します。正解すると次の問題へ進み、好きなだけ続けられます
+          {best[key] !== undefined ? `・自己ベスト ${best[key]}問連続` : ""}
         </p>
         <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           <button type="button" onClick={() => setCategory(null)} className={chip(category === null)}>

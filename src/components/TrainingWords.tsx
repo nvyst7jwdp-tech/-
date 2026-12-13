@@ -23,7 +23,7 @@ import {
 import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { PRODUCT_GENRES } from "../data/productMaster";
-import { QUIZ_LEN, loadBest, loadWeak } from "./WordQuizRun";
+import { loadStreakBest, loadWeak } from "./WordQuizRun";
 import { TRAINING_MATERIALS } from "../data/trainingMaterials";
 
 /** 商材ごとのワードの数（選ぶ所に出す） */
@@ -102,7 +102,7 @@ export function TrainingWords({
   };
   // クイズは研修タブの「クイズ」で解く。ここでは入口だけ（苦手の数と自己ベストを見せる）
   const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid]);
-  const best = useMemo(() => loadBest(uid), [uid]);
+  const best = useMemo(() => loadStreakBest(uid), [uid]);
   const productName = product ? TRAINING_MATERIALS.find((m) => m.productId === product)?.productName ?? "" : "";
   const rangeLabel = product ? productName : category ? category : "すべてのワード";
   const rangeKey = product ? `p:${product}` : category ? `c:${category}` : "all";
@@ -168,7 +168,7 @@ export function TrainingWords({
           </button>
         </section>
 
-        {/* クイズの入口（意味あて・10問クイズ・苦手は研修タブの「クイズ」で解く） */}
+        {/* クイズの入口（意味あて・ワードのクイズ・苦手は研修タブの「クイズ」で解く） */}
         <section className={`${Q_CARD} p-4 md:p-5`}>
           <QDecor tone="accent" icon={Trophy} />
           <p className={qPill("accent")}>
@@ -176,8 +176,8 @@ export function TrainingWords({
             ワードのクイズ
           </p>
           <p className="mt-2 text-xs leading-relaxed text-sub">
-            {rangeLabel}から{QUIZ_LEN}問
-            {best[rangeKey] !== undefined ? `・自己ベスト ${best[rangeKey]}/${QUIZ_LEN}` : ""}。クイズは研修タブの「クイズ」で解きます。
+            {rangeLabel}からランダムに出し、正解すると次の問題へ進みます
+            {best[rangeKey] !== undefined ? `・自己ベスト ${best[rangeKey]}問連続` : ""}。クイズは研修タブの「クイズ」で解きます。
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <button
@@ -186,7 +186,7 @@ export function TrainingWords({
               className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control bg-main-soft px-4 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               <Play className="h-4 w-4" />
-              {product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : `${QUIZ_LEN}問クイズに挑戦`}
+              {product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : "ワードのクイズに挑戦"}
             </button>
             <button
               type="button"
