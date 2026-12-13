@@ -1,24 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Mic, MicOff, RotateCcw, Send, Shuffle, Speech, Volume2, VolumeX, X } from "lucide-react";
+import { Check, ChevronRight, Mic, MicOff, RotateCcw, Send, Speech, Volume2, VolumeX, X } from "lucide-react";
 import { PRODUCT_MASTER, type ProductMasterItem } from "../data/productMaster";
 import { getRoleplayTrainingPack } from "../data/roleplayTrainingData";
 import {
   AUTO,
   OWNER_ISSUES,
-  PROFILE_FIELDS,
   ROLEPLAY_CHECKS,
-  ROLEPLAY_SCENES,
-  ROLEPLAY_STEPS,
   checksYes,
   getScene,
   stepLabel,
-  allAutoPicks,
   checksIssue,
   pickOwnerSamples,
   getStep,
   issueOf,
   profileSummary,
-  randomPicks,
   resolveProfile,
   speechTextOf,
   stepOpening,
@@ -51,15 +46,13 @@ import { fetchTalkSources } from "../services/roleplayTalkService";
 import { addRoleplayRecord, loadRoleplayHistory, summarizeRoleplayHistory, type RoleplayRecord } from "../lib/roleplayHistory";
 import type { RoleplayTrainingPack } from "../lib/roleplayTraining";
 import { Q_CARD, QDecor, qPill } from "./QDecor";
+import { RoleplaySetup } from "./RoleplaySetup";
+import { loadRoleplaySetup, saveRoleplaySetup } from "../lib/roleplaySetup";
 
 type Phase = "setup" | "talk" | "result";
 
 const MAIN_BTN =
   "motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
-const CHOICE_BASE =
-  "min-h-11 rounded-control px-3 text-left text-[14px] transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
-const choiceClass = (on: boolean) =>
-  `${CHOICE_BASE} ${on ? "bg-main-soft font-semibold text-main-text" : "bg-surface text-ink shadow-card"}`;
 const SUB_BTN =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control bg-surface px-3 text-[14px] text-ink shadow-card transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
@@ -97,17 +90,19 @@ export default function RoleplayScreen({
   openRequest?: { id: string; n: number } | null;
 }) {
   const apiKey = geminiApiKey ?? import.meta.env.VITE_GEMINI_API_KEY ?? "";
+  // 前回の設定（ユーザーごとに端末へ覚えたもの）。最初の1回だけ読む
+  const [savedSetup] = useState(() => loadRoleplaySetup(uid, canSpeak()));
   const [phase, setPhase] = useState<Phase>("setup");
-  const [scene, setScene] = useState<RoleplayScene>("interview");
+  const [scene, setScene] = useState<RoleplayScene>(savedSetup.scene);
   const [fixedProductId, setFixedProductId] = useState<string | null>(null);
   const [training, setTraining] = useState<RoleplayTrainingPack | null>(null);
   const [records, setRecords] = useState<RoleplayRecord[]>(() => loadRoleplayHistory(uid));
-  const [mode, setMode] = useState<RoleplayMode>("full");
-  const [partStep, setPartStep] = useState<RoleplayStepId>("intro");
-  const [picks, setPicks] = useState<ProfilePicks>(() => allAutoPicks());
+  const [mode, setMode] = useState<RoleplayMode>(savedSetup.mode);
+  const [partStep, setPartStep] = useState<RoleplayStepId>(savedSetup.partStep);
+  const [picks, setPicks] = useState<ProfilePicks>(savedSetup.picks);
   const [profile, setProfile] = useState<OwnerProfile | null>(null);
   const [stepIdx, setStepIdx] = useState(0);
-  const [voiceOn, setVoiceOn] = useState<boolean>(() => canSpeak());
+  const [voiceOn, setVoiceOn] = useState<boolean>(savedSetup.voiceOn);
   const [history, setHistory] = useState<RoleplayMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -146,6 +141,11 @@ export default function RoleplayScreen({
   useEffect(() => {
     setRecords(loadRoleplayHistory(uid));
   }, [uid]);
+
+  // 選んだ設定を覚えて、次に開いたときの要約に出す
+  useEffect(() => {
+    saveRoleplaySetup(uid, { scene, mode, partStep, picks, voiceOn });
+  }, [uid, scene, mode, partStep, picks, voiceOn]);
 
   /** そのお店で使う研修の中身：研修から選んだ商材、なければ困りごとに合う商材のうち中身があるもの */
   const trainingFor = (p: OwnerProfile): RoleplayTrainingPack | null => {
@@ -371,263 +371,35 @@ export default function RoleplayScreen({
   if (phase === "setup") {
     const startLabel =
       scene !== "interview"
-        ? `「${getScene(scene).label}」を練習する`
+        ? `「${getScene(scene).label}」をはじめる`
         : mode === "full"
           ? "通しで、はじめる"
-          : `「${stepName(partStep)}」を練習する`;
-    const sceneStep = scene !== "interview" ? getStep(scene) : null;
+          : `「${stepName(partStep)}」をはじめる`;
+    const talkNote =
+      talkSources === null
+        ? "取材の文字起こしを読んでいます…"
+        : ownerTalkCount > 0
+          ? `取材タブの文字起こし（${ownerTalkCount}件の取材）から、お店の人の話し方を参考にします。店名・名前・電話番号・住所などは伏せてから使います。取材が増えるほどリアルになります。`
+          : "取材タブに文字起こしを取り込むと、お店の人の話し方がその取材に近づきます。";
     return (
-      <div className="flex min-h-full w-full flex-col">
-        <section className={`${Q_CARD} p-4 md:p-6`}>
-          <QDecor tone="main" icon={Speech} />
-          <span className={qPill("main")}>
-            <Speech className="h-3.5 w-3.5" aria-hidden="true" />
-            ロープレ
-          </span>
-          <h1 className="mt-2 text-[18px] font-semibold text-ink md:text-[22px]">お店の人と話す練習</h1>
-          <p className="mt-1 text-[13px] leading-[1.6] text-sub md:text-[14.5px]">
-            相手役のAIがお店の人になって返事をします。取材は、取材を受けてくれるお店に着いたところから始めます（撮影はとばします）。商材は選ばず、お店の困りごとを聞き出して合うものを提案してください。終わると、4つの基準で はい／いいえ が出ます。
-          </p>
-          {fixedProduct && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-badge bg-main-soft px-2.5 py-1.5 text-[13.5px] text-main-text">
-                研修から：{fixedProduct.name}
-              </span>
-              <button type="button" onClick={() => setFixedProductId(null)} className={SUB_BTN} aria-label="研修から選んだ商材を外す">
-                <X className="h-4 w-4" aria-hidden="true" />
-                外す
-              </button>
-              <span className="w-full text-[12.5px] leading-[1.55] text-sub">
-                お店の困りごとをこの商材に合うものにして、研修の断り文句・よくある質問・言ってはいけないことを相手役と採点に使います。
-              </span>
-            </div>
-          )}
-        </section>
-
-        {summary.count > 0 && (
-          <section className={`${Q_CARD} mt-3 p-4`}>
-            <QDecor tone="progress" icon={Speech} />
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-ink">これまでの練習</h2>
-              <span className="text-[13px] text-sub">{summary.count}回</span>
-            </div>
-            <div className="mt-2 grid gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-[12.5px] text-sub">直近{summary.recentYes.length}回の「はい」の数（新しい順・4つ中）</p>
-                <ol className="mt-1.5 flex gap-1.5">
-                  {summary.recentYes.map((y, i) => (
-                    <li
-                      key={i}
-                      className={`flex h-11 w-11 items-center justify-center rounded-control text-[15px] ${
-                        i === 0 ? "bg-main-soft font-semibold text-main-text" : "bg-surface-2 text-ink"
-                      }`}
-                    >
-                      {y}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <ul className="divide-y divide-line">
-                {ROLEPLAY_CHECKS.map((c) => {
-                  const r = summary.rates[c.id];
-                  return (
-                    <li key={c.id} className="flex items-center gap-2 py-1.5 text-[13px] text-ink">
-                      <span className="min-w-0 flex-1">{c.label}</span>
-                      <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-                        <span className="block h-full rounded-full bg-main" style={{ width: `${r ?? 0}%` }} />
-                      </span>
-                      <span className="w-10 shrink-0 text-right text-sub">{r === null ? "―" : `${r}%`}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </section>
-        )}
-
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <section className={`${Q_CARD} p-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">1. 場面と練習のしかた</h2>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {ROLEPLAY_SCENES.map((sc) => (
-                <button
-                  key={sc.id}
-                  type="button"
-                  onClick={() => setScene(sc.id)}
-                  aria-pressed={scene === sc.id}
-                  className={`${choiceClass(scene === sc.id)} py-2`}
-                >
-                  <span className="block">{sc.label}</span>
-                  <span className="block text-[12px] font-normal leading-[1.45] text-sub">{sc.hint}</span>
-                </button>
-              ))}
-            </div>
-            {sceneStep ? (
-              <div className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-[1.6] text-ink">
-                <p>ゴール：{sceneStep.goal}</p>
-                <ul className="mt-1 text-sub">
-                  {sceneStep.points.map((pt) => (
-                    <li key={pt}>・{pt}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-            <>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setMode("full")}
-                aria-pressed={mode === "full"}
-                className={`${choiceClass(mode === "full")} py-2`}
-              >
-                <span className="block">全体（通し）</span>
-                <span className="block text-[12.5px] font-normal text-sub">1から5まで順に</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("part")}
-                aria-pressed={mode === "part"}
-                className={`${choiceClass(mode === "part")} py-2`}
-              >
-                <span className="block">部分</span>
-                <span className="block text-[12.5px] font-normal text-sub">1つのステップだけ</span>
-              </button>
-            </div>
-
-            <ul className="mt-3 divide-y divide-line">
-              {ROLEPLAY_STEPS.map((st, i) => {
-                const on = mode === "part" && partStep === st.id;
-                const row = (
-                  <>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] ${
-                        on || mode === "full" ? "bg-main-soft text-main-text" : "bg-surface-2 text-sub"
-                      }`}
-                    >
-                      {st.no}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={`block text-[14px] ${on ? "font-semibold text-main-text" : "text-ink"}`}>{st.label}</span>
-                      <span className="block text-[12.5px] leading-[1.5] text-sub">{st.goal}</span>
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={st.id}>
-                    {i === 1 && (
-                      <p className="flex items-center gap-3 py-2 text-[12.5px] text-sub">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-[13px]">
-                          2
-                        </span>
-                        撮影（ロープレではとばします）
-                      </p>
-                    )}
-                    {mode === "part" ? (
-                      <button
-                        type="button"
-                        onClick={() => setPartStep(st.id)}
-                        aria-pressed={on}
-                        className={`flex min-h-11 w-full items-start gap-3 rounded-control px-1 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
-                          on ? "bg-main-soft/60" : ""
-                        }`}
-                      >
-                        {row}
-                      </button>
-                    ) : (
-                      <div className="flex items-start gap-3 px-1 py-2">{row}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            </>
-            )}
-            <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
-              話せる回数に上限はありません。区切りのいいところで{scene === "interview" ? "「次へ」、最後に" : ""}「フィードバックを見る」を押すと、良かった点と直すところが出ます。
-            </p>
-            <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
-              {talkSources === null
-                ? "取材の文字起こしを読んでいます…"
-                : ownerTalkCount > 0
-                  ? `取材タブの文字起こし（${ownerTalkCount}件の取材）から、お店の人の話し方を参考にします。店名・名前・電話番号・住所などは伏せてから使います。取材が増えるほどリアルになります。`
-                  : "取材タブに文字起こしを取り込むと、お店の人の話し方がその取材に近づきます。"}
-            </p>
-
-            <h2 className="mt-4 text-[15px] font-semibold text-ink">声の設定</h2>
-            <div className="mt-2 grid gap-2">
-              <button
-                type="button"
-                disabled={!canSpeak()}
-                onClick={() => setVoiceOn((v) => !v)}
-                aria-pressed={voiceOn}
-                className={`${choiceClass(voiceOn)} flex items-center gap-2 disabled:text-sub disabled:opacity-60`}
-              >
-                {voiceOn ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-                相手の返事を読み上げる{canSpeak() ? "" : "（この端末では使えません）"}
-              </button>
-              <p className="text-[12.5px] leading-[1.55] text-sub">
-                読み上げと音声入力は端末の機能で、料金はかかりません。音声入力が動かないときは、キーボードのマイクで話して入れてください。
-              </p>
-            </div>
-          </section>
-
-          <section className={`${Q_CARD} p-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-ink">2. お店の人</h2>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setPicks(allAutoPicks())} className={SUB_BTN}>
-                  全部おまかせ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPicks((cur) => ({ ...randomPicks(), issue: cur.issue }))}
-                  className={SUB_BTN}
-                >
-                  <Shuffle className="h-4 w-4" aria-hidden="true" />
-                  全部ランダム
-                </button>
-              </div>
-            </div>
-            <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
-              「おまかせ」は始めるときにランダムで決まります。困りごとは「おまかせ」にすると伏せたままになり、会話で聞き出します（最後に答え合わせ）。
-            </p>
-            <div className="mt-2 divide-y divide-line">
-              {PROFILE_FIELDS.map((f) => (
-                <div key={f.key} className="py-2.5">
-                  <h3 className="text-[13px] text-sub">{f.label}</h3>
-                  <div className="mt-1.5 flex flex-wrap gap-2">
-                    {[{ id: AUTO, label: "おまかせ" }, ...f.options].map((o) => {
-                      const on = picks[f.key] === o.id;
-                      return (
-                        <button
-                          key={o.id}
-                          type="button"
-                          onClick={() => setPicks((cur) => ({ ...cur, [f.key]: o.id }))}
-                          aria-pressed={on}
-                          className={`${choiceClass(on)} shrink-0 whitespace-nowrap text-center`}
-                        >
-                          {o.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="sticky -bottom-4 z-20 -mx-3 mt-auto bg-canvas px-3 pb-5 pt-3">
-          <button
-            type="button"
-            onClick={start}
-            className={`${MAIN_BTN} mx-auto flex min-h-12 w-full max-w-md items-center justify-center gap-2 rounded-control bg-main px-4 text-[15px] font-semibold text-on-main`}
-          >
-            <Speech className="h-5 w-5" aria-hidden="true" />
-            {startLabel}
-          </button>
-        </div>
-      </div>
+      <RoleplaySetup
+        scene={scene}
+        setScene={setScene}
+        mode={mode}
+        setMode={setMode}
+        partStep={partStep}
+        setPartStep={setPartStep}
+        picks={picks}
+        setPicks={setPicks}
+        voiceOn={voiceOn}
+        setVoiceOn={setVoiceOn}
+        fixedProduct={fixedProduct}
+        onClearFixedProduct={() => setFixedProductId(null)}
+        summary={summary}
+        talkNote={talkNote}
+        startLabel={startLabel}
+        onStart={start}
+      />
     );
   }
 
