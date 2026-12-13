@@ -44,6 +44,8 @@ import { SERVICE_DEEP, searchLinksFor, type ServiceDeep, type ServiceQuiz } from
 import { WORDS_BY_ID } from "../data/trainingWords";
 import { SERVICE_ITEMS, SERVICE_ITEMS_BY_ID, type ServiceItem } from "../data/trainingServiceItems";
 import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
+import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
+import { BrandIcon } from "./BrandIcon";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { staggerDelay } from "./StoreCardParts";
 import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
@@ -90,18 +92,28 @@ export function TrainingServices({
   uid,
   onOpenWord,
   onOpenStudy,
+  openRequest,
 }: {
   uid: string;
   onOpenWord: (wordId: string) => void;
   onOpenStudy: (productId: string) => void;
+  /** 勉強タブの「まず基礎」などから来たとき、その項目を開く */
+  openRequest?: { kind: "topic" | "item"; id: string; n: number } | null;
 }) {
-  const [category, setCategory] = useState<ServiceCategory>(SERVICE_CATEGORIES[0]);
+  const [category, setCategory] = useState<ServiceCategory | "すべて">("すべて");
   const [query, setQuery] = useState("");
   const [opened, setOpened] = useState<OpenRef | null>(null);
   const [viewDir, setViewDir] = useState<"in" | "back" | null>(null);
   const [passed, setPassed] = useState<string[]>(() => loadPassedServices(uid));
   const [pickId, setPickId] = useState<string | null>(null);
   useEffect(() => setPassed(loadPassedServices(uid)), [uid]);
+  const handledRequest = useRef(0);
+  useEffect(() => {
+    if (!openRequest || openRequest.n === handledRequest.current) return;
+    handledRequest.current = openRequest.n;
+    setViewDir("in");
+    setOpened({ kind: openRequest.kind, id: openRequest.id });
+  }, [openRequest]);
 
   const q = query.trim().toLowerCase();
   const hits = useMemo(() => {
@@ -180,10 +192,6 @@ export function TrainingServices({
     const c = pool.filter((s) => s.id !== pick?.id);
     if (c.length) setPickId(c[Math.floor(Math.random() * c.length)].id);
   };
-
-  const catItems = SERVICE_ITEMS.filter((s) => s.category === category);
-  const catTopics = SERVICE_TOPICS.filter((t) => t.category === category);
-  const groups = [...new Set(catItems.map((s) => s.group))];
 
   return (
     <div key="list" className={`tr-scope mx-auto max-w-6xl space-y-4 pb-20 ${viewDir === "back" ? "tr-view-back" : ""}`}>
@@ -315,13 +323,13 @@ export function TrainingServices({
         </div>
       ) : (
         <>
-          {/* 分野のタブ */}
+          {/* 分野のタブ（すべて＋8分野） */}
           <div role="tablist" aria-label="分野" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {SERVICE_CATEGORIES.map((c) => {
-              const ids = [...SERVICE_ITEMS.filter((s) => s.category === c).map((s) => s.id), ...SERVICE_TOPICS.filter((t) => t.category === c).map((t) => t.id)];
+            {(["すべて", ...SERVICE_CATEGORIES] as const).map((c) => {
+              const ids = c === "すべて" ? allIds : [...SERVICE_ITEMS.filter((s) => s.category === c).map((s) => s.id), ...SERVICE_TOPICS.filter((t) => t.category === c).map((t) => t.id)];
               const done = ids.filter((id) => passed.includes(id)).length;
               const on = category === c;
-              const Icon = SERVICE_CATEGORY_STYLE[c].icon;
+              const Icon = c === "すべて" ? Layers : SERVICE_CATEGORY_STYLE[c].icon;
               return (
                 <button key={c} type="button" role="tab" aria-selected={on} onClick={() => setCategory(c)} className={chip(on)}>
                   <Icon className={`h-3.5 w-3.5 ${on ? "text-white" : "text-main"}`} />
@@ -339,34 +347,79 @@ export function TrainingServices({
             })}
           </div>
 
-          <div key={category} className="gurupo-drop-reveal space-y-4">
-            {catTopics.length > 0 && (
-              <div>
-                <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-sub">
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  まず基礎（{catTopics.length}項目）
-                </p>
-                <BasicsPanel topics={catTopics} passed={passed} onOpen={(id) => open({ kind: "topic", id })} />
-              </div>
-            )}
-            {groups.map((g) => {
-              const items = catItems.filter((s) => s.group === g);
-              return (
-                <div key={g}>
-                  <p className="mb-2 px-1 text-xs font-medium text-sub">
-                    {g}（{items.length}件）
-                  </p>
-                  <TileGrid items={items} passed={passed} onOpen={(id) => open({ kind: "item", id })} />
-                </div>
-              );
-            })}
-            {catItems.length === 0 && (
-              <p className="rounded-card bg-surface p-5 text-center text-xs text-sub shadow-card">この分野のサービスは勉強タブに入っています。</p>
-            )}
+          <div key={category} className="gurupo-drop-reveal space-y-6">
+            {(category === "すべて" ? SERVICE_CATEGORIES : [category]).map((c) => (
+              <CategoryBlock
+                key={c}
+                category={c}
+                showHeading={category === "すべて"}
+                passed={passed}
+                onOpenTopic={(id) => open({ kind: "topic", id })}
+                onOpenItem={(id) => open({ kind: "item", id })}
+              />
+            ))}
           </div>
         </>
       )}
     </div>
+  );
+}
+
+/** 1つの分野：まず基礎＋小分けごとのタイル。「すべて」のときは分野の見出しを付ける */
+function CategoryBlock({
+  category,
+  showHeading,
+  passed,
+  onOpenTopic,
+  onOpenItem,
+}: {
+  category: ServiceCategory;
+  showHeading: boolean;
+  passed: string[];
+  onOpenTopic: (id: string) => void;
+  onOpenItem: (id: string) => void;
+}) {
+  const catItems = SERVICE_ITEMS.filter((s) => s.category === category);
+  const catTopics = SERVICE_TOPICS.filter((t) => t.category === category);
+  const groups = [...new Set(catItems.map((s) => s.group))];
+  const Icon = SERVICE_CATEGORY_STYLE[category].icon;
+  return (
+    <section className="space-y-4" aria-label={category}>
+      {showHeading && (
+        <h3 className="flex items-center gap-2 px-1 text-base font-bold text-ink">
+          <span className={`flex h-8 w-8 items-center justify-center rounded-full ${SERVICE_CATEGORY_STYLE[category].tile}`}>
+            <Icon className="h-4 w-4" />
+          </span>
+          {category}
+          <span className="text-xs font-normal text-sub">
+            {catItems.length + catTopics.length}件
+          </span>
+        </h3>
+      )}
+      {catTopics.length > 0 && (
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-sub">
+            <Lightbulb className="h-3.5 w-3.5" />
+            まず基礎（{catTopics.length}項目）
+          </p>
+          <BasicsPanel topics={catTopics} passed={passed} onOpen={onOpenTopic} />
+        </div>
+      )}
+      {groups.map((g) => {
+        const items = catItems.filter((s) => s.group === g);
+        return (
+          <div key={g}>
+            <p className="mb-2 px-1 text-xs font-medium text-sub">
+              {g}（{items.length}件）
+            </p>
+            <TileGrid items={items} passed={passed} onOpen={onOpenItem} />
+          </div>
+        );
+      })}
+      {catItems.length === 0 && !showHeading && (
+        <p className="rounded-card bg-surface p-5 text-center text-xs text-sub shadow-card">この分野のサービスは勉強タブに入っています。</p>
+      )}
+    </section>
   );
 }
 
@@ -397,16 +450,18 @@ function TileGrid({ items, passed, onOpen }: { items: ServiceItem[]; passed: str
 }
 
 function MarkTile({ item, big = false, huge = false }: { item: ServiceItem; big?: boolean; huge?: boolean }) {
+  const px = huge ? 56 : big ? 48 : 40;
   const size = huge ? "h-14 w-14 text-xl" : big ? "h-12 w-12 text-lg" : "h-10 w-10 text-base";
-  return (
+  const letter = (
     <span className={`flex shrink-0 items-center justify-center rounded-control font-bold ${TONE_TILE[item.category]} ${size}`} aria-hidden="true">
       {item.mark}
     </span>
   );
+  return <BrandIcon domain={SERVICE_ITEM_DOMAINS[item.id]} size={px} fallback={letter} />;
 }
 
 /** まず基礎：白いパネルの中を細い区切り線で並べる */
-function BasicsPanel({ topics, passed, onOpen }: { topics: ServiceTopic[]; passed: string[]; onOpen: (id: string) => void }) {
+export function BasicsPanel({ topics, passed, onOpen }: { topics: ServiceTopic[]; passed: string[]; onOpen: (id: string) => void }) {
   return (
     <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
       {topics.map((t) => (

@@ -3,6 +3,9 @@
  * 金額は公式で確かめたものしか書かない決まりなので、料金や率の数字は入れない。
  */
 
+import { WORDS_MORE1 } from "./trainingWordsMore1.ts";
+import { WORDS_MORE2 } from "./trainingWordsMore2.ts";
+
 export type WordCategory = "回線・ネット" | "電気・ガス" | "お金・決済" | "集客・ネット" | "飲食店の数字" | "営業" | "契約・お店";
 
 export const WORD_CATEGORIES: WordCategory[] = [
@@ -31,7 +34,7 @@ export interface Word {
   related?: string[];
 }
 
-export const WORDS: Word[] = [
+const BASE_WORDS: Word[] = [
   // ───────── 営業 ─────────
   {
     id: "appo",
@@ -763,6 +766,8 @@ export const WORDS: Word[] = [
     detail: "年度ごとに名前・対象・金額・申しこみの期間が変わる。必ず公式の最新の案内で確かめる。",
   },
 ];
+
+export const WORDS: Word[] = [...BASE_WORDS, ...WORDS_MORE1, ...WORDS_MORE2];
 
 export const WORDS_BY_ID: Record<string, Word> = Object.fromEntries(WORDS.map((w) => [w.id, w]));
 
