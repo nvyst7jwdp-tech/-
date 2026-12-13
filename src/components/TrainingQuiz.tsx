@@ -6,6 +6,7 @@ import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID, type ProductTrainingMater
 import { buildTrainingLesson, quizzesFor } from "../data/trainingLessons";
 import type { ChapterKind } from "../data/trainingLessonTypes";
 import { useQuizBank } from "../data/quizBank";
+import { SERVICE_BANK_SIZE, hasServiceBank, serviceBankIds, useServiceBank } from "../data/serviceQuizBank";
 import {
   allCorrect,
   cleanProgress,
@@ -15,6 +16,7 @@ import {
   loadQuizProgress,
   questionsOfSet,
   saveQuizProgress,
+  SERVICE_QUIZ_PROGRESS_KEY,
   setStatus,
   usesQuizSets,
   type QuizProgress,
@@ -22,7 +24,7 @@ import {
 } from "../lib/quizProgress";
 import { loadPassedIds, quizIdsFor, savePassedIds } from "../lib/trainingPassed";
 import { QuizPanel, type QuizState } from "./TrainingPractice";
-import { useQuizSets, type ChapterLink } from "./TrainingQuizSets";
+import { QuizSetsPanel, useQuizSets, type ChapterLink } from "./TrainingQuizSets";
 import { BrandIcon } from "./BrandIcon";
 import { materialDomain } from "../data/brandIcons";
 import { DoneStamp, GENRE_ICON } from "./TrainingFun";
@@ -108,6 +110,8 @@ export function TrainingQuiz({
   const [passedIds, setPassedIds] = useState<string[]>(() => loadPassedIds(uid));
   const [progressMap, setProgressMap] = useState<QuizProgressMap>(() => loadQuizProgress(uid));
   const [passedServices, setPassedServices] = useState<string[]>(() => loadPassedServices(uid));
+  // その他サービスの問題集（90問）の進み具合（勉強の商材とは別の保存場所）
+  const [svcProgressMap, setSvcProgressMap] = useState<QuizProgressMap>(() => loadQuizProgress(uid, SERVICE_QUIZ_PROGRESS_KEY));
   const [wordTick, setWordTick] = useState(0);
 
   const markProductPassed = (productId: string) =>
@@ -129,6 +133,22 @@ export function TrainingQuiz({
     const after = cleanProgress(next, qs);
     // 全問が正解済みになったら「済」（記録は今までと同じ）
     if (usesQuizSets(qs.length) && allCorrect(after, qs)) markProductPassed(productId);
+    notifySets(qs, before, after, next);
+  };
+
+  // その他サービスの90問：保存と「済」（全問正解で、今までと同じ「済」の記録に足す）
+  const saveServiceProgress = (id: string, next: QuizProgress) => {
+    const map = { ...svcProgressMap, [id]: next };
+    setSvcProgressMap(map);
+    saveQuizProgress(uid, map, SERVICE_QUIZ_PROGRESS_KEY);
+    const qs = serviceBankIds(id);
+    const before = cleanProgress(svcProgressMap[id], qs);
+    const after = cleanProgress(next, qs);
+    if (allCorrect(after, qs)) markServicePassed(id);
+    notifySets(qs, before, after, next);
+  };
+
+  const notifySets = (qs: { id: string }[], before: QuizProgress, after: QuizProgress, next: QuizProgress) => {
     // 通知：全問正解 ＞ セットを全問正解 ＞ セットを最後まで解いた、の順に1つだけ
     if (usesQuizSets(qs.length) && next.lastSet > 0) {
       const setQs = questionsOfSet(qs, next.lastSet);
@@ -281,14 +301,21 @@ export function TrainingQuiz({
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-sub">{item ? `${item.category} ・ ${item.group}` : topic ? `まず基礎 ・ ${topic.category}` : ""}</p>
                 <h2 className="text-xl leading-snug font-bold text-ink md:text-2xl">{item?.name ?? topic?.title}</h2>
-                <p className="mt-0.5 text-[13px] text-sub">{quizzes.length}問・全問正解で「済」</p>
+                <p className="mt-0.5 text-[13px] text-sub">
+                  {hasServiceBank(id) ? `${SERVICE_BANK_SIZE}問（10問ずつ）` : `${quizzes.length}問`}・全問正解で「済」
+                </p>
               </div>
               {passedServices.includes(id) && <DoneStamp size={48} />}
             </div>
             <ReadAgain onClick={() => onOpenService(openService.kind, id)} />
           </header>
           <section className="rounded-[22px] bg-surface px-5 py-6 shadow-card sm:px-8 md:px-11 md:py-8">
-            <ServiceQuizBox key={id} quizzes={quizzes} passed={passedServices.includes(id)} onPassed={() => markServicePassed(id)} />
+            {hasServiceBank(id) ? (
+              <ServiceBankQuiz key={id} id={id} progress={svcProgressMap[id]} onSave={(next) => saveServiceProgress(id, next)} />
+            ) : (
+              <ServiceQuizBox key={id} quizzes={quizzes} passed={passedServices.includes(id)} onPassed={() => markServicePassed(id)} />
+            )}
+            <Toast message={toast} />
           </section>
         </div>
       );
@@ -380,7 +407,7 @@ export function TrainingQuiz({
         <ProductList passedOf={isPassedMaterial} progressMap={progressMap} onOpen={setOpenProduct} />
       )}
       {section === "service" && (
-        <ServiceList passed={passedServices} onOpen={(kind, id) => setOpenService({ kind, id })} />
+        <ServiceList passed={passedServices} progress={svcProgressMap} onOpen={(kind, id) => setOpenService({ kind, id })} />
       )}
       {section === "words" && <WordsSection uid={uid} weakCount={weakCount} tick={wordTick} onStart={startWords} />}
     </div>
@@ -690,7 +717,44 @@ function ProductQuizView({
 
 /* ───────── その他サービス ───────── */
 
-function ServiceList({ passed, onOpen }: { passed: string[]; onOpen: (kind: "topic" | "item", id: string) => void }) {
+/** その他サービスの90問（10問ずつのセット）。問題集は開いたときに読み込む */
+function ServiceBankQuiz({ id, progress, onSave }: { id: string; progress: QuizProgress | undefined; onSave: (next: QuizProgress) => void }) {
+  const bank = useServiceBank(id);
+  const questions = useMemo(() => bank ?? [], [bank]);
+  const quizSets = useQuizSets(questions, { progress, save: onSave });
+  if (bank === null) {
+    return (
+      <p role="status" className="py-6 text-center text-sm text-sub">
+        クイズを読み込んでいます
+      </p>
+    );
+  }
+  if (questions.length === 0) {
+    return (
+      <p role="status" className="py-6 text-center text-sm text-sub">
+        クイズを読み込めませんでした。通信のよい所でもう一度開いてください。
+      </p>
+    );
+  }
+  return <QuizSetsPanel quizSets={quizSets} chapterByKind={() => undefined} onGoChapter={() => undefined} />;
+}
+
+/** 一覧に出す「◯問・正解 x/90」 */
+function serviceCountLabel(id: string, fallback: number, progress: QuizProgressMap): string {
+  if (!hasServiceBank(id)) return `${fallback}問`;
+  const ids = serviceBankIds(id);
+  return `${ids.length}問・正解 ${correctCountOf(cleanProgress(progress[id], ids), ids)}/${ids.length}`;
+}
+
+function ServiceList({
+  passed,
+  progress,
+  onOpen,
+}: {
+  passed: string[];
+  progress: QuizProgressMap;
+  onOpen: (kind: "topic" | "item", id: string) => void;
+}) {
   const [cat, setCat] = useState<ServiceCategory | "すべて">("すべて");
   const cats = SERVICE_CATEGORIES.filter(
     (c) => QUIZ_TOPICS.some((t) => t.category === c) || SERVICE_ITEMS.some((s) => s.category === c),
@@ -721,7 +785,7 @@ function ServiceList({ passed, onOpen }: { passed: string[]; onOpen: (kind: "top
                     <CategoryTile category={t.category} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-ink">{t.title}</span>
-                      <span className="block truncate text-[11px] text-sub">まず基礎・{SERVICE_DEEP[t.id]?.quizzes.length ?? 0}問</span>
+                      <span className="block truncate text-[11px] text-sub">まず基礎・{serviceCountLabel(t.id, SERVICE_DEEP[t.id]?.quizzes.length ?? 0, progress)}</span>
                     </span>
                     {passed.includes(t.id) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
                   </button>
@@ -734,7 +798,7 @@ function ServiceList({ passed, onOpen }: { passed: string[]; onOpen: (kind: "top
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-ink">{s.name}</span>
                       <span className="block truncate text-[11px] text-sub">
-                        {s.group}・{s.quizzes.length}問
+                        {s.group}・{serviceCountLabel(s.id, s.quizzes.length, progress)}
                       </span>
                     </span>
                     {passed.includes(s.id) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}

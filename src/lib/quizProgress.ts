@@ -55,9 +55,12 @@ function readProgress(raw: unknown): QuizProgress | undefined {
   };
 }
 
-export function loadQuizProgress(uid: string): QuizProgressMap {
+/** その他サービスの問題集（90問）の進み具合。勉強の商材とは別の場所に保存する */
+export const SERVICE_QUIZ_PROGRESS_KEY = "gurupo_service_quiz_progress_v1";
+
+export function loadQuizProgress(uid: string, base: string = QUIZ_PROGRESS_KEY): QuizProgressMap {
   try {
-    const raw = localStorage.getItem(quizProgressKey(uid));
+    const raw = localStorage.getItem(`${base}:${uid}`);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
@@ -72,9 +75,9 @@ export function loadQuizProgress(uid: string): QuizProgressMap {
   }
 }
 
-export function saveQuizProgress(uid: string, map: QuizProgressMap): void {
+export function saveQuizProgress(uid: string, map: QuizProgressMap, base: string = QUIZ_PROGRESS_KEY): void {
   try {
-    localStorage.setItem(quizProgressKey(uid), JSON.stringify(map));
+    localStorage.setItem(`${base}:${uid}`, JSON.stringify(map));
   } catch {
     // ignore storage errors
   }

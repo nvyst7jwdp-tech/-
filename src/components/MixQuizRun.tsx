@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { hasServiceBank, loadServiceBank } from "../data/serviceQuizBank";
 import { BookOpen, Check, ChevronLeft, ChevronRight, RotateCcw, Shuffle, X } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { Burst } from "./TrainingFun";
@@ -106,7 +107,7 @@ async function productQuestions(n: number): Promise<MixQuestion[]> {
   return out;
 }
 
-function serviceQuestions(n: number): MixQuestion[] {
+async function serviceQuestions(n: number): Promise<MixQuestion[]> {
   const pool = [
     ...SERVICE_TOPICS.filter((t) => (SERVICE_DEEP[t.id]?.quizzes.length ?? 0) > 0).map((t) => ({
       kind: "topic" as const,
@@ -116,20 +117,20 @@ function serviceQuestions(n: number): MixQuestion[] {
     })),
     ...SERVICE_ITEMS.filter((s) => s.quizzes.length > 0).map((s) => ({ kind: "item" as const, id: s.id, label: s.name, quizzes: s.quizzes })),
   ];
-  return shuffle(pool)
-    .slice(0, n)
-    .map((p) => {
-      const i = Math.floor(Math.random() * p.quizzes.length);
-      const q = p.quizzes[i];
-      return {
-        key: `s:${p.id}:${i}`,
-        question: q.q,
-        choices: [...q.choices],
-        answer: q.answer,
-        explanation: q.explain,
-        origin: { kind: "service" as const, serviceKind: p.kind, id: p.id, label: p.label },
-      };
-    });
+  const picked = shuffle(pool).slice(0, n);
+  // 問題集（90問）がある項目はそこから、ないものは今までの5問から1問
+  const banks = await Promise.all(picked.map((p) => (hasServiceBank(p.id) ? loadServiceBank(p.id).catch(() => undefined) : undefined)));
+  return picked.map((p, k) => {
+    const origin = { kind: "service" as const, serviceKind: p.kind, id: p.id, label: p.label };
+    const bank = banks[k];
+    if (bank && bank.length > 0) {
+      const q = pickOne(bank);
+      return { key: `s:${q.id}`, question: q.question, choices: [...q.choices], answer: q.answerIndex, explanation: q.explanation, origin };
+    }
+    const i = Math.floor(Math.random() * p.quizzes.length);
+    const q = p.quizzes[i];
+    return { key: `s:${p.id}:${i}`, question: q.q, choices: [...q.choices], answer: q.answer, explanation: q.explain, origin };
+  });
 }
 
 function wordQuestions(n: number): MixQuestion[] {
@@ -191,7 +192,7 @@ export function genreQuestionCount(genre: string): number {
 async function buildMix(len: MixLen): Promise<MixQuestion[]> {
   // 割合は 勉強4：その他サービス3：ワード3（足りない分はワードで埋める）
   const products = await productQuestions(Math.round(len * 0.4));
-  const services = serviceQuestions(Math.round(len * 0.3));
+  const services = await serviceQuestions(Math.round(len * 0.3));
   const words = wordQuestions(len - products.length - services.length);
   return shuffle([...products, ...services, ...words]);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { SERVICE_BANK_SIZE, hasServiceBank } from "../data/serviceQuizBank";
 import {
   AlertTriangle,
   Award,
@@ -50,7 +51,7 @@ import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
  * 勉強と同じ形：上に称号と「済」の輪、今日のおすすめ、探す・分類、カードの一覧。
  * カードを押すと詳しい画面（ゴール・3つの要点・しくみ・主な会社と公式サイト・よいところ・お店が気にすること・
  * 話のつなぎ方・よくある質問と返し方・注意点・クイズ・関係するワード・もっと調べる）。
- * クイズ5問に全問正解すると「済」。記録は端末に人ごとに残す。金額や率の数字は書かない。
+ * クイズ（問題集のある項目は90問、ないものは5問）に全問正解すると「済」。記録は端末に人ごとに残す。金額や率の数字は書かない。
  */
 
 export const SERVICE_CATEGORY_STYLE: Record<ServiceCategory, { icon: ComponentType<{ className?: string }>; tile: string }> = {
@@ -228,7 +229,7 @@ export function TrainingServices({
           </div>
         </div>
         <p className="relative mt-3 text-xs text-white/80">
-          勉強に入っていない、お店まわりのサービス{SERVICE_ITEMS.length}件と基礎{SERVICE_TOPICS.length}項目。クイズ5問に全問正解すると「済」のはんこが押されます。
+          勉強に入っていない、お店まわりのサービス{SERVICE_ITEMS.length}件と基礎{SERVICE_TOPICS.length}項目。クイズ（1つ90問）に全問正解すると「済」のはんこが押されます。
         </p>
       </div>
 
@@ -724,8 +725,8 @@ function ServiceLesson({
           )}
 
           {d && (
-            <Section topicId={topic.id} id="quiz" n={numOf("quiz")} title={`クイズ（${d.quizzes.length}問）`} label={topic.title} conclusion={`${d?.quizzes.length ?? 0}問すべて正解で「済」になる`}>
-              <QuizEntry count={d.quizzes.length} passed={passed} onOpen={onQuiz} />
+            <Section topicId={topic.id} id="quiz" n={numOf("quiz")} title={`クイズ（${quizCountOf(topic.id, d.quizzes.length)}問）`} label={topic.title} conclusion={`${quizCountOf(topic.id, d.quizzes.length)}問すべて正解で「済」になる`}>
+              <QuizEntry count={quizCountOf(topic.id, d.quizzes.length)} passed={passed} onOpen={onQuiz} />
             </Section>
           )}
 
@@ -890,6 +891,9 @@ function FaqRow({ q, a, check, defaultOpen }: { q: string; a: string; check?: st
 }
 
 /** 資料の中のクイズの入口。クイズは研修タブの「クイズ」で解く（利用者の依頼で資料から外した） */
+/** クイズの問題数（問題集があれば90問） */
+const quizCountOf = (id: string, fallback: number) => (hasServiceBank(id) ? SERVICE_BANK_SIZE : fallback);
+
 function QuizEntry({ count, passed, onOpen }: { count: number; passed: boolean; onOpen: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -1187,8 +1191,8 @@ function ItemLesson({
             </ul>
           </Section>
 
-          <Section topicId={item.id} id="quiz" n={numOf("quiz")} title={`クイズ（${item.quizzes.length}問）`} label={item.name} conclusion={`${item.quizzes.length}問すべて正解で「済」になる`}>
-            <QuizEntry count={item.quizzes.length} passed={passed} onOpen={onQuiz} />
+          <Section topicId={item.id} id="quiz" n={numOf("quiz")} title={`クイズ（${quizCountOf(item.id, item.quizzes.length)}問）`} label={item.name} conclusion={`${quizCountOf(item.id, item.quizzes.length)}問すべて正解で「済」になる`}>
+            <QuizEntry count={quizCountOf(item.id, item.quizzes.length)} passed={passed} onOpen={onQuiz} />
           </Section>
 
           {item.words && item.words.length > 0 && (
