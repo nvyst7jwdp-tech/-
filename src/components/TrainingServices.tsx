@@ -11,11 +11,8 @@ import {
   CreditCard,
   Dices,
   ExternalLink,
-  Globe,
-  HelpCircle,
   Layers,
   Lightbulb,
-  ListChecks,
   Megaphone,
   MessageCircle,
   Music,
@@ -23,7 +20,6 @@ import {
   RotateCcw,
   Search,
   Shuffle,
-  Sparkles,
   Target,
   ThumbsUp,
   Users,
@@ -47,6 +43,7 @@ import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
 import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import { BrandIcon } from "./BrandIcon";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { DeckHero } from "./TrainingReveal";
 import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
 
 /**
@@ -610,23 +607,23 @@ function ServiceLesson({
 
         <div className="min-w-0 space-y-4">
           {d && (
-            <Section topicId={topic.id} id="points" n={numOf("points")} title="3つの要点" icon={Sparkles}>
-              <ol className="grid gap-2.5 md:grid-cols-3">
+            <Section topicId={topic.id} id="points" n={numOf("points")} title="3つの要点" label={topic.title} conclusion={"まずこの3つを押さえる"}>
+              <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
                 {d.keyPoints.map((p, i) => (
-                  <li key={i} className="rounded-control bg-linear-to-br from-main-soft/70 to-surface p-3.5">
-                    <span className="text-2xl font-bold text-main/70 tabular-nums">{i + 1}</span>
-                    <p className="mt-1 text-[13px] leading-relaxed text-ink">{p}</p>
+                  <li key={i} className="border-t-[1.5px] border-ink pt-4">
+                    <span className="text-[32px] leading-none font-light text-main tabular-nums">{pad2(i)}</span>
+                    <p className="mt-3 text-[14px] leading-relaxed text-ink">{p}</p>
                   </li>
                 ))}
               </ol>
             </Section>
           )}
 
-          <Section topicId={topic.id} id="how" n={numOf("how")} title="しくみ" icon={Lightbulb}>
-            <ol className="space-y-2.5">
+          <Section topicId={topic.id} id="how" n={numOf("how")} title="しくみ" label={topic.title} conclusion={"しくみをつかんで、お店に一言で説明できるようにする"}>
+            <ol className="border-t border-line">
               {topic.howItWorks.map((s, i) => (
-                <li key={i} className="flex gap-2.5 text-[13px] leading-relaxed text-ink">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-appo-soft text-[11px] font-bold text-appo-text">{i + 1}</span>
+                <li key={i} className={ROW}>
+                  <span className={NUM}>{pad2(i)}</span>
                   <span>{s}</span>
                 </li>
               ))}
@@ -634,7 +631,7 @@ function ServiceLesson({
           </Section>
 
           {numOf("players") > 0 && (
-            <Section topicId={topic.id} id="players" n={numOf("players")} title="主な会社・公式サイト" icon={Globe}>
+            <Section topicId={topic.id} id="players" n={numOf("players")} title="主な会社・公式サイト" label={topic.title} conclusion={"会社の名前は例。料金や条件は公式の最新の案内で確かめる"}>
               {topic.players && topic.players.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {topic.players.map((p) => (
@@ -656,11 +653,11 @@ function ServiceLesson({
           )}
 
           {d && (
-            <Section topicId={topic.id} id="benefits" n={numOf("benefits")} title="お店にとってよいところ" icon={ThumbsUp}>
-              <ul className="grid gap-2 md:grid-cols-2">
+            <Section topicId={topic.id} id="benefits" n={numOf("benefits")} title="お店にとってよいところ" label={topic.title} conclusion={"お店にとってのよいところを、具体的に言えるようにする"}>
+              <ul className="grid border-t border-line md:grid-cols-2 md:gap-x-8">
                 {d.benefits.map((s, i) => (
-                  <li key={i} className="flex gap-2 rounded-control bg-contract-soft/60 p-3 text-[13px] leading-relaxed text-ink">
-                    <ThumbsUp className="mt-0.5 h-4 w-4 shrink-0 text-contract" />
+                  <li key={i} className={ROW}>
+                    <ThumbsUp className="mt-1 h-4 w-4 shrink-0 text-contract" />
                     <span>{s}</span>
                   </li>
                 ))}
@@ -668,7 +665,7 @@ function ServiceLesson({
             </Section>
           )}
 
-          <Section topicId={topic.id} id="concerns" n={numOf("concerns")} title="お店が気にすること" icon={ClipboardCheck}>
+          <Section topicId={topic.id} id="concerns" n={numOf("concerns")} title="お店が気にすること" label={topic.title} conclusion={"お店が気にすることを先に知り、その場で確かめる"}>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold text-sub">よく気にされること</p>
@@ -697,11 +694,11 @@ function ServiceLesson({
             </div>
           </Section>
 
-          <Section topicId={topic.id} id="talk" n={numOf("talk")} title="話のつなぎ方" icon={MessageCircle}>
-            <div className="grid gap-2 md:grid-cols-2">
+          <Section topicId={topic.id} id="talk" n={numOf("talk")} title="話のつなぎ方" label={topic.title} conclusion={"今の話題から、自然にこの話へつなぐ"}>
+            <div className="grid border-t border-line md:grid-cols-2 md:gap-x-8">
               {topic.talk.map((s, i) => (
-                <p key={i} className="flex gap-2 rounded-control bg-accent-soft/70 p-3 text-[13px] leading-relaxed text-ink">
-                  <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <p key={i} className={ROW}>
+                  <MessageCircle className="mt-1 h-4 w-4 shrink-0 text-accent" />
                   <span>{s}</span>
                 </p>
               ))}
@@ -709,21 +706,21 @@ function ServiceLesson({
           </Section>
 
           {d && (
-            <Section topicId={topic.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" icon={HelpCircle}>
-              <div className="divide-y divide-line overflow-hidden rounded-control bg-surface-2/40">
+            <Section topicId={topic.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" label={topic.title} conclusion={`よく聞かれる${d?.faq.length ?? 0}つの質問と返し方`}>
+              <div className="divide-y divide-line border-y border-line">
                 {d.faq.map((f, i) => (
-                  <FaqRow key={i} q={f.q} a={f.a} check={f.check} defaultOpen={i === 0} />
+                  <FaqRow key={i} q={f.q} a={f.a} check={f.check} defaultOpen />
                 ))}
               </div>
             </Section>
           )}
 
           {d && (
-            <Section topicId={topic.id} id="cautions" n={numOf("cautions")} title="注意点" icon={AlertTriangle}>
-              <ul className="space-y-2">
+            <Section topicId={topic.id} id="cautions" n={numOf("cautions")} title="注意点" label={topic.title} conclusion={"あとで困らないよう、先に伝えておくこと"}>
+              <ul className="border-t border-line">
                 {d.cautions.map((s, i) => (
-                  <li key={i} className="flex gap-2 rounded-control bg-warning-soft/60 p-3 text-[13px] leading-relaxed text-ink">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                  <li key={i} className={ROW}>
+                    <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-warning" />
                     <span>{s}</span>
                   </li>
                 ))}
@@ -732,13 +729,13 @@ function ServiceLesson({
           )}
 
           {d && (
-            <Section topicId={topic.id} id="quiz" n={numOf("quiz")} title={`クイズ（${d.quizzes.length}問）`} icon={ListChecks}>
+            <Section topicId={topic.id} id="quiz" n={numOf("quiz")} title={`クイズ（${d.quizzes.length}問）`} label={topic.title} conclusion={`${d?.quizzes.length ?? 0}問すべて正解で「済」になる`}>
               <ServiceQuizBox key={topic.id} quizzes={d.quizzes} passed={passed} onPassed={onPassed} />
             </Section>
           )}
 
           {topic.words && topic.words.length > 0 && (
-            <Section topicId={topic.id} id="words" n={numOf("words")} title="関係するワード" icon={Layers}>
+            <Section topicId={topic.id} id="words" n={numOf("words")} title="関係するワード" label={topic.title} conclusion={"意味があやふやな言葉は、ワードで確かめる"}>
               <div className="flex flex-wrap gap-1.5">
                 {topic.words.map((id) => {
                   const w = WORDS_BY_ID[id];
@@ -759,7 +756,7 @@ function ServiceLesson({
             </Section>
           )}
 
-          <Section topicId={topic.id} id="more" n={numOf("more")} title="もっと調べる" icon={Search}>
+          <Section topicId={topic.id} id="more" n={numOf("more")} title="もっと調べる" label={topic.title} conclusion={"料金・条件は、公式の最新の案内で確かめる"}>
             <ul className="grid gap-2 md:grid-cols-2">
               {d?.officialLinks.map((l) => (
                 <li key={l.url} className="min-w-0">
@@ -819,27 +816,31 @@ function Section({
   id,
   n,
   title,
-  icon: Icon,
+  label,
+  conclusion,
   children,
 }: {
   topicId: string;
   id: string;
   n: number;
   title: string;
-  icon: ComponentType<{ className?: string }>;
+  label: string;
+  conclusion?: string;
   children: ReactNode;
 }) {
+  // レポート型：大きな細い番号・名前・この章の結論・細い区切り線（勉強の研修スライドと同じ DeckHero）
   return (
-    <section id={secId(topicId, id)} className="scroll-mt-3 rounded-card bg-surface p-4 shadow-card md:p-5">
-      <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-ink">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-main to-main-glow text-xs text-white">{n}</span>
-        <Icon className="h-4 w-4 text-sub" />
-        {title}
-      </h3>
+    <section id={secId(topicId, id)} className="scroll-mt-3 rounded-[22px] bg-surface px-5 pt-7 pb-10 shadow-card sm:px-8 md:px-11 md:pt-10 md:pb-12">
+      <DeckHero no={n} shortLabel={label} title={title} conclusion={conclusion} />
       {children}
     </section>
   );
 }
+
+/** レポート型の一覧の1行（細い区切り線だけ。色の面は使わない） */
+const ROW = "flex gap-2.5 border-b border-line py-3 text-[14px] leading-relaxed text-ink";
+const NUM = "w-7 shrink-0 text-[20px] leading-none font-light tabular-nums text-main";
+const pad2 = (i: number) => String(i + 1).padStart(2, "0");
 
 function LinkRow({ title, summary, url, badge, tone }: { title: string; summary?: string; url: string; badge: string; tone: "appo" | "kick" }) {
   return (
@@ -1090,26 +1091,26 @@ function ItemLesson({
         </nav>
 
         <div className="min-w-0 space-y-4">
-          <Section topicId={item.id} id="overview" n={numOf("overview")} title="どんなサービス" icon={Lightbulb}>
+          <Section topicId={item.id} id="overview" n={numOf("overview")} title="どんなサービス" label={item.name} conclusion={item.short}>
             <div className="space-y-2">
               {item.overview.map((s, i) => (
-                <p key={i} className="text-[13px] leading-relaxed text-ink">{s}</p>
+                <p key={i} className="max-w-[46em] text-[15px] leading-[1.9] text-ink">{s}</p>
               ))}
             </div>
           </Section>
 
-          <Section topicId={item.id} id="strengths" n={numOf("strengths")} title="強み・特ちょう" icon={Sparkles}>
-            <ol className="grid gap-2.5 md:grid-cols-2">
+          <Section topicId={item.id} id="strengths" n={numOf("strengths")} title="強み・特ちょう" label={item.name} conclusion={"選ばれる理由を、お店の言葉で言えるようにする"}>
+            <ol className="grid gap-6 md:grid-cols-2 md:gap-x-8">
               {item.strengths.map((p, i) => (
-                <li key={i} className="flex gap-2.5 rounded-control bg-linear-to-br from-main-soft/70 to-surface p-3.5">
-                  <span className="text-xl leading-none font-bold text-main/70 tabular-nums">{i + 1}</span>
-                  <p className="text-[13px] leading-relaxed text-ink">{p}</p>
+                <li key={i} className="border-t-[1.5px] border-ink pt-4">
+                  <span className="text-[32px] leading-none font-light text-main tabular-nums">{pad2(i)}</span>
+                  <p className="mt-3 text-[14px] leading-relaxed text-ink">{p}</p>
                 </li>
               ))}
             </ol>
           </Section>
 
-          <Section topicId={item.id} id="fit" n={numOf("fit")} title="向いているお店" icon={Target}>
+          <Section topicId={item.id} id="fit" n={numOf("fit")} title="向いているお店" label={item.name} conclusion={"向いているお店と、合わないかもしれないお店を見分ける"}>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-contract-text">
@@ -1142,42 +1143,42 @@ function ItemLesson({
             </div>
           </Section>
 
-          <Section topicId={item.id} id="compare" n={numOf("compare")} title="ほかとの違い" icon={Layers}>
-            <ul className="space-y-2">
+          <Section topicId={item.id} id="compare" n={numOf("compare")} title="ほかとの違い" label={item.name} conclusion={"比べられたときに、違いを一言で言えるようにする"}>
+            <ul className="border-t border-line">
               {item.compare.map((s, i) => (
-                <li key={i} className="flex gap-2 rounded-control bg-appo-soft/60 p-3 text-[13px] leading-relaxed text-ink">
-                  <Layers className="mt-0.5 h-4 w-4 shrink-0 text-appo" />
+                <li key={i} className={ROW}>
+                  <Layers className="mt-1 h-4 w-4 shrink-0 text-appo" />
                   <span>{s}</span>
                 </li>
               ))}
             </ul>
           </Section>
 
-          <Section topicId={item.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" icon={HelpCircle}>
-            <div className="divide-y divide-line overflow-hidden rounded-control bg-surface-2/40">
+          <Section topicId={item.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" label={item.name} conclusion={`よく聞かれる${item.faq.length}つの質問と返し方`}>
+            <div className="divide-y divide-line border-y border-line">
               {item.faq.map((f, i) => (
-                <FaqRow key={i} q={f.q} a={f.a} check={f.check} defaultOpen={i === 0} />
+                <FaqRow key={i} q={f.q} a={f.a} check={f.check} defaultOpen />
               ))}
             </div>
           </Section>
 
-          <Section topicId={item.id} id="cautions" n={numOf("cautions")} title="注意点" icon={AlertTriangle}>
-            <ul className="space-y-2">
+          <Section topicId={item.id} id="cautions" n={numOf("cautions")} title="注意点" label={item.name} conclusion={"あとで困らないよう、先に伝えておくこと"}>
+            <ul className="border-t border-line">
               {item.cautions.map((s, i) => (
-                <li key={i} className="flex gap-2 rounded-control bg-warning-soft/60 p-3 text-[13px] leading-relaxed text-ink">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <li key={i} className={ROW}>
+                  <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-warning" />
                   <span>{s}</span>
                 </li>
               ))}
             </ul>
           </Section>
 
-          <Section topicId={item.id} id="quiz" n={numOf("quiz")} title={`クイズ（${item.quizzes.length}問）`} icon={ListChecks}>
+          <Section topicId={item.id} id="quiz" n={numOf("quiz")} title={`クイズ（${item.quizzes.length}問）`} label={item.name} conclusion={`${item.quizzes.length}問すべて正解で「済」になる`}>
             <ServiceQuizBox key={item.id} quizzes={item.quizzes} passed={passed} onPassed={onPassed} />
           </Section>
 
           {item.words && item.words.length > 0 && (
-            <Section topicId={item.id} id="words" n={numOf("words")} title="関係するワード" icon={Layers}>
+            <Section topicId={item.id} id="words" n={numOf("words")} title="関係するワード" label={item.name} conclusion={"意味があやふやな言葉は、ワードで確かめる"}>
               <div className="flex flex-wrap gap-1.5">
                 {item.words.map((id) => {
                   const w = WORDS_BY_ID[id];
@@ -1199,7 +1200,7 @@ function ItemLesson({
           )}
 
           {studies.length > 0 && (
-            <Section topicId={item.id} id="study" n={numOf("study")} title="勉強でくわしく" icon={Award}>
+            <Section topicId={item.id} id="study" n={numOf("study")} title="勉強でくわしく" label={item.name} conclusion={"関係が深い商材を、勉強タブでくわしく学べる"}>
               <p className="mb-2 text-xs text-sub">関係が深い商材です。勉強タブでくわしく学べます。</p>
               <ul className="grid gap-2 md:grid-cols-2">
                 {studies.map((m) => (
@@ -1222,7 +1223,7 @@ function ItemLesson({
             </Section>
           )}
 
-          <Section topicId={item.id} id="more" n={numOf("more")} title="公式サイト・調べる" icon={Search}>
+          <Section topicId={item.id} id="more" n={numOf("more")} title="公式サイト・調べる" label={item.name} conclusion={"料金・条件は、公式の最新の案内で確かめる"}>
             <ul className="grid gap-2 md:grid-cols-2">
               {item.officialLinks.map((l) => (
                 <li key={l.url} className="min-w-0">

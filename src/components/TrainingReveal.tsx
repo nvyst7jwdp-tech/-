@@ -166,7 +166,7 @@ export function DeckHero({
   no: number;
   shortLabel: string;
   title: string;
-  conclusion: string;
+  conclusion?: string;
   audience?: DeckAudience;
 }) {
   const { ref, shown } = useShown<HTMLDivElement>();
@@ -186,10 +186,12 @@ export function DeckHero({
           {audience ? `　／　${AUDIENCE_LABEL[audience]}` : ""}
         </p>
         <h4 className="mt-1.5 text-[23px] font-bold leading-snug text-ink md:text-[30px]">{title}</h4>
-        <p className="mt-2.5 max-w-[42em] text-[15px] leading-[1.8] text-sub md:text-base">
-          <span className="sr-only">この章の結論：</span>
-          {conclusion}
-        </p>
+        {conclusion && (
+          <p className="mt-2.5 max-w-[42em] text-[15px] leading-[1.8] text-sub md:text-base">
+            <span className="sr-only">この章の結論：</span>
+            {conclusion}
+          </p>
+        )}
       </div>
     </div>
   );
