@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Award, ChevronDown, ChevronRight, Dices, Layers, Lightbulb, Search, Shuffle, Sparkles } from "lucide-react";
+import { Award, BookOpen, ChevronDown, ChevronRight, Dices, Layers, Lightbulb, Search, Shuffle, Sparkles } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import {
   PRODUCT_GENRES,
@@ -35,6 +35,10 @@ import { BrandIcon } from "./BrandIcon";
 import { materialDomain } from "../data/brandIcons";
 import { SERVICE_TOPICS, loadPassedServices, type ServiceCategory } from "../data/trainingServices";
 
+/** 商材ごとのワードの数（レッスンの下の「この商材のワード」に出す） */
+const WORD_COUNT: Record<string, number> = {};
+for (const w of WORDS) for (const p of w.products ?? []) WORD_COUNT[p] = (WORD_COUNT[p] ?? 0) + 1;
+
 /** 勉強のジャンル → その他サービスの分野（「まず基礎」を勉強側にも出すため） */
 const GENRE_BASICS: Record<ProductGenre, ServiceCategory[]> = {
   デリバリー: ["デリバリー"],
@@ -49,6 +53,7 @@ const GENRE_BASICS: Record<ProductGenre, ServiceCategory[]> = {
   その他: ["人・運営", "集客・予約"],
 };
 import { TrainingWords } from "./TrainingWords";
+import { WORDS } from "../data/trainingWords";
 import { loadTrainingMode, saveTrainingMode, type TrainingMode } from "../data/trainingField";
 import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
 
@@ -83,10 +88,12 @@ function TrainingStudy({
   uid,
   openRequest,
   onOpenBasics,
+  onOpenProductWords,
 }: {
   uid: string;
   openRequest?: { id: string; n: number } | null;
   onOpenBasics: (topicId: string) => void;
+  onOpenProductWords: (productId: string) => void;
 }) {
   const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
@@ -253,6 +260,24 @@ function TrainingStudy({
           onBack={backToList}
           onNotify={notify}
         />
+        {(WORD_COUNT[material.productId] ?? 0) > 0 && (
+          <div className="mx-auto mt-4 max-w-6xl">
+            <button
+              type="button"
+              onClick={() => onOpenProductWords(material.productId)}
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main-soft text-main-text">
+                <BookOpen className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-ink">この商材のワード（{WORD_COUNT[material.productId]}語）</span>
+                <span className="block truncate text-[11px] text-sub">{material.productName}を話すときに出てくる言葉を、ワードでまとめて見る</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-sub" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <Toast message={toast} />
       </div>
     );
@@ -544,6 +569,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const [mode, setMode] = useState<TrainingMode>(() => loadTrainingMode(uid));
   const [studyRequest, setStudyRequest] = useState<{ id: string; n: number } | null>(null);
   const [wordRequest, setWordRequest] = useState<{ id: string; n: number } | null>(null);
+  const [productWordsRequest, setProductWordsRequest] = useState<{ id: string; n: number } | null>(null);
   const [serviceRequest, setServiceRequest] = useState<{ kind: "topic" | "item"; id: string; n: number } | null>(null);
   const changeMode = (next: TrainingMode) => {
     setMode(next);
@@ -552,6 +578,10 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const learnMore = (id: string) => {
     changeMode("study");
     setStudyRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+  };
+  const openProductWords = (id: string) => {
+    changeMode("words");
+    setProductWordsRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
   };
   const openServiceTopic = (id: string) => {
     changeMode("services");
@@ -602,9 +632,9 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
       {mode === "services" ? (
         <TrainingServices uid={uid} onOpenWord={openWord} onOpenStudy={learnMore} openRequest={serviceRequest} />
       ) : mode === "words" ? (
-        <TrainingWords focusRequest={wordRequest} />
+        <TrainingWords focusRequest={wordRequest} productRequest={productWordsRequest} />
       ) : (
-        <TrainingStudy uid={uid} openRequest={studyRequest} onOpenBasics={openServiceTopic} />
+        <TrainingStudy uid={uid} openRequest={studyRequest} onOpenBasics={openServiceTopic} onOpenProductWords={openProductWords} />
       )}
     </div>
   );

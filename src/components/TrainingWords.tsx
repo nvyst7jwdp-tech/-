@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
+  AirVent,
+  Building2,
   BookOpen,
   ChevronDown,
   CreditCard,
@@ -16,6 +18,12 @@ import {
 } from "lucide-react";
 import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { PRODUCT_GENRES } from "../data/productMaster";
+import { TRAINING_MATERIALS } from "../data/trainingMaterials";
+
+/** 商材ごとのワードの数（選ぶ所に出す） */
+const WORD_COUNT_BY_PRODUCT: Record<string, number> = {};
+for (const w of WORDS) for (const p of w.products ?? []) WORD_COUNT_BY_PRODUCT[p] = (WORD_COUNT_BY_PRODUCT[p] ?? 0) + 1;
 
 /**
  * 研修タブ「ワード」：営業でよく出てくる専門用語の辞典。
@@ -31,6 +39,8 @@ const WORD_CATEGORY_STYLE: Record<WordCategory, { icon: ComponentType<{ classNam
   "集客・ネット": { icon: Megaphone, tile: "bg-listing-soft text-listing-text" },
   飲食店の数字: { icon: UtensilsCrossed, tile: "bg-progress-soft text-progress-text" },
   "契約・お店": { icon: FileText, tile: "bg-kick-soft text-kick-text" },
+  "設備・機器": { icon: AirVent, tile: "bg-appo-soft text-appo-text" },
+  "保険・不動産": { icon: Building2, tile: "bg-listing-soft text-listing-text" },
 };
 
 const chip = (on: boolean) =>
@@ -38,16 +48,33 @@ const chip = (on: boolean) =>
     on ? "bg-main-soft font-semibold text-main-text" : "border border-line bg-surface text-ink active:bg-surface-2"
   }`;
 
-export function TrainingWords({ focusRequest }: { focusRequest?: { id: string; n: number } | null }) {
+/** 1つの分類で、最初に見せる数（「もっと見る」で全部） */
+const FIRST_SHOW = 12;
+
+export function TrainingWords({
+  focusRequest,
+  productRequest,
+}: {
+  focusRequest?: { id: string; n: number } | null;
+  /** 勉強の商材から来たとき、その商材のワードにしぼる */
+  productRequest?: { id: string; n: number } | null;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<WordCategory | null>(null);
+  const [product, setProduct] = useState<string>("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Set<WordCategory>>(new Set());
   const today = useMemo(() => wordOfTheDay(), []);
 
   const list = useMemo(
-    () => searchWords(query).filter((w) => !category || w.category === category),
-    [query, category]
+    () =>
+      searchWords(query).filter(
+        (w) => (!category || w.category === category) && (!product || (w.products ?? []).includes(product))
+      ),
+    [query, category, product]
   );
+  // しぼりこんでいるとき（探す・分類・商材）は全部見せる
+  const narrowed = Boolean(query.trim() || category || product);
   const grouped = useMemo(
     () =>
       WORD_CATEGORIES.map((c) => ({ category: c, words: list.filter((w) => w.category === c) })).filter(
@@ -61,6 +88,9 @@ export function TrainingWords({ focusRequest }: { focusRequest?: { id: string; n
   const jumpTo = (id: string) => {
     setQuery("");
     setCategory(null);
+    setProduct("");
+    const c = WORDS_BY_ID[id]?.category;
+    if (c) setExpanded((prev) => new Set(prev).add(c));
     setOpenId(id);
     window.setTimeout(() => rowRefs.current[id]?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
   };
@@ -70,6 +100,16 @@ export function TrainingWords({ focusRequest }: { focusRequest?: { id: string; n
     handled.current = focusRequest.n;
     jumpTo(focusRequest.id);
   }, [focusRequest]);
+  const handledProduct = useRef(0);
+  useEffect(() => {
+    if (!productRequest || productRequest.n === handledProduct.current) return;
+    handledProduct.current = productRequest.n;
+    setQuery("");
+    setCategory(null);
+    setOpenId(null);
+    setProduct(productRequest.id);
+    window.setTimeout(() => document.getElementById("word-list-top")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+  }, [productRequest]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -126,7 +166,41 @@ export function TrainingWords({ focusRequest }: { focusRequest?: { id: string; n
             );
           })}
         </div>
+        <label className="flex min-h-[46px] items-center gap-2 rounded-control border border-line bg-surface px-3.5">
+          <BookOpen className="h-4 w-4 shrink-0 text-main" />
+          <span className="shrink-0 text-xs text-sub">商材から</span>
+          <select
+            value={product}
+            onChange={(e) => setProduct(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink outline-none"
+            aria-label="商材でしぼる"
+          >
+            <option value="">すべての商材</option>
+            {PRODUCT_GENRES.map((g) => {
+              const items = TRAINING_MATERIALS.filter((m) => m.genre === g && !m.isGenreOverview);
+              if (items.length === 0) return null;
+              return (
+                <optgroup key={g} label={g}>
+                  {items.map((m) => (
+                    <option key={m.productId} value={m.productId}>
+                      {m.productName}（{WORD_COUNT_BY_PRODUCT[m.productId] ?? 0}語）
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
+          </select>
+          {product && (
+            <button type="button" aria-label="商材のしぼりこみを消す" onClick={() => setProduct("")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </label>
       </div>
+
+      <p id="word-list-top" className="scroll-mt-4 px-1 text-xs text-sub">
+        {narrowed ? `${list.length}語が見つかりました` : `全部で ${WORDS.length}語`}
+      </p>
 
       {/* 一覧（分類ごとの白いパネル。iPad・PC は2段） */}
       {grouped.length === 0 ? (
@@ -146,7 +220,7 @@ export function TrainingWords({ focusRequest }: { focusRequest?: { id: string; n
                   <span className="text-[11px] font-normal text-sub">{g.words.length}語</span>
                 </p>
                 <ul>
-                  {g.words.map((w) => (
+                  {(narrowed || expanded.has(g.category) ? g.words : g.words.slice(0, FIRST_SHOW)).map((w) => (
                     <WordRow
                       key={w.id}
                       word={w}
@@ -159,6 +233,16 @@ export function TrainingWords({ focusRequest }: { focusRequest?: { id: string; n
                     />
                   ))}
                 </ul>
+                {!narrowed && !expanded.has(g.category) && g.words.length > FIRST_SHOW && (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((prev) => new Set(prev).add(g.category))}
+                    className="flex min-h-[48px] w-full items-center justify-center gap-1 border-t border-line text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                  >
+                    もっと見る（あと{g.words.length - FIRST_SHOW}語）
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </section>
             );
           })}
