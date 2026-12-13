@@ -11,28 +11,47 @@ import { SERVICE_ITEMS } from "../data/trainingServiceItems";
 import { WORDS, type Word } from "../data/trainingWords";
 
 /**
- * ごちゃまぜなんでもクイズ（利用者の依頼）：勉強の商材・その他サービス・ワードの問題を10問まぜて出す。
+ * ごちゃまぜなんでもクイズ（利用者の依頼）：勉強の商材・その他サービス・ワードの問題をまぜて出す。
+ * 問題数は 5・10・20・30・50 から選べる（選んだ数は端末に覚える）。
  * 問題は今ある問題集・クイズ・ワードの説明から選ぶだけ（新しい問題や数字は作らない）。
- * 「済」の記録には使わない（あくまで腕だめし）。自己ベストだけを端末にユーザーごとに保存する。
+ * 「済」の記録には使わない（あくまで腕だめし）。自己ベストだけを端末にユーザーごとに、問題数ごとに保存する
+ * （10問は今までと同じ保存場所。ほかの数は後ろに「:問題数」を付けた場所）。
  */
 
-export const MIX_LEN = 10;
-const PRODUCT_N = 4;
-const SERVICE_N = 3;
-const bestKey = (uid: string) => `gurupo_mix_quiz_best_v1:${uid}`;
+export const MIX_LENGTHS = [5, 10, 20, 30, 50] as const;
+export type MixLen = (typeof MIX_LENGTHS)[number];
+const DEFAULT_LEN: MixLen = 10;
+const bestKey = (uid: string, len: MixLen) => (len === 10 ? `gurupo_mix_quiz_best_v1:${uid}` : `gurupo_mix_quiz_best_v1:${uid}:${len}`);
+const lenKey = (uid: string) => `gurupo_mix_quiz_len_v1:${uid}`;
 
-export function loadMixBest(uid: string): number | undefined {
+export function loadMixLen(uid: string): MixLen {
   try {
-    const v = localStorage.getItem(bestKey(uid));
+    const v = Number(localStorage.getItem(lenKey(uid)));
+    return (MIX_LENGTHS as readonly number[]).includes(v) ? (v as MixLen) : DEFAULT_LEN;
+  } catch {
+    return DEFAULT_LEN;
+  }
+}
+export function saveMixLen(uid: string, len: MixLen) {
+  try {
+    localStorage.setItem(lenKey(uid), String(len));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadMixBest(uid: string, len: MixLen): number | undefined {
+  try {
+    const v = localStorage.getItem(bestKey(uid, len));
     return v === null ? undefined : Number(v);
   } catch {
     return undefined;
   }
 }
-function saveMixBest(uid: string, score: number) {
+function saveMixBest(uid: string, len: MixLen, score: number) {
   try {
-    const prev = loadMixBest(uid);
-    if (prev === undefined || score > prev) localStorage.setItem(bestKey(uid), String(score));
+    const prev = loadMixBest(uid, len);
+    if (prev === undefined || score > prev) localStorage.setItem(bestKey(uid, len), String(score));
   } catch {
     // ignore storage errors
   }
@@ -65,18 +84,21 @@ const shuffle = <T,>(a: T[]): T[] => {
 const pickOne = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
 async function productQuestions(n: number): Promise<MixQuestion[]> {
-  const mats = shuffle(TRAINING_MATERIALS.filter((m) => !m.isGenreOverview));
-  const out: MixQuestion[] = [];
-  for (const m of mats) {
-    if (out.length >= n) break;
-    let list = quizzesFor(m);
-    if (hasQuizBank(m.productId)) {
+  // 商材を先に選び、問題集はまとめて読みこむ（問題数が多くても待ち時間をのばさない）
+  const mats = shuffle(TRAINING_MATERIALS.filter((m) => !m.isGenreOverview)).slice(0, n);
+  const lists = await Promise.all(
+    mats.map(async (m) => {
+      if (!hasQuizBank(m.productId)) return quizzesFor(m);
       try {
-        list = (await loadQuizBank(m.productId)) ?? list;
+        return (await loadQuizBank(m.productId)) ?? quizzesFor(m);
       } catch {
-        // 読み込めないときは今までの問題で続ける
+        return quizzesFor(m); // 読み込めないときは今までの問題で続ける
       }
-    }
+    }),
+  );
+  const out: MixQuestion[] = [];
+  for (const [i, m] of mats.entries()) {
+    const list = lists[i];
     if (list.length === 0) continue;
     const q = pickOne(list);
     out.push({
@@ -141,10 +163,11 @@ function wordQuestions(n: number): MixQuestion[] {
     });
 }
 
-async function buildMix(): Promise<MixQuestion[]> {
-  const products = await productQuestions(PRODUCT_N);
-  const services = serviceQuestions(SERVICE_N);
-  const words = wordQuestions(MIX_LEN - products.length - services.length);
+async function buildMix(len: MixLen): Promise<MixQuestion[]> {
+  // 割合は 勉強4：その他サービス3：ワード3（足りない分はワードで埋める）
+  const products = await productQuestions(Math.round(len * 0.4));
+  const services = serviceQuestions(Math.round(len * 0.3));
+  const words = wordQuestions(len - products.length - services.length);
   return shuffle([...products, ...services, ...words]);
 }
 
@@ -157,12 +180,14 @@ const ORIGIN_TONE: Record<Origin["kind"], string> = {
 
 export function MixQuizRun({
   uid,
+  len,
   onBack,
   onOpenStudy,
   onOpenService,
   onOpenWord,
 }: {
   uid: string;
+  len: MixLen;
   onBack: () => void;
   onOpenStudy: (productId: string) => void;
   onOpenService: (kind: "topic" | "item", id: string) => void;
@@ -175,12 +200,12 @@ export function MixQuizRun({
   const [results, setResults] = useState<{ q: MixQuestion; ok: boolean }[]>([]);
   // 最後の問題の解説を読んでから「結果を見る」で結果へ
   const [finished, setFinished] = useState(false);
-  const [best, setBest] = useState<number | undefined>(() => loadMixBest(uid));
+  const [best, setBest] = useState<number | undefined>(() => loadMixBest(uid, len));
 
   useEffect(() => {
     let alive = true;
     setQuestions(null);
-    buildMix().then((qs) => {
+    buildMix(len).then((qs) => {
       if (!alive) return;
       setQuestions(qs);
       setIdx(0);
@@ -191,14 +216,14 @@ export function MixQuizRun({
     return () => {
       alive = false;
     };
-  }, [round]);
+  }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = finished && questions !== null;
   const right = results.filter((r) => r.ok).length;
   useEffect(() => {
     if (!done) return;
-    saveMixBest(uid, right);
-    setBest(loadMixBest(uid));
+    saveMixBest(uid, len, right);
+    setBest(loadMixBest(uid, len));
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openOrigin = (o: Origin) => {
@@ -217,7 +242,7 @@ export function MixQuizRun({
         <ChevronLeft className="h-4 w-4" />
         クイズの一覧
       </button>
-      <span className="min-w-0 truncate text-xs text-sub">ごちゃまぜなんでもクイズ</span>
+      <span className="min-w-0 truncate text-xs text-sub">ごちゃまぜなんでもクイズ・{len}問</span>
     </div>
   );
 
@@ -251,7 +276,7 @@ export function MixQuizRun({
           </p>
           <p className="mt-2 text-xs text-sub">
             {perfect ? "全問正解！" : right >= questions.length * 0.7 ? "よくできました" : "まちがえた所を資料で読み直そう"}
-            {best !== undefined ? `・自己ベスト ${best}/${MIX_LEN}` : ""}
+            {best !== undefined ? `・自己ベスト ${best}/${len}` : ""}
           </p>
         </section>
         {results.some((r) => !r.ok) && (
@@ -288,7 +313,7 @@ export function MixQuizRun({
             className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-control bg-main-soft px-4 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
           >
             <RotateCcw className="h-4 w-4" />
-            新しい10問でもう一度
+            新しい{len}問でもう一度
           </button>
           <button
             type="button"

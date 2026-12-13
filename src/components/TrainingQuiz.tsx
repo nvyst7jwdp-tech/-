@@ -41,7 +41,7 @@ import { CategoryTile, MarkTile, ServiceQuizBox } from "./TrainingServices";
 import { WORDS, WORDS_BY_ID, WORD_CATEGORIES, type Word, type WordCategory } from "../data/trainingWords";
 import { QUIZ_LEN, WordQuizRun, loadBest, loadWeak } from "./WordQuizRun";
 import { WordQuiz } from "./TrainingWords";
-import { MIX_LEN, MixQuizRun, loadMixBest } from "./MixQuizRun";
+import { MIX_LENGTHS, MixQuizRun, loadMixBest, loadMixLen, saveMixLen, type MixLen } from "./MixQuizRun";
 
 /**
  * 研修タブの「クイズ」。資料（勉強・その他サービス・ワード）の中にあったクイズをここにまとめた（利用者の依頼）。
@@ -157,7 +157,12 @@ export function TrainingQuiz({
   const productDone = TRAINING_MATERIALS.filter(isPassedMaterial).length;
   const serviceDone = [...QUIZ_TOPICS.map((t) => t.id), ...SERVICE_ITEMS.map((s) => s.id)].filter((id) => passedServices.includes(id)).length;
   const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid, wordTick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mixBest = useMemo(() => loadMixBest(uid), [uid, mixOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [mixLen, setMixLen] = useState<MixLen>(() => loadMixLen(uid));
+  const pickMixLen = (n: MixLen) => {
+    setMixLen(n);
+    saveMixLen(uid, n);
+  };
+  const mixBest = useMemo(() => loadMixBest(uid, mixLen), [uid, mixLen, mixOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startWords = (range: { product?: string; category?: WordCategory; weak?: boolean }) => {
     if (range.weak) {
@@ -209,6 +214,7 @@ export function TrainingQuiz({
       <div id="quiz-top" className="tr-scope tr-view-in scroll-mt-3">
         <MixQuizRun
           uid={uid}
+          len={mixLen}
           onBack={() => setMixOpen(false)}
           onOpenStudy={onOpenStudy}
           onOpenService={onOpenService}
@@ -309,16 +315,35 @@ export function TrainingQuiz({
       {/* ごちゃまぜなんでもクイズ：いちばん上に大きく */}
       <section className={`${Q_CARD} p-4 md:p-5`}>
         <QDecor tone="accent" icon={Shuffle} />
-        <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
+        <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
             <Shuffle className="h-6 w-6" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-lg font-bold text-ink">ごちゃまぜなんでもクイズ</p>
             <p className="text-xs leading-relaxed text-sub">
-              勉強の商材・その他サービス・ワードから{MIX_LEN}問をまぜて出します
-              {mixBest !== undefined ? `・自己ベスト ${mixBest}/${MIX_LEN}` : ""}
+              勉強の商材・その他サービス・ワードから{mixLen}問をまぜて出します
+              {mixBest !== undefined ? `・自己ベスト ${mixBest}/${mixLen}` : ""}
             </p>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2.5 md:flex-nowrap">
+          <span className="shrink-0 text-xs text-sub">問題数</span>
+          <div role="radiogroup" aria-label="問題数" className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 md:flex md:flex-none">
+            {MIX_LENGTHS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={mixLen === n}
+                onClick={() => pickMixLen(n)}
+                className={`flex min-h-[44px] items-center justify-center rounded-full text-xs tabular-nums transition-none [-webkit-tap-highlight-color:transparent] md:min-w-[60px] ${
+                  mixLen === n ? "bg-main-soft font-semibold text-main-text" : "border border-line bg-surface text-ink active:bg-surface-2"
+                }`}
+              >
+                {n}問
+              </button>
+            ))}
           </div>
           <button
             type="button"
@@ -326,7 +351,7 @@ export function TrainingQuiz({
             className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-control bg-main-soft px-5 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] md:w-auto"
           >
             <Play className="h-4 w-4" />
-            挑戦する
+            {mixLen}問に挑戦する
           </button>
         </div>
       </section>
