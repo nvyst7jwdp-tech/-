@@ -31,13 +31,50 @@ export function canSpeak(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 }
 
-function pickJapaneseVoice(): SpeechSynthesisVoice | null {
+export interface SpeakStyle {
+  gender?: "male" | "female";
+  rate?: number;
+  pitch?: number;
+}
+
+/** 男性・女性の声の名前（iPhone・iPad・Mac・Windows・Android でよくあるもの） */
+const MALE_VOICE = /otoya|hattori|ichiro|keita|daichi|naoki|male|男性/i;
+const FEMALE_VOICE = /kyoko|o-ren|oren|haruka|ayumi|sayaka|nanami|mizuki|female|女性|google 日本語/i;
+/** 品質の高い声（端末にダウンロードした「拡張」「プレミアム」など） */
+const RICH_VOICE = /premium|enhanced|natural|neural|プレミアム|拡張|高品質/i;
+
+function japaneseVoices(): SpeechSynthesisVoice[] {
   try {
-    const voices = window.speechSynthesis.getVoices();
-    return voices.find((v) => v.lang === "ja-JP") ?? voices.find((v) => v.lang.startsWith("ja")) ?? null;
+    return window.speechSynthesis.getVoices().filter((v) => v.lang === "ja-JP" || v.lang.toLowerCase().startsWith("ja"));
   } catch {
-    return null;
+    return [];
   }
+}
+
+/** 男女と品質で声を選ぶ。合う声がなければ、ふつうの日本語の声 */
+export function pickJapaneseVoice(gender?: "male" | "female"): { voice: SpeechSynthesisVoice | null; matched: boolean } {
+  const voices = japaneseVoices();
+  if (voices.length === 0) return { voice: null, matched: false };
+  const score = (v: SpeechSynthesisVoice) => (RICH_VOICE.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+  const byGender = gender
+    ? voices.filter((v) => (gender === "male" ? MALE_VOICE.test(v.name) : FEMALE_VOICE.test(v.name) && !MALE_VOICE.test(v.name)))
+    : [];
+  const pool = byGender.length > 0 ? byGender : voices;
+  const best = [...pool].sort((a, b) => score(b) - score(a))[0] ?? null;
+  return { voice: best, matched: byGender.length > 0 };
+}
+
+function makeUtterance(text: string, style?: SpeakStyle): SpeechSynthesisUtterance {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP";
+  const { voice, matched } = pickJapaneseVoice(style?.gender);
+  if (voice) u.voice = voice;
+  u.rate = style?.rate ?? 1.02;
+  let pitch = style?.pitch ?? 1;
+  // 男性の声が端末にないときは、声を低くして近づける
+  if (style?.gender === "male" && !matched) pitch = Math.max(0.5, pitch - 0.25);
+  u.pitch = pitch;
+  return u;
 }
 
 /** 押した操作の中で1回呼ぶ。あとから（AI の返事を待ったあとに）読み上げられるようにする */
@@ -52,23 +89,29 @@ export function unlockSpeech(): void {
   }
 }
 
-export function speak(text: string, onEnd?: () => void): void {
+export function speak(text: string, onEnd?: () => void, style?: SpeakStyle): void {
   if (!canSpeak() || !text.trim()) {
     onEnd?.();
     return;
   }
   try {
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ja-JP";
-    const v = pickJapaneseVoice();
-    if (v) u.voice = v;
-    u.rate = 1.02;
+    const u = makeUtterance(text, style);
     u.onend = () => onEnd?.();
     u.onerror = () => onEnd?.();
     window.speechSynthesis.speak(u);
   } catch {
     onEnd?.();
+  }
+}
+
+/** 前の読み上げを止めずに、続けて読む（返事が届いた文から順に話すため） */
+export function speakQueued(text: string, style?: SpeakStyle): void {
+  if (!canSpeak() || !text.trim()) return;
+  try {
+    window.speechSynthesis.speak(makeUtterance(text, style));
+  } catch {
+    // 読み上げが使えない端末は、文字だけで進める
   }
 }
 

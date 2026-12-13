@@ -22,8 +22,8 @@ import {
   resolveProfile,
   speechTextOf,
   stepOpening,
-  stepTurnLimit,
-  stepTurnsLeft,
+  splitSpeakable,
+  voiceStyleOf,
   stepsOf,
   type OwnerProfile,
   type ProfilePicks,
@@ -40,6 +40,7 @@ import {
   canSpeak,
   listenErrorMessage,
   speak,
+  speakQueued,
   startListening,
   stopSpeaking,
   unlockSpeech,
@@ -115,13 +116,16 @@ export default function RoleplayScreen({
   const [feedback, setFeedback] = useState<RoleplayFeedback | null>(null);
   const [talkSources, setTalkSources] = useState<TalkSource[] | null>(null);
   const [samples, setSamples] = useState<string[]>([]);
+  /** 届いている途中の返事（届いた分から出す） */
+  const [partial, setPartial] = useState("");
+  const spokenRef = useRef(0);
   const listenerRef = useRef<Listener | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const steps = stepsOf(mode, partStep, scene);
   const step = steps[Math.min(stepIdx, steps.length - 1)];
   const isLastStep = stepIdx >= steps.length - 1;
-  const turnsLeft = stepTurnsLeft(history, step, mode, scene);
+  const voiceStyle = profile ? voiceStyleOf(profile) : undefined;
   const issueHidden = picks.issue === AUTO;
   const fixedProduct = fixedProductId ? (PRODUCT_MASTER.find((p) => p.id === fixedProductId) ?? null) : null;
   const summary = useMemo(() => summarizeRoleplayHistory(records), [records]);
@@ -182,11 +186,12 @@ export default function RoleplayScreen({
   }, [history, busy, phase]);
 
   const say = useCallback(
-    (text: string) => {
-      if (voiceOn) speak(speechTextOf(text));
+    (text: string, p: OwnerProfile | null = profile) => {
+      if (voiceOn) speak(speechTextOf(text), undefined, p ? voiceStyleOf(p) : undefined);
     },
-    [voiceOn]
+    [voiceOn, profile]
   );
+
 
   const stopListen = useCallback(() => {
     listenerRef.current?.stop();
@@ -208,7 +213,7 @@ export default function RoleplayScreen({
     setDraft("");
     setHistory([{ role: "owner", text: opening, step: first }]);
     setPhase("talk");
-    if (voiceOn) speak(speechTextOf(opening));
+    if (voiceOn) speak(speechTextOf(opening), undefined, voiceStyleOf(p));
   };
 
   const start = () => {
@@ -236,24 +241,43 @@ export default function RoleplayScreen({
 
   const send = async () => {
     const text = draft.trim();
-    if (!text || busy || !profile || turnsLeft <= 0) return;
+    if (!text || busy || !profile) return;
     stopListen();
     stopSpeaking();
     setError("");
     const next: RoleplayMessage[] = [...history, { role: "rep", text, step }];
     setHistory(next);
     setDraft("");
-    // ステップの最後の1回は返事を作らない（AI の呼び出しを増やさない）。次へ進むか、フィードバックへ
-    if (stepTurnsLeft(next, step, mode, scene) <= 0) {
-      if (isLastStep) void finish(next);
-      return;
-    }
     setBusy(true);
+    setPartial("");
+    spokenRef.current = 0;
+    const style = voiceStyleOf(profile);
+    // 届いた文から順に読み上げる（全部そろうのを待たない）
+    const speakNew = (text: string, final: boolean) => {
+      if (!voiceOn) return;
+      const { done, rest } = splitSpeakable(text);
+      const parts = final && rest.trim() ? [...done, rest.trim()] : done;
+      for (const part of parts.slice(spokenRef.current)) speakQueued(speechTextOf(part), style);
+      spokenRef.current = parts.length;
+    };
     try {
-      const reply = await generateOwnerReply({ profile, step, history: next, samples, training, geminiApiKey: apiKey });
+      const reply = await generateOwnerReply({
+        profile,
+        step,
+        history: next,
+        samples,
+        training,
+        geminiApiKey: apiKey,
+        onPartial: (t) => {
+          setPartial(t);
+          speakNew(t, false);
+        },
+      });
+      setPartial("");
       setHistory([...next, { role: "owner", text: reply, step }]);
-      say(reply);
+      speakNew(reply, true);
     } catch (e) {
+      setPartial("");
       setError(e instanceof Error ? e.message : "返事を作れませんでした。");
       // 送った言葉を入力欄に戻して、そのまま再送できるようにする
       setHistory(history);
@@ -519,7 +543,7 @@ export default function RoleplayScreen({
             </>
             )}
             <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
-              話せるのは{scene === "interview" ? "1つのステップで" : ""}{stepTurnLimit(mode, scene)}回までです。終わると、良かった点と直すところが出ます。
+              話せる回数に上限はありません。区切りのいいところで{scene === "interview" ? "「次へ」、最後に" : ""}「フィードバックを見る」を押すと、良かった点と直すところが出ます。
             </p>
             <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
               {talkSources === null
@@ -814,7 +838,7 @@ export default function RoleplayScreen({
         )}
         <details className="mt-2 text-[13px] leading-[1.6] text-ink">
           <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sub [-webkit-tap-highlight-color:transparent]">
-            <span className="text-ink">{stepName(step)}</span>・あと{turnsLeft}回・ゴールとヒント
+            <span className="text-ink">{stepName(step)}</span>・ゴールとヒント
           </summary>
           <p className="pb-1">ゴール：{cur.goal}</p>
           <ul className="pb-1 text-sub">
@@ -850,7 +874,7 @@ export default function RoleplayScreen({
                   {m.role === "owner" && canSpeak() && (
                     <button
                       type="button"
-                      onClick={() => speak(speechTextOf(m.text))}
+                      onClick={() => speak(speechTextOf(m.text), undefined, voiceStyle)}
                       aria-label="もう一度聞く"
                       className="-my-2.5 -mr-2 ml-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full align-middle text-sub transition-none [-webkit-tap-highlight-color:transparent]"
                     >
@@ -864,7 +888,14 @@ export default function RoleplayScreen({
         })}
         {busy && (
           <li className="flex justify-start">
-            <div className="rounded-card bg-surface px-3.5 py-2.5 text-[13.5px] text-sub shadow-card">考えています…</div>
+            {partial ? (
+              <div className="max-w-[85%] rounded-card bg-surface px-3.5 py-2.5 text-[14.5px] leading-[1.65] text-ink shadow-card md:max-w-[70%] lg:max-w-[60%]">
+                <span className="mb-0.5 block text-[11.5px] text-sub">お店の人</span>
+                {partial}
+              </div>
+            ) : (
+              <div className="rounded-card bg-surface px-3.5 py-2.5 text-[13.5px] text-sub shadow-card">考えています…</div>
+            )}
           </li>
         )}
       </ul>
@@ -875,25 +906,25 @@ export default function RoleplayScreen({
             {error}
           </p>
         )}
-        {turnsLeft <= 0 ? (
-          <button
-            type="button"
-            onClick={() => (isLastStep ? void finish() : nextStep())}
-            className={`${MAIN_BTN} mx-auto flex min-h-12 w-full max-w-md items-center justify-center gap-1.5 rounded-control bg-main text-[15px] font-semibold text-on-main`}
-          >
-            {isLastStep ? "フィードバックを見る" : `次へ：${nextName}`}
-            {!isLastStep && <ChevronRight className="h-5 w-5" aria-hidden="true" />}
-          </button>
-        ) : (
-          <>
-            {!isLastStep && (
-              <div className="mb-2 flex justify-end">
+        <>
+            <div className="mb-2 flex justify-end">
+              {!isLastStep ? (
                 <button type="button" onClick={nextStep} disabled={busy} className={`${SUB_BTN} disabled:opacity-50`}>
                   次へ：{nextName}
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
-              </div>
-            )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void finish()}
+                  disabled={busy || !history.some((m) => m.role === "rep")}
+                  className={`${SUB_BTN} disabled:opacity-50`}
+                >
+                  フィードバックを見る
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <div className="flex items-end gap-2">
               <textarea
                 value={draft}
@@ -925,9 +956,8 @@ export default function RoleplayScreen({
                 <Send className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-          </>
-        )}
-        {!micOk && turnsLeft > 0 && (
+        </>
+        {!micOk && (
           <p className="mt-1 text-[12px] text-sub">この端末では音声入力ボタンが使えません。キーボードのマイクで話して入れてください。</p>
         )}
       </div>
