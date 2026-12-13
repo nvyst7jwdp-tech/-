@@ -65,6 +65,8 @@ const H = "text-[15px] font-bold text-ink md:text-base";
 const LATEST = "商談前に公式ページで最新を確認してください";
 
 const yen = (n: number) => `${Math.round(n).toLocaleString("ja-JP")}円`;
+/** 売上の候補は「30万円」のように短く出す */
+const manYen = (n: number) => (n % 10000 === 0 ? `${(n / 10000).toLocaleString("ja-JP")}万円` : yen(n));
 
 function fmtDate(ymd: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
@@ -378,7 +380,7 @@ function Bars({ block, sources }: { block: Extract<DeckBlock, { type: "bars" }>;
                   style={{ width: `${Math.max(8, (it.value / max) * 100)}%` }}
                 />
               </div>
-              <span className="w-[5.5em] shrink-0 text-right text-sm font-semibold tabular-nums text-ink">
+              <span className="w-[7em] shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-ink">
                 {it.value.toLocaleString("ja-JP")}
                 {it.sub && <span className="ml-1 text-xs font-normal text-sub">{it.sub}</span>}
               </span>
@@ -513,7 +515,10 @@ function Strengths({ block, sources }: { block: Extract<DeckBlock, { type: "stre
   return (
     <ol className="grid grid-cols-1 gap-2.5 @2xl:grid-cols-2 @5xl:grid-cols-3">
       {block.items.map((s, i) => (
-        <li key={s.what} className="flex flex-col rounded-card bg-surface p-3.5 shadow-xs">
+        <li
+          key={s.what}
+          className="flex flex-col rounded-card bg-surface p-3.5 shadow-xs @2xl:[&:nth-child(odd):last-child]:col-span-2 @5xl:[&:nth-child(odd):last-child]:col-span-1"
+        >
           <div className="flex items-center gap-2.5">
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tint(i).soft} ${tint(i).text}`}>
               {i + 1}
@@ -560,7 +565,7 @@ function Simulation({ sim, sources }: { sim: DeckSimulation; sources: DeckSource
       <div className="mb-2.5">
         <LatestNotice />
       </div>
-      <div role="radiogroup" aria-label="月の売上（税込）" className="mb-3 flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label="月の売上（税込）" className="mb-3 grid grid-cols-2 gap-2 @xl:flex @xl:flex-wrap">
         {sim.salesLevels.map((v) => {
           const on = v === sales;
           return (
@@ -574,7 +579,7 @@ function Simulation({ sim, sources }: { sim: DeckSimulation; sources: DeckSource
                 on ? "border-main bg-main-soft font-semibold text-main-text" : "border-line bg-surface text-ink"
               }`}
             >
-              月の売上 {yen(v)}
+              月の売上 {manYen(v)}
             </button>
           );
         })}
@@ -595,7 +600,7 @@ function Simulation({ sim, sources }: { sim: DeckSimulation; sources: DeckSource
                       {l.label}
                       {l.optional && <span className="ml-1 text-xs text-sub">（借りる場合）</span>}
                     </dt>
-                    <dd className="tabular-nums text-ink">
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums text-ink">
                       {l.upTo && <span className="mr-1 text-xs text-sub">最大</span>}
                       {yen(l.yen)}
                     </dd>
