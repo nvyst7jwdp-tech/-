@@ -360,7 +360,7 @@ function TrainingStudy({
               aria-live={spin.spinning ? "off" : "polite"}
             >
               {spin.landed && <Burst className="-left-6 top-1/2 -mt-[72px]" />}
-              <BrandIcon domain={materialDomain(pick)} size={48} rounded="rounded-full" fallback={<GenreBubble genre={pick.genre} />} />
+              <BrandIcon domain={materialDomain(pick)} size={40} fallback={<GenreBubble genre={pick.genre} />} />
               <div className="min-w-0">
                 <p className="truncate text-xs text-sub">{pick.genre}</p>
                 <p className="truncate text-base font-bold text-ink md:text-lg">{pick.productName}</p>
@@ -443,42 +443,40 @@ function TrainingStudy({
       {/* 一覧（レッスンは選ぶと別画面） */}
       <div>
         <p className="mb-2 px-1 text-xs font-medium text-sub">研修項目を選択（{filteredMaterials.length}件）</p>
-        <div key={`${selectedGenre}|${searchQuery}`} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {filteredMaterials.map((item, idx) => {
+        {/* まず基礎と同じ横型：白いパネルの中を細い区切り線で並べる（iPad・PC は2列） */}
+        <ul
+          key={`${selectedGenre}|${searchQuery}`}
+          className="gurupo-drop-reveal grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0"
+        >
+          {filteredMaterials.map((item) => {
             const isPassed = isPassedMaterial(item);
             return (
-              <button
-                key={item.productId}
-                type="button"
-                onClick={() => handleSelectMaterial(item.productId)}
-                style={{ animationDelay: `${Math.min(idx, 14) * 35}ms` }}
-                className={`tr-tile group flex min-h-[76px] w-full items-center gap-3 rounded-card border p-3 text-left shadow-xs transition hover:border-main hover:shadow-card ${
-                  item.isGenreOverview ? "border-warning/40 bg-warning-soft/60" : "border-line bg-surface"
-                }`}
-              >
-                {item.isGenreOverview ? (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-warning text-white" aria-hidden="true">
-                    <Sparkles className="h-6 w-6" />
+              <li key={item.productId} className="min-w-0 md:border-b md:border-line md:odd:border-r">
+                <button
+                  type="button"
+                  onClick={() => handleSelectMaterial(item.productId)}
+                  className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                >
+                  {item.isGenreOverview ? (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-warning-soft text-warning" aria-hidden="true">
+                      <Sparkles className="h-5 w-5" />
+                    </span>
+                  ) : (
+                    <BrandIcon domain={materialDomain(item)} size={40} fallback={<GenreBubble genre={item.genre} />} />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[11px] text-sub">
+                      {item.isGenreOverview ? `ジャンルまとめ・${item.genre}` : item.genre}
+                    </span>
+                    <span className="block truncate text-[13px] font-semibold text-ink">{item.productName}</span>
+                    {item.tagline && <span className="block truncate text-[11px] text-sub">{item.tagline}</span>}
                   </span>
-                ) : (
-                  <BrandIcon domain={materialDomain(item)} size={48} rounded="rounded-full" fallback={<GenreBubble genre={item.genre} />} />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs text-sub">
-                    {item.isGenreOverview ? `ジャンルまとめ・${item.genre}` : item.genre}
-                  </p>
-                  <p className="truncate text-[15px] font-bold text-ink group-hover:text-main">{item.productName}</p>
-                  {item.tagline && <p className="truncate text-xs text-sub">{item.tagline}</p>}
-                </div>
-                {isPassed ? (
-                  <DoneStamp />
-                ) : (
-                  <ChevronRight className="h-5 w-5 shrink-0 text-sub group-hover:text-main" aria-hidden="true" />
-                )}
-              </button>
+                  {isPassed ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" aria-hidden="true" />}
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
         {filteredMaterials.length === 0 && (
           <p className="rounded-card border border-line bg-surface p-6 text-center text-sm text-sub">
             当てはまる研修項目がありません。キーワードを変えてみてください。
@@ -522,8 +520,8 @@ function StudyBasics({ uid, genre, onOpen }: { uid: string; genre: ProductGenre 
 function GenreBubble({ genre }: { genre: string }) {
   const Icon = GENRE_ICON[genre as ProductGenre] ?? Sparkles;
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-main/10 text-main" aria-hidden="true">
-      <Icon className="h-6 w-6" strokeWidth={1.9} />
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main/10 text-main" aria-hidden="true">
+      <Icon className="h-5 w-5" strokeWidth={1.9} />
     </span>
   );
 }

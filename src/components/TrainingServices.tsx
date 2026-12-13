@@ -47,7 +47,6 @@ import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
 import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import { BrandIcon } from "./BrandIcon";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
-import { staggerDelay } from "./StoreCardParts";
 import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
 
 /**
@@ -425,23 +424,22 @@ function CategoryBlock({
 
 /** サービスの名前入りタイルの格子（スマホ3列・iPad縦4列・iPad横6列） */
 function TileGrid({ items, passed, onOpen }: { items: ServiceItem[]; passed: string[]; onOpen: (id: string) => void }) {
+  // まず基礎と同じ横型：白いパネルの中を細い区切り線で並べる（iPad・PC は2列）
   return (
-    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-      {items.map((s, i) => (
-        <li key={s.id} style={staggerDelay(i)} className="gurupo-card-stagger">
+    <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
+      {items.map((s) => (
+        <li key={s.id} className="min-w-0 md:border-b md:border-line md:odd:border-r">
           <button
             type="button"
             onClick={() => onOpen(s.id)}
-            className="relative flex h-full min-h-[118px] w-full flex-col items-center gap-1.5 rounded-card bg-surface px-1.5 pt-3.5 pb-3 text-center shadow-card transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
           >
-            {passed.includes(s.id) && (
-              <span className="absolute top-1.5 right-1.5">
-                <DoneStamp size={26} />
-              </span>
-            )}
-            <MarkTile item={s} big />
-            <span className="text-[12px] leading-snug font-semibold text-ink">{s.name}</span>
-            <span className="hidden text-[10.5px] leading-snug text-sub md:line-clamp-2">{s.short}</span>
+            <MarkTile item={s} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-ink">{s.name}</span>
+              <span className="block truncate text-[11px] text-sub">{s.short}</span>
+            </span>
+            {passed.includes(s.id) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
           </button>
         </li>
       ))}
@@ -465,7 +463,7 @@ export function BasicsPanel({ topics, passed, onOpen }: { topics: ServiceTopic[]
   return (
     <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
       {topics.map((t) => (
-        <li key={t.id} className="md:border-b md:border-line md:odd:border-r">
+        <li key={t.id} className="min-w-0 md:border-b md:border-line md:odd:border-r">
           <button
             type="button"
             onClick={() => onOpen(t.id)}
