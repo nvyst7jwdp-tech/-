@@ -6,7 +6,16 @@
 import { WORDS_MORE1 } from "./trainingWordsMore1.ts";
 import { WORDS_MORE2 } from "./trainingWordsMore2.ts";
 
-export type WordCategory = "回線・ネット" | "電気・ガス" | "お金・決済" | "集客・ネット" | "飲食店の数字" | "営業" | "契約・お店";
+export type WordCategory =
+  | "回線・ネット"
+  | "電気・ガス"
+  | "お金・決済"
+  | "集客・ネット"
+  | "飲食店の数字"
+  | "営業"
+  | "契約・お店"
+  | "設備・機器"
+  | "保険・不動産";
 
 export const WORD_CATEGORIES: WordCategory[] = [
   "営業",
@@ -16,6 +25,8 @@ export const WORD_CATEGORIES: WordCategory[] = [
   "集客・ネット",
   "飲食店の数字",
   "契約・お店",
+  "設備・機器",
+  "保険・不動産",
 ];
 
 export interface Word {
@@ -32,6 +43,8 @@ export interface Word {
   example?: string;
   /** 関係するワード（id） */
   related?: string[];
+  /** このワードが出てくる勉強の商材（productId。例：prod-4-5） */
+  products?: string[];
 }
 
 const BASE_WORDS: Word[] = [
