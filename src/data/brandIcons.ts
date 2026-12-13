@@ -68,6 +68,46 @@ export function materialDomain(m: Pick<ProductTrainingMaterial, "references" | "
   }
 }
 
-export function brandIconUrl(domain: string): string {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+/** ドメインから、アプリの中に持っている公式マークの名前を引く（なければ undefined） */
+const MARK_BY_DOMAIN: [RegExp, string][] = [
+  [/rakuten/, "rakuten"],
+  [/(^|\.)line\.me$/, "line"],
+  [/tabelog/, "tabelog"],
+  [/(^|\.)google\.com$/, "google"],
+  [/instagram/, "instagram"],
+  [/tiktok/, "tiktok"],
+  [/tablecheck/, "tablecheck"],
+  [/indeed/, "indeed"],
+  [/squareup/, "square"],
+  [/ubereats/, "ubereats"],
+  [/hitachi/, "hitachi"],
+  [/mitsubishi/, "mitsubishi"],
+  [/toshiba/, "toshiba"],
+  [/lenovo/, "lenovo"],
+];
+export function markKeyFor(domain: string | undefined): string | undefined {
+  if (!domain) return undefined;
+  return MARK_BY_DOMAIN.find(([re]) => re.test(domain))?.[1];
+}
+
+/** サブドメインを外した元のドメイン（denki.docomo.ne.jp → docomo.ne.jp） */
+export function rootDomain(domain: string): string {
+  const parts = domain.split(".");
+  const jp2 = /^(co|ne|or|ac|go|gr|ed)\.jp$/.test(parts.slice(-2).join("."));
+  const keep = jp2 ? 3 : 2;
+  return parts.length > keep ? parts.slice(-keep).join(".") : domain;
+}
+
+/**
+ * 公式サイトのアイコンを探す順番。前のものが読めない・小さすぎる（見つからないときの既定の絵）なら次へ。
+ * minWidth より小さい画像は「見つからなかった」とみなす。
+ */
+export function iconSources(domain: string): { url: string; minWidth: number }[] {
+  const root = rootDomain(domain);
+  const hosts = root === domain ? [domain] : [domain, root];
+  const out: { url: string; minWidth: number }[] = [];
+  for (const h of hosts) out.push({ url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=128`, minWidth: 24 });
+  for (const h of hosts) out.push({ url: `https://${h}/apple-touch-icon.png`, minWidth: 32 });
+  for (const h of hosts) out.push({ url: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(h)}.ico`, minWidth: 24 });
+  return out;
 }
