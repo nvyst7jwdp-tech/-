@@ -65,7 +65,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "連絡してほしい方法や時間、物件や保険の事情（住み続けたい・相続した など）を書いておく所。ここに書いておくと、相談先が事情を知ったうえで連絡してくれるので話が早く進む。",
     example: "「備考欄に『メール連絡を希望』と入れておくと安心です」",
     related: ["re-renraku-jikan"],
-    products: ALL,
+    products: ["prod-8-2", "prod-8-3"],
   },
   {
     id: "re-kojin-jouhou",
@@ -76,7 +76,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "紹介や一括査定では、入力した情報が相談先の会社へ渡される。申しこむ前に、どの会社に何の目的で渡るのかを説明し、本人が納得して同意してから進める。勝手に入力するのはだめ。",
     example: "「入力した内容は、査定を出す不動産会社にだけ渡ります」",
     related: ["re-iso27001", "re-honnin-kakunin"],
-    products: ALL,
+    products: ["prod-8-4", "prod-8-5"],
   },
   {
     id: "re-chouhuku-moushikomi",
@@ -87,7 +87,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "すでに自分で申しこんでいた人や、前に同じサービスを使った人は、紹介として認められないことがある。申しこむ前に「前に使ったことはありますか」と確かめておくとトラブルを防げる。",
     example: "「以前にこのサイトで査定を頼んだことはありますか？」",
     related: ["re-seika-jouken", "re-hiyakashi"],
-    products: ALL,
+    products: ["prod-8-1", "prod-8-3"],
   },
   {
     id: "re-hiyakashi",
@@ -97,7 +97,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "相談や売却をする気がないのに申しこむこと。",
     detail: "特典目当てや興味本位だけの申しこみは、相談先の迷惑になり、成果としても認められないことが多い。資料でも「向いていない人」として挙げられているので、本当に相談したい人だけを案内する。",
     related: ["re-chouhuku-moushikomi", "re-seika-jouken"],
-    products: ALL,
+    products: ["prod-8-1", "prod-8-3"],
   },
   {
     id: "re-matching",
@@ -107,7 +107,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "お客さんと、合う相談相手を組み合わせること。",
     detail: "保険マンモスはお客さんと合うFPを、一括査定サイトは物件と合う不動産会社を組み合わせる。どの会社が担当になるかはサービス側が決めるしくみなので、こちらから約束はしない。",
     related: ["re-fp", "re-ikkatsu-satei", "re-teikei-gaisha"],
-    products: ALL,
+    products: ["prod-8-1", "prod-8-2"],
   },
   {
     id: "re-kado-kanyuu",
@@ -118,7 +118,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "保険やお家の売却は大きなお金が動く話なので、「必ず得します」「すぐ売るべき」のような言い切りや、しつこい誘いはしない。比べたり見直したりする場として正しく伝え、決めるのはお客さん本人。",
     example: "「相談してから決めればよいので、無理に入る必要はありません」",
     related: ["re-hoken-boshuu", "re-dangen"],
-    products: ALL,
+    products: ["prod-8-1"],
   },
   {
     id: "re-dangen",
@@ -128,7 +128,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "分からないことを「必ず」「絶対」と言い切る説明。",
     detail: "「この値段で売れます」「この保険なら安心です」のように、決まっていないことを言い切ると、あとで食いちがいやトラブルになる。査定額や保険の中身は相談先が説明するので、こちらは言い切らない。",
     related: ["re-kado-kanyuu", "re-satei-gaku"],
-    products: ALL,
+    products: ["prod-8-1", "prod-8-4"],
   },
   {
     id: "re-life-event",
@@ -139,7 +139,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "節目ではお金の流れが大きく変わるので、保険の見直しや家の売り買いを考えるきっかけになる。お店の人なら開業・店の移転・家族が増えたときなどが話を出しやすいタイミング。",
     example: "「お店を開かれてから、保険は一度見直されましたか？」",
     related: ["re-hoken-minaoshi", "re-sumikae", "kensai-jiki"],
-    products: ALL,
+    products: ["prod-8-1"],
   },
 
   // ───────── 保険相談（保険マンモス） ─────────
@@ -591,7 +591,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "同じような物件が、だいたいいくらで売れているか。",
     detail: "エリア・広さ・築年数が近い物件の売れた値段から分かる目安。ズバット不動産売却では、都道府県・市区町村ごとの売却事例から相場を調べられる。",
     related: ["re-baikyaku-jirei", "re-kijou-satei"],
-    products: RE,
+    products: ["prod-8-4", "prod-8-5"],
   },
   {
     id: "re-baikyaku-jirei",
@@ -601,7 +601,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "近くで実際に売れた物件の記録。",
     detail: "査定や相場を知るときの土台になる。ズバット不動産売却では地域ごとの売却事例を見られるので、「うちのあたりはいくらくらい？」という人に話のきっかけとして使える。",
     related: ["re-souba", "re-torihiki-jirei-hikaku"],
-    products: ["prod-8-4", "prod-8-3"],
+    products: ["prod-8-4"],
   },
   {
     id: "re-ainitsumori",
@@ -631,7 +631,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "その地域を中心に長く営業している不動産会社。",
     detail: "地域の相場や買いたい人の事情にくわしいことが多い。大手と地元の会社では得意なことがちがうので、両方をまとめて比べられるのがリビンマッチの強み。地方の物件でも相談先を見つけやすい。",
     related: ["re-teikei-gaisha"],
-    products: ["prod-8-3", "prod-8-5"],
+    products: ["prod-8-3"],
   },
   {
     id: "re-uketsuke-area",
@@ -641,7 +641,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "査定を受けつけている地域のこと。",
     detail: "いえかつLIFEは査定を受けつける地域が決まっている場合があるので、物件の住所が対象かを先に確かめる。対象外ならリビンマッチやズバットなど、全国に対応するサイトを案内する。",
     related: ["re-teikei-gaisha"],
-    products: ["prod-8-2", "prod-8-3", "prod-8-5"],
+    products: ["prod-8-2", "prod-8-3"],
   },
   {
     id: "re-bukken-shubetsu",
@@ -651,7 +651,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "マンション・一戸建て・土地など、不動産の種類。",
     detail: "一括査定ではまず物件種別を選ぶ。マンションか一戸建てか土地か、住むための物件か収益物件かで、相談に向くサイトや会社が変わるので、最初に聞いておく。",
     related: ["re-kubun-mansion", "re-shuueki-bukken", "re-chikunensuu"],
-    products: RE,
+    products: ["prod-8-3", "prod-8-5"],
   },
   {
     id: "re-chikunensuu",
@@ -661,7 +661,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "建物が建ってから何年たったか。",
     detail: "査定で必ず聞かれる項目のひとつ。古い家でも土地として値段がつくことがあるので、「古いから売れない」と決めつけず、まず査定してもらうよう案内できる。",
     related: ["re-furuya-tsuki-tochi", "re-bukken-shubetsu"],
-    products: RE,
+    products: ["prod-8-4"],
   },
   {
     id: "re-shoyuuken",
@@ -682,7 +682,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "登記に持ち主として名前がのっている人。",
     detail: "売るときの契約は名義人が行う。親が亡くなって名義がそのままになっている家などは、売る前に名義を変える手続きが要ることがあるので、相談先に事情を伝えてもらう。",
     related: ["re-shoyuuken", "re-touki", "re-souzoku-bukken"],
-    products: RE,
+    products: ["prod-8-2"],
   },
   {
     id: "re-touki",
@@ -692,7 +692,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "不動産の持ち主などを、国の記録にのせる手続き。",
     detail: "だれが持ち主か、借金の担保になっていないかなどが法務局の記録にのっている。売ったときは持ち主を買った人に変える所有権移転登記をする。手続きは司法書士に頼むことが多い。",
     related: ["re-touki-shikibetsu", "re-teitouken", "re-meiginin"],
-    products: RE,
+    products: ["prod-8-2", "prod-8-4"],
   },
   {
     id: "re-touki-shikibetsu",
@@ -702,7 +702,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "持ち主であることを示す、登記のときの大事な情報。",
     detail: "以前は紙の権利証（登記済証）、今は登記識別情報という番号で持ち主を確かめる。売るときに必要になるので、どこにあるか前もって確かめておくと手続きがスムーズ。",
     related: ["re-touki"],
-    products: ["prod-8-2", "prod-8-4"],
+    products: ["prod-8-4"],
   },
   {
     id: "re-chuukai",
@@ -733,7 +733,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "仲介で売れたときに、不動産会社にはらうお金。",
     detail: "成約したときにはらう成功報酬で、上限が法律で決まっている。業者買取なら仲介手数料はかからない。金額は会社の決まりによるので、こちらからは言わず、相談先で確かめてもらう。",
     related: ["re-chuukai", "re-gyousha-kaitori"],
-    products: RE,
+    products: ["prod-8-2", "prod-8-3"],
   },
   {
     id: "re-baikai-keiyaku",
@@ -743,7 +743,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "売るときに、不動産会社に買い手探しを頼む契約。",
     detail: "仲介で売るときに不動産会社と結ぶ契約。一般媒介・専任媒介・専属専任媒介の3つがあり、何社に頼めるか・自分で見つけた買い手と取引できるか・報告の回数などがちがう。",
     related: ["re-ippan-baikai", "re-sennin-baikai", "re-senzoku-sennin"],
-    products: RE,
+    products: ["prod-8-3", "prod-8-4"],
   },
   {
     id: "re-ippan-baikai",
@@ -753,7 +753,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "何社にでも同時に買い手探しを頼める契約。",
     detail: "いくつもの会社に同時に頼めて、自分で見つけた買い手とも取引できる。そのぶん、会社からの報告の決まりがなく、1社ごとの熱の入れ方が弱くなることもあると言われる。",
     related: ["re-baikai-keiyaku", "re-sennin-baikai"],
-    products: RE,
+    products: ["prod-8-4"],
   },
   {
     id: "re-sennin-baikai",
@@ -763,7 +763,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "買い手探しを1社だけに頼む契約。",
     detail: "頼めるのは1社だけだが、自分で見つけた買い手とは取引できる。不動産会社にはレインズへの登録や、売り手への定期的な報告の決まりがある。",
     related: ["re-baikai-keiyaku", "re-senzoku-sennin", "re-reins"],
-    products: RE,
+    products: ["prod-8-4"],
   },
   {
     id: "re-senzoku-sennin",
@@ -773,7 +773,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "1社だけに頼み、自分で見つけた買い手とも直接取引しない契約。",
     detail: "いちばんしばりが強い媒介契約。買い手は必ずその会社を通して見つける。そのかわり、レインズへの登録や報告の決まりが専任媒介より厳しい。",
     related: ["re-sennin-baikai", "re-baikai-keiyaku"],
-    products: ["prod-8-2", "prod-8-3", "prod-8-4"],
+    products: ["prod-8-4"],
   },
   {
     id: "re-reins",
@@ -783,7 +783,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "不動産会社どうしが物件の情報を共有するしくみ。",
     detail: "国が指定した機関が運営する、不動産会社向けの物件情報ネットワーク。売りに出した物件を登録すると、ほかの会社も買い手を探せるようになる。一般の人は直接見られない。",
     related: ["re-sennin-baikai", "re-hanbai-katsudou"],
-    products: ["prod-8-3", "prod-8-4"],
+    products: ["prod-8-4"],
   },
   {
     id: "re-hanbai-katsudou",
@@ -793,7 +793,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "不動産会社が買い手を見つけるために行う広告や案内。",
     detail: "ポータルサイトへの掲載・チラシ・レインズへの登録・内覧の案内などをまとめて言う。会社によってやり方がちがうので、査定額だけでなく「どう売るか」も比べてもらうとよい。",
     related: ["re-reins", "re-nairan", "re-uridashi-kakaku"],
-    products: ["prod-8-3", "prod-8-4", "prod-8-5"],
+    products: ["prod-8-3"],
   },
   {
     id: "re-uridashi-kakaku",
@@ -803,7 +803,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "売りに出すときに付ける値段。",
     detail: "査定額を参考に、売り手と不動産会社で決める。買い手との話し合いで下がることもあるので、実際に売れた値段（成約価格）とは同じとは限らない。",
     related: ["re-seiyaku-kakaku", "re-sashine"],
-    products: RE,
+    products: ["prod-8-4", "prod-8-5"],
   },
   {
     id: "re-seiyaku-kakaku",
@@ -813,7 +813,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "実際に売れた値段。",
     detail: "売り出し価格から話し合いで決まった、最終の値段。査定や相場は成約価格をもとに考えるのが基本。査定額・売り出し価格・成約価格は言葉を分けて使う。",
     related: ["re-uridashi-kakaku", "re-satei-gaku"],
-    products: RE,
+    products: ["prod-8-4", "prod-8-5"],
   },
   {
     id: "re-sashine",
@@ -823,7 +823,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "買いたい人が「この値段なら買う」と値下げを求めること。",
     detail: "買いたい人から、売り出し価格より低い値段を示されることを指値という。受けるかどうかは売り手が決める。どこまで下げられるかは、前もって不動産会社と相談しておく。",
     related: ["re-uridashi-kakaku", "re-seiyaku-kakaku"],
-    products: ["prod-8-3", "prod-8-4"],
+    products: ["prod-8-4"],
   },
   {
     id: "re-nairan",
@@ -833,7 +833,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "買いたい人が、売りに出た物件を実際に見に来ること。",
     detail: "仲介で売るときは、買いたい人が家の中を見に来る。住みながら売る場合は日程の調整が必要になる。内覧なしで早く売りたい人には、業者買取という選び方もある。",
     related: ["re-hanbai-katsudou", "re-gyousha-kaitori"],
-    products: ["prod-8-2", "prod-8-4"],
+    products: ["prod-8-2"],
   },
   {
     id: "re-baibai-keiyaku",
@@ -843,7 +843,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "売り手と買い手が、不動産の売り買いを約束する契約。",
     detail: "値段・引きわたしの日・手付金などを決めて結ぶ契約。仲介の場合は、契約の前に宅地建物取引士が重要事項の説明をする。",
     related: ["re-tetsukekin", "re-hikiwatashi", "re-takken-shi"],
-    products: RE,
+    products: ["prod-8-4"],
   },
   {
     id: "re-tetsukekin",
@@ -853,7 +853,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "売買契約のときに、買い手が先にわたすお金。",
     detail: "契約の証として先にわたすお金で、最後の支払いのときに代金の一部にあてることが多い。決められた時期までなら、買い手は手付金をあきらめて、売り手は倍にして返して契約をやめられる決まりがある。",
     related: ["re-baibai-keiyaku", "re-hikiwatashi"],
-    products: ["prod-8-2", "prod-8-3", "prod-8-4"],
+    products: ["prod-8-4"],
   },
   {
     id: "re-hikiwatashi",
@@ -863,7 +863,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "残りの代金を受けとり、物件を買い手にわたすこと。",
     detail: "売買契約のあと、残りの代金の受けとり・ローンの返済・名義変更の登記・鍵のわたしなどを同じ日に行うことが多い。ここで売却の取引が終わる。",
     related: ["re-baibai-keiyaku", "re-touki", "re-loan-zansai"],
-    products: RE,
+    products: ["prod-8-4"],
   },
   {
     id: "re-takken-gyousha",
@@ -873,7 +873,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "国や都道府県の免許を受けて、不動産の取引をする会社。",
     detail: "不動産の売買の仲介などを仕事にするには免許が要る。一括査定でつながる不動産会社はこの免許を持つ会社。免許の番号は会社のサイトなどで確かめられる。",
     related: ["re-takken-shi", "re-teikei-gaisha"],
-    products: RE,
+    products: ["prod-8-3", "prod-8-5"],
   },
   {
     id: "re-takken-shi",
@@ -883,7 +883,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "不動産取引の大事な説明をする国家資格の人。",
     detail: "売買の契約の前に行う重要事項の説明は、宅建士が行うと決まっている。紹介する側は物件や契約の中身について説明せず、くわしいことは不動産会社に聞いてもらう。",
     related: ["re-takken-gyousha", "shouhin-setsumei", "re-baibai-keiyaku"],
-    products: RE,
+    products: ["prod-8-4"],
   },
   {
     id: "re-loan-zansai",
@@ -893,7 +893,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "住宅ローンで、まだ返していない残りのお金。",
     detail: "家を売るときは、ふつうは売ったお金でローンを返し終える必要がある。売る値段がローンの残りより低いと、足りない分を用意するか任意売却を考えることになる。リースバックは売る値段がローンの残りより高いことが条件。",
     related: ["re-teitouken", "re-nin-i-baikyaku", "re-leaseback", "re-dansin"],
-    products: RE,
+    products: ["prod-8-2", "prod-8-3"],
   },
   {
     id: "re-teitouken",
@@ -903,7 +903,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "ローンを返せないときに、銀行が物件を売って回収できる権利。",
     detail: "住宅ローンを借りると、家に抵当権が付けられて登記される。売るときはローンを返して抵当権を外すのが基本。外せないと買い手が見つかりにくい。",
     related: ["re-loan-zansai", "re-touki"],
-    products: ["prod-8-2", "prod-8-3"],
+    products: ["prod-8-3"],
   },
   {
     id: "re-keiyaku-futekigou",
@@ -943,7 +943,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "近くの似た物件が売れた値段と比べて値段を出すやり方。",
     detail: "マンションや住むための家の査定でよく使われる考え方。広さ・駅からの近さ・築年数などのちがいを調整して出す。机上査定もこの考え方が中心になる。",
     related: ["re-baikyaku-jirei", "re-shuueki-kangen", "re-genka-hou"],
-    products: ["prod-8-4", "prod-8-5"],
+    products: ["prod-8-5"],
   },
   {
     id: "re-genka-hou",
@@ -963,7 +963,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "その物件が生む家賃収入から値段を出すやり方。",
     detail: "アパートや投資用マンションなど、家賃が入る物件の査定で使われる考え方。どれくらい家賃が入り、どれくらい費用がかかるかから値段を出す。収益物件に強いRe-Guideで出てきやすい言葉。",
     related: ["re-shuueki-bukken", "re-rimawari", "re-torihiki-jirei-hikaku"],
-    products: ["prod-8-5", "prod-8-3"],
+    products: ["prod-8-5"],
   },
   {
     id: "re-rosenka",
@@ -993,7 +993,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "不動産を売ってもうけが出たときに、税金がかかる所得。",
     detail: "売った値段から、買ったときの値段や売るのにかかった費用を引いて、もうけが出ると税金がかかる。自宅を売ったときには特例が使えることもある。くわしくは税理士や税務署で確かめてもらう。",
     related: ["re-kakutei-shinkoku-baikyaku"],
-    products: ["prod-8-3", "prod-8-4"],
+    products: ["prod-8-3"],
   },
   {
     id: "re-kakutei-shinkoku-baikyaku",
@@ -1003,7 +1003,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "不動産を売った翌年に、売ったことを税務署に申告すること。",
     detail: "売ってもうけが出たときや、特例を使うときには確定申告が必要になる。お店をしている人は毎年の確定申告とあわせて税理士に相談するとよい。",
     related: ["re-jouto-shotoku"],
-    products: ["prod-8-4"],
+    products: ["prod-8-3"],
   },
   {
     id: "re-kyoukai-kakutei",
@@ -1013,7 +1013,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "となりの土地との境目をはっきりさせること。",
     detail: "土地や一戸建てを売るとき、となりとの境目があいまいだと買い手が不安になる。測量をして、となりの持ち主と確かめておくことがある。古い土地ほど話題になりやすい。",
     related: ["re-furuya-tsuki-tochi"],
-    products: ["prod-8-2", "prod-8-3"],
+    products: ["prod-8-2"],
   },
   {
     id: "re-zanchibutsu",
@@ -1033,7 +1033,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "今の家を売って、別の家に移ること。",
     detail: "家族が増えた・子どもが独立した・店の近くに移りたいなどがきっかけになる。売るのが先か買うのが先かで、お金の流れや仮住まいの要る・要らないが変わる。",
     related: ["re-uri-saki", "re-life-event"],
-    products: RE,
+    products: ["prod-8-3", "prod-8-4"],
   },
   {
     id: "re-uri-saki",
@@ -1043,7 +1043,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "住みかえで、今の家を先に売るか、新しい家を先に買うか。",
     detail: "売り先行は売ったお金が分かってから買えるので安心だが、仮住まいが要ることがある。買い先行は新しい家をじっくり選べるが、ローンが重なることがある。どちらが合うかは不動産会社と相談。",
     related: ["re-sumikae"],
-    products: ["prod-8-3", "prod-8-4"],
+    products: ["prod-8-3"],
   },
 
   // ───────── 事情のある物件（いえかつLIFE が中心） ─────────
@@ -1116,7 +1116,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "親などから受けついだ不動産。",
     detail: "住む予定がなく空き家になったり、きょうだいで共有になったりしやすい。名義を変える手続き（相続登記）が要ることもある。どう売るのがよいかを専門家に相談したい人に、いえかつLIFEなどを案内できる。",
     related: ["re-akiya", "re-kyouyuu-mochibun", "re-souzoku-taisaku", "re-meiginin"],
-    products: ["prod-8-2", "prod-8-3"],
+    products: ["prod-8-2"],
   },
   {
     id: "re-akiya",
@@ -1126,7 +1126,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "だれも住んでいない家。",
     detail: "持っているだけで固定資産税や手入れの手間がかかり、傷みも進む。売る・貸す・土地として使うなど、どうするのがよいかを比べる相談のきっかけになる。",
     related: ["re-souzoku-bukken", "re-koteishisanzei", "re-furuya-tsuki-tochi"],
-    products: ["prod-8-2", "prod-8-3"],
+    products: ["prod-8-2"],
   },
   {
     id: "re-furuya-tsuki-tochi",
@@ -1210,7 +1210,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "アパート一棟・投資用マンション・貸し店舗・事務所ビルなど。住むための家とは値段の考え方がちがい、家賃収入から考えることが多い。Re-Guideは収益物件の売却査定にも強い。",
     example: "「投資用のマンションでも査定を頼めます」",
     related: ["re-ittou", "re-kubun-mansion", "re-rimawari", "re-shuueki-kangen"],
-    products: ["prod-8-3", "prod-8-5"],
+    products: ["prod-8-5", "prod-8-3"],
   },
   {
     id: "re-jitsuju",
@@ -1230,7 +1230,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "アパートやビルを建物まるごと持つこと。",
     detail: "部屋ごとではなく建物全体を持つ物件。Re-Guideはアパート一棟や事務所・店舗ビルの査定も頼める。お店のオーナーが持っているビルの相談につながることもある。",
     related: ["re-shuueki-bukken", "re-kubun-mansion"],
-    products: ["prod-8-5", "prod-8-3"],
+    products: ["prod-8-5"],
   },
   {
     id: "re-kubun-mansion",
@@ -1240,7 +1240,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "マンションの一部屋ごとに持つかたち。",
     detail: "マンションの建物の中の一部屋を持つこと。自分で住む部屋のほか、人に貸す投資用の区分マンション（ワンルームなど）もある。Re-Guideは投資用の区分マンションの査定に向く。",
     related: ["re-ittou", "re-shuueki-bukken", "re-bukken-shubetsu"],
-    products: ["prod-8-5", "prod-8-3", "prod-8-4"],
+    products: ["prod-8-5"],
   },
   {
     id: "re-rimawari",
@@ -1333,7 +1333,7 @@ export const WORDS_PROD_G: Word[] = [
     short: "一括査定で、一度に査定を頼める会社の数の上限。",
     detail: "サイトによって上限がちがう。多いほど比べやすいが、連絡もそのぶん増える。電話が多いのが不安な人には社数をしぼれるサイト、たくさん比べたい人には多く頼めるサイトを案内できる。",
     related: ["re-ikkatsu-satei", "re-renraku-jikan"],
-    products: RE,
+    products: ["prod-8-4", "prod-8-5"],
   },
   {
     id: "re-yahoo-id",
@@ -1354,7 +1354,7 @@ export const WORDS_PROD_G: Word[] = [
     detail: "仲介は買い手を探すぶん時間がかかることがあり、買取は早く決まりやすい。いつまでに売りたいかで売り方が変わるので、ヒアリングで「いつごろまでに」と聞いておく。",
     example: "「いつごろまでに売りたい、などのご希望はありますか？」",
     related: ["re-chuukai", "re-gyousha-kaitori", "kensai-jiki"],
-    products: RE,
+    products: ["prod-8-2", "prod-8-4"],
   },
   {
     id: "re-baikyaku-riyuu",
@@ -1364,15 +1364,15 @@ export const WORDS_PROD_G: Word[] = [
     short: "なぜ不動産を売りたいのか、という事情。",
     detail: "住みかえ・相続・ローンの返済・お店の資金づくりなど、理由によって合う売り方や相談先が変わる。リビンマッチの流れでも最初に売却の理由と時期を聞くことになっている。",
     related: ["re-baikyaku-kikan", "re-sumikae", "hearing"],
-    products: RE,
+    products: ["prod-8-3", "prod-8-5"],
   },
 ];
 
 /** すでにあるワードのうち、担当の商材にも関係するもの：productId → id の一覧 */
 export const WORD_LINKS_G: Record<string, string[]> = {
-  "prod-8-1": ["toritsugi", "toss-up", "hearing", "needs", "senzai-needs", "kensai-needs", "dairiten", "cooling-off", "shouhin-setsumei", "kotei-hi", "houjin-keiyaku"],
-  "prod-8-2": ["toritsugi", "toss-up", "hearing", "needs", "kensai-jiki", "shouhin-setsumei"],
-  "prod-8-3": ["toritsugi", "toss-up", "hearing", "needs", "kensai-jiki", "shouhin-setsumei"],
-  "prod-8-4": ["toritsugi", "toss-up", "hearing", "needs", "kensai-jiki", "shouhin-setsumei"],
-  "prod-8-5": ["toritsugi", "toss-up", "hearing", "needs", "kensai-jiki", "shouhin-setsumei"],
+  "prod-8-1": ["toritsugi", "hearing", "dairiten", "kotei-hi"],
+  "prod-8-2": ["toritsugi", "hearing", "kensai-jiki", "shouhin-setsumei"],
+  "prod-8-3": ["toritsugi", "hearing", "kensai-jiki", "shouhin-setsumei"],
+  "prod-8-4": ["toritsugi", "hearing", "kensai-jiki", "shouhin-setsumei"],
+  "prod-8-5": ["toritsugi", "hearing", "kensai-jiki", "shouhin-setsumei"],
 };
