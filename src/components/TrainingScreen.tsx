@@ -540,7 +540,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
         </div>
       </div>
       {mode === "services" ? (
-        <TrainingServices uid={uid} onOpenWord={openWord} />
+        <TrainingServices uid={uid} onOpenWord={openWord} onOpenStudy={learnMore} />
       ) : mode === "words" ? (
         <TrainingWords focusRequest={wordRequest} />
       ) : (
