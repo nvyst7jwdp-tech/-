@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Award, ChevronRight, Dices, Layers, Search, Shuffle, Sparkles } from "lucide-react";
+import { Award, ChevronDown, ChevronRight, Dices, Layers, Lightbulb, Search, Shuffle, Sparkles } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import {
   PRODUCT_GENRES,
@@ -30,7 +30,24 @@ import {
 import type { QuizState } from "./TrainingPractice";
 import { TrainingLessonView } from "./TrainingLessonView";
 import { Toast, useToast } from "./Toast";
-import { TrainingServices } from "./TrainingServices";
+import { BasicsPanel, TrainingServices } from "./TrainingServices";
+import { BrandIcon } from "./BrandIcon";
+import { materialDomain } from "../data/brandIcons";
+import { SERVICE_TOPICS, loadPassedServices, type ServiceCategory } from "../data/trainingServices";
+
+/** 勉強のジャンル → その他サービスの分野（「まず基礎」を勉強側にも出すため） */
+const GENRE_BASICS: Record<ProductGenre, ServiceCategory[]> = {
+  デリバリー: ["デリバリー"],
+  ぐるポ: ["集客・予約"],
+  USEN関連: ["回線・ネット", "お金・決済", "お店の設備"],
+  "光回線・インターネット": ["回線・ネット"],
+  エアコン: ["お店の設備"],
+  クレジットカード: ["お金・決済"],
+  電気: ["電気・ガス"],
+  "不動産・売却関連": ["人・運営"],
+  法人携帯: ["電話・携帯"],
+  その他: ["人・運営", "集客・予約"],
+};
 import { TrainingWords } from "./TrainingWords";
 import { loadTrainingMode, saveTrainingMode, type TrainingMode } from "../data/trainingField";
 import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
@@ -62,7 +79,15 @@ const PRODUCT_ITEM_COUNT = TRAINING_MATERIALS.length - GENRE_OVERVIEW_COUNT;
 
 
 /** 勉強側（今までの研修タブ）。openRequest が変わると、その商材のレッスンを開く */
-function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: string; n: number } | null }) {
+function TrainingStudy({
+  uid,
+  openRequest,
+  onOpenBasics,
+}: {
+  uid: string;
+  openRequest?: { id: string; n: number } | null;
+  onOpenBasics: (topicId: string) => void;
+}) {
   const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
   // null のときは一覧（項目の選択）。選ぶとレッスン画面になり、「＜ 研修一覧」で戻る
@@ -335,7 +360,7 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
               aria-live={spin.spinning ? "off" : "polite"}
             >
               {spin.landed && <Burst className="-left-6 top-1/2 -mt-[72px]" />}
-              <GenreBubble genre={pick.genre} />
+              <BrandIcon domain={materialDomain(pick)} size={40} fallback={<GenreBubble genre={pick.genre} />} />
               <div className="min-w-0">
                 <p className="truncate text-xs text-sub">{pick.genre}</p>
                 <p className="truncate text-base font-bold text-ink md:text-lg">{pick.productName}</p>
@@ -412,45 +437,46 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
         </div>
       </div>
 
+      {/* まず基礎（その他サービスの分野の基礎。押すとその他サービスで開く） */}
+      <StudyBasics key={selectedGenre} uid={uid} genre={selectedGenre} onOpen={onOpenBasics} />
+
       {/* 一覧（レッスンは選ぶと別画面） */}
       <div>
         <p className="mb-2 px-1 text-xs font-medium text-sub">研修項目を選択（{filteredMaterials.length}件）</p>
-        <div key={`${selectedGenre}|${searchQuery}`} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {filteredMaterials.map((item, idx) => {
+        {/* まず基礎と同じ横型：白いパネルの中を細い区切り線で並べる（iPad・PC は2列） */}
+        <ul
+          key={`${selectedGenre}|${searchQuery}`}
+          className="gurupo-drop-reveal grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0"
+        >
+          {filteredMaterials.map((item) => {
             const isPassed = isPassedMaterial(item);
             return (
-              <button
-                key={item.productId}
-                type="button"
-                onClick={() => handleSelectMaterial(item.productId)}
-                style={{ animationDelay: `${Math.min(idx, 14) * 35}ms` }}
-                className={`tr-tile group flex min-h-[76px] w-full items-center gap-3 rounded-card border p-3 text-left shadow-xs transition hover:border-main hover:shadow-card ${
-                  item.isGenreOverview ? "border-warning/40 bg-warning-soft/60" : "border-line bg-surface"
-                }`}
-              >
-                {item.isGenreOverview ? (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-warning text-white" aria-hidden="true">
-                    <Sparkles className="h-6 w-6" />
+              <li key={item.productId} className="min-w-0 md:border-b md:border-line md:odd:border-r">
+                <button
+                  type="button"
+                  onClick={() => handleSelectMaterial(item.productId)}
+                  className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                >
+                  {item.isGenreOverview ? (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-warning-soft text-warning" aria-hidden="true">
+                      <Sparkles className="h-5 w-5" />
+                    </span>
+                  ) : (
+                    <BrandIcon domain={materialDomain(item)} size={40} fallback={<GenreBubble genre={item.genre} />} />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[11px] text-sub">
+                      {item.isGenreOverview ? `ジャンルまとめ・${item.genre}` : item.genre}
+                    </span>
+                    <span className="block truncate text-[13px] font-semibold text-ink">{item.productName}</span>
+                    {item.tagline && <span className="block truncate text-[11px] text-sub">{item.tagline}</span>}
                   </span>
-                ) : (
-                  <GenreBubble genre={item.genre} />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs text-sub">
-                    {item.isGenreOverview ? `ジャンルまとめ・${item.genre}` : item.genre}
-                  </p>
-                  <p className="truncate text-[15px] font-bold text-ink group-hover:text-main">{item.productName}</p>
-                  {item.tagline && <p className="truncate text-xs text-sub">{item.tagline}</p>}
-                </div>
-                {isPassed ? (
-                  <DoneStamp />
-                ) : (
-                  <ChevronRight className="h-5 w-5 shrink-0 text-sub group-hover:text-main" aria-hidden="true" />
-                )}
-              </button>
+                  {isPassed ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" aria-hidden="true" />}
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
         {filteredMaterials.length === 0 && (
           <p className="rounded-card border border-line bg-surface p-6 text-center text-sm text-sub">
             当てはまる研修項目がありません。キーワードを変えてみてください。
@@ -461,12 +487,41 @@ function TrainingStudy({ uid, openRequest }: { uid: string; openRequest?: { id: 
   );
 }
 
+/** 勉強タブの「まず基礎」。ジャンルを選んでいるときは開いた状態、「すべて」のときはたたんだ状態で出す */
+function StudyBasics({ uid, genre, onOpen }: { uid: string; genre: ProductGenre | "すべて"; onOpen: (id: string) => void }) {
+  const [open, setOpen] = useState(genre !== "すべて");
+  const passed = useMemo(() => loadPassedServices(uid), [uid]);
+  const cats = genre === "すべて" ? null : GENRE_BASICS[genre];
+  const topics = cats ? SERVICE_TOPICS.filter((t) => cats.includes(t.category)) : SERVICE_TOPICS;
+  if (topics.length === 0) return null;
+  const done = topics.filter((t) => passed.includes(t.id)).length;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="mb-2 flex min-h-[44px] w-full items-center gap-1.5 px-1 text-left text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent]"
+      >
+        <Lightbulb className="h-3.5 w-3.5 text-main" aria-hidden="true" />
+        まず基礎（{genre === "すべて" ? "全分野" : cats?.join("・")}／{topics.length}項目・済 {done}）
+        <ChevronDown className={`ml-auto h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      <div className="gurupo-accordion-body" data-open={open}>
+        <div className="gurupo-accordion-inner">
+          <BasicsPanel topics={topics} passed={passed} onOpen={onOpen} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** ジャンルのアイコンを丸に入れたもの */
 function GenreBubble({ genre }: { genre: string }) {
   const Icon = GENRE_ICON[genre as ProductGenre] ?? Sparkles;
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-main/10 text-main" aria-hidden="true">
-      <Icon className="h-6 w-6" strokeWidth={1.9} />
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main/10 text-main" aria-hidden="true">
+      <Icon className="h-5 w-5" strokeWidth={1.9} />
     </span>
   );
 }
@@ -489,6 +544,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const [mode, setMode] = useState<TrainingMode>(() => loadTrainingMode(uid));
   const [studyRequest, setStudyRequest] = useState<{ id: string; n: number } | null>(null);
   const [wordRequest, setWordRequest] = useState<{ id: string; n: number } | null>(null);
+  const [serviceRequest, setServiceRequest] = useState<{ kind: "topic" | "item"; id: string; n: number } | null>(null);
   const changeMode = (next: TrainingMode) => {
     setMode(next);
     saveTrainingMode(uid, next);
@@ -496,6 +552,10 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const learnMore = (id: string) => {
     changeMode("study");
     setStudyRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+  };
+  const openServiceTopic = (id: string) => {
+    changeMode("services");
+    setServiceRequest((prev) => ({ kind: "topic", id, n: (prev?.n ?? 0) + 1 }));
   };
   const openWord = (id: string) => {
     changeMode("words");
@@ -540,11 +600,11 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
         </div>
       </div>
       {mode === "services" ? (
-        <TrainingServices uid={uid} onOpenWord={openWord} onOpenStudy={learnMore} />
+        <TrainingServices uid={uid} onOpenWord={openWord} onOpenStudy={learnMore} openRequest={serviceRequest} />
       ) : mode === "words" ? (
         <TrainingWords focusRequest={wordRequest} />
       ) : (
-        <TrainingStudy uid={uid} openRequest={studyRequest} />
+        <TrainingStudy uid={uid} openRequest={studyRequest} onOpenBasics={openServiceTopic} />
       )}
     </div>
   );
