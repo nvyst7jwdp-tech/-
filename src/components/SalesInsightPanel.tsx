@@ -28,7 +28,10 @@ import {
 import {
   INTRO_CHOICES,
   buildSalesScripts,
+  POINTS_MIN,
+  formatPoints,
   isIntroChosen,
+  parsePoints,
   type IntroChoice,
   type IntroOptions,
 } from "../lib/salesScriptTemplates";
@@ -177,12 +180,18 @@ async function copyText(text: string) {
 function IntroChooser({
   intro,
   aiHighlight,
+  aiAngle,
+  aiPoints,
   showSnsKind,
+  showAngle,
   onChange,
 }: {
   intro: IntroOptions;
   aiHighlight: string;
+  aiAngle: string;
+  aiPoints: string;
   showSnsKind: boolean;
+  showAngle: boolean;
   onChange: (patch: Partial<IntroOptions>) => void;
 }) {
   const pill = (on: boolean) =>
@@ -225,7 +234,7 @@ function IntroChooser({
       )}
       {intro.choice === "word" && (
         <div className="flex flex-wrap gap-2">
-          {(["知人", "地元の方"] as const).map((w) => (
+          {(["知人", "地元の方", "フォロワーさん"] as const).map((w) => (
             <button key={w} type="button" aria-pressed={intro.wordFrom === w} onClick={() => onChange({ wordFrom: w })} className={pill(intro.wordFrom === w)}>
               {w}から聞いた
             </button>
@@ -242,6 +251,39 @@ function IntroChooser({
             value={intro.highlight}
             placeholder={aiHighlight || "例：ショーケースに並ぶ季節のケーキと、ケーキ店で味わえる本格ランチ"}
             onChange={(e) => onChange({ highlight: e.target.value.replace(/\n/g, "") })}
+            className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
+          />
+        </label>
+      )}
+      {intro.choice && showAngle && (
+        <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-sub">
+            お店のこだわり（DMの2段落目に、1行に1つ入ります。「情報源：こだわり」の形で、最低3行。直せます）
+          </span>
+          <textarea
+            rows={5}
+            value={intro.points}
+            placeholder={aiPoints || "例：\n公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ"}
+            onChange={(e) => onChange({ points: e.target.value })}
+            className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
+          />
+          {parsePoints(intro.points).length < POINTS_MIN && (
+            <span className="block text-[11px] font-medium text-warning-text">
+              こだわりが{POINTS_MIN}行に足りません。口コミや公式サイトで見つけたことを足してください。
+            </span>
+          )}
+        </label>
+      )}
+      {intro.choice && showAngle && (
+        <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-sub">
+            取材したいこと（DMの「〇〇を取材したく」に入ります。空ならAIの案、AIの案も空なら「ぜひ取材させていただきたく」）
+          </span>
+          <textarea
+            rows={2}
+            value={intro.angle}
+            placeholder={aiAngle || "例：お茶と器の組み合わせ方"}
+            onChange={(e) => onChange({ angle: e.target.value.replace(/\n/g, "") })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
         </label>
@@ -448,6 +490,8 @@ export function SalesInsightPanel({
     wordFrom: "知人",
     // AI の案を最初から入れておく（消したら「理由を入れてください」になり、コピーできない）
     highlight: insight?.slots.highlight ?? "",
+    angle: insight?.slots.angle ?? "",
+    points: formatPoints(insight?.slots.points),
   };
   const intro = introState?.key === linkKey ? introState.intro : defaultIntro;
   const updateIntro = (patch: Partial<IntroOptions>) =>
@@ -629,7 +673,10 @@ export function SalesInsightPanel({
                   <IntroChooser
                     intro={intro}
                     aiHighlight={insight.slots.highlight}
+                    aiAngle={insight.slots.angle ?? ""}
+                    aiPoints={formatPoints(insight.slots.points)}
                     showSnsKind={scriptTab !== "dm"}
+                    showAngle={scriptTab === "dm"}
                     onChange={updateIntro}
                   />
                   <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">
