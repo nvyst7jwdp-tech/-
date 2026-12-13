@@ -133,14 +133,6 @@ export function stepLabel(id: RoleplayStepId): string {
 
 export type RoleplayMode = "full" | "part";
 
-/** 1つのステップで営業が話せる回数。通しは4回×4ステップ、部分は6回（無料枠に当たりにくくするため短め） */
-export const FULL_STEP_TURNS = 4;
-export const PART_STEP_TURNS = 6;
-
-export function stepTurnLimit(mode: RoleplayMode, scene: RoleplayScene = "interview"): number {
-  return scene === "interview" && mode === "full" ? FULL_STEP_TURNS : PART_STEP_TURNS;
-}
-
 /** 練習するステップの並び（取材以外の場面は、その場面1つ） */
 export function stepsOf(mode: RoleplayMode, partStep: RoleplayStepId, scene: RoleplayScene = "interview"): RoleplayStepId[] {
   if (scene !== "interview") return [scene];
@@ -169,6 +161,11 @@ export const OWNER_GENRES: ProfileOption[] = [
   { id: "teishoku", label: "定食・食堂", behavior: "定食屋・食堂。家庭的な味と手ごろさで近所の人に愛されている" },
   { id: "yakitori", label: "焼き鳥", behavior: "焼き鳥店。炭火と串打ち、タレにこだわる" },
   { id: "curry", label: "カレー", behavior: "カレー店。スパイスの組み合わせにこだわる" },
+];
+
+export const OWNER_GENDERS: ProfileOption[] = [
+  { id: "male", label: "男性", behavior: "男性。言葉づかいも男性らしく" },
+  { id: "female", label: "女性", behavior: "女性。言葉づかいも女性らしく" },
 ];
 
 export const OWNER_AGES: ProfileOption[] = [
@@ -290,6 +287,7 @@ export const OWNER_ISSUES: RoleplayIssue[] = [
 export interface OwnerProfile {
   storeName: string;
   genre: string;
+  gender: string;
   age: string;
   career: string;
   tension: string;
@@ -302,6 +300,7 @@ export type ProfileField = Exclude<keyof OwnerProfile, "storeName">;
 
 export const PROFILE_FIELDS: { key: ProfileField; label: string; options: ProfileOption[] }[] = [
   { key: "genre", label: "ジャンル", options: OWNER_GENRES },
+  { key: "gender", label: "性別", options: OWNER_GENDERS },
   { key: "age", label: "年代", options: OWNER_AGES },
   { key: "career", label: "お店の歴", options: OWNER_CAREERS },
   { key: "tension", label: "テンション", options: OWNER_TENSIONS },
@@ -316,7 +315,7 @@ export const AUTO = "auto";
 export type ProfilePicks = Record<ProfileField, string>;
 
 export function allAutoPicks(): ProfilePicks {
-  return { genre: AUTO, age: AUTO, career: AUTO, tension: AUTO, thinking: AUTO, temper: AUTO, issue: AUTO };
+  return { genre: AUTO, gender: AUTO, age: AUTO, career: AUTO, tension: AUTO, thinking: AUTO, temper: AUTO, issue: AUTO };
 }
 
 function pick<T>(list: T[], rand: () => number): T {
@@ -369,6 +368,7 @@ export function resolveProfile(picks: ProfilePicks, rand: () => number = Math.ra
 export function profileSummary(p: OwnerProfile): string {
   return [
     optionOf("genre", p.genre).label,
+    optionOf("gender", p.gender).label,
     optionOf("age", p.age).label,
     optionOf("career", p.career).label,
     optionOf("tension", p.tension).label,
@@ -424,15 +424,8 @@ export function stepTurnsUsed(history: RoleplayMessage[], step: RoleplayStepId):
   return history.filter((m) => m.role === "rep" && m.step === step).length;
 }
 
-/** そのステップの残り回数 */
-export function stepTurnsLeft(
-  history: RoleplayMessage[],
-  step: RoleplayStepId,
-  mode: RoleplayMode,
-  scene: RoleplayScene = "interview"
-): number {
-  return Math.max(0, stepTurnLimit(mode, scene) - stepTurnsUsed(history, step));
-}
+/** 相手役の指示に入れる会話の数（長くなっても返事が遅くならないように、新しいものだけ渡す） */
+export const OWNER_PROMPT_HISTORY = 16;
 
 const MAX_REPLY_CHARS = 110;
 const MAX_REPLY_SENTENCES = 3;
@@ -454,6 +447,7 @@ function transcriptOf(history: RoleplayMessage[]): string {
 function profileLines(p: OwnerProfile): string {
   return [
     `お店：「${p.storeName}」（${optionOf("genre", p.genre).behavior}）`,
+    `性別：${optionOf("gender", p.gender).behavior}`,
     `年代：${optionOf("age", p.age).behavior}`,
     `お店の歴：${optionOf("career", p.career).behavior}`,
     `話し方：${optionOf("tension", p.tension).behavior}`,
@@ -533,15 +527,16 @@ export function buildOwnerPrompt(params: {
         ]
       : []),
     "【ルール】",
-    "- 人物像の年代・話し方・考え方・性格に合わせた日本語の話し言葉で、1〜3文、全体で100文字以内。",
+    "- 人物像の性別・年代・話し方・考え方・性格に合わせた日本語の話し言葉で、1〜3文、全体で100文字以内。会話はテンポよく、短めに返す。",
+    "- 本物の会話のように、性格に合わせて相づちや言いよどみ（「ああ」「えー」「うーん」「なるほどね」など）を少し入れる。書き言葉や敬語すぎる言い方はしない。",
     "- 金額・料金・割合などの数字は自分から言わない。聞かれたら「資料で確認します」などと流す。",
     "- 営業の言葉に実際に反応する。いい話し方なら少し前向きに、わかりにくい・押しが強いなら渋る。",
     ...(scene === "interview" ? ["- 取材を受けること自体は断らない。"] : []),
     "- 営業を手伝わない。答えを教えたり、営業トークの添削をしたりしない。",
     "- 「」や名前の見出し（店の人：など）は付けず、返事の文だけを書く。",
     "",
-    "【ここまでの会話】",
-    transcriptOf(history),
+    `【ここまでの会話${history.length > OWNER_PROMPT_HISTORY ? "（新しいところだけ）" : ""}】`,
+    transcriptOf(history.slice(-OWNER_PROMPT_HISTORY)),
     "",
     "店の人としての次の返事だけを書いてください。",
   ].join("\n");
@@ -877,4 +872,56 @@ export function pickOwnerSamples(
     }
   }
   return picked;
+}
+
+/* ---------------- 読み上げの声 ---------------- */
+
+export interface OwnerVoiceStyle {
+  gender: "male" | "female";
+  /** 話す速さ（1 がふつう） */
+  rate: number;
+  /** 声の高さ（1 がふつう） */
+  pitch: number;
+}
+
+const clampNum = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v * 100) / 100));
+
+/** お店の人の設定から、読み上げの声（男女・速さ・高さ）を決める */
+export function voiceStyleOf(p: OwnerProfile): OwnerVoiceStyle {
+  const gender = p.gender === "female" ? "female" : "male";
+  let rate = 1.05;
+  let pitch = gender === "female" ? 1.1 : 0.9;
+  if (p.tension === "bright") {
+    rate += 0.12;
+    pitch += 0.1;
+  } else if (p.tension === "quiet") {
+    rate -= 0.1;
+    pitch -= 0.08;
+  }
+  if (p.temper === "hasty") rate += 0.1;
+  else if (p.temper === "careful") rate -= 0.05;
+  if (p.age === "20s") {
+    rate += 0.05;
+    pitch += 0.05;
+  } else if (p.age === "50s") {
+    pitch -= 0.04;
+  } else if (p.age === "60s") {
+    rate -= 0.1;
+    pitch -= 0.08;
+  }
+  return { gender, rate: clampNum(rate, 0.8, 1.35), pitch: clampNum(pitch, 0.6, 1.5) };
+}
+
+/** 読み上げを文ごとに区切る（返事が届いた分から話し始めるため）。最後の未完の文は rest に残す */
+export function splitSpeakable(text: string): { done: string[]; rest: string } {
+  const done: string[] = [];
+  const re = /[^。！？!?]*[。！？!?]+/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const t = m[0].trim();
+    if (t) done.push(t);
+    last = re.lastIndex;
+  }
+  return { done, rest: text.slice(last) };
 }

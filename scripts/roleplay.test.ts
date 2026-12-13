@@ -1,8 +1,6 @@
 import {
   AUTO,
-  FULL_STEP_TURNS,
   OWNER_ISSUES,
-  PART_STEP_TURNS,
   PROFILE_FIELDS,
   ROLEPLAY_STEPS,
   allAutoPicks,
@@ -15,7 +13,6 @@ import {
   resolveProfile,
   speechTextOf,
   stepOpening,
-  stepTurnsLeft,
   stepsOf,
   tidyOwnerReply,
   isOwnerSpeaker,
@@ -32,7 +29,10 @@ import {
   getStep,
   parseChecks,
   stepLabel,
-  stepTurnLimit,
+  OWNER_PROMPT_HISTORY,
+  splitSpeakable,
+  stepTurnsUsed,
+  voiceStyleOf,
   trainingPackLines,
 } from "../src/lib/roleplay.ts";
 import { stripNumbers, trainingPackOf } from "../src/lib/roleplayTraining.ts";
@@ -83,7 +83,7 @@ ok("困りごとに合う商材のジャンルがある", OWNER_ISSUES.every((i)
 ok("いろいろ回してもこわれない", Array.from({ length: 200 }, () => resolveProfile(allAutoPicks())).every((p) => p.storeName && p.issue));
 
 const profile: OwnerProfile = {
-  storeName: "麺屋 こはく", genre: "ramen", age: "20s", career: "y1",
+  storeName: "麺屋 こはく", genre: "ramen", gender: "male", age: "20s", career: "y1",
   tension: "quiet", thinking: "logic", temper: "careful", issue: "staff",
 };
 ok("人物の説明に困りごとを出さない", !profileSummary(profile).includes("人手"));
@@ -96,9 +96,7 @@ const hist: RoleplayMessage[] = [
   { role: "owner", text: stepOpening("intro", profile), step: "intro" },
   { role: "rep", text: "本日はお時間いただきありがとうございます。ぐるポ担当の山田です。", step: "intro" },
 ];
-ok("通しは1ステップ4回", stepTurnsLeft(hist, "intro", "full") === FULL_STEP_TURNS - 1);
-ok("部分は6回", stepTurnsLeft(hist, "intro", "part") === PART_STEP_TURNS - 1);
-ok("ほかのステップは減らない", stepTurnsLeft(hist, "interview", "full") === FULL_STEP_TURNS);
+ok("そのステップで話した回数", stepTurnsUsed(hist, "intro") === 1 && stepTurnsUsed(hist, "interview") === 0);
 
 // 指示文
 const op = buildOwnerPrompt({ profile, step: "interview", history: hist });
@@ -218,7 +216,6 @@ ok("基準がない古い形も読める", parseFeedback('{"good":["a"],"improve
 ok("場面ごとの最初の一言（電話は店名を名乗る）", stepOpening("phone", profile).includes("麺屋 こはく"));
 ok("場面の最初の一言に数字がない", (["cold", "phone", "revisit"] as const).every((sc) => ["bright", "normal", "quiet"].every((t) => !/\d/.test(stepOpening(sc, { ...profile, tension: t })))));
 ok("取材以外の場面は1つ", stepsOf("full", "intro", "cold").join() === "cold");
-ok("取材以外の場面は6回", stepTurnLimit("full", "phone") === 6);
 ok("場面の名前に番号を付けない", stepLabel("revisit") === "アポのあとの再訪問" && stepLabel("explain") === "4. ぐるポの説明");
 const opC = buildOwnerPrompt({ profile, step: "cold", history: [{ role: "owner", text: stepOpening("cold", profile), step: "cold" }] });
 ok("飛び込みの指示に状況の一文", opC.includes(getStep("cold").scene) && !opC.includes("取材を受けること自体は断らない"));
@@ -244,6 +241,25 @@ ok("直近5回のはいの数", sum.recentYes.join() === "4,3,2,1,0");
 ok("基準ごとの達成率", sum.rates.purpose === 100 && sum.rates.next === 0 && sum.rates.concern === 50);
 mem.set("gurupo_roleplay_history_v1:u3", "こわれた");
 ok("壊れた記録は空", loadRoleplayHistory("u3", store).length === 0);
+
+// 回数の上限なし・長い会話でも指示は短く
+const longHist: RoleplayMessage[] = Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? "rep" as const : "owner" as const, text: `発言${i}です`, step: "interview" as const }));
+const opL = buildOwnerPrompt({ profile, step: "interview", history: longHist });
+ok("相手役には新しい会話だけ渡す", opL.includes("発言39です") && !opL.includes("発言3です") && opL.includes("新しいところだけ"));
+ok("渡す数", OWNER_PROMPT_HISTORY === 16);
+ok("テンポよく・相づち", opL.includes("テンポよく") && opL.includes("相づち"));
+
+// 性別と声
+ok("性別を選べる", PROFILE_FIELDS.some((f) => f.key === "gender") && allAutoPicks().gender === AUTO);
+ok("人物像に性別", op.includes("性別：男性"));
+const vMaleQuiet = voiceStyleOf({ ...profile, gender: "male", tension: "quiet", age: "60s", temper: "careful" });
+const vFemaleBright = voiceStyleOf({ ...profile, gender: "female", tension: "bright", age: "20s", temper: "hasty" });
+ok("男性・口数少なめ・60代はゆっくり低め", vMaleQuiet.gender === "male" && vMaleQuiet.rate < 1 && vMaleQuiet.pitch < 0.9);
+ok("女性・明るい・20代・せっかちは速く高め", vFemaleBright.gender === "female" && vFemaleBright.rate > 1.2 && vFemaleBright.pitch > 1.2);
+ok("速さと高さは決まった範囲", [vMaleQuiet, vFemaleBright].every((v) => v.rate >= 0.8 && v.rate <= 1.35 && v.pitch >= 0.6 && v.pitch <= 1.5));
+const sp = splitSpeakable("はい、どうぞ。いやぁ、こういうの初め");
+ok("届いた文から読む", sp.done.join("|") === "はい、どうぞ。" && sp.rest === "いやぁ、こういうの初め");
+ok("文がまだなければ読まない", splitSpeakable("えーと").done.length === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
