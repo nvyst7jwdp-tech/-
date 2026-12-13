@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
+  Play,
+  RotateCcw,
+  Trophy,
   AirVent,
   Building2,
   BookOpen,
   ChevronDown,
+  ChevronUp,
   CreditCard,
   FileText,
   Handshake,
@@ -19,6 +23,7 @@ import {
 import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { PRODUCT_GENRES } from "../data/productMaster";
+import { QUIZ_LEN, WordQuizRun, loadBest, loadWeak } from "./WordQuizRun";
 import { TRAINING_MATERIALS } from "../data/trainingMaterials";
 
 /** 商材ごとのワードの数（選ぶ所に出す） */
@@ -48,13 +53,18 @@ const chip = (on: boolean) =>
     on ? "bg-main-soft font-semibold text-main-text" : "border border-line bg-surface text-ink active:bg-surface-2"
   }`;
 
-/** 1つの分類で、最初に見せる数（「もっと見る」で全部） */
+/** 1つの分類で、最初に見せる数（しぼっていないとき／しぼっているとき） */
 const FIRST_SHOW = 12;
+const FIRST_SHOW_NARROWED = 30;
+/** 「もっと見る」1回で増やす数（一度に全部出すと長くなりすぎて重いため） */
+const MORE_STEP = 30;
 
 export function TrainingWords({
+  uid,
   focusRequest,
   productRequest,
 }: {
+  uid: string;
   focusRequest?: { id: string; n: number } | null;
   /** 勉強の商材から来たとき、その商材のワードにしぼる */
   productRequest?: { id: string; n: number } | null;
@@ -63,7 +73,10 @@ export function TrainingWords({
   const [category, setCategory] = useState<WordCategory | null>(null);
   const [product, setProduct] = useState<string>("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<Set<WordCategory>>(new Set());
+  // 分類ごとに、いま何語まで見せているか（なければ最初の数）
+  // しぼりこみ（探す・分類・商材）が変わったら、見せる数は最初にもどす
+  type Shown = Partial<Record<WordCategory, number>>;
+  const [shownState, setShownState] = useState<{ key: string; map: Shown }>({ key: "||", map: {} });
   const today = useMemo(() => wordOfTheDay(), []);
 
   const list = useMemo(
@@ -75,6 +88,29 @@ export function TrainingWords({
   );
   // しぼりこんでいるとき（探す・分類・商材）は全部見せる
   const narrowed = Boolean(query.trim() || category || product);
+  const firstShow = narrowed ? FIRST_SHOW_NARROWED : FIRST_SHOW;
+  const filterKey = `${query.trim()}|${category ?? ""}|${product}`;
+  const shown: Shown = shownState.key === filterKey ? shownState.map : {};
+  const setShown = (fn: (prev: Shown) => Shown, key = filterKey) =>
+    setShownState((prev) => ({ key, map: fn(prev.key === key ? prev.map : {}) }));
+  const collapse = (c: WordCategory) => {
+    setShown((prev) => ({ ...prev, [c]: undefined }));
+    window.setTimeout(() => document.getElementById(`word-cat-${c}`)?.scrollIntoView({ block: "start" }), 30);
+  };
+  // 10問クイズ（いまのしぼりこみの言葉から出す）
+  const [run, setRun] = useState<{ pool: Word[]; key: string; label: string } | null>(null);
+  const [quizTick, setQuizTick] = useState(0);
+  const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid, quizTick, run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const best = useMemo(() => loadBest(uid), [uid, quizTick, run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const productName = product ? TRAINING_MATERIALS.find((m) => m.productId === product)?.productName ?? "" : "";
+  const rangeLabel = product ? productName : category ? category : query.trim() ? `「${query.trim()}」で見つかった言葉` : "すべてのワード";
+  const rangeKey = product ? `p:${product}` : category ? `c:${category}` : query.trim() ? "" : "all";
+  const startQuiz = () => setRun({ pool: narrowed ? list : WORDS, key: rangeKey, label: rangeLabel });
+  const startWeak = () => {
+    const pool = loadWeak(uid).map((id) => WORDS_BY_ID[id]).filter((w): w is Word => Boolean(w));
+    setRun({ pool, key: "", label: "苦手のワード" });
+  };
+
   const grouped = useMemo(
     () =>
       WORD_CATEGORIES.map((c) => ({ category: c, words: list.filter((w) => w.category === c) })).filter(
@@ -90,7 +126,10 @@ export function TrainingWords({
     setCategory(null);
     setProduct("");
     const c = WORDS_BY_ID[id]?.category;
-    if (c) setExpanded((prev) => new Set(prev).add(c));
+    if (c) {
+      const idx = WORDS.filter((w) => w.category === c).findIndex((w) => w.id === id);
+      setShown((prev) => ({ ...prev, [c]: Math.max(prev[c] ?? FIRST_SHOW, idx + 6) }), "||");
+    }
     setOpenId(id);
     window.setTimeout(() => rowRefs.current[id]?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
   };
@@ -110,6 +149,25 @@ export function TrainingWords({
     setProduct(productRequest.id);
     window.setTimeout(() => document.getElementById("word-list-top")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
   }, [productRequest]);
+
+  if (run) {
+    return (
+      <WordQuizRun
+        uid={uid}
+        pool={run.pool}
+        rangeKey={run.key || "tmp"}
+        rangeLabel={run.label}
+        onBack={() => {
+          setRun(null);
+          setQuizTick((n) => n + 1);
+        }}
+        onOpenWord={(id) => {
+          setRun(null);
+          jumpTo(id);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -198,6 +256,42 @@ export function TrainingWords({
         </label>
       </div>
 
+      {/* 10問クイズ：いまのしぼりこみ（商材・分類・探す）の言葉から出す */}
+      <section className={`${Q_CARD} p-4`}>
+        <QDecor tone="main" icon={Trophy} />
+        <div className="flex flex-wrap items-center gap-2">
+          <p className={qPill("main")}>
+            <Trophy className="h-3.5 w-3.5" />
+            {QUIZ_LEN}問クイズ
+          </p>
+          <span className="min-w-0 truncate text-xs text-sub">
+            {rangeLabel}（{(narrowed ? list : WORDS).length}語から）
+            {rangeKey && best[rangeKey] !== undefined ? `・自己ベスト ${best[rangeKey]}/${QUIZ_LEN}` : ""}
+          </span>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={startQuiz}
+            disabled={(narrowed ? list : WORDS).length < 4}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control bg-main-soft px-4 text-sm font-semibold text-main-text disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          >
+            <Play className="h-4 w-4" />
+            {product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : "クイズに挑戦"}
+          </button>
+          <button
+            type="button"
+            onClick={startWeak}
+            disabled={weakCount === 0}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          >
+            <RotateCcw className="h-4 w-4" />
+            苦手のワード（{weakCount}語）
+          </button>
+        </div>
+        {!narrowed && <p className="mt-2 text-[11px] text-sub">「商材から」や分類で選ぶと、その言葉だけで出題します。</p>}
+      </section>
+
       <p id="word-list-top" className="scroll-mt-4 px-1 text-xs text-sub">
         {narrowed ? `${list.length}語が見つかりました` : `全部で ${WORDS.length}語`}
       </p>
@@ -211,7 +305,7 @@ export function TrainingWords({
             const st = WORD_CATEGORY_STYLE[g.category];
             const Icon = st.icon;
             return (
-              <section key={g.category} className="mb-4 break-inside-avoid overflow-hidden rounded-card bg-surface shadow-card">
+              <section key={g.category} id={`word-cat-${g.category}`} className="scroll-mt-4 mb-4 break-inside-avoid overflow-hidden rounded-card bg-surface shadow-card">
                 <p className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-xs font-semibold text-ink">
                   <span className={`flex h-7 w-7 items-center justify-center rounded-badge ${st.tile}`}>
                     <Icon className="h-3.5 w-3.5" />
@@ -220,7 +314,7 @@ export function TrainingWords({
                   <span className="text-[11px] font-normal text-sub">{g.words.length}語</span>
                 </p>
                 <ul>
-                  {(narrowed || expanded.has(g.category) ? g.words : g.words.slice(0, FIRST_SHOW)).map((w) => (
+                  {g.words.slice(0, shown[g.category] ?? firstShow).map((w) => (
                     <WordRow
                       key={w.id}
                       word={w}
@@ -233,16 +327,35 @@ export function TrainingWords({
                     />
                   ))}
                 </ul>
-                {!narrowed && !expanded.has(g.category) && g.words.length > FIRST_SHOW && (
-                  <button
-                    type="button"
-                    onClick={() => setExpanded((prev) => new Set(prev).add(g.category))}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-1 border-t border-line text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                  >
-                    もっと見る（あと{g.words.length - FIRST_SHOW}語）
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                {(() => {
+                  const now = Math.min(shown[g.category] ?? firstShow, g.words.length);
+                  const rest = g.words.length - now;
+                  if (rest <= 0 && now <= firstShow) return null;
+                  return (
+                    <div className="flex border-t border-line">
+                      {rest > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShown((prev) => ({ ...prev, [g.category]: now + MORE_STEP }))}
+                          className="flex min-h-[48px] flex-1 items-center justify-center gap-1 text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                        >
+                          もっと見る（あと{rest}語）
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {now > firstShow && (
+                        <button
+                          type="button"
+                          onClick={() => collapse(g.category)}
+                          className={`flex min-h-[48px] flex-1 items-center justify-center gap-1 text-xs font-semibold text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${rest > 0 ? "border-l border-line" : ""}`}
+                        >
+                          たたむ
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
               </section>
             );
           })}
@@ -284,6 +397,7 @@ function WordRow({
       </button>
       <div className="gurupo-accordion-body" data-open={open ? "true" : "false"}>
         <div className="gurupo-accordion-inner">
+          {open && (
           <div className="space-y-2.5 px-4 pb-4">
             <p className="text-[13px] leading-relaxed text-ink">{word.detail}</p>
             {word.example && (
@@ -310,6 +424,7 @@ function WordRow({
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </li>
