@@ -1,7 +1,6 @@
 import {
   areaFromAddress,
   buildSalesScripts,
-  cityFromArea,
   tidyAngle,
   isIntroChosen,
   limitSentences,
@@ -40,12 +39,13 @@ ok("A：営業担当が直した理由を優先", build({ choice: "sns", highlig
 // DM は取材のお願いの形（手本の文の流れ）
 ok("DM：取材したいことが入る（営業担当が直したものを優先）", build({ choice: "sns", angle: "炭の火入れ" }).dm.includes("拝見し、炭の火入れを取材したく、ご連絡しました。") && buildSalesScripts({ slots: { ...slots, angle: "備長炭の火入れ。" }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("備長炭の火入れを取材したく、ご連絡しました。"));
 ok("DM：取材したいことが空なら「ぜひ取材させていただきたく」", a.dm.includes("ぜひ取材させていただきたく、ご連絡しました。") && !a.dm.includes("を取材したく"));
-ok("DM：エリアは市まで（区は外す）", a.dm.includes("福岡市のお店の魅力を、まだお店を知らない方にも届けたいと思い、編集部で取材をしています。") && !a.dm.includes("福岡市城南区のお店"), a.dm);
-ok("DM：住所が無ければ「地元のお店」", build({}, "").dm.includes("地元のお店の魅力を"));
-ok("DM：撮影・無料・写真や動画・ストーリーズ・結び", a.dm.includes("おすすめのお料理や店内を撮影し、お店づくりへの想いと一緒に「ぐるポ」でご紹介させていただけませんか？") && a.dm.includes("取材・撮影・掲載は無料で、写真や動画もお渡ししています。私のアカウントでも、タイミングが合えばストーリーズでご紹介できれば嬉しいです！") && a.dm.endsWith("もしよろしければ、詳しい取材内容をお送りしてもよろしいでしょうか？"), a.dm);
-ok("DM：段落の順（名乗り→理由→取材の理由→無料→結び）", ["突然のご連絡失礼", "拝見し", "編集部で取材", "掲載は無料", "お送りしてもよろしい"].map((k) => a.dm.indexOf(k)).every((v, i, arr) => v >= 0 && (i === 0 || v > arr[i - 1])));
+ok("DM：地域密着・無料取材・撮影", a.dm.includes("現在、地域に根ざした飲食店様の魅力を発掘し、より多くの方に届けることを目指す地域密着型のグルメサービスとして、無料取材・撮影活動を行っております。"), a.dm);
+ok("DM：写真・動画の提供と個人のグルメSNS", a.dm.includes("また、撮影した写真・動画素材は店舗様にもご提供しており、個人のグルメSNSでのご紹介も可能です。"));
+ok("DM：成長途中・一緒に作る・結び", a.dm.includes("「ぐるポ」はまだ成長途中のサービスですが、飲食店様と一緒に、より良いグルメサービスを作っていきたいと考えています！") && a.dm.endsWith("もしよろしければ、詳しい取材内容をお送りしてもよろしいでしょうか？"), a.dm);
+ok("DM：エリアや担当者のアカウントには触れない（住所が無くても同じ文）", build({}, "").dm.includes("地域に根ざした飲食店様") && !a.dm.includes("ストーリーズ") && !a.dm.includes("私のアカウント"));
+ok("DM：段落の順（名乗り→理由→取材の理由→無料→結び）", ["突然のご連絡失礼", "拝見し", "無料取材・撮影", "個人のグルメSNS", "成長途中", "お送りしてもよろしい"].map((k) => a.dm.indexOf(k)).every((v, i, arr) => v >= 0 && (i === 0 || v > arr[i - 1])));
 ok("DM：店名は入れない（手本に合わせる）", !a.dm.includes("炭火 たなか"));
-ok("cityFromArea／tidyAngle", cityFromArea("福岡市城南区") === "福岡市" && cityFromArea("春日市") === "春日市" && cityFromArea("粕屋町") === "粕屋町" && tidyAngle("「お茶と器の組み合わせ方」を取材したく。") === "お茶と器の組み合わせ方" && tidyAngle("火入れのこだわり") === "火入れのこだわり");
+ok("tidyAngle", tidyAngle("「お茶と器の組み合わせ方」を取材したく。") === "お茶と器の組み合わせ方" && tidyAngle("火入れのこだわり") === "火入れのこだわり");
 ok("A：メールは SNS／ホームページを選べる", a.emailBody.includes("貴店のSNSで炭火で焼くつくね") && build({ choice: "sns", snsKind: "website" }).emailBody.includes("貴店のホームページで"));
 ok("A：テレアポにも理由", a.teleapo.includes("SNSで炭火 たなかさんの炭火で焼くつくねと落ち着いたカウンターを拝見して"), a.teleapo);
 
