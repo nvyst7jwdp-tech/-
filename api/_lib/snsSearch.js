@@ -1,5 +1,5 @@
 // お店の Instagram・TikTok を、AI を使わずにいろいろな探し方で集める。
-// - Yahoo! 検索の結果（店名・支店名・地域・電話番号・site: で何通りも探す）
+// - Yahoo!・Google・Bing・DuckDuckGo の検索の結果（店名・支店名・地域・電話番号・site: で何通りも探す）
 // - グルメサイト（食べログ・ホットペッパーなど）のお店のページに載っているアカウント
 // - お店の公式サイトの中の別のページ（店舗情報・アクセス・お問い合わせなど）
 // 見つけたアカウントは、検索結果の題名や説明に店名・支店名・地域・電話番号が出ているかで点数を付けて選ぶ。
@@ -225,6 +225,83 @@ export function snsQueries(store) {
 export async function yahooSearch(query) {
   const { html } = await fetchHtml(`https://search.yahoo.co.jp/search?p=${encodeURIComponent(query)}&ei=UTF-8`);
   return parseYahooResults(html);
+}
+
+/** 検索サイトの転送用のリンク（Google の /url?q=、DuckDuckGo の uddg=、Bing の u=a1…）から、本当の URL を取り出す */
+export function unwrapSearchLink(href) {
+  const h = decodeEntities(String(href || ""));
+  try {
+    const u = new URL(h, "https://www.google.com/");
+    const q = u.searchParams.get("q") || u.searchParams.get("url") || u.searchParams.get("uddg");
+    if (q && /^https?:\/\//i.test(q) && /(google\.|duckduckgo\.)/i.test(u.hostname)) return q;
+    const bing = u.searchParams.get("u");
+    if (bing && /bing\.com$/i.test(u.hostname) && /^a1/.test(bing)) {
+      const b64 = bing.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+      const dec = Buffer.from(b64, "base64").toString("utf8");
+      if (/^https?:\/\//i.test(dec)) return dec;
+    }
+    return u.href;
+  } catch {
+    return h;
+  }
+}
+
+/**
+ * どの検索サイトの結果でも使える読み方：Instagram・TikTok へのリンクを全部拾い、そのまわりの文（題名・説明）を一緒に返す。
+ * 検索サイトごとに作りが変わっても、リンクとまわりの文さえあれば点数を付けられる。
+ */
+export function parseSnsLinksWithContext(html) {
+  const src = String(html || "");
+  const out = [];
+  const seen = new Set();
+  const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(src)) && out.length < 40) {
+    const url = unwrapSearchLink(m[1]);
+    if (!/(instagram\.com|tiktok\.com)\//i.test(url)) continue;
+    const key = url.split("?")[0].toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const around = src.slice(m.index, m.index + 1500).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ");
+    const text = decodeEntities(around.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").replace(/@\s+/g, "@").replace(/\s+\)/g, ")").trim().slice(0, 400);
+    out.push({ url, text });
+  }
+  return out;
+}
+
+/** Google 検索（JavaScript を使わない軽い画面）。断られたら空 */
+export async function googleSearch(query) {
+  const { html } = await fetchHtml(`https://www.google.com/search?q=${encodeURIComponent(query)}&hl=ja&gl=jp&num=20&gbv=1`);
+  return parseSnsLinksWithContext(html);
+}
+
+/** Bing 検索（Safari で選べる検索）。断られたら空 */
+export async function bingSearch(query) {
+  const { html } = await fetchHtml(`https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=ja&cc=JP`);
+  return parseSnsLinksWithContext(html);
+}
+
+/** DuckDuckGo 検索（Safari で選べる検索。JavaScript を使わない画面）。断られたら空 */
+export async function duckduckgoSearch(query) {
+  const { html } = await fetchHtml(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}&kl=jp-jp`);
+  return parseSnsLinksWithContext(html);
+}
+
+/**
+ * いろいろな検索サイトで何通りも探す：Yahoo! は全部の言葉、Google・Bing・DuckDuckGo は主な言葉で。
+ * どこかが断っても、ほかの結果だけで続ける。
+ */
+export async function searchEverywhere(store) {
+  const qs = snsQueries(store);
+  const main = qs.slice(0, 3);
+  const safe = (p) => p.catch(() => []);
+  const lists = await Promise.all([
+    ...qs.map((q) => safe(yahooSearch(q))),
+    ...main.map((q) => safe(googleSearch(q))),
+    ...main.map((q) => safe(bingSearch(q))),
+    ...main.map((q) => safe(duckduckgoSearch(q))),
+  ]);
+  return lists.flat();
 }
 
 /** ページの中の Instagram のアカウント（グルメサイトや検索サイトのアカウントは除く。多く出てくる順） */

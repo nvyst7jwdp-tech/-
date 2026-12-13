@@ -7,15 +7,14 @@ import {
   igHandlesInHtml,
   rankCandidates,
   siteSubpageUrls,
-  snsQueries,
   ttHandlesInHtml,
-  yahooSearch,
+  searchEverywhere,
 } from "./_lib/snsSearch.js";
 
 // 公式サイトや最初の調べもので Instagram・TikTok が見つからなかったときに、ありとあらゆる探し方で探す。
 //  1. お店の公式サイトの別のページ（店舗情報・アクセス・お問い合わせなど）
 //  2. グルメサイト（食べログ・ホットペッパーなど）のお店のページ
-//  3. Yahoo! 検索（店名・支店名・地域・電話番号・site: で何通りも）
+//  3. Yahoo!・Google・Bing・DuckDuckGo の検索（店名・支店名・地域・電話番号・site: で何通りも）
 //  4. それでも見つからなければ、Google 検索つきの Gemini（無料枠のまま。ここまでで見つかれば呼ばない）
 // はっきり選べないときは、確かめてほしい候補（最大3つ）も返す。
 const PER_CALL_TIMEOUT_MS = 20 * 1000;
@@ -50,9 +49,9 @@ async function fromGourmet(urls) {
   return { ig: ig[0] || "", tt: tt[0] || "" };
 }
 
-/** Yahoo! 検索を何通りもして、点数で選ぶ */
+/** Yahoo!・Google・Bing・DuckDuckGo で何通りも検索して、点数で選ぶ */
 async function fromSearch(store) {
-  const results = (await Promise.all(snsQueries(store).map((q) => yahooSearch(q).catch(() => [])))).flat();
+  const results = await searchEverywhere(store);
   const { ig, tt } = collectFromResults(results);
   return { ig: rankCandidates(ig, store), tt: rankCandidates(tt, store) };
 }

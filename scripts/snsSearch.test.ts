@@ -4,6 +4,8 @@ import {
   igHandleOfUrl,
   igHandlesInHtml,
   normalizeJa,
+  parseSnsLinksWithContext,
+  unwrapSearchLink,
   parseYahooResults,
   rankCandidates,
   siteSubpageUrls,
@@ -51,6 +53,18 @@ ok("店名が出ていない人のアカウントは選ばない", !ranked.candi
 ok("近い点数が2つなら、選ばずに候補にする", rankCandidates([{ handle: "aaa", texts: ["パティスリー ジャック"], hits: 1 }, { handle: "bbb", texts: ["パティスリー ジャック"], hits: 1 }], store).best === "");
 ok("グルメサイトのアカウントは選ばない", rankCandidates([{ handle: "tabelog_official", texts: ["パティスリー ジャック 大濠"], hits: 3 }], store).best === "");
 ok("電話番号が出ていれば強い手がかり", rankCandidates([{ handle: "x_y", texts: ["お店の電話 092-762-7700"], hits: 1 }], store).best === "x_y");
+
+// Google・Bing・DuckDuckGo の結果
+const ig1 = "https://www.instagram.com/jacques.fukuoka/";
+ok("Google の転送リンクをほどく", unwrapSearchLink(`/url?q=${encodeURIComponent(ig1)}&amp;sa=U`) === ig1);
+ok("DuckDuckGo の転送リンクをほどく", unwrapSearchLink(`//duckduckgo.com/l/?uddg=${encodeURIComponent(ig1)}&rut=x`) === ig1);
+const b64 = Buffer.from(ig1).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+ok("Bing の転送リンクをほどく", unwrapSearchLink(`https://www.bing.com/ck/a?!&&p=x&u=a1${b64}&ntb=1`) === ig1);
+ok("ふつうのリンクはそのまま", unwrapSearchLink("https://www.instagram.com/abc/") === "https://www.instagram.com/abc/");
+const googleHtml = `<div><a href="/url?q=${encodeURIComponent(ig1)}&amp;sa=U"><h3>パティスリー ジャック (@jacques.fukuoka) • Instagram</h3></a><div>福岡市中央区大濠のケーキ屋さん</div></div><a href="/url?q=https://tabelog.com/x/">食べログ</a><a href="https://www.tiktok.com/@jacques_tt">TikTok</a>`;
+const gr = parseSnsLinksWithContext(googleHtml);
+ok("どの検索サイトでも、SNS のリンクとまわりの文を拾う", gr.length === 2 && gr[0].url === ig1 && gr[0].text.includes("パティスリー ジャック") && gr[0].text.includes("福岡市") && gr[1].url.includes("tiktok"), gr);
+ok("拾った結果で選べる", rankCandidates(collectFromResults(gr).ig, store).best === "jacques.fukuoka");
 
 // ページの中のアカウント
 const gourmetHtml = `<a href="https://www.instagram.com/tabelog_official/">食べログ公式</a><a href="https://www.instagram.com/jacques.fukuoka/">お店のInstagram</a><a href="https://www.tiktok.com/@jacques_tt">TikTok</a>`;
