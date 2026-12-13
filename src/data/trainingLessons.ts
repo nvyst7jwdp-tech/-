@@ -18,6 +18,8 @@ import type {
 
 import { getLessonExtras } from "./trainingLessonExtras";
 import { chartBlocksFor } from "./trainingChartsFiber";
+import { getTrainingDeck } from "./trainingDecks";
+import type { TrainingDeck } from "./trainingDeckTypes";
 
 export const FIBER_GENRE = "光回線・インターネット";
 
@@ -160,6 +162,9 @@ function blocksFor(kind: ChapterKind, m: ProductTrainingMaterial): Block[] {
           ? ([{ type: "needsConfirmation" }] as Block[])
           : []),
       ];
+    default:
+      // 資料型の研修スライドだけで使う章（store_flow など）は、ここでは組み立てない
+      return [];
   }
 }
 
@@ -198,7 +203,57 @@ function hasBundleData(blocks: Block[]): boolean {
 }
 
 /** 既存の ProductTrainingMaterial から、章立てのレッスンを組み立てる */
+/**
+ * 資料型の研修スライド（trainingDeck*.ts）がある商材は、その章を並べ、最後に「まとめ・振り返り」と「出典と要確認事項」を足す。
+ * まとめの章にはクイズと実践チェックの入口が出る（今までと同じ）。
+ */
+function lessonFromDeck(material: ProductTrainingMaterial, deck: TrainingDeck): TrainingLesson {
+  const chapters: Chapter[] = deck.chapters.map((c) => ({
+    id: c.id,
+    kind: c.kind,
+    title: c.title,
+    shortLabel: c.shortLabel,
+    conclusion: c.conclusion,
+    audience: c.audience,
+    blocks: c.blocks.map((block) => ({ type: "deck", block }) as Block),
+  }));
+  chapters.push(
+    {
+      id: `${CHAPTER_ID_PREFIX}summary`,
+      kind: "summary",
+      title: "まとめ・振り返り",
+      shortLabel: "まとめ",
+      conclusion: "要点を振り返り、クイズと実践チェックで覚えたかを確かめる",
+      audience: "both",
+      blocks: deck.summary.length > 0 ? [{ type: "keypoint", items: deck.summary }] : [],
+    },
+    {
+      id: `${CHAPTER_ID_PREFIX}quiz_sources`,
+      kind: "quiz_sources",
+      title: "出典と要確認事項",
+      shortLabel: "出典・要確認",
+      conclusion: "数字のもとと、商談の前に確かめることを見る",
+      audience: "both",
+      blocks: [
+        { type: "deck", block: { type: "sources" } },
+        ...(deck.toConfirm.length > 0
+          ? ([{ type: "bullets", title: "商談の前に確かめること（要確認）", items: deck.toConfirm, tone: "warning" }] as Block[])
+          : []),
+      ],
+    },
+  );
+  return {
+    productId: material.productId,
+    chapters,
+    practice: { checklist: deck.checklist.map((c) => ({ id: c.id, label: c.label, relatedChapterId: c.chapterId })) },
+    sources: deck.sources.map((s) => ({ ...s })),
+    quizzes: getFiberQuizzes(material.productId),
+  };
+}
+
 export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
+  const deck = getTrainingDeck(material.productId);
+  if (deck) return lessonFromDeck(material, deck);
   const bundleKind: ChapterKind = "bundle_discount";
   const showBundle = hasBundleData(getFiberChapterContent(material.productId, bundleKind) ?? []);
   const frames = CHAPTER_FRAMES.filter((f) => f.kind !== bundleKind || showBundle);
