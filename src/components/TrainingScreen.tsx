@@ -632,7 +632,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
       {mode === "services" ? (
         <TrainingServices uid={uid} onOpenWord={openWord} onOpenStudy={learnMore} openRequest={serviceRequest} />
       ) : mode === "words" ? (
-        <TrainingWords focusRequest={wordRequest} productRequest={productWordsRequest} />
+        <TrainingWords uid={uid} focusRequest={wordRequest} productRequest={productWordsRequest} />
       ) : (
         <TrainingStudy uid={uid} openRequest={studyRequest} onOpenBasics={openServiceTopic} onOpenProductWords={openProductWords} />
       )}
