@@ -177,12 +177,16 @@ async function copyText(text: string) {
 function IntroChooser({
   intro,
   aiHighlight,
+  aiAngle,
   showSnsKind,
+  showAngle,
   onChange,
 }: {
   intro: IntroOptions;
   aiHighlight: string;
+  aiAngle: string;
   showSnsKind: boolean;
+  showAngle: boolean;
   onChange: (patch: Partial<IntroOptions>) => void;
 }) {
   const pill = (on: boolean) =>
@@ -225,7 +229,7 @@ function IntroChooser({
       )}
       {intro.choice === "word" && (
         <div className="flex flex-wrap gap-2">
-          {(["知人", "地元の方"] as const).map((w) => (
+          {(["知人", "地元の方", "フォロワーさん"] as const).map((w) => (
             <button key={w} type="button" aria-pressed={intro.wordFrom === w} onClick={() => onChange({ wordFrom: w })} className={pill(intro.wordFrom === w)}>
               {w}から聞いた
             </button>
@@ -242,6 +246,20 @@ function IntroChooser({
             value={intro.highlight}
             placeholder={aiHighlight || "例：ショーケースに並ぶ季節のケーキと、ケーキ店で味わえる本格ランチ"}
             onChange={(e) => onChange({ highlight: e.target.value.replace(/\n/g, "") })}
+            className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
+          />
+        </label>
+      )}
+      {intro.choice && showAngle && (
+        <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-sub">
+            取材したいこと（DMの「〇〇を取材したく」に入ります。空ならAIの案、AIの案も空なら「ぜひ取材させていただきたく」）
+          </span>
+          <textarea
+            rows={2}
+            value={intro.angle}
+            placeholder={aiAngle || "例：お茶と器の組み合わせ方"}
+            onChange={(e) => onChange({ angle: e.target.value.replace(/\n/g, "") })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
         </label>
@@ -448,6 +466,7 @@ export function SalesInsightPanel({
     wordFrom: "知人",
     // AI の案を最初から入れておく（消したら「理由を入れてください」になり、コピーできない）
     highlight: insight?.slots.highlight ?? "",
+    angle: insight?.slots.angle ?? "",
   };
   const intro = introState?.key === linkKey ? introState.intro : defaultIntro;
   const updateIntro = (patch: Partial<IntroOptions>) =>
@@ -629,7 +648,9 @@ export function SalesInsightPanel({
                   <IntroChooser
                     intro={intro}
                     aiHighlight={insight.slots.highlight}
+                    aiAngle={insight.slots.angle ?? ""}
                     showSnsKind={scriptTab !== "dm"}
+                    showAngle={scriptTab === "dm"}
                     onChange={updateIntro}
                   />
                   <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">

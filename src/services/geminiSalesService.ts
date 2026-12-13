@@ -5,7 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { limitSentences, tidyHighlight, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { limitSentences, tidyAngle, tidyHighlight, type ScriptSlots } from "../lib/salesScriptTemplates";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
 
@@ -112,7 +112,7 @@ export async function generateSalesInsight(params: {
   const snsText = (material.snsAccounts ?? []).slice(0, 6).join(" / ") || "なし";
 
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
-営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる3カ所（このお店を選んだ理由・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
+営業文（DM・メール・テレアポ）はアプリ側の決まったひな形で作ります。お店を知ったきっかけは営業担当が自分で選びます。あなたが書くのは、ひな形に入れる4カ所（このお店を選んだ理由・取材したいこと・いいところ・担当者名）と、営業担当が読むメモ（強み・課題点）だけです。
 
 【店舗情報】
 - 店名: ${details.name}
@@ -145,10 +145,16 @@ ${siteText}
 6. reasons（このお店を選んだ理由の根拠）：営業担当が「なぜこのお店なのか」を話せるよう、具体的な理由を2〜3個。
    - 1つずつ text（30〜60文字、です・ます調でなくてよい、具体的な料理名・数・特徴を入れる）と source（根拠が書かれていた所：「Google口コミ」「食べログ」「ホットペッパー」「公式サイト」「Instagram」など、上の材料に実際にあるものだけ）を書く。
    - 上の材料に書かれていないことは書かない。同じ内容を2回書かない。
+7. angle（取材したいこと）：DM の「〇〇を取材したく、ご連絡しました」の〇〇に入る、名詞で終わる言い方（8〜20文字）。
+   - highlight に書いたことのうち、取材で掘り下げて聞きたいこと・撮りたいことを1つ選び、「〜の組み合わせ方」「〜のこだわり」「〜の作り方」のような言い方にする。
+   - 上の口コミ・公式サイト・紹介文・属性に書かれていることだけで作る。書かれていないことは作らない。書けなければ空文字にする。
+   - 最後に「を取材」「。」「です」は付けない。
+   - 例：「お茶と器の組み合わせ方」「備長炭で焼き上げる火入れのこだわり」
 
 必ず次の JSON だけを出力してください:
 {
   "highlight": "このお店を選んだ理由",
+  "angle": "取材したいこと",
   "goodPoints": "いいところ（2文まで）",
   "contactName": "",
   "strengths": ["強み1", "強み2"],
@@ -317,7 +323,7 @@ ${siteText}
     .replace(/```\s*$/i, "")
     .trim();
 
-  let parsed: { highlight?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
+  let parsed: { highlight?: unknown; angle?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
   try {
     parsed = JSON.parse(cleaned) as typeof parsed;
   } catch {
@@ -332,6 +338,7 @@ ${siteText}
     : [];
   const slots: ScriptSlots = {
     highlight: tidyHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
+    angle: tidyAngle(typeof parsed.angle === "string" ? parsed.angle : ""),
     goodPoints: limitSentences(typeof parsed.goodPoints === "string" ? parsed.goodPoints : ""),
     contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
   };

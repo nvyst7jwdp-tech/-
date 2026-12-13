@@ -7,7 +7,9 @@
  *   C：ネット・マップの評判（口コミ）を見た
  * どのきっかけでも「このお店を選んだ理由」（このお店ならではの具体的なこと）を入れ、わざわざこのお店を選んだと分かるようにする。
  * AI が書くのは、その理由の案・テレアポの「いいところ」・担当者名だけ。ほかはひな形のとおりに出す。
- * 掲載の費用の説明は入れない（利用者の指示）。
+ * DM は「取材のお願い」の形（利用者が実際に送った文を手本にした）：名乗り → きっかけ・このお店を選んだ理由・取材したいこと →
+ * 編集部で取材している理由 → 取材・撮影・掲載は無料で写真や動画も渡すこと → 詳しい取材内容を送ってよいかの確認。
+ * メール・テレアポは、今までの掲載のご案内のまま（費用の説明は入れない）。
  * 名乗りは「ぐるポ」編集部の{ログイン中の営業担当の名前}。
  */
 
@@ -19,15 +21,19 @@ export interface IntroOptions {
   /** A（メール）で見たもの */
   snsKind: "sns" | "website";
   /** B で話を聞いた相手 */
-  wordFrom: "知人" | "地元の方";
+  wordFrom: "知人" | "地元の方" | "フォロワーさん";
   /** このお店を選んだ理由（AI の案を営業担当が直したもの。空なら AI の案） */
   highlight: string;
+  /** DM の「〇〇を取材したく」の〇〇（AI の案を営業担当が直したもの。空なら AI の案。どちらも空なら「ぜひ取材させていただきたく」） */
+  angle: string;
 }
 
 /** AI が書く部分 */
 export interface ScriptSlots {
   /** このお店を選んだ理由。このお店ならではの具体的なこと（名詞で終わる短い言い方） */
   highlight: string;
+  /** DM の「〇〇を取材したく」の〇〇。取材で掘り下げたいこと（名詞で終わる短い言い方）。古い保存には無い */
+  angle?: string;
   /** テレアポの「いいところ」（2文まで） */
   goodPoints: string;
   /** 口コミなどに名前が出ているお店の人。無ければ空 */
@@ -43,7 +49,7 @@ export interface SalesScripts {
 
 export const INTRO_CHOICES: { id: IntroChoice; label: string; hint: string }[] = [
   { id: "sns", label: "A SNSで見つけた", hint: "お店のアカウントやホームページを見た" },
-  { id: "word", label: "B 人から聞いた", hint: "知人や地元の方から評判を聞いた" },
+  { id: "word", label: "B 人から聞いた", hint: "知人・地元の方・フォロワーさんから聞いた" },
   { id: "review", label: "C ネットの評判", hint: "Googleマップなどの口コミを見た" },
 ];
 
@@ -99,6 +105,20 @@ export function tidyHighlight(text: string): string {
     .slice(0, 60);
 }
 
+/** 取材したいことを、「を取材したく」の前に入る短い言い方にする */
+export function tidyAngle(text: string): string {
+  return tidyHighlight(text)
+    .replace(/(を)?取材(したい|したく|させてください|させていただきたい)?$/u, "")
+    .trim()
+    .slice(0, 40);
+}
+
+/** 「福岡市城南区」→「福岡市」（区は外す）。区が無ければそのまま */
+export function cityFromArea(area: string): string {
+  const m = area.match(/^(.+?市).+区$/u);
+  return m ? m[1] : area;
+}
+
 function tidyContact(text: string): string {
   const t = text.replace(/\s+/g, " ").trim().replace(/(様|さま|さん)$/u, "").trim();
   return t || "ご担当者";
@@ -108,16 +128,20 @@ function seen(o: IntroOptions): string {
   return o.snsKind === "website" ? "ホームページ" : "SNS";
 }
 
-function dmIntro(o: IntroOptions, store: string, reason: string): string {
+/** DM の2段落目：きっかけ → このお店を選んだ理由 → 取材したいこと（嘘を書かないよう、きっかけに合わせて「拝見」「伺い」を使い分ける） */
+function dmIntro(o: IntroOptions, reason: string, angle: string): string {
   if (!o.choice) return NOT_CHOSEN;
   if (!reason) return NO_REASON;
+  const ask = angle ? `${angle}を取材したく、ご連絡しました。` : "ぜひ取材させていただきたく、ご連絡しました。";
   switch (o.choice) {
     case "sns":
-      return `貴店のアカウントで${reason}を拝見し、ぜひ${store}様をご紹介したいと思いご連絡いたしました！`;
-    case "word":
-      return `${o.wordFrom}から${store}さんの${reason}がとても良いと伺い、ぜひご紹介したいと思いご連絡いたしました！`;
+      return `貴店のアカウントで${reason}を拝見し、${ask}`;
+    case "word": {
+      const from = o.wordFrom === "フォロワーさん" ? "私のフォロワーさん" : o.wordFrom;
+      return `${from}からお店のことを教えていただき、ご連絡しました！\n${reason}がとても素敵だと伺い、${ask}`;
+    }
     case "review":
-      return `口コミで${reason}が評判なのを拝見し、ぜひ${store}様をご紹介したいと思いご連絡いたしました！`;
+      return `口コミで${reason}が評判なのを拝見し、${ask}`;
   }
 }
 
@@ -161,14 +185,16 @@ export function buildSalesScripts(params: {
   const store = params.storeName.trim();
   const area = areaFromAddress(params.address);
   const reason = tidyHighlight(intro.highlight || slots.highlight);
+  const angle = tidyAngle(intro.angle || slots.angle || "");
   const goodPoints = limitSentences(slots.goodPoints) || "お店のこだわりを、ぜひ多くの方にご紹介したいと思っています。";
 
+  const city = cityFromArea(area);
   const dm = [
-    `はじめまして！グルメSNS「ぐるポ」編集部の${rep}です。`,
-    dmIntro(intro, store, reason),
-    "「ぐるポ」は、新しく立ち上がったグルメSNSで、広告費の大きさではなく「口コミで評判の良いお店」や「これから頑張ろうとしている素敵な個人店」を中心に応援・掲載しています。\n" +
-      `ぜひ${store}様のこだわりも、地元のグルメ好きユーザーに届けたくお声がけいたしました。`,
-    "もしよろしければ、詳しいご案内をお送りしてもよろしいでしょうか？\nお忙しいところ恐縮ですが、お返事お待ちしております！",
+    `はじめまして！突然のご連絡失礼いたします。\nグルメ専用SNS「ぐるポ」編集部の${rep}と申します！`,
+    dmIntro(intro, reason, angle),
+    `${city || "地元"}のお店の魅力を、まだお店を知らない方にも届けたいと思い、編集部で取材をしています。よろしければ、おすすめのお料理や店内を撮影し、お店づくりへの想いと一緒に「ぐるポ」でご紹介させていただけませんか？`,
+    "取材・撮影・掲載は無料で、写真や動画もお渡ししています。私のアカウントでも、タイミングが合えばストーリーズでご紹介できれば嬉しいです！",
+    "もしよろしければ、詳しい取材内容をお送りしてもよろしいでしょうか？",
   ].join("\n\n");
 
   const sigUrl = params.signature?.url.trim() ?? "";
