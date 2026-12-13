@@ -18,7 +18,12 @@ import {
   stepTurnsLeft,
   stepsOf,
   tidyOwnerReply,
+  isOwnerSpeaker,
+  maskPersonal,
+  maskWordsOf,
+  pickOwnerSamples,
   type OwnerProfile,
+  type TalkSource,
   type RoleplayMessage,
 } from "../src/lib/roleplay.ts";
 
@@ -98,6 +103,42 @@ ok("issueNote がなくても読める", parseFeedback('{"good":["a"],"improve":
 ok("壊れた JSON は null", parseFeedback("すみません、できません") === null);
 ok("中身が空は null", parseFeedback('{"good":[],"improve":[],"nextLine":""}') === null);
 ok("読み上げ用に記号を外す", speechTextOf("「はい…」（笑）") === "はい、 笑");
+
+// 本物の取材の話し方（伏せ字）
+ok("お店の発言を見分ける", isOwnerSpeaker("お店") && isOwnerSpeaker("オーナー") && !isOwnerSpeaker("営業") && !isOwnerSpeaker("取材担当"));
+const srcs: TalkSource[] = [
+  { storeName: "炭火焼鳥 とりまる", names: ["山田太郎"], turns: [
+    { speaker: "営業", text: "本日はありがとうございます。ぐるポの山田です。" },
+    { speaker: "お店", text: "とりまるは親父の代からやってて、もう三十年くらいですわ。" },
+    { speaker: "お店", text: "電話は 092-123-4567 で、福岡市中央区大名2丁目です。" },
+    { speaker: "お店", text: "はい。" },
+  ] },
+  { storeName: "カフェ ソラノ", turns: [
+    { speaker: "オーナー", text: "田中さんに紹介してもらって、お客さんも増えたんですよ、ほんまに。" },
+    { speaker: "オーナー", text: "インスタは @sorano_cafe でやってます、たまにですけど。" },
+  ] },
+];
+const words = maskWordsOf(srcs);
+ok("店名の一部も伏せる", words.includes("とりまる") && words.includes("ソラノ"));
+const m1 = maskPersonal("とりまるは親父の代から", words);
+ok("店名を伏せる", !m1.includes("とりまる") && m1.includes("◯◯"));
+ok("電話番号を伏せる", !/\d{3}-\d{3}/.test(maskPersonal("電話は 092-123-4567 です")));
+ok("住所を伏せる", !maskPersonal("福岡市中央区大名2丁目です").includes("中央区"));
+ok("アカウントを伏せる", !maskPersonal("インスタは @sorano_cafe で").includes("sorano"));
+ok("人の名前（さん）を伏せる", maskPersonal("田中さんに紹介").startsWith("◯◯さん"));
+ok("お客さんは伏せない", maskPersonal("お客さんも増えた").includes("お客さん"));
+ok("営業の名前を伏せる", !maskPersonal("山田太郎です", words).includes("山田太郎"));
+let sd = 3;
+const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+const smp = pickOwnerSamples(srcs, 6, rnd);
+ok("お店の発言だけを選ぶ", smp.length > 0 && smp.every((x) => !x.includes("ぐるポの")));
+ok("短すぎる発言は使わない", !smp.includes("はい。"));
+ok("選んだ文に店名・番号・アカウントがない", smp.every((x) => !/とりまる|ソラノ|092|sorano|田中/.test(x)), smp);
+ok("上限を守る", pickOwnerSamples(srcs, 1, rnd).length === 1);
+ok("文字起こしがなければ空", pickOwnerSamples([]).length === 0);
+const op2 = buildOwnerPrompt({ profile, step: "intro", history: hist, samples: ["親父の代からやってて、もう長いですわ。"] });
+ok("指示に参考の話し方", op2.includes("本物の取材") && op2.includes("親父の代から") && op2.includes("中身（料理・出来事・人）はまねせず"));
+ok("参考がないときは出さない", !buildOwnerPrompt({ profile, step: "intro", history: hist }).includes("本物の取材"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

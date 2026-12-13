@@ -392,8 +392,10 @@ export function buildOwnerPrompt(params: {
   profile: OwnerProfile;
   step: RoleplayStepId;
   history: RoleplayMessage[];
+  /** 本物の取材でのお店の人の発言（伏せ字にしたもの） */
+  samples?: string[];
 }): string {
-  const { profile, step, history } = params;
+  const { profile, step, history, samples = [] } = params;
   const st = getStep(step);
   const issue = issueOf(profile.issue);
   return [
@@ -412,6 +414,14 @@ export function buildOwnerPrompt(params: {
     "",
     `【いまの場面】${st.no}. ${st.label}：${st.scene}`,
     "",
+    ...(samples.length > 0
+      ? [
+          "【参考：本物の取材での、お店の人の話し方（別のお店。◯◯は伏せた所）】",
+          ...samples.map((x) => `- ${x}`),
+          "- 言い回し・あいづち・1回の長さ・くだけ具合だけを参考にする。中身（料理・出来事・人）はまねせず、あなたのお店の話をする。◯◯は使わない。",
+          "",
+        ]
+      : []),
     "【ルール】",
     "- 人物像の年代・話し方・考え方・性格に合わせた日本語の話し言葉で、1〜3文、全体で100文字以内。",
     "- 金額・料金・割合などの数字は自分から言わない。聞かれたら「資料で確認します」などと流す。",
@@ -547,4 +557,117 @@ export function speechTextOf(text: string): string {
     .replace(/…+/g, "、")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/* ---------------- 本物の取材の話し方を参考にする ---------------- */
+
+/** 取材の文字起こしの1件ぶん（取材タブに取り込んだもの） */
+export interface TalkSource {
+  storeName?: string;
+  /** 記録した営業の名前など、伏せたい名前 */
+  names?: string[];
+  turns: { speaker: string; text: string }[];
+}
+
+/** お店の人の発言か（営業・取材担当の発言は使わない） */
+export function isOwnerSpeaker(label: string): boolean {
+  const s = String(label ?? "");
+  if (/営業|取材|担当|ぐるポ|インタビュアー|聞き手/.test(s)) return false;
+  return /お店|店舗|店主|オーナー|店長|大将|女将|ママ|マスター/.test(s);
+}
+
+const MASK = "◯◯";
+/** 「〜さん」でも人の名前ではない言葉 */
+const NOT_NAME_SAN = /^(お客|客|常連|皆|みな|業者|店員|スタッフ|お隣|近所|ご近所|大家|農家|漁師|魚屋|八百屋|肉屋|酒屋|問屋|お母|お父|奥|旦那|息子|娘|子ども|お子|若い|学生|先輩|後輩|職人|板前|シェフ|バイト|社員|ぐるポ|営業|取材|お年寄り|年配|お医者|先生)$/;
+
+function escapeReg(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** 伏せる名前の一覧（店名は空白で分けた部分も伏せる） */
+export function maskWordsOf(sources: TalkSource[]): string[] {
+  const out = new Set<string>();
+  for (const src of sources) {
+    for (const raw of [src.storeName ?? "", ...(src.names ?? [])]) {
+      const t = raw.replace(/\s*取材$/, "").trim();
+      if (t.length >= 2) out.add(t);
+      for (const part of t.split(/[\s　・／/]+/)) if (part.length >= 2) out.add(part);
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
+/** 店名・人の名前・電話番号・メール・URL・SNS のアカウント・住所を伏せ字にする */
+export function maskPersonal(text: string, words: string[] = []): string {
+  let t = String(text ?? "");
+  for (const w of words) t = t.replace(new RegExp(escapeReg(w), "g"), MASK);
+  t = t
+    .replace(/https?:\/\/\S+/g, MASK)
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, MASK)
+    .replace(/@[A-Za-z0-9_.]{2,}/g, MASK)
+    .replace(/[0-9０-９]{2,4}[-‐ー−（）()\s]?[0-9０-９]{2,4}[-‐ー−\s]?[0-9０-９]{3,4}/g, MASK)
+    .replace(
+      /(北海道|東京都|京都府|大阪府|[一-龥]{2,3}県)?[一-龥ァ-ヶ]{2,6}[市区町村](?:[一-龥ァ-ヶ]{1,6}[区町村])?(?:[一-龥ァ-ヶ]{1,6})?(?:[0-9０-９]+(?:丁目|番地|番|号|[-－‐])?)*/g,
+      MASK
+    )
+    .replace(/([一-龥ァ-ヶー]{1,6})(さん|様|さま|くん|君|ちゃん|氏)/g, (m, name: string, suf: string) =>
+      NOT_NAME_SAN.test(name) ? m : `${MASK}${suf}`
+    );
+  return t.replace(/(◯◯)+/g, MASK);
+}
+
+const SAMPLE_MIN = 8;
+const SAMPLE_MAX = 90;
+
+function clipSample(text: string): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= SAMPLE_MAX) return t;
+  const sentences = t.match(/[^。！？!?]+[。！？!?]?/g) ?? [t];
+  let out = "";
+  for (const s of sentences) {
+    if ((out + s).length > SAMPLE_MAX) break;
+    out += s;
+  }
+  return out || t.slice(0, SAMPLE_MAX);
+}
+
+/**
+ * 文字起こしから、お店の人の発言を少しだけ選ぶ（伏せ字にしてから）。
+ * いろいろなお店から1〜2件ずつ取り、同じ文は1つにする。
+ */
+export function pickOwnerSamples(
+  sources: TalkSource[],
+  max = 6,
+  rand: () => number = Math.random
+): string[] {
+  const words = maskWordsOf(sources);
+  const perSource = sources
+    .map((src) =>
+      src.turns
+        .filter((x) => isOwnerSpeaker(x.speaker))
+        .map((x) => clipSample(maskPersonal(x.text, words)))
+        .filter((x) => x.length >= SAMPLE_MIN && x.replace(/◯◯/g, "").trim().length >= SAMPLE_MIN)
+    )
+    .filter((list) => list.length > 0);
+  const shuffle = <T,>(list: T[]): T[] => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  for (let round = 0; round < 2 && picked.length < max; round++) {
+    for (const list of shuffle(perSource)) {
+      if (picked.length >= max) break;
+      const cand = shuffle(list).find((x) => !seen.has(x));
+      if (cand) {
+        seen.add(cand);
+        picked.push(cand);
+      }
+    }
+  }
+  return picked;
 }
