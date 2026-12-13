@@ -92,8 +92,10 @@ export function WordQuizRun({
   rangeLabel,
   onBack,
   onOpenWord,
+  backLabel = "ワードの一覧",
 }: {
   uid: string;
+  backLabel?: string;
   pool: Word[];
   /** 自己ベストを分けて保存するための範囲の名前 */
   rangeKey: string;
@@ -151,7 +153,7 @@ export function WordQuizRun({
         className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
       >
         <ChevronLeft className="h-4 w-4" />
-        ワードの一覧
+        {backLabel}
       </button>
       <span className="min-w-0 truncate text-xs text-sub">{retryPool ? "まちがえた言葉だけ" : rangeLabel}</span>
     </div>

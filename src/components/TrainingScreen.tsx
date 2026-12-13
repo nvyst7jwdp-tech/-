@@ -10,24 +10,9 @@ import {
   TRAINING_MATERIALS_BY_ID,
   type ProductTrainingMaterial,
 } from "../data/trainingMaterials";
-import { quizzesFor } from "../data/trainingLessons";
-import { hasQuizBank, quizBankIds } from "../data/quizBank";
-
-/** 「済」の判定に使う問題 ID。問題集（90問）がある商材は、読み込まずに ID だけで判定する */
-const quizIdsFor = (m: ProductTrainingMaterial) => (hasQuizBank(m.productId) ? quizBankIds(m.productId) : quizzesFor(m));
-import {
-  allCorrect,
-  cleanProgress,
-  isAnsweredId,
-  isQuizPassed,
-  questionsOfSet,
-  setStatus,
-  loadQuizProgress,
-  saveQuizProgress,
-  usesQuizSets,
-  type QuizProgress,
-} from "../lib/quizProgress";
-import type { QuizState } from "./TrainingPractice";
+import { isQuizPassed, loadQuizProgress } from "../lib/quizProgress";
+import { loadPassedIds, quizIdsFor } from "../lib/trainingPassed";
+import { TrainingQuiz, type QuizRequest, type QuizTarget } from "./TrainingQuiz";
 import { TrainingLessonView } from "./TrainingLessonView";
 import { Toast, useToast } from "./Toast";
 import { BasicsPanel, TrainingServices } from "./TrainingServices";
@@ -57,27 +42,6 @@ import { WORDS } from "../data/trainingWords";
 import { loadTrainingMode, saveTrainingMode, type TrainingMode } from "../data/trainingField";
 import { Burst, CountUp, DoneStamp, GENRE_ICON, ProgressRing, prefersReducedMotion, rankOf } from "./TrainingFun";
 
-// 旧版は端末に1つだけ保存していた（共用端末で他の人の記録が混ざる）。
-// 今はユーザーごとのキーに保存し、旧記録は最初にログインした人に引き継ぐ。
-const LEGACY_PASSED_STORAGE_KEY = "gurupo_training_passed_ids_v1";
-const passedStorageKey = (uid: string) => `${LEGACY_PASSED_STORAGE_KEY}:${uid}`;
-
-function loadPassedIds(uid: string): string[] {
-  try {
-    const own = localStorage.getItem(passedStorageKey(uid));
-    if (own) return JSON.parse(own) as string[];
-    const legacy = localStorage.getItem(LEGACY_PASSED_STORAGE_KEY);
-    if (legacy) {
-      const ids = JSON.parse(legacy) as string[];
-      localStorage.setItem(passedStorageKey(uid), JSON.stringify(ids));
-      localStorage.removeItem(LEGACY_PASSED_STORAGE_KEY);
-      return ids;
-    }
-  } catch {
-    // ignore storage/parse errors
-  }
-  return [];
-}
 // 件数表記は実データから数える（表記と一覧の件数がずれないように）
 const GENRE_OVERVIEW_COUNT = TRAINING_MATERIALS.filter((m) => m.isGenreOverview).length;
 const PRODUCT_ITEM_COUNT = TRAINING_MATERIALS.length - GENRE_OVERVIEW_COUNT;
@@ -89,19 +53,21 @@ function TrainingStudy({
   openRequest,
   onOpenBasics,
   onOpenProductWords,
+  onOpenQuiz,
 }: {
   uid: string;
   openRequest?: { id: string; n: number } | null;
   onOpenBasics: (topicId: string) => void;
   onOpenProductWords: (productId: string) => void;
+  /** 研修タブの「クイズ」で、その商材のクイズを開く */
+  onOpenQuiz: (productId: string) => void;
 }) {
   const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
   // null のときは一覧（項目の選択）。選ぶとレッスン画面になり、「＜ 研修一覧」で戻る
   const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(null);
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
-  const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
-  const [passedIds, setPassedIds] = useState<string[]>(() => loadPassedIds(uid));
+  // 「済」の記録はクイズタブで付く。ここでは読むだけ（タブを切り替えると読み直す）
+  const [passedIds] = useState<string[]>(() => loadPassedIds(uid));
   // 「おまかせで選ぶ」のルーレット。id が null のあいだは「今日のおすすめ」を表示
   const [spin, setSpin] = useState<{ spinning: boolean; id: string | null; tick: number; landed: boolean }>({
     spinning: false,
@@ -128,56 +94,13 @@ function TrainingStudy({
     if (!TRAINING_MATERIALS_BY_ID[openRequest.id]) return;
     setViewDir("in");
     setSelectedMaterialId(openRequest.id);
-    setQuizAnswers({});
-    setQuizSubmitted(false);
   }, [openRequest]);
   // 区切りの保存だけを知らせる通知（1問ごとには出さない）
   const [toast, notify] = useToast(2600);
   useEffect(() => () => spinTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(passedStorageKey(uid), JSON.stringify(passedIds));
-    } catch {
-      // ignore storage errors
-    }
-  }, [passedIds, uid]);
-
-  // 問題が 11 問以上の商材のクイズ進捗（端末だけに保存。ユーザーごと）。uid が変わったら、その人の分を読み直す
-  const [progressState, setProgressState] = useState(() => ({ uid, map: loadQuizProgress(uid) }));
-  let progressMap = progressState.map;
-  if (progressState.uid !== uid) {
-    progressMap = loadQuizProgress(uid);
-    setProgressState({ uid, map: progressMap });
-  }
-
-  const saveProgress = (productId: string, next: QuizProgress) => {
-    const mat = TRAINING_MATERIALS_BY_ID[productId];
-    if (!mat) return;
-    const map = { ...progressMap, [productId]: next };
-    setProgressState({ uid, map });
-    saveQuizProgress(uid, map);
-    // 全問が正解済みになったら「済」（記録は今までと同じ passedIds）
-    const qs = quizIdsFor(mat);
-    const before = cleanProgress(progressMap[productId], qs);
-    const after = cleanProgress(next, qs);
-    if (usesQuizSets(qs.length) && allCorrect(after, qs)) {
-      setPassedIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
-    }
-    // 通知：全問正解 ＞ セットを全問正解 ＞ セットを最後まで解いた、の順に1つだけ
-    if (usesQuizSets(qs.length) && next.lastSet > 0) {
-      const setQs = questionsOfSet(qs, next.lastSet);
-      const answeredAll = (p: QuizProgress) => setQs.length > 0 && setQs.every((q) => isAnsweredId(p, q.id));
-      if (allCorrect(after, qs) && !allCorrect(before, qs)) {
-        notify(`${qs.length}問すべて正解！「済」が付きました`);
-      } else if (setStatus(after, setQs) === "done" && setStatus(before, setQs) !== "done") {
-        notify(`セット${next.lastSet}を全問正解しました（保存済み）`);
-      } else if (answeredAll(after) && !answeredAll(before)) {
-        const ok = setQs.filter((q) => after.correctIds.includes(q.id)).length;
-        notify(`セット${next.lastSet}の結果を保存しました（${setQs.length}問中${ok}問正解）`);
-      }
-    }
-  };
+  // 問題が 11 問以上の商材のクイズ進捗（端末だけに保存。ユーザーごと）。読むだけ
+  const [progressMap] = useState(() => loadQuizProgress(uid));
 
   // 「済」か。11 問以上の商材は、古い「済」の記録を消さずに、今の進捗で全問が正解済みのときだけ済として数える
   const isPassedMaterial = (m: ProductTrainingMaterial) =>
@@ -211,43 +134,6 @@ function TrainingStudy({
 
   const handleSelectMaterial = (id: string) => {
     openMaterial(id);
-    setQuizAnswers({});
-    setQuizSubmitted(false);
-  };
-
-  const quizCorrectCount = useMemo(() => {
-    if (!material) return 0;
-    return quizzesFor(material).filter((q) => quizAnswers[q.id] === q.answerIndex).length;
-  }, [material, quizAnswers]);
-
-  const quiz: QuizState = {
-    answers: quizAnswers,
-    submitted: quizSubmitted,
-    correctCount: quizCorrectCount,
-    onSelect: (questionId, choiceIndex) => {
-      if (quizSubmitted) return;
-      setQuizAnswers((prev) => ({ ...prev, [questionId]: choiceIndex }));
-    },
-    // 全問正解で「済」（端末の localStorage にユーザーごとに保存）
-    onSubmit: () => {
-      if (!material) return;
-      setQuizSubmitted(true);
-      if (quizCorrectCount === quizzesFor(material).length) {
-        setPassedIds((prev) =>
-          prev.includes(material.productId) ? prev : [...prev, material.productId]
-        );
-      }
-    },
-    onReset: () => {
-      setQuizAnswers({});
-      setQuizSubmitted(false);
-    },
-    sets: material
-      ? {
-          progress: progressMap[material.productId],
-          save: (next) => saveProgress(material.productId, next),
-        }
-      : undefined,
   };
 
   if (material) {
@@ -256,8 +142,8 @@ function TrainingStudy({
         <TrainingLessonView
           uid={uid}
           material={material}
-          quiz={quiz}
           onBack={backToList}
+          onOpenQuiz={() => onOpenQuiz(material.productId)}
           onNotify={notify}
         />
         {(WORD_COUNT[material.productId] ?? 0) > 0 && (
@@ -561,7 +447,8 @@ function dayHash(): number {
 }
 
 /**
- * 研修タブ：「勉強」（商材をじっくり）・「その他サービス」（回線・電気など業界の知識）・「ワード」（専門用語）の切り替え。
+ * 研修タブ：「勉強」（商材をじっくり）・「その他サービス」（回線・電気など業界の知識）・「ワード」（専門用語）・「クイズ」の切り替え。
+ * クイズは資料の中から外し、「クイズ」にまとめた（利用者の依頼）。資料の最後の入口から、その商材・サービスのクイズを開く。
  * 以前の「現場」は利用者の判断で外した。前回開いていた方を人ごとに端末に保存し、次もそちらで開く。
  * openRequest（店舗タブなどからの「詳しく学ぶ」）が来たら、勉強側でその商材を開く。
  */
@@ -571,6 +458,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const [wordRequest, setWordRequest] = useState<{ id: string; n: number } | null>(null);
   const [productWordsRequest, setProductWordsRequest] = useState<{ id: string; n: number } | null>(null);
   const [serviceRequest, setServiceRequest] = useState<{ kind: "topic" | "item"; id: string; n: number } | null>(null);
+  const [quizRequest, setQuizRequest] = useState<QuizRequest | null>(null);
   const changeMode = (next: TrainingMode) => {
     setMode(next);
     saveTrainingMode(uid, next);
@@ -587,6 +475,15 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
     changeMode("services");
     setServiceRequest((prev) => ({ kind: "topic", id, n: (prev?.n ?? 0) + 1 }));
   };
+  const openService = (kind: "topic" | "item", id: string) => {
+    changeMode("services");
+    setServiceRequest((prev) => ({ kind, id, n: (prev?.n ?? 0) + 1 }));
+  };
+  // 資料（勉強・その他サービス・ワード）からクイズタブを開く
+  const openQuiz = (req: QuizTarget) => {
+    changeMode("quiz");
+    setQuizRequest((prev): QuizRequest => ({ ...req, n: (prev?.n ?? 0) + 1 }));
+  };
   const openWord = (id: string) => {
     changeMode("words");
     setWordRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
@@ -602,12 +499,13 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   return (
     <div>
       <div className="mx-auto mb-4 max-w-6xl">
-        <div role="tablist" aria-label="研修の中身" className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
+        <div role="tablist" aria-label="研修の中身" className="grid grid-cols-4 gap-1 rounded-2xl bg-surface-2 p-1">
           {(
             [
               ["study", "勉強", "商材をじっくり"],
               ["services", "その他サービス", "回線・電気など"],
               ["words", "ワード", "専門用語の辞典"],
+              ["quiz", "クイズ", "覚えたか確かめる"],
             ] as const
           ).map(([key, label, sub]) => {
             const on = mode === key;
@@ -622,19 +520,45 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
                   on ? "bg-linear-to-br from-main to-main-glow text-white shadow-card" : "text-sub"
                 }`}
               >
-                <span className="text-[14px] font-bold sm:text-[15px]">{label}</span>
-                <span className={`text-[10px] sm:text-[11px] ${on ? "text-white/85" : "text-sub"}`}>{sub}</span>
+                {/* スマホは4つが1行に収まるよう、名前だけを小さめに出す（下の説明は sm 以上） */}
+                <span className="whitespace-nowrap text-[12px] font-bold tracking-[-0.02em] sm:text-[15px] sm:tracking-normal">{label}</span>
+                <span className={`hidden text-[11px] sm:block ${on ? "text-white/85" : "text-sub"}`}>{sub}</span>
               </button>
             );
           })}
         </div>
       </div>
       {mode === "services" ? (
-        <TrainingServices uid={uid} onOpenWord={openWord} onOpenStudy={learnMore} openRequest={serviceRequest} />
+        <TrainingServices
+          uid={uid}
+          onOpenWord={openWord}
+          onOpenStudy={learnMore}
+          openRequest={serviceRequest}
+          onOpenQuiz={(kind, id) => openQuiz({ kind: "service", serviceKind: kind, id })}
+        />
       ) : mode === "words" ? (
-        <TrainingWords uid={uid} focusRequest={wordRequest} productRequest={productWordsRequest} />
+        <TrainingWords
+          uid={uid}
+          focusRequest={wordRequest}
+          productRequest={productWordsRequest}
+          onOpenQuiz={(range) => openQuiz({ kind: "words", ...range })}
+        />
+      ) : mode === "quiz" ? (
+        <TrainingQuiz
+          uid={uid}
+          request={quizRequest}
+          onOpenStudy={learnMore}
+          onOpenService={openService}
+          onOpenWord={openWord}
+        />
       ) : (
-        <TrainingStudy uid={uid} openRequest={studyRequest} onOpenBasics={openServiceTopic} onOpenProductWords={openProductWords} />
+        <TrainingStudy
+          uid={uid}
+          openRequest={studyRequest}
+          onOpenBasics={openServiceTopic}
+          onOpenProductWords={openProductWords}
+          onOpenQuiz={(id) => openQuiz({ kind: "product", id })}
+        />
       )}
     </div>
   );
