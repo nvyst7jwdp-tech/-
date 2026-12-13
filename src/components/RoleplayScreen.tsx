@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Mic, MicOff, RotateCcw, Send, Shuffle, Speech, Volume2, VolumeX } from "lucide-react";
 import { PRODUCT_MASTER } from "../data/productMaster";
 import {
@@ -7,6 +7,7 @@ import {
   ROLEPLAY_STEPS,
   allAutoPicks,
   checksIssue,
+  pickOwnerSamples,
   getStep,
   issueOf,
   profileSummary,
@@ -24,6 +25,7 @@ import {
   type RoleplayMessage,
   type RoleplayMode,
   type RoleplayStepId,
+  type TalkSource,
 } from "../lib/roleplay";
 import {
   canListen,
@@ -36,6 +38,7 @@ import {
   type Listener,
 } from "../lib/speech";
 import { generateOwnerReply, generateRoleplayFeedback } from "../services/geminiRoleplayService";
+import { fetchTalkSources } from "../services/roleplayTalkService";
 import { Q_CARD, QDecor, qPill } from "./QDecor";
 
 type Phase = "setup" | "talk" | "result";
@@ -81,6 +84,8 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   const [error, setError] = useState("");
   const [listening, setListening] = useState(false);
   const [feedback, setFeedback] = useState<RoleplayFeedback | null>(null);
+  const [talkSources, setTalkSources] = useState<TalkSource[] | null>(null);
+  const [samples, setSamples] = useState<string[]>([]);
   const listenerRef = useRef<Listener | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -89,6 +94,21 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
   const isLastStep = stepIdx >= steps.length - 1;
   const turnsLeft = stepTurnsLeft(history, step, mode);
   const issueHidden = picks.issue === AUTO;
+
+  // 本物の取材の文字起こし（お店の人の話し方の参考）を1回だけ読む
+  useEffect(() => {
+    let alive = true;
+    void fetchTalkSources().then((list) => {
+      if (alive) setTalkSources(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const ownerTalkCount = useMemo(
+    () => (talkSources ?? []).filter((src) => pickOwnerSamples([src], 1).length > 0).length,
+    [talkSources]
+  );
 
   // 画面を離れたら、読み上げと音声入力を止める
   useEffect(
@@ -121,6 +141,8 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
     const first = steps[0];
     const opening = stepOpening(first, p);
     setProfile(p);
+    // 毎回ちがう取材から選ぶ。店名・名前・電話番号などは伏せてから使う
+    setSamples(pickOwnerSamples(talkSources ?? []));
     setStepIdx(0);
     setError("");
     setFeedback(null);
@@ -161,7 +183,7 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
     }
     setBusy(true);
     try {
-      const reply = await generateOwnerReply({ profile, step, history: next, geminiApiKey: apiKey });
+      const reply = await generateOwnerReply({ profile, step, history: next, samples, geminiApiKey: apiKey });
       setHistory([...next, { role: "owner", text: reply, step }]);
       say(reply);
     } catch (e) {
@@ -328,6 +350,13 @@ export default function RoleplayScreen({ geminiApiKey }: { geminiApiKey?: string
             </ul>
             <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
               話せるのは1つのステップで{stepTurnLimit(mode)}回までです。終わると、良かった点と直すところが出ます。
+            </p>
+            <p className="mt-1 text-[12.5px] leading-[1.55] text-sub">
+              {talkSources === null
+                ? "取材の文字起こしを読んでいます…"
+                : ownerTalkCount > 0
+                  ? `取材タブの文字起こし（${ownerTalkCount}件の取材）から、お店の人の話し方を参考にします。店名・名前・電話番号・住所などは伏せてから使います。取材が増えるほどリアルになります。`
+                  : "取材タブに文字起こしを取り込むと、お店の人の話し方がその取材に近づきます。"}
             </p>
 
             <h2 className="mt-4 text-[15px] font-semibold text-ink">声の設定</h2>

@@ -95,6 +95,7 @@ export async function generateOwnerReply(params: {
   profile: OwnerProfile;
   step: RoleplayStepId;
   history: RoleplayMessage[];
+  samples?: string[];
   geminiApiKey: string;
 }): Promise<string> {
   const text = await generateText(buildOwnerPrompt(params), params.geminiApiKey, false);
