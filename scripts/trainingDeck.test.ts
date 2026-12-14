@@ -83,6 +83,22 @@ for (const deck of DECKS) {
         ok(b.sim.assumptions.length > 0, `${p}/${c.id}：試算の前提がある`);
         ref(b.sim.sourceIds, "試算");
       }
+      // 画面で同じ見出しが重ならない（表の行は位置で区別するので除く）
+      const uniq = (xs: string[], what: string) => ok(new Set(xs).size === xs.length, `${p}/${c.id}：${what}が重なっていない`);
+      if (b.type === "kpis") uniq(b.items.map((k) => k.label), "大きな数字の名前");
+      if (b.type === "points") uniq(b.items, "箇条書き");
+      if (b.type === "cards") uniq(b.items.map((x) => x.title), "カードの見出し");
+      if (b.type === "steps") uniq(b.steps.map((x) => x.title), "手順の見出し");
+      if (b.type === "talks") uniq(b.items.map((x) => x.scene), "場面");
+      if (b.type === "objections") uniq(b.items.map((x) => x.say), "断り文句");
+      if (b.type === "donts") uniq(b.items.map((x) => x.text), "言ってはいけないこと");
+      if (b.type === "strengths") uniq(b.items.map((x) => x.what), "強み");
+      if (b.type === "checklist") {
+        uniq(b.groups.map((g) => g.title), "確認リストのまとまり");
+        for (const g of b.groups) uniq(g.items, `確認リスト「${g.title}」`);
+      }
+      if (b.type === "table") uniq(b.columns, `表「${b.title}」の列`);
+      if (b.type === "bars") uniq(b.items.map((x) => x.label), `グラフ「${b.title}」`);
       // 根拠のない言い切りをしない（言ってはいけない章で例として書くものは除く）
       if (b.type !== "donts") ok(!/一番安い|必ず売|業界最安|No\.?1/.test(JSON.stringify(b)), `${p}/${c.id}：根拠のない言い切りがない`);
     });
