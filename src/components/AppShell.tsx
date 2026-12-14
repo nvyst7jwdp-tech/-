@@ -41,6 +41,35 @@ export function AppShell({
     });
   }, []);
 
+  // スマホ・iPad で文字を入れている間（キーボードが出ている間）は下のタブを隠す。
+  // 隠さないと、キーボードの上に下のタブが押し上げられて浮いて見える（利用者の指摘）。
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    if (!touch) return;
+    const isTextField = (el: Element | null) => {
+      if (!el) return false;
+      if (el instanceof HTMLTextAreaElement) return !el.readOnly;
+      if (el instanceof HTMLInputElement) {
+        return !el.readOnly && !/^(checkbox|radio|button|submit|reset|range|color|file|image|hidden)$/i.test(el.type);
+      }
+      return el instanceof HTMLElement && el.isContentEditable;
+    };
+    let timer = 0;
+    const update = () => {
+      window.clearTimeout(timer);
+      // 入力欄から入力欄へ移るときにちらつかないよう、少し待ってから決める
+      timer = window.setTimeout(() => setTyping(isTextField(document.activeElement)), 50);
+    };
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+    };
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add("gurupo-app-lock");
@@ -143,6 +172,7 @@ export function AppShell({
 
         <nav
           aria-label="下部ナビゲーション"
+          hidden={typing}
           className="z-30 w-full shrink-0 overflow-x-auto touch-pan-x border-t-2 border-line bg-surface px-0.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
         >
           {/* 下のタブの地は画面の端から端まで。並びは本文と同じ幅にそろえる（iPad・PC で画面とずれないように）。

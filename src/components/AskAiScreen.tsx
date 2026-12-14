@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, MessageCircleQuestion, RotateCcw, Send, Sparkles } from "lucide-react";
+import { ArrowUp, Check, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { PRODUCT_GENRES, PRODUCT_MASTER } from "../data/productMaster";
 import { getAskContext } from "../data/askAiMaterial";
 import { questionChips, type AskMessage } from "../lib/askAi";
 import { askAi } from "../services/geminiAskService";
-import { Q_CARD, QDecor, qPill } from "./QDecor";
+import { ModalPortal } from "./ModalPortal";
 
 /**
- * AIタブ「AIに聞く」：研修の資料をもとに、商材や営業の質問に答える（Gemini の無料枠・文章だけ）。
- * 商材を選ぶと、その商材の資料を渡して答えさせ、その商材の質問の札を先に出す。
- * 研修カンペの「AIに聞く」から開くと、その商材を選んだ状態で開く。会話は端末にも残さない。
+ * AIタブ「AIに聞く」（A案：まっさら型。利用者が選んだ）。
+ * 開くと大きな「何でも聞いてください。」とおすすめの質問の札、いちばん下に丸い入力欄だけ。
+ * 商材は入力欄の上の小さな札で選ぶ（下から出る画面）。会話が始まると見出しは消えて会話だけになる。
+ * 研修の資料をもとに Gemini の無料枠（文章だけ）で答える。会話は端末にも残さない。
+ * 動きは .gurupo-card-stagger（札が順に浮かぶ）と .gurupo-sheet-rise（下から出る画面）だけ。
  */
 
+const TAP =
+  "transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const MAIN_BTN =
   "motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
-const TAP = "transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
-const SUB_BTN = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[14px] text-ink active:bg-surface-2 ${TAP}`;
 
 /** 研修カンペからの依頼のうち、もう受けたもの（タブを行き来しても同じ依頼を2回受けない） */
 let handledAskRequest = 0;
@@ -35,18 +37,14 @@ export default function AskAiScreen({
   const [busy, setBusy] = useState(false);
   const [partial, setPartial] = useState("");
   const [error, setError] = useState("");
-  const [chipsOpen, setChipsOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
-  const product = useMemo(() => PRODUCT_MASTER.find((p) => p.id === productId) ?? null, [productId]);
-  const chips = questionChips(product?.name);
-  const grouped = useMemo(
-    () =>
-      PRODUCT_GENRES.map((g) => ({ genre: g, items: PRODUCT_MASTER.filter((p) => p.genre === g) })).filter(
-        (g) => g.items.length > 0
-      ),
-    []
+  const product = useMemo(
+    () => PRODUCT_MASTER.find((p) => p.id === productId) ?? null,
+    [productId],
   );
+  const chips = questionChips(product?.name).slice(0, 4);
 
   // 研修カンペからの依頼：その商材を選び、会話を新しくする
   useEffect(() => {
@@ -56,11 +54,11 @@ export default function AskAiScreen({
     setProductId(openRequest.id);
     setMessages([]);
     setError("");
-    setChipsOpen(true);
   }, [openRequest]);
 
   useEffect(() => {
-    if (messages.length > 0 || partial) endRef.current?.scrollIntoView({ block: "end" });
+    if (messages.length > 0 || partial)
+      endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, partial]);
 
   const send = async (raw: string) => {
@@ -73,7 +71,6 @@ export default function AskAiScreen({
     setError("");
     setBusy(true);
     setPartial("");
-    setChipsOpen(false);
     try {
       const answer = await askAi({
         question,
@@ -97,153 +94,291 @@ export default function AskAiScreen({
     setMessages([]);
     setError("");
     setDraft("");
-    setChipsOpen(false);
   };
-
-  const chipList = (
-    <div className="flex flex-wrap gap-2">
-      {chips.map((c) => (
-        <button
-          key={c}
-          type="button"
-          disabled={busy}
-          onClick={() => void send(c)}
-          className={`min-h-11 rounded-control bg-surface px-3 py-2 text-left text-[14px] leading-snug text-ink shadow-card active:bg-surface-2 disabled:opacity-60 ${TAP}`}
-        >
-          {c}
-        </button>
-      ))}
-    </div>
-  );
 
   const hasTalk = messages.length > 0 || busy;
 
   return (
-    <div className="flex min-h-[calc(var(--gurupo-app-h,100dvh)-96px)] w-full flex-col lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-stretch lg:gap-4">
-      {/* 左（スマホは上）：見出し・商材・質問の札 */}
-      <div className="flex flex-col gap-3 lg:sticky lg:top-0 lg:self-start">
-        <section className={`${Q_CARD} p-4 md:p-5`}>
-          <QDecor tone="accent" icon={Sparkles} />
-          <div className="flex items-start justify-between gap-2">
-            <span className={qPill("accent")}>
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              AI
-            </span>
-            {hasTalk && (
-              <button type="button" onClick={reset} disabled={busy} className={`${SUB_BTN} disabled:opacity-60`}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                新しく聞く
-              </button>
-            )}
-          </div>
-          <h1 className="mt-2 text-[20px] font-semibold text-ink md:text-[22px]">AIに聞く</h1>
-          <p className="mt-1 text-[14px] leading-[1.6] text-sub">研修の資料をもとに、商材や営業の質問に答えます。</p>
-
-          <label className="mt-3 block">
-            <span className="text-[13px] text-sub">商材でしぼる</span>
-            <span className="relative mt-1 block">
-              <select
-                value={productId}
-                onChange={(e) => {
-                  setProductId(e.target.value);
-                  setChipsOpen(true);
-                }}
-                disabled={busy}
-                className="min-h-11 w-full appearance-none rounded-control border border-line bg-surface py-2 pl-3 pr-9 text-[15px] text-ink disabled:opacity-60"
-              >
-                <option value="">しぼらない（営業全般）</option>
-                {grouped.map((g) => (
-                  <optgroup key={g.genre} label={g.genre}>
-                    {g.items.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sub" aria-hidden="true" />
-            </span>
-          </label>
-        </section>
-
-        {/* 質問の札：iPad横・PC はいつも出す。スマホ・iPad縦は会話が始まったら「質問の札」で開く */}
-        <section className={`${hasTalk && !chipsOpen ? "hidden lg:block" : ""}`} aria-label="質問の札">
-          <h2 className="mb-2 flex items-center gap-1.5 text-[14px] text-sub">
-            <MessageCircleQuestion className="h-4 w-4" aria-hidden="true" />
-            {product ? `${product.name}の質問` : "よくある質問"}
-          </h2>
-          {chipList}
-        </section>
-        {hasTalk && !chipsOpen && (
-          <button type="button" onClick={() => setChipsOpen(true)} className={`${SUB_BTN} self-start lg:hidden`}>
-            <MessageCircleQuestion className="h-4 w-4" aria-hidden="true" />
-            質問の札を出す
-          </button>
-        )}
-      </div>
-
-      {/* 右（スマホは下）：会話と入力 */}
-      <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-0">
-        <div className="flex flex-1 flex-col gap-3" aria-live="polite">
-          {!hasTalk && (
-            <p className="hidden rounded-card bg-surface px-4 py-6 text-center text-[14px] leading-[1.7] text-sub shadow-card lg:block">
-              左の札を押すか、下に質問を書いて送ってください。
+    <div className="relative flex min-h-[calc(var(--gurupo-app-h,100dvh)-96px)] w-full flex-col">
+      {!hasTalk ? (
+        /* ---------- 開いたとき：見出しとおすすめの質問 ---------- */
+        <div className="relative flex flex-1 flex-col overflow-hidden rounded-sheet">
+          {/* 地のうすいにじみ（紫→オレンジ） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_30%,var(--color-accent-soft),transparent_60%),radial-gradient(ellipse_at_80%_70%,var(--color-main-soft),transparent_55%)] opacity-80"
+          />
+          <div className="relative flex flex-1 flex-col px-2 pt-6 md:px-4 md:pt-10">
+            <h1 className="text-[26px] font-semibold leading-tight text-ink md:text-[32px]">
+              何でも聞いてください。
+            </h1>
+            <p className="mt-2 text-[15px] leading-[1.6] text-sub">
+              {product
+                ? `${product.name}の研修の資料から答えます。`
+                : "研修の資料から、商材や営業のことに答えます。"}
             </p>
-          )}
+
+            <div className="mt-auto pb-3 pt-8">
+              <p className="mb-2 text-[14px] text-sub">おすすめの質問</p>
+              <ul className="grid gap-2 lg:grid-cols-2">
+                {chips.map((c, i) => (
+                  <li
+                    key={`${productId}-${c}`}
+                    className="gurupo-card-stagger"
+                    style={{ animationDelay: `${i * 50}ms` }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void send(c)}
+                      className={`flex min-h-12 w-full items-center gap-2.5 rounded-card bg-surface px-4 py-2.5 text-left text-[15px] leading-snug text-ink shadow-card active:bg-surface-2 ${TAP}`}
+                    >
+                      <Sparkles
+                        className="h-4 w-4 shrink-0 text-accent-text"
+                        aria-hidden="true"
+                      />
+                      {c}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ---------- 会話 ---------- */
+        <div className="flex flex-1 flex-col gap-4 pt-1" aria-live="polite">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={reset}
+              disabled={busy}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[14px] text-ink active:bg-surface-2 disabled:opacity-60 ${TAP}`}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              新しく聞く
+            </button>
+          </div>
           {messages.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="max-w-[85%] self-end rounded-card bg-main-soft px-4 py-3 text-[15px] leading-[1.7] text-ink">
+              <div
+                key={i}
+                className="max-w-[85%] self-end rounded-[20px] rounded-br-md bg-main-soft px-4 py-2.5 text-[15px] leading-[1.7] text-ink md:max-w-[70%]"
+              >
                 {m.text}
               </div>
             ) : (
-              <div key={i} className="max-w-[92%] self-start whitespace-pre-wrap rounded-card bg-surface px-4 py-3 text-[15px] leading-[1.75] text-ink shadow-card">
-                {m.text}
-              </div>
-            )
+              <AiAnswer key={i} text={m.text} />
+            ),
           )}
-          {busy && (
-            <div className="max-w-[92%] self-start whitespace-pre-wrap rounded-card bg-surface px-4 py-3 text-[15px] leading-[1.75] text-ink shadow-card">
-              {partial || <span className="gurupo-skeleton inline-block h-4 w-40 rounded" aria-label="考えています" />}
-            </div>
-          )}
+          {busy && <AiAnswer text={partial} waiting={!partial} />}
           {error && (
-            <p role="alert" className="self-start rounded-control bg-error-soft px-3 py-2 text-[14px] text-error-text">
+            <p
+              role="alert"
+              className="self-start rounded-control bg-error-soft px-3 py-2 text-[14px] text-error-text"
+            >
               {error}
             </p>
           )}
         </div>
+      )}
 
-        <div className="sticky bottom-0 z-10 -mx-3 mt-3 bg-canvas/95 px-3 pb-1 pt-2 lg:mx-0 lg:px-0">
-          <form
-            className="flex items-end gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send(draft);
-            }}
-          >
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={1}
-              placeholder={product ? `${product.name}について質問する` : "質問を書く"}
-              aria-label="質問"
-              className="min-h-12 flex-1 resize-none rounded-control border border-line bg-surface px-3 py-3 text-[16px] leading-snug text-ink placeholder:text-sub"
-            />
+      {/* ---------- いちばん下：商材の札と丸い入力欄 ---------- */}
+      <div className="sticky bottom-0 z-10 -mx-3 mt-3 bg-canvas/95 [@media(max-height:500px)]:static px-3 pb-1 pt-2">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          {product ? (
+            <span className="inline-flex min-h-11 items-center gap-1 rounded-full bg-accent-soft pl-3.5 text-[14px] text-accent-text">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                disabled={busy}
+                className={`min-h-11 ${TAP}`}
+              >
+                商材：{product.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => setProductId("")}
+                disabled={busy}
+                aria-label="商材のしぼりこみを外す"
+                className={`flex h-11 w-11 items-center justify-center rounded-full ${TAP}`}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </span>
+          ) : (
             <button
-              type="submit"
-              disabled={busy || !draft.trim()}
-              aria-label="送る"
-              className={`${MAIN_BTN} flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-main text-on-main disabled:bg-surface-2 disabled:text-sub`}
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              disabled={busy}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[14px] text-ink active:bg-surface-2 disabled:opacity-60 ${TAP}`}
             >
-              <Send className="h-5 w-5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              商材でしぼる
             </button>
-          </form>
-          <p className="mt-1.5 text-[12px] leading-snug text-sub">金額などは資料の確認日時点です。商談前に公式ページで確かめてください。</p>
+          )}
         </div>
+        <form
+          className="flex items-end gap-2 rounded-[26px] border border-line bg-surface py-1.5 pl-4 pr-1.5 shadow-card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(draft);
+          }}
+        >
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={1}
+            placeholder={
+              product ? `${product.name}について聞く` : "AIに聞いてみる"
+            }
+            aria-label="質問"
+            className="max-h-32 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-snug text-ink outline-none placeholder:text-sub"
+          />
+          <button
+            type="submit"
+            disabled={busy || !draft.trim()}
+            aria-label="送る"
+            className={`${MAIN_BTN} flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-main text-on-main disabled:bg-surface-2 disabled:text-sub`}
+          >
+            <ArrowUp className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </form>
+        <p className="mt-1.5 text-center text-[12px] leading-snug text-sub">
+          金額などは資料の確認日時点です。商談前に公式ページで確かめてください。
+        </p>
         {/* 入力欄の下まで送って、最後の返事が入力欄に隠れないようにする */}
         <div ref={endRef} />
       </div>
+
+      {pickerOpen && (
+        <ProductPicker
+          value={productId}
+          onPick={(id) => {
+            setProductId(id);
+            setPickerOpen(false);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
     </div>
+  );
+}
+
+/** AIの答え：吹き出しにせず、左に小さな印をつけた文章で出す */
+function AiAnswer({
+  text,
+  waiting = false,
+}: {
+  text: string;
+  waiting?: boolean;
+}) {
+  return (
+    <div className="flex max-w-[92%] gap-2.5 self-start md:max-w-[80%]">
+      <span
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft"
+        aria-hidden="true"
+      >
+        <Sparkles className="h-4 w-4 text-accent-text" />
+      </span>
+      <div className="min-w-0 whitespace-pre-wrap pt-0.5 text-[15px] leading-[1.8] text-ink">
+        {waiting ? (
+          <span
+            className="gurupo-skeleton inline-block h-4 w-40 rounded"
+            aria-label="考えています"
+          />
+        ) : (
+          text
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 商材を選ぶ：下から出る画面（ジャンルごとに細い区切り線で並べる） */
+function ProductPicker({
+  value,
+  onPick,
+  onClose,
+}: {
+  value: string;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  const grouped = useMemo(
+    () =>
+      PRODUCT_GENRES.map((g) => ({
+        genre: g,
+        items: PRODUCT_MASTER.filter((p) => p.genre === g),
+      })).filter((g) => g.items.length > 0),
+    [],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const row = (id: string, label: string) => (
+    <li key={id || "all"}>
+      <button
+        type="button"
+        onClick={() => onPick(id)}
+        aria-pressed={value === id}
+        className={`flex min-h-12 w-full items-center gap-2 px-1 text-left text-[15px] active:bg-surface-2 ${TAP} ${
+          value === id ? "font-semibold text-main-text" : "text-ink"
+        }`}
+      >
+        <span className="min-w-0 flex-1">{label}</span>
+        {value === id && (
+          <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
+      </button>
+    </li>
+  );
+  return (
+    <ModalPortal>
+      <div
+        className="gurupo-toast-pop fixed inset-0 z-[60] bg-ink/30"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="商材でしぼる"
+        className="gurupo-sheet-rise fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-sheet bg-surface shadow-raised md:max-w-2xl"
+      >
+        <div className="shrink-0 px-4 pt-2">
+          <div className="mx-auto mb-1 h-1.5 w-12 rounded-full bg-line-strong/60" />
+          <div className="flex items-center justify-between">
+            <h2 className="text-[17px] font-semibold text-ink">商材でしぼる</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="閉じる"
+              className={`flex h-11 w-11 items-center justify-center rounded-full ${TAP}`}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),16px)]">
+          <ul className="divide-y divide-line">
+            {row("", "しぼらない（営業全般）")}
+          </ul>
+          <div className="md:columns-2 md:gap-6">
+            {grouped.map((g) => (
+              <div key={g.genre} className="break-inside-avoid pt-3">
+                <h3 className="text-[13px] text-sub">{g.genre}</h3>
+                <ul className="divide-y divide-line">
+                  {g.items.map((p) => row(p.id, p.name))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </ModalPortal>
   );
 }
