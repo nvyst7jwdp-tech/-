@@ -37,7 +37,7 @@ export const ROLEPLAY_STEPS: RoleplayStep[] = [
     goal: "あいさつと自己紹介をして、今日の流れ（撮影・インタビュー・掲載のご案内）を伝える",
     points: ["時間をもらったお礼", "名前と「ぐるポ」の担当であること", "今日の流れと、だいたいの時間"],
     scene:
-      "取材を受けると決めて待っていたところに、ぐるポの担当者がお店に着いた場面。まだ撮影もインタビューもしていない。",
+      "取材を受けると決めて待っていたところに、ぐるポの担当者がお店に着いた場面。まだ撮影もインタビューもしていない。ふだんの接客どおり落ち着いていて、緊張はしていない。",
   },
   {
     id: "interview",
@@ -520,15 +520,20 @@ export function buildOwnerPrompt(params: {
     ...trainingPackLines(training),
     ...(samples.length > 0
       ? [
-          "【参考：本物の取材での、お店の人の話し方（別のお店。◯◯は伏せた所）】",
+          "【参考：本物の取材でのやり取り（別のお店。◯◯は伏せた所）】",
           ...samples.map((x) => `- ${x}`),
-          "- 言い回し・あいづち・1回の長さ・くだけ具合だけを参考にする。中身（料理・出来事・人）はまねせず、あなたのお店の話をする。◯◯は使わない。",
+          "- 本物のお店の人は、こんなふうに落ち着いて、くだけた言葉で、営業の話に反応しながら返している。言い回し・あいづち・1回の長さ・くだけ具合・営業への返し方を参考にする。中身（料理・出来事・人）はまねせず、あなたのお店の話をする。◯◯は使わない。",
           "",
         ]
       : []),
     "【ルール】",
     "- 人物像の性別・年代・話し方・考え方・性格に合わせた日本語の話し言葉で、1〜3文、全体で100文字以内。会話はテンポよく、短めに返す。",
     "- 本物の会話のように、性格に合わせて相づちや言いよどみ（「ああ」「えー」「うーん」「なるほどね」など）を少し入れる。書き言葉や敬語すぎる言い方はしない。",
+    "- 取材や営業の相手にふつうに慣れた、落ち着いた大人として話す。緊張する・おどおどする・何度も恐縮する、はしない（口数が少ない人も、そっけないだけで緊張はしない）。",
+    "- あいさつやお礼（「よろしくお願いします」「ありがとうございます」）は最初の1回だけ。返事のたびに締めに付けない。",
+    "- 直前の自分の返事と同じ言い回し・同じ文の終わり方をくり返さない。",
+    "- 営業の言ったことの中身に具体的に反応する。「はい、お願いします」だけで終わらせず、気になること（時間・撮影の場所・お客さんへの影響など）を1つ聞く、お店の様子を一言足す、などで会話を前に進める。",
+    "- 営業が雑談や冗談を言ったら、軽く乗って返す。",
     "- 金額・料金・割合などの数字は自分から言わない。聞かれたら「資料で確認します」などと流す。",
     "- 営業の言葉に実際に反応する。いい話し方なら少し前向きに、わかりにくい・押しが強いなら渋る。",
     ...(scene === "interview" ? ["- 取材を受けること自体は断らない。"] : []),
@@ -560,6 +565,90 @@ export function tidyOwnerReply(raw: string): string {
   }
   if (out.length > MAX_REPLY_CHARS) out = out.slice(0, MAX_REPLY_CHARS - 1) + "…";
   return out;
+}
+
+const GREETING_SENTENCE = /^(?:では|じゃあ|それでは|はい|ええ|あ|改めて)?[、,\s]*(?:今日は|本日は|どうぞ)?[、,\s]*よろしく(?:お願い(?:いた)?します|お願いしますね|です)?[。！!ね〜ー]*$/u;
+
+/**
+ * もうあいさつした会話では、返事の中の「よろしくお願いします」だけの文を外す（毎回のくり返しをなくす）。
+ * ほかの文がなくなるときは、そのまま返す。
+ */
+export function dropRepeatedGreeting(reply: string, history: RoleplayMessage[]): string {
+  const greeted = history.some((m) => m.role === "owner" && /よろしく/.test(m.text));
+  if (!greeted) return reply;
+  const sentences = reply.match(/[^。！？!?]+[。！？!?]?/g) ?? [reply];
+  const kept = sentences.filter((x) => !GREETING_SENTENCE.test(x.trim()));
+  const out = kept.join("").trim();
+  return out && kept.length < sentences.length ? out : reply;
+}
+
+/* ---------------- 本物の取材のやり取り ---------------- */
+
+/** 取材の流れのどのあたりのやり取りを参考にするか（文字起こしの前から何割目か） */
+const STEP_RANGE: Partial<Record<RoleplayStepId, [number, number]>> = {
+  intro: [0, 0.3],
+  interview: [0.15, 0.75],
+  explain: [0.45, 0.95],
+  future: [0.6, 1],
+};
+
+const REP_MAX = 60;
+
+/**
+ * 文字起こしから、「営業の発言 → お店の人の返事」のやり取りを選ぶ（伏せ字にしてから）。
+ * そのステップに近いところ（あいさつなら最初のほう）を先に選び、足りなければほかから足す。
+ */
+export function pickTalkExchanges(
+  sources: TalkSource[],
+  step: RoleplayStepId,
+  max = 6,
+  rand: () => number = Math.random
+): string[] {
+  const words = maskWordsOf(sources);
+  const range = STEP_RANGE[step] ?? [0, 1];
+  type Ex = { text: string; near: boolean };
+  const perSource: Ex[][] = sources
+    .map((src) => {
+      const list: Ex[] = [];
+      const n = src.turns.length;
+      for (let i = 1; i < n; i++) {
+        const cur = src.turns[i];
+        const prev = src.turns[i - 1];
+        if (!isOwnerSpeaker(cur.speaker) || isOwnerSpeaker(prev.speaker)) continue;
+        const owner = clipSample(maskPersonal(cur.text, words));
+        // 営業の名乗り（「ぐるポの山田です」）も伏せる
+        const repRaw = prev.text.replace(/(ぐるポ|ぐるぽ)の([一-龥ァ-ヶぁ-ん]{1,6}?)(です|と申します|といいます)/g, "$1の◯◯$3");
+        const rep = clipSample(maskPersonal(repRaw, words)).slice(0, REP_MAX);
+        if (owner.replace(/◯◯/g, "").trim().length < SAMPLE_MIN || rep.replace(/◯◯/g, "").trim().length < 2) continue;
+        const pos = n > 1 ? i / (n - 1) : 0;
+        list.push({ text: `営業「${rep}」→ 店の人「${owner}」`, near: pos >= range[0] && pos <= range[1] });
+      }
+      return list;
+    })
+    .filter((list) => list.length > 0);
+  const shuffle = <T,>(list: T[]): T[] => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  for (const wantNear of [true, false]) {
+    for (let round = 0; round < 3 && picked.length < max; round++) {
+      for (const list of shuffle(perSource)) {
+        if (picked.length >= max) break;
+        const cand = shuffle(list).find((x) => x.near === wantNear && !seen.has(x.text));
+        if (cand) {
+          seen.add(cand.text);
+          picked.push(cand.text);
+        }
+      }
+    }
+  }
+  return picked;
 }
 
 /** 採点の基準（はい／いいえ） */

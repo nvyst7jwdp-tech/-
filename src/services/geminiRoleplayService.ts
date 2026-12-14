@@ -9,6 +9,7 @@ import {
   buildOwnerPrompt,
   parseFeedback,
   tidyOwnerReply,
+  dropRepeatedGreeting,
   type OwnerProfile,
   type RoleplayFeedback,
   type RoleplayMessage,
@@ -202,11 +203,13 @@ export async function generateOwnerReply(params: {
   const key = params.geminiApiKey.trim();
   if (!key) throw new Error("Gemini APIキー（VITE_GEMINI_API_KEY）が未設定です。");
   const prompt = buildOwnerPrompt(params);
+  // もうあいさつした会話では「よろしくお願いします」だけの文を外す（毎回くり返さない）
+  const clean = (t: string) => dropRepeatedGreeting(tidyOwnerReply(t), params.history);
   let busy = false;
   for (const model of fastModelOrder()) {
-    const r = await streamOnce(model, key, prompt, (acc) => params.onPartial?.(tidyOwnerReply(acc)));
+    const r = await streamOnce(model, key, prompt, (acc) => params.onPartial?.(clean(acc)));
     if (r.ok) {
-      const reply = tidyOwnerReply(r.text);
+      const reply = clean(r.text);
       if (reply) return reply;
       continue;
     }
