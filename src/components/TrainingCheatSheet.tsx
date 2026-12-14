@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarCheck, ChevronDown, ChevronLeft, ChevronUp, Presentation, Speech } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronDown, ChevronLeft, ChevronUp, Presentation, Sparkles } from "lucide-react";
 import { formatCheckedDate, getFieldSheet, pushRecent } from "../data/trainingField";
 import { getSalesDeck } from "../data/salesDecks";
 import { ModalPortal } from "./ModalPortal";
 import { SalesDeckView } from "./SalesDeckView";
-import { requestRoleplay } from "../lib/roleplayRequest";
+import { requestAsk } from "../lib/askRequest";
 
 /**
  * 1枚カンペ（現場用）。スマホ1画面に収まるよう、要点だけを出す。演出は付けない。
- * 下に「商談モード」「AIロープレ」「詳しく学ぶ」を固定（片手で押せる位置）。
+ * 下に「商談モード」「AIに聞く」「詳しく学ぶ」を固定（片手で押せる位置）。
  * body 直下に出す（下部ナビや画面切替の動きの影響を受けないように）。
  */
 export function TrainingCheatSheet({
@@ -157,15 +157,15 @@ export function TrainingCheatSheet({
             <button
               type="button"
               onClick={() => {
-                // ロープレタブを開き、この商材を選んだ設定画面にする
+                // AIタブを開き、この商材を選んで、その商材の質問の札を先に出す
                 const id = productId;
                 onClose();
-                requestRoleplay(id);
+                requestAsk(id);
               }}
               className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-surface px-1 text-[13px] font-bold text-ink shadow-card transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <Speech className="h-5 w-5" aria-hidden="true" />
-              AIロープレ
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              AIに聞く
             </button>
             {onLearnMore ? (
               <button

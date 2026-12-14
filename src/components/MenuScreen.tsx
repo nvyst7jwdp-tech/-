@@ -181,7 +181,7 @@ export function MenuScreen({
       {/* 取材の録音（ボイスメモ）用ショートカットの作り方。iPhone・iPad だけに出る */}
       <ShortcutSetupGuide variant="menu" />
 
-      {/* ロープレの声（拡張の声）と位置情報の許可の案内 */}
+      {/* 位置情報の許可の案内 */}
       <DeviceSetupGuide />
 
       <MailSignatureSection repName={profile.name} onSaved={notify} />
@@ -220,7 +220,7 @@ export function MenuScreen({
           <QDecor tone="listing" icon={FlaskConical} />
           <h2 className={`mb-2 ${qPill("listing")}`}>テスト用データ</h2>
           <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
-            取材タブの動作確認とロープレ用に、「{TEST_CUSTOMER_NAME}」を1件作ります。同じ名前があれば作りません。
+            取材タブの動作確認用に、「{TEST_CUSTOMER_NAME}」を1件作ります。同じ名前があれば作りません。
           </p>
           <button
             type="button"

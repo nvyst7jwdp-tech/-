@@ -17,13 +17,13 @@ import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
-import { ROLEPLAY_REQUEST_EVENT } from "./lib/roleplayRequest";
+import { ASK_REQUEST_EVENT } from "./lib/askRequest";
 
 // 使用頻度が低く重い画面（研修データ・公開プレビュー）は必要になったときだけ読み込む。
 const trainingScreenLazy = createRetryableLazy(() =>
   import("./components/TrainingScreen").then((m) => ({ default: m.TrainingScreen }))
 );
-const roleplayScreenLazy = createRetryableLazy(() => import("./components/RoleplayScreen"));
+const askAiScreenLazy = createRetryableLazy(() => import("./components/AskAiScreen"));
 const PublicPreviewShell = lazy(() =>
   import("./components/PublicPreviewShell").then((m) => ({ default: m.PublicPreviewShell }))
 );
@@ -38,11 +38,13 @@ function ScreenFallback() {
   );
 }
 
-const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "roleplay", "menu"];
+const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "ai", "menu"];
 
 function readTabFromHash(): AppTab {
   if (typeof window === "undefined") return "today";
-  const h = window.location.hash.replace(/^#/, "") as AppTab;
+  const raw = window.location.hash.replace(/^#/, "");
+  // 前のロープレタブ（#roleplay）を開いたままの端末は、その場所に置いた AIタブにする（真っ白にしない）
+  const h = (raw === "roleplay" ? "ai" : raw) as AppTab;
   return APP_TABS.includes(h) ? h : "today";
 }
 
@@ -76,18 +78,18 @@ export default function App() {
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
   const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number } | null>(null);
-  // 研修カンペの「AIロープレ」：ロープレタブを開き、その商材を選んだ設定画面へ（trainingRequest と同じ作り）
-  const [roleplayRequest, setRoleplayRequest] = useState<{ id: string; n: number } | null>(null);
+  // 研修カンペの「AIに聞く」：AIタブを開き、その商材を選んだ状態へ（trainingRequest と同じ作り）
+  const [askRequest, setAskRequest] = useState<{ id: string; n: number } | null>(null);
 
   useEffect(() => {
     const onRequest = (e: Event) => {
       const id = (e as CustomEvent<{ productId?: string }>).detail?.productId;
       if (!id) return;
-      setRoleplayRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
-      setActiveTab("roleplay");
+      setAskRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+      setActiveTab("ai");
     };
-    window.addEventListener(ROLEPLAY_REQUEST_EVENT, onRequest);
-    return () => window.removeEventListener(ROLEPLAY_REQUEST_EVENT, onRequest);
+    window.addEventListener(ASK_REQUEST_EVENT, onRequest);
+    return () => window.removeEventListener(ASK_REQUEST_EVENT, onRequest);
   }, []);
 
   const reloadProfile = async (uid: string) => {
@@ -176,8 +178,8 @@ export default function App() {
   // 研修画面の読み込みに失敗していたら、別タブにいる間に作り直して、戻ったときに再取得する
   if (activeTab !== "training") trainingScreenLazy.resetIfFailed();
   const TrainingScreen = trainingScreenLazy.get();
-  if (activeTab !== "roleplay") roleplayScreenLazy.resetIfFailed();
-  const RoleplayScreen = roleplayScreenLazy.get();
+  if (activeTab !== "ai") askAiScreenLazy.resetIfFailed();
+  const AskAiScreen = askAiScreenLazy.get();
 
   // 店舗詳細のカンペ「詳しく学ぶ」：研修タブを開き、その商材の10章へ
   const openTraining = (productId: string) => {
@@ -248,9 +250,9 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
           <TrainingScreen key={profile.uid} uid={profile.uid} openRequest={trainingRequest} />
         </Suspense>
-      ) : activeTab === "roleplay" ? (
+      ) : activeTab === "ai" ? (
         <Suspense fallback={<ScreenFallback />}>
-          <RoleplayScreen key={profile.uid} uid={profile.uid} openRequest={roleplayRequest} />
+          <AskAiScreen key={profile.uid} openRequest={askRequest} />
         </Suspense>
       ) : activeTab === "menu" ? (
         <MenuScreen

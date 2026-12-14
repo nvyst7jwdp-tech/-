@@ -46,7 +46,7 @@ export interface StoreRecord {
   contractProducts?: string[];
   /** 利用者が書いたメモ（追記式・新しい順）。situation はシステムの自動文用。 */
   memos: StoreMemo[];
-  /** 動作確認・ロープレ用のテスト顧客なら true */
+  /** 取材タブの動作確認用のテスト顧客なら true */
   isTest?: boolean;
   /** 対応中にした人の uid（コピー操作で設定。status 自体は書き換えない） */
   handlingUid?: string;
@@ -220,7 +220,7 @@ export async function createStore(
     contractDate?: string;
     /** 登録時のメモ（任意）。あれば memos の1件目になる。situation には入れない。 */
     memo?: string;
-    /** 動作確認・ロープレ用のテスト顧客なら true */
+    /** 取材タブの動作確認用のテスト顧客なら true */
     isTest?: boolean;
   },
   mapsApiKey: string
@@ -277,7 +277,7 @@ export type CreateTestCustomerResult =
   | { created: false; reason: "already_exists" };
 
 /**
- * 管理者向け。取材タブとロープレの確認用テスト顧客を1件作る。
+ * 管理者向け。取材タブの動作確認用のテスト顧客を1件作る。
  * 同名が既にあれば作らない。既存の createStore と同じ形で stores に書く。
  */
 export async function createTestCustomerStore(
@@ -305,7 +305,7 @@ export async function createTestCustomerStore(
       lng: 135.495951,
       placeId: TEST_CUSTOMER_MARKER,
       genre: "居酒屋",
-      memo: "取材タブの動作確認とロープレ用のテスト顧客です。実在しません。",
+      memo: "取材タブの動作確認用のテスト顧客です。実在しません。",
       isTest: true,
     },
     ""
