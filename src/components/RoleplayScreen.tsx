@@ -11,6 +11,7 @@ import {
   stepLabel,
   checksIssue,
   pickOwnerSamples,
+  pickTalkExchanges,
   getStep,
   issueOf,
   profileSummary,
@@ -110,7 +111,8 @@ export default function RoleplayScreen({
   const [listening, setListening] = useState(false);
   const [feedback, setFeedback] = useState<RoleplayFeedback | null>(null);
   const [talkSources, setTalkSources] = useState<TalkSource[] | null>(null);
-  const [samples, setSamples] = useState<string[]>([]);
+  /** ステップごとの、本物の取材のやり取り（伏せ字にしたもの） */
+  const [samplesByStep, setSamplesByStep] = useState<Partial<Record<RoleplayStepId, string[]>>>({});
   /** 届いている途中の返事（届いた分から出す） */
   const [partial, setPartial] = useState("");
   const spokenRef = useRef(0);
@@ -206,7 +208,9 @@ export default function RoleplayScreen({
     setProfile(p);
     setTraining(trainingFor(p));
     // 毎回ちがう取材から選ぶ。店名・名前・電話番号などは伏せてから使う
-    setSamples(pickOwnerSamples(talkSources ?? []));
+    setSamplesByStep(
+      Object.fromEntries(steps.map((id) => [id, pickTalkExchanges(talkSources ?? [], id)])) as Partial<Record<RoleplayStepId, string[]>>
+    );
     setStepIdx(0);
     setError("");
     setFeedback(null);
@@ -265,7 +269,7 @@ export default function RoleplayScreen({
         profile,
         step,
         history: next,
-        samples,
+        samples: samplesByStep[step] ?? [],
         training,
         geminiApiKey: apiKey,
         onPartial: (t) => {

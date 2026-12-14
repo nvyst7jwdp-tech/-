@@ -19,6 +19,8 @@ import {
   maskPersonal,
   maskWordsOf,
   pickOwnerSamples,
+  pickTalkExchanges,
+  dropRepeatedGreeting,
   type OwnerProfile,
   type TalkSource,
   type RoleplayMessage,
@@ -156,6 +158,34 @@ ok("文字起こしがなければ空", pickOwnerSamples([]).length === 0);
 const op2 = buildOwnerPrompt({ profile, step: "intro", history: hist, samples: ["親父の代からやってて、もう長いですわ。"] });
 ok("指示に参考の話し方", op2.includes("本物の取材") && op2.includes("親父の代から") && op2.includes("中身（料理・出来事・人）はまねせず"));
 ok("参考がないときは出さない", !buildOwnerPrompt({ profile, step: "intro", history: hist }).includes("本物の取材"));
+
+// 本物の取材のやり取り（営業→お店）
+const exSrc: TalkSource[] = [
+  { storeName: "麺屋 とりまる", turns: [
+    { speaker: "営業", text: "本日はお時間ありがとうございます、ぐるポの山田です。" },
+    { speaker: "お店", text: "ああ、どうもどうも。とりまるの店主です、狭いとこですけど。" },
+    { speaker: "営業", text: "お店を始めたきっかけを教えてください。" },
+    { speaker: "お店", text: "親父がラーメン好きでね、それで自分もって感じですわ。" },
+    { speaker: "営業", text: "掲載の流れをご説明しますね。" },
+    { speaker: "お店", text: "うん、写真はこっちで選べるんですか？" },
+    { speaker: "営業", text: "最後に今後のご提案です。" },
+    { speaker: "お店", text: "平日の夜がほんま空いてるんで、そこはなんとかしたいね。" },
+  ] },
+];
+const exIntro = pickTalkExchanges(exSrc, "intro", 1, rnd);
+ok("やり取りは営業→店の形", exIntro.length === 1 && exIntro[0].startsWith("営業「") && exIntro[0].includes("→ 店の人「"), exIntro);
+ok("あいさつはあいさつの所から", exIntro[0].includes("狭いとこ"), exIntro);
+ok("今後は後ろの所から", pickTalkExchanges(exSrc, "future", 1, rnd)[0].includes("平日の夜"));
+ok("やり取りも伏せ字", pickTalkExchanges(exSrc, "interview", 6, rnd).every((x) => !/とりまる|山田/.test(x)));
+ok("足りなければほかの所から足す", pickTalkExchanges(exSrc, "intro", 4, rnd).length === 4);
+ok("お店の発言が続くだけでは使わない", pickTalkExchanges([srcs[1]], "intro", 6, rnd).length === 0);
+const greetHist: RoleplayMessage[] = [{ role: "owner", text: "今日はよろしくお願いします。" }];
+ok("2回目のよろしくを外す", dropRepeatedGreeting("あ、はい、どうぞ中へ。よろしくお願いします。", greetHist) === "あ、はい、どうぞ中へ。");
+ok("最初のあいさつは残す", dropRepeatedGreeting("よろしくお願いします。", []) === "よろしくお願いします。");
+ok("よろしくだけなら残す", dropRepeatedGreeting("よろしくお願いします。", greetHist) === "よろしくお願いします。");
+ok("文の途中のよろしくは残す", dropRepeatedGreeting("写真はよろしくお願いしますね、自信あるんで。", greetHist).includes("自信"));
+const op3 = buildOwnerPrompt({ profile, step: "intro", history: hist });
+ok("指示：緊張しない", op3.includes("おどおどする") && op3.includes("最初の1回だけ"));
 
 // 研修の中身の取り出し
 ok("数字を伏せる", !/[0-9０-９]/.test(stripNumbers("月2,000円（税抜）と10%＋25%、1年の自動更新")));
