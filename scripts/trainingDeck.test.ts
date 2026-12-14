@@ -1,6 +1,7 @@
 // 研修スライド（資料型）の中身の確かめ：大きな数字は3つまで・数字には出典・「準備中」がない・試算の計算が合う など
 import { readFileSync } from "node:fs";
 import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
+import { TRAINING_DECKS } from "../src/data/trainingDecks.ts";
 import { simulatePlan } from "../src/lib/trainingDeckSim.ts";
 import type { DeckBlock, TrainingDeck } from "../src/data/trainingDeckTypes.ts";
 
@@ -14,7 +15,8 @@ const ok = (cond: boolean, name: string) => {
   }
 };
 
-const DECKS: TrainingDeck[] = [DEMAECAN_DECK];
+const DECKS: TrainingDeck[] = TRAINING_DECKS;
+ok(DECKS.includes(DEMAECAN_DECK), "出前館の資料型が一覧に入っている");
 
 function walk(blocks: DeckBlock[], f: (b: DeckBlock) => void) {
   for (const b of blocks) {
@@ -87,6 +89,20 @@ for (const deck of DECKS) {
   ok(kpiCount <= 3, `${p}：大きな数字は3つまで（${kpiCount}）`);
   const chapterIds = new Set(deck.chapters.map((c) => c.id));
   for (const item of deck.checklist) ok(chapterIds.has(item.chapterId), `${p}：実践チェック ${item.id} の行き先の章がある`);
+}
+
+// どの資料型も：今までの章の中身（画像・表・グラフ・リスト・FAQ）をすべてどこかの章に1回だけ残す（消さない決まり）。
+// 実践チェックの id は今までと同じ（保存済みのチェックを消さない）
+for (const deck of DECKS) {
+  if (deck === DEMAECAN_DECK) continue;
+  const kept = deck.chapters.flatMap((c) => c.keep?.kinds ?? []);
+  for (const k of ["overview", "fit_and_pitch", "plans", "initial_campaign", "comparison", "flow", "objections"]) {
+    ok(kept.filter((x) => x === k).length === 1, `${deck.productId}：今までの章「${k}」の中身を1か所に残している`);
+  }
+  ok(
+    JSON.stringify(deck.checklist.map((c) => c.id)) === JSON.stringify(["overview", "fit", "price", "flow", "cautions", "counter"]),
+    `${deck.productId}：実践チェックの id が今までと同じ`,
+  );
 }
 
 // 出前館：今までの章の中身（画像・表・グラフ・リスト・FAQ）をすべてどこかの章に残している（消さない決まり）
