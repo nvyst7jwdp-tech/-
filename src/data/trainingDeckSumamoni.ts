@@ -360,6 +360,7 @@ export const SUMAMONI_DECK: TrainingDeck = {
             { label: "ポケットリサーチ", date: D },
           ],
           sourceIds: ["sm-lp", "sm-terms"],
+          latestNotice: true,
           notes: ["ポケットリサーチの内容は、ポケットリサーチの資料型（公式ページ 2026-12-14 確認）と同じ"],
         },
         {
