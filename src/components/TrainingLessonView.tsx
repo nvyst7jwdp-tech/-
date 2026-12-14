@@ -22,6 +22,8 @@ import { ModalPortal } from "./ModalPortal";
 import { Burst, DoneStamp } from "./TrainingFun";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson } from "../data/trainingLessons";
+import { useTrainingDeck } from "../data/trainingDecks";
+import type { TrainingDeck } from "../data/trainingDeckTypes";
 import type { TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterBlock } from "./TrainingChapterBlocks";
 import { ShowAllContext } from "./TrainingExpandable";
@@ -192,13 +194,7 @@ function AudienceSwitch({ value, onChange }: { value: AudienceFilter; onChange: 
   );
 }
 
-export function TrainingLessonView({
-  uid,
-  material,
-  onBack,
-  onNotify,
-  onOpenQuiz,
-}: {
+type LessonViewProps = {
   uid: string;
   material: ProductTrainingMaterial;
   onBack: () => void;
@@ -206,8 +202,30 @@ export function TrainingLessonView({
   onOpenQuiz?: () => void;
   /** 区切りの保存（実践チェックをすべて完了など）を知らせる */
   onNotify?: (message: string) => void;
-}) {
-  const lesson = useMemo(() => buildTrainingLesson(material), [material]);
+};
+
+/** 資料型の研修スライドがある商材は、その資料を読み込んでから開く（読み込み中は短い案内だけ出す） */
+export function TrainingLessonView(props: LessonViewProps) {
+  const deck = useTrainingDeck(props.material.productId);
+  if (deck === null) {
+    return (
+      <div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-sub">
+        資料を読み込んでいます…
+      </div>
+    );
+  }
+  return <LessonBody key={props.material.productId} {...props} deck={deck} />;
+}
+
+function LessonBody({
+  uid,
+  material,
+  onBack,
+  onNotify,
+  onOpenQuiz,
+  deck,
+}: LessonViewProps & { deck: TrainingDeck | undefined }) {
+  const lesson = useMemo(() => buildTrainingLesson(material, deck), [material, deck]);
   const visualSlides = useTrainingVisualSlides(material.productId);
   // 資料型の研修スライドは「お店に見せる／営業用」で章をしぼれる（だれにでも出す章は両方に出る）
   const hasAudience = lesson.chapters.some((c) => c.audience === "store" || c.audience === "sales");
@@ -436,7 +454,9 @@ export function TrainingLessonView({
   const [sheetOpen, setSheetOpen] = useState(false);
   // 料金の最終確認日（料金表・出典の日付。無ければ「未確認」）。商材の頭に小さく出す
   const fieldSheet = useMemo(() => getFieldSheet(material.productId), [material.productId]);
-  const priceDate = fieldSheet?.priceCheckedDate ?? null;
+  // 資料型があるときは、その出典を公式で確かめた日のうち新しいほう（料金表の日付が無い商材でも「未確認」にしない）
+  const deckDate = deck?.sources.reduce<string | null>((max, s) => (!max || s.checkedDate > max ? s.checkedDate : max), null) ?? null;
+  const priceDate = fieldSheet?.priceCheckedDate ?? deckDate;
   // ジャンルのまとめにはカンペが無いので、ボタンも確認日も出さない
   const priceDateLabel = fieldSheet && (
     <span className={priceDate ? "text-sub" : "font-semibold text-main"}>

@@ -1,84 +1,94 @@
-// 資料型の研修スライドの一覧。商材を足すときは、trainingDeck<名前>.ts を作ってここに1行足す。
-// 章がまだない（中身を書いていない）資料は使わず、今までの研修スライドを出す。
+// 資料型の研修スライドの一覧。商材を足すときは、trainingDeck<名前>.ts を作って、ここと trainingDeckList.ts に1行ずつ足す。
+// 資料は商材ごとに分けて、その商材の研修を開いたときだけ読み込む（研修の画面を重くしないため）。
+import { useEffect, useState } from "react";
 import type { TrainingDeck } from "./trainingDeckTypes";
-import { DEMAECAN_DECK } from "./trainingDeckDemaecan.ts";
-import { UBER_EATS_DECK } from "./trainingDeckUberEats.ts";
-import { ROCKET_NOW_DECK } from "./trainingDeckRocketNow.ts";
-import { GURUPO_DECK } from "./trainingDeckGurupo.ts";
-import { UPOWER_DECK } from "./trainingDeckUPower.ts";
-import { USEN_HIKARI_PLUS_DECK } from "./trainingDeckUsenHikariPlus.ts";
-import { USPOT_BIZ_DECK } from "./trainingDeckUSpotBiz.ts";
-import { USEN_PAY_DECK } from "./trainingDeckUsenPay.ts";
-import { USEN_MUSIC_WIFI_DECK } from "./trainingDeckUsenMusicWifi.ts";
-import { USEN_MUSIC_LTE_DECK } from "./trainingDeckUsenMusicLte.ts";
-import { AIRCON_HITACHI_DECK } from "./trainingDeckAirconHitachi.ts";
-import { AIRCON_MITSUBISHI_DECK } from "./trainingDeckAirconMitsubishi.ts";
-import { AIRCON_DAIKIN_DECK } from "./trainingDeckAirconDaikin.ts";
-import { AIRCON_TOSHIBA_DECK } from "./trainingDeckAirconToshiba.ts";
-import { SAISON_PLATINUM_DECK } from "./trainingDeckSaisonPlatinum.ts";
-import { SAISON_PLATINUM_BIZ_DECK } from "./trainingDeckSaisonPlatinumBiz.ts";
-import { SAISON_COBALT_DECK } from "./trainingDeckSaisonCobalt.ts";
-import { ENEPAL1500_DECK } from "./trainingDeckEnepal1500.ts";
-import { ENEPAL1000_DECK } from "./trainingDeckEnepal1000.ts";
-import { ENEPAL500_DECK } from "./trainingDeckEnepal500.ts";
-import { ENEPAL_POWER_DECK } from "./trainingDeckEnepalPower.ts";
-import { DOCOMO_DENKI_DECK } from "./trainingDeckDocomoDenki.ts";
-import { ARCANA_DENKI_DECK } from "./trainingDeckArcanaDenki.ts";
-import { HOKEN_MAMMOTH_DECK } from "./trainingDeckHokenMammoth.ts";
-import { IEKATSU_LIFE_DECK } from "./trainingDeckIekatsuLife.ts";
-import { RIBIN_MATCH_DECK } from "./trainingDeckRibinMatch.ts";
-import { ZUBAT_FUDOSAN_DECK } from "./trainingDeckZubatFudosan.ts";
-import { RE_GUIDE_DECK } from "./trainingDeckReGuide.ts";
-import { SB_HOJIN_KEITAI_DECK } from "./trainingDeckSbHojinKeitai.ts";
-import { LENOVO_PRO_DECK } from "./trainingDeckLenovoPro.ts";
-import { SUMAMONI_DECK } from "./trainingDeckSumamoni.ts";
-import { PREMIUM_WATER_DECK } from "./trainingDeckPremiumWater.ts";
-import { POCKET_RESEARCH_DECK } from "./trainingDeckPocketResearch.ts";
-import { DOCOMO_SMTB_BANK_DECK } from "./trainingDeckDocomoSmtbBank.ts";
 
-const ALL: TrainingDeck[] = [
-  DEMAECAN_DECK,
-  UBER_EATS_DECK,
-  ROCKET_NOW_DECK,
-  GURUPO_DECK,
-  UPOWER_DECK,
-  USEN_HIKARI_PLUS_DECK,
-  USPOT_BIZ_DECK,
-  USEN_PAY_DECK,
-  USEN_MUSIC_WIFI_DECK,
-  USEN_MUSIC_LTE_DECK,
-  AIRCON_HITACHI_DECK,
-  AIRCON_MITSUBISHI_DECK,
-  AIRCON_DAIKIN_DECK,
-  AIRCON_TOSHIBA_DECK,
-  SAISON_PLATINUM_DECK,
-  SAISON_PLATINUM_BIZ_DECK,
-  SAISON_COBALT_DECK,
-  ENEPAL1500_DECK,
-  ENEPAL1000_DECK,
-  ENEPAL500_DECK,
-  ENEPAL_POWER_DECK,
-  DOCOMO_DENKI_DECK,
-  ARCANA_DENKI_DECK,
-  HOKEN_MAMMOTH_DECK,
-  IEKATSU_LIFE_DECK,
-  RIBIN_MATCH_DECK,
-  ZUBAT_FUDOSAN_DECK,
-  RE_GUIDE_DECK,
-  SB_HOJIN_KEITAI_DECK,
-  LENOVO_PRO_DECK,
-  SUMAMONI_DECK,
-  PREMIUM_WATER_DECK,
-  POCKET_RESEARCH_DECK,
-  DOCOMO_SMTB_BANK_DECK,
-];
+const LOADERS: Record<string, () => Promise<TrainingDeck>> = {
+  "prod-1-1": () => import("./trainingDeckDemaecan.ts").then((m) => m.DEMAECAN_DECK),
+  "prod-1-2": () => import("./trainingDeckUberEats.ts").then((m) => m.UBER_EATS_DECK),
+  "prod-1-3": () => import("./trainingDeckRocketNow.ts").then((m) => m.ROCKET_NOW_DECK),
+  "prod-2-1": () => import("./trainingDeckGurupo.ts").then((m) => m.GURUPO_DECK),
+  "prod-3-1": () => import("./trainingDeckUPower.ts").then((m) => m.UPOWER_DECK),
+  "prod-3-2": () => import("./trainingDeckUsenHikariPlus.ts").then((m) => m.USEN_HIKARI_PLUS_DECK),
+  "prod-3-3": () => import("./trainingDeckUSpotBiz.ts").then((m) => m.USPOT_BIZ_DECK),
+  "prod-3-4": () => import("./trainingDeckUsenPay.ts").then((m) => m.USEN_PAY_DECK),
+  "prod-3-5": () => import("./trainingDeckUsenMusicWifi.ts").then((m) => m.USEN_MUSIC_WIFI_DECK),
+  "prod-3-6": () => import("./trainingDeckUsenMusicLte.ts").then((m) => m.USEN_MUSIC_LTE_DECK),
+  "prod-5-1": () => import("./trainingDeckAirconHitachi.ts").then((m) => m.AIRCON_HITACHI_DECK),
+  "prod-5-2": () => import("./trainingDeckAirconMitsubishi.ts").then((m) => m.AIRCON_MITSUBISHI_DECK),
+  "prod-5-3": () => import("./trainingDeckAirconDaikin.ts").then((m) => m.AIRCON_DAIKIN_DECK),
+  "prod-5-4": () => import("./trainingDeckAirconToshiba.ts").then((m) => m.AIRCON_TOSHIBA_DECK),
+  "prod-6-1": () => import("./trainingDeckSaisonPlatinum.ts").then((m) => m.SAISON_PLATINUM_DECK),
+  "prod-6-2": () => import("./trainingDeckSaisonPlatinumBiz.ts").then((m) => m.SAISON_PLATINUM_BIZ_DECK),
+  "prod-6-3": () => import("./trainingDeckSaisonCobalt.ts").then((m) => m.SAISON_COBALT_DECK),
+  "prod-7-1": () => import("./trainingDeckEnepal1500.ts").then((m) => m.ENEPAL1500_DECK),
+  "prod-7-2": () => import("./trainingDeckEnepal1000.ts").then((m) => m.ENEPAL1000_DECK),
+  "prod-7-3": () => import("./trainingDeckEnepal500.ts").then((m) => m.ENEPAL500_DECK),
+  "prod-7-4": () => import("./trainingDeckEnepalPower.ts").then((m) => m.ENEPAL_POWER_DECK),
+  "prod-7-5": () => import("./trainingDeckDocomoDenki.ts").then((m) => m.DOCOMO_DENKI_DECK),
+  "prod-7-6": () => import("./trainingDeckArcanaDenki.ts").then((m) => m.ARCANA_DENKI_DECK),
+  "prod-8-1": () => import("./trainingDeckHokenMammoth.ts").then((m) => m.HOKEN_MAMMOTH_DECK),
+  "prod-8-2": () => import("./trainingDeckIekatsuLife.ts").then((m) => m.IEKATSU_LIFE_DECK),
+  "prod-8-3": () => import("./trainingDeckRibinMatch.ts").then((m) => m.RIBIN_MATCH_DECK),
+  "prod-8-4": () => import("./trainingDeckZubatFudosan.ts").then((m) => m.ZUBAT_FUDOSAN_DECK),
+  "prod-8-5": () => import("./trainingDeckReGuide.ts").then((m) => m.RE_GUIDE_DECK),
+  "prod-9-1": () => import("./trainingDeckSbHojinKeitai.ts").then((m) => m.SB_HOJIN_KEITAI_DECK),
+  "prod-10-1": () => import("./trainingDeckLenovoPro.ts").then((m) => m.LENOVO_PRO_DECK),
+  "prod-10-2": () => import("./trainingDeckSumamoni.ts").then((m) => m.SUMAMONI_DECK),
+  "prod-10-3": () => import("./trainingDeckPremiumWater.ts").then((m) => m.PREMIUM_WATER_DECK),
+  "prod-10-4": () => import("./trainingDeckPocketResearch.ts").then((m) => m.POCKET_RESEARCH_DECK),
+  "prod-10-5": () => import("./trainingDeckDocomoSmtbBank.ts").then((m) => m.DOCOMO_SMTB_BANK_DECK),
+};
 
-const DECKS: Record<string, TrainingDeck> = Object.fromEntries(
-  ALL.filter((d) => d.chapters.length > 0).map((d) => [d.productId, d]),
-);
+const cache = new Map<string, TrainingDeck | undefined>();
 
+/** 章のある（中身を書いた）資料だけ使う。ないときは今までの研修スライドを出す */
+const usable = (d: TrainingDeck | undefined) => (d && d.chapters.length > 0 ? d : undefined);
+
+export const hasTrainingDeck = (productId: string): boolean => productId in LOADERS;
+
+/** 読み込み済みの資料（まだ読み込んでいない・ないときは undefined） */
 export function getTrainingDeck(productId: string): TrainingDeck | undefined {
-  return DECKS[productId];
+  return cache.get(productId);
 }
 
-export const TRAINING_DECKS: TrainingDeck[] = Object.values(DECKS);
+export async function loadTrainingDeck(productId: string): Promise<TrainingDeck | undefined> {
+  if (cache.has(productId)) return cache.get(productId);
+  const load = LOADERS[productId];
+  if (!load) return undefined;
+  const deck = usable(await load());
+  cache.set(productId, deck);
+  return deck;
+}
+
+/**
+ * 研修画面用。資料型がある商材は読み込んで返す（読み込み中は null）。ない商材は undefined。
+ * 読み込みに失敗したときも undefined（今までの研修スライドで続けられるように）。
+ */
+export function useTrainingDeck(productId: string): TrainingDeck | null | undefined {
+  const pending = (id: string) => (hasTrainingDeck(id) && !cache.has(id) ? null : cache.get(id));
+  const [state, setState] = useState<{ id: string; deck: TrainingDeck | null | undefined }>(() => ({
+    id: productId,
+    deck: pending(productId),
+  }));
+  let current = state;
+  if (state.id !== productId) {
+    current = { id: productId, deck: pending(productId) };
+    setState(current);
+  }
+  useEffect(() => {
+    if (!hasTrainingDeck(productId) || cache.has(productId)) return;
+    let alive = true;
+    loadTrainingDeck(productId)
+      .then((deck) => {
+        if (alive) setState({ id: productId, deck });
+      })
+      .catch(() => {
+        if (alive) setState({ id: productId, deck: undefined });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [productId]);
+  return current.deck;
+}

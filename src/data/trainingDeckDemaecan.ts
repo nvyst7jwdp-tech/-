@@ -17,6 +17,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
     { id: "dc-start", label: "出前館 出店の流れ（公式）", url: "https://service.demae-can.co.jp/restaurant/start-guide/", checkedDate: D },
     { id: "dc-faq", label: "出前館 よくある質問（公式）", url: "https://service.demae-can.co.jp/restaurant/faq/", checkedDate: D },
     { id: "ue-top", label: "Uber Eats 加盟店向けページ（公式）", url: "https://merchants.ubereats.com/jp/ja/", checkedDate: OTHER },
+    { id: "ue-price", label: "Uber Eats 価格設定（公式）", url: "https://merchants.ubereats.com/jp/ja/pricing/", checkedDate: "2026-12-14" },
     { id: "rn-top", label: "Rocket Now 加盟店向けページ（公式）", url: "https://www.rocketnow.co.jp/merchant/", checkedDate: OTHER },
   ],
   summary: [
@@ -28,7 +29,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
     "申込から使い始めるまでの日数（公式ページに書かれていない）",
     "キャンペーン中の決済手数料の扱いと、キャンペーンが今も続いているか",
     "配達代行の営業時間・受付時間（エリアで違う）",
-    "Uber Eats・Rocket Now の手数料・契約期間（公式ページを確かめられなかった）",
+    "Uber Eats の契約期間・初回の登録手数料の金額・手数料の計算の基準、Rocket Now の手数料・契約期間（公式ページを確かめられなかった）",
   ],
   checklist: [
     { id: "overview", label: "出前館を「初期・月額0円、注文の分だけ手数料」と一言で言える", chapterId: "dc-overview" },
@@ -360,13 +361,13 @@ export const DEMAECAN_DECK: TrainingDeck = {
               head: "手数料",
               cells: [
                 "配達代行 10%＋25%＋決済〜3%／自社配達 10%＋決済〜3%",
-                { text: "要確認（配達代行・お持ち帰りなどで率が違う）", tone: "check" },
+                "Uber の配達パートナー35%／セルフ配達15%／お持ち帰り12%",
                 { text: "要確認", tone: "check" },
               ],
             },
             {
               head: "初期費用",
-              cells: ["0円（一部有料の場合あり）", { text: "要確認", tone: "check" }, "登録費・初期費用0円（公式ページ記載）"],
+              cells: ["0円（一部有料の場合あり）", { text: "初回の登録手数料あり（金額は要確認）", tone: "check" }, "登録費・初期費用0円（公式ページ記載）"],
             },
             {
               head: "契約期間",
@@ -374,7 +375,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
             },
             {
               head: "配達の方式",
-              cells: ["配達代行か自社配達を選ぶ（併用は原則不可）", "配達代行・お持ち帰りなど（詳しくは要確認）", "Rocket Now が配る（対応エリアのみ）"],
+              cells: ["配達代行か自社配達を選ぶ（併用は原則不可）", "Uber の配達パートナー・セルフ配達（市ごとに要確認）・お持ち帰り", "Rocket Now が配る（対応エリアのみ）"],
             },
             {
               head: "端末の条件",
@@ -388,13 +389,13 @@ export const DEMAECAN_DECK: TrainingDeck = {
           highlightCol: 1,
           checked: [
             { label: "出前館", date: D },
-            { label: "Uber Eats", date: OTHER },
+            { label: "Uber Eats", date: "2026-12-14" },
             { label: "Rocket Now", date: OTHER },
           ],
-          sourceIds: ["dc-cost", "dc-faq", "ue-top", "rn-top"],
+          sourceIds: ["dc-cost", "dc-faq", "ue-top", "ue-price", "rn-top"],
           latestNotice: true,
           notes: [
-            "Uber Eats・Rocket Now は、このアプリに記録した確認内容（2026-11-29）。今回は公式ページを開いて確かめ直せなかった",
+            "Rocket Now は、このアプリに記録した確認内容（2026-11-29）。今回は公式ページを開いて確かめ直せなかった",
             "Wolt・menu は公式ページを開いて確かめられなかったので、表に入れていない",
           ],
         },

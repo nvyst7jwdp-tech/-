@@ -164,10 +164,10 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       "現金のみ・家庭用Wi-Fi流用による機会損失やセキュリティリスク",
     ],
     scaleAndStats:
-      "USENは60年以上の店舗BGM実績を持ち、全国多数の飲食店・美容室・小売店で導入。USEN PAYは最大56種の決済に対応、USEN光 plusは最大1Gbps対応。",
+      "USENは60年以上の店舗BGM実績を持ち、全国多数の飲食店・美容室・小売店で導入。USEN PAYは約70種の決済に対応、USEN光 plusは最大1Gbps対応。",
     strengths: [
       "店舗運営の主要インフラを1つのブランド・サポート窓口で完結できる",
-      "著作権処理済み約600CHのBGMや、業務用と来客用を分けられるWi-Fiなど、店舗向けの構成がある",
+      "著作権処理済み1,000以上のCHのBGMや、業務用と来客用を分けられるWi-Fiなど、店舗向けの構成がある",
       "固定費削減（でんき・光・決済手数料）と店舗価値向上を同時に提案可能",
     ],
     convenience: [
@@ -177,7 +177,7 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
     ],
     pricingAndCampaigns: [
       "USEN光 plus：にねん割4,730円/3,630円税込、グリーン4,180円/3,080円税込（転用事変は工事不要＋事務3,850円）",
-      "USEN PAY：手数料2.99%〜、最大56種対応",
+      "USEN PAY：手数料2.99%〜、約70種対応",
       "U-POWER・U-SPOT biz・USEN MUSIC：店舗環境に合わせて見積/セット提案",
     ],
     requirements: [
@@ -272,8 +272,8 @@ export const TRAINING_GENRE_OVERVIEWS: ProductTrainingMaterial[] = [
       { platform: "公式サイト", title: "U-POWER 公式（交付書面ページ。サービス名として USEN でんきの記載あり）", summary: "店舗向け新電力案内", url: "https://u-power.jp/service/usendenki/" },
       { platform: "公式サイト", title: "USEN光 plus 公式", summary: "法人・店舗光コラボ案内", url: "https://usen-networks.ne.jp/hikariplus/" },
       { platform: "公式サイト", title: "U-SPOT biz 公式", summary: "業務用Wi-Fi案内", url: "https://usen-networks.ne.jp/spot/" },
-      { platform: "公式サイト", title: "USEN PAY 公式", summary: "56種対応キャッシュレス決済", url: "https://usen.com/service/payment/u-pay/" },
-      { platform: "公式サイト", title: "USEN MUSIC 公式", summary: "約600CH店舗BGM案内", url: "https://usen.com/service/bgm/u-music/standard/" },
+      { platform: "公式サイト", title: "USEN PAY 公式", summary: "約70種対応キャッシュレス決済", url: "https://usen.com/service/payment/u-pay/" },
+      { platform: "公式サイト", title: "USEN MUSIC 公式", summary: "1,000以上のCH店舗BGM案内", url: "https://usen.com/service/bgm/u-music/standard/" },
       { platform: "YouTube", title: "株式会社USEN 公式YouTube", summary: "各種サービス紹介動画", url: "https://www.youtube.com/channel/UCnpBsWPiLmf3GmOgCor58pg/videos" },
     ],
     checkedDate: "2026-11-29",

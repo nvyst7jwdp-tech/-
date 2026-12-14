@@ -1,7 +1,7 @@
 // 研修スライド（資料型）の中身の確かめ：大きな数字は3つまで・数字には出典・「準備中」がない・試算の計算が合う など
 import { readFileSync } from "node:fs";
 import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
-import { TRAINING_DECKS } from "../src/data/trainingDecks.ts";
+import { ALL_TRAINING_DECKS } from "../src/data/trainingDeckList.ts";
 import { simulatePlan } from "../src/lib/trainingDeckSim.ts";
 import type { DeckBlock, TrainingDeck } from "../src/data/trainingDeckTypes.ts";
 
@@ -15,7 +15,8 @@ const ok = (cond: boolean, name: string) => {
   }
 };
 
-const DECKS: TrainingDeck[] = TRAINING_DECKS;
+const DECKS: TrainingDeck[] = ALL_TRAINING_DECKS;
+ok(DECKS.length === 34 && DECKS.every((d) => d.chapters.length > 0), `資料型は34商材ぶん、どれも中身がある（${DECKS.length}）`);
 ok(DECKS.includes(DEMAECAN_DECK), "出前館の資料型が一覧に入っている");
 
 function walk(blocks: DeckBlock[], f: (b: DeckBlock) => void) {
