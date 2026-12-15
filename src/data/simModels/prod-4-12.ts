@@ -38,14 +38,14 @@ export const MODEL: SimModel = {
     {
       id: "family-std",
       name: "10ギガ ファミリー（戸建て）通常プラン",
-      note: "契約の期間の決まりなし",
+      note: "2年バリューパックに入らないときの月額",
       lines: [{ kind: "fixed", label: "月額料金（回線＋プロバイダ）", yen: 7810, sourceIds: ["ryokin"] }, ...SETS],
       initial: INITIAL,
     },
     {
       id: "mansion-std",
       name: "10ギガ マンション 通常プラン",
-      note: "契約の期間の決まりなし",
+      note: "2年バリューパックに入らないときの月額",
       lines: [{ kind: "fixed", label: "月額料金（回線＋プロバイダ）", yen: 7810, sourceIds: ["ryokin"] }, ...SETS],
       initial: INITIAL,
     },
