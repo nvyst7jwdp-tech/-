@@ -36,7 +36,7 @@ for (const f of files) {
     sids.add(s.id);
     ok(/^https:\/\//.test(s.url), `${id}：出典 ${s.id} は https`);
     ok(/^20\d\d-\d\d-\d\d$/.test(s.checkedDate), `${id}：出典 ${s.id} に確認日`);
-    ok(!/google\.|yahoo\.|youtube\.|bing\./.test(s.url), `${id}：出典 ${s.id} は検索ページではない`);
+    ok(!/google\.[a-z.]+\/search|search\.yahoo\.|youtube\.com\/results|bing\.com\/search/.test(s.url), `${id}：出典 ${s.id} は検索ページではない`);
   }
   const titles = new Set<string>();
   let used = new Set<string>();
