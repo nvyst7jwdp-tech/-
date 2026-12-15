@@ -1110,12 +1110,12 @@
   "question": "関係するサービスとして挙がっているものは？",
   "choices": [
    "フレッツ光やNURO光などの光回線",
-   "Woltやmenuなどの注文アプリ",
+   "フードデリバリーのしくみ",
    "都市ガスやLPガス",
    "Instagramや食べログ"
   ],
   "answerIndex": 1,
-  "explanation": "関係するサービスには、Woltやmenuが挙がっています。"
+  "explanation": "同じ分野の「フードデリバリーのしくみ」とあわせて学ぶと、テイクアウトとの違いがわかります。"
  },
  {
   "id": "svc-takeout-q87",
