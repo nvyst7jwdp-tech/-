@@ -1,10 +1,13 @@
 // 出前館（prod-1-1）の研修スライド（資料型）。表示は TrainingDeckBlocks.tsx。
 // 数字はすべて出前館の公式ページ（出店のご案内）で 2026-12-13 に確かめたもの。
-// Uber Eats・Rocket Now はこのアプリに記録してある 2026-11-29 の確認内容だけを使い、分からないものは「要確認」。
+// 2026-12-15 に出前館の公式ページ（トップ・出店費用・よくある質問・出店の流れ）を見直した。
+// Uber Eats は Uber Eats の公式（2026-12-14 確認）、Rocket Now はこのアプリに記録してある 2026-11-29 の確認内容と
+// 運営会社の公式の発表（PR TIMES、2026-12-15 確認）を使い、分からないものは「要確認」。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
 const D = "2026-12-13";
 const OTHER = "2026-11-29";
+const PR = "2026-12-15";
 
 export const DEMAECAN_DECK: TrainingDeck = {
   productId: "prod-1-1",
@@ -19,6 +22,11 @@ export const DEMAECAN_DECK: TrainingDeck = {
     { id: "ue-top", label: "Uber Eats 加盟店向けページ（公式）", url: "https://merchants.ubereats.com/jp/ja/", checkedDate: OTHER },
     { id: "ue-price", label: "Uber Eats 価格設定（公式）", url: "https://merchants.ubereats.com/jp/ja/pricing/", checkedDate: "2026-12-14" },
     { id: "rn-top", label: "Rocket Now 加盟店向けページ（公式）", url: "https://www.rocketnow.co.jp/merchant/", checkedDate: OTHER },
+    { id: "dc-top2", label: "出前館 出店のご案内・「お店価格での出店」キャンペーン（公式）", url: "https://service.demae-can.co.jp/restaurant/", checkedDate: PR },
+    { id: "dc-faq2", label: "出前館 よくある質問（公式・見直し）", url: "https://service.demae-can.co.jp/restaurant/faq/", checkedDate: PR },
+    { id: "ue-signup", label: "Uber Eats 利用を開始する・よくある質問（公式）", url: "https://merchants.ubereats.com/jp/ja/s/signup/", checkedDate: "2026-12-14" },
+    { id: "rn-pr-bk", label: "CP One Japan 公式発表 バーガーキングと提携・登録料などが無料（2025-06-30・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000002.000161570.html", checkedDate: PR },
+    { id: "rn-pr-area", label: "CP One Japan 公式発表 46都道府県・420都市に拡大（2026-08-07・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000029.000161570.html", checkedDate: PR },
   ],
   summary: [
     "初期費用・月額運営費用は==0円==。かかるのは注文の分の手数料と、借りるならタブレット代。",
@@ -26,10 +34,10 @@ export const DEMAECAN_DECK: TrainingDeck = {
     "数字は商談の前に==公式ページで最新==を確かめ、分からないことは「確認してお返事します」。",
   ],
   toConfirm: [
-    "申込から使い始めるまでの日数（公式ページに書かれていない）",
-    "キャンペーン中の決済手数料の扱いと、キャンペーンが今も続いているか",
-    "配達代行の営業時間・受付時間（エリアで違う）",
-    "Uber Eats の契約期間・初回の登録手数料の金額・手数料の計算の基準、Rocket Now の手数料・契約期間（公式ページを確かめられなかった）",
+    "申込から使い始めるまでの日数（2026-12-15 に見直しても公式ページに書かれていない）",
+    "キャンペーン中の決済手数料の扱い（公式のキャンペーンの表に決済手数料の行がない）。キャンペーンは 2026-12-15 も公式ページに出ているが、予告なく終わる場合がある",
+    "配達代行の営業時間・受付時間（公式に「出店エリアによって異なる。営業担当者に確認」とある）",
+    "Uber Eats の契約期間・初回の登録手数料の金額・手数料が税込か税抜か（Uber Eats の公式に書かれていない）、Rocket Now の手数料の率（運営会社の公式の発表にも書かれていない）",
   ],
   checklist: [
     { id: "overview", label: "出前館を「初期・月額0円、注文の分だけ手数料」と一言で言える", chapterId: "dc-overview" },
@@ -231,13 +239,13 @@ export const DEMAECAN_DECK: TrainingDeck = {
         {
           type: "steps",
           steps: [
-            { title: "申込・掲載情報の入力", body: "フォームから申し込み（1分ほど）、掲載する情報を入れて電子契約", who: "お店", days: "要確認" },
-            { title: "タブレットの準備", body: "iPad・Android が使える（使えるOSは出店時に確認）。なければ借りる", who: "お店", days: "要確認" },
-            { title: "お店のページを確かめる", body: "メールで届く案内から、お店のページを確かめて公開", who: "お店", days: "要確認" },
+            { title: "申込・掲載情報の入力", body: "フォームから申し込み（1分ほど）、掲載する情報を入れて電子契約", who: "お店", days: "公式に記載なし" },
+            { title: "タブレットの準備", body: "iPad・Android が使える（使えるOSは出店時に確認）。なければ借りる", who: "お店", days: "公式に記載なし" },
+            { title: "お店のページを確かめる", body: "メールで届く案内から、お店のページを確かめて公開", who: "お店", days: "公式に記載なし" },
             { title: "オープン後のフォロー", body: "オープンから2週間ほどで、出前館のサポートから電話がある", who: "出前館", days: "2週間ほど" },
           ],
-          note: "申込から使い始めるまでの日数は、公式ページに書かれていない（要確認）",
-          sourceIds: ["dc-start"],
+          note: "申込から使い始めるまでの日数は、公式ページに書かれていない（要確認：公式に記載なし。2026-12-15 見直し）。あとから配達のしかたを切り替えるときは、手続きと設定に1〜2週間ほどと公式にある",
+          sourceIds: ["dc-start", "dc-faq2"],
         },
         {
           type: "points",
@@ -274,7 +282,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
             { head: "手数料", cells: ["サービス10%＋配達代行25%＋決済〜3%", "サービス10%＋決済〜3%"] },
             { head: "配達する人", cells: ["出前館の配達員（登録のときに研修・テストあり）", "お店のスタッフ"] },
             { head: "向いているお店", cells: ["配達する人・バイクがないお店", "配達できるスタッフがいるお店"] },
-            { head: "受付の時間", cells: [{ text: "エリアで違う（要確認）", tone: "check" }, "9時〜26時のうち5時間以上"] },
+            { head: "受付の時間", cells: [{ text: "出店エリアで違う（公式：営業担当者に確認）", tone: "check" }, "9時〜26時のうち5時間以上"] },
             { head: "あとから切り替え", cells: ["できる（手続き・設定に1〜2週間ほど）", "できる（手続き・設定に1〜2週間ほど）"] },
           ],
           checked: [{ label: "出前館", date: D }],
@@ -293,12 +301,12 @@ export const DEMAECAN_DECK: TrainingDeck = {
             { head: "加盟店手数料（サービス・配達代行）", cells: ["35%", { text: "0%", tone: "good" }] },
             { head: "成果報酬型の広告（追加の選択）", cells: ["10%〜", { text: "無料", tone: "good" }] },
             { head: "タブレットのレンタル", cells: ["月2,200円（税込）", { text: "無料", tone: "good" }] },
-            { head: "決済手数料", cells: ["〜3%（キャッシュレスのとき）", { text: "要確認", tone: "check" }] },
-            { head: "終わったあと", cells: [{ text: "—", tone: "muted" }, "左の通常の料金（切り替わる日は申込時に要確認）"] },
+            { head: "決済手数料", cells: ["〜3%（キャッシュレスのとき）", { text: "公式のキャンペーンの表に記載なし（要確認）", tone: "check" }] },
+            { head: "終わったあと", cells: [{ text: "—", tone: "muted" }, "左の通常の料金（切り替わる日は公式に記載なし。申込時に確かめる）"] },
           ],
           highlightCol: 2,
-          checked: [{ label: "出前館", date: D }],
-          sourceIds: ["dc-top"],
+          checked: [{ label: "出前館", date: D }, { label: "出前館（キャンペーンの掲載を見直し）", date: PR }],
+          sourceIds: ["dc-top", "dc-top2"],
           latestNotice: true,
         },
         {
@@ -362,20 +370,20 @@ export const DEMAECAN_DECK: TrainingDeck = {
               cells: [
                 "配達代行 10%＋25%＋決済〜3%／自社配達 10%＋決済〜3%",
                 "Uber の配達パートナー35%／セルフ配達15%／お持ち帰り12%",
-                { text: "要確認", tone: "check" },
+                { text: "要確認（率は公式の発表に記載なし）", tone: "check" },
               ],
             },
             {
               head: "初期費用",
-              cells: ["0円（一部有料の場合あり）", { text: "初回の登録手数料あり（金額は要確認）", tone: "check" }, "登録費・初期費用0円（公式ページ記載）"],
+              cells: ["0円（一部有料の場合あり）", { text: "初回の登録手数料あり（金額は公式に記載なし）", tone: "check" }, "登録料・月額固定費なし（公式の発表）。初期費用0円（記録）"],
             },
             {
               head: "契約期間",
-              cells: ["1年の自動更新・違約金なし", { text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }],
+              cells: ["1年の自動更新・違約金なし", { text: "要確認（公式に記載なし）", tone: "check" }, "長期契約不要・解約手数料なし（公式の発表）"],
             },
             {
               head: "配達の方式",
-              cells: ["配達代行か自社配達を選ぶ（併用は原則不可）", "Uber の配達パートナー・セルフ配達（市ごとに要確認）・お持ち帰り", "Rocket Now が配る（対応エリアのみ）"],
+              cells: ["配達代行か自社配達を選ぶ（併用は原則不可）", "Uber の配達パートナー・セルフ配達（使えるかは市ごとに違う）・お持ち帰り", "Rocket Now が配る（46都道府県・420都市の対応エリアのみ）"],
             },
             {
               head: "端末の条件",
@@ -391,11 +399,12 @@ export const DEMAECAN_DECK: TrainingDeck = {
             { label: "出前館", date: D },
             { label: "Uber Eats", date: "2026-12-14" },
             { label: "Rocket Now", date: OTHER },
+            { label: "Rocket Now 公式の発表", date: PR },
           ],
-          sourceIds: ["dc-cost", "dc-faq", "ue-top", "ue-price", "rn-top"],
+          sourceIds: ["dc-cost", "dc-faq", "ue-top", "ue-price", "ue-signup", "rn-top", "rn-pr-bk", "rn-pr-area"],
           latestNotice: true,
           notes: [
-            "Rocket Now は、このアプリに記録した確認内容（2026-11-29）。今回は公式ページを開いて確かめ直せなかった",
+            "Rocket Now の端末・初期費用は、このアプリに記録した確認内容（2026-11-29）。登録料・月額固定費・解約手数料なしとエリアは運営会社の公式の発表（2026-12-15 確認）",
             "Wolt・menu は公式ページを開いて確かめられなかったので、表に入れていない",
           ],
         },
@@ -533,7 +542,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
             {
               say: "途中でやめたら違約金がかかりますか？",
               answer: "契約は1年の自動更新ですが、違約金も解約の費用もありません。",
-              check: "解約の手続きの締め日は要確認",
+              check: "解約の手続きの締め日は公式に記載なし（要確認）",
               sourceIds: ["dc-faq", "dc-cost"],
             },
             {
@@ -590,7 +599,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
           type: "donts",
           items: [
             { text: "「一番安い」「必ず売上が上がる」", why: "根拠がなく、公式にも書かれていない", instead: "「固定費がかからない」「配達のしかたを選べる」と事実で話す" },
-            { text: "「手数料0円です」とだけ言う", why: "キャンペーンは条件つき・3か月間。決済手数料の扱いも要確認", instead: "条件・期間・終わったあとの料金をセットで言う" },
+            { text: "「手数料0円です」とだけ言う", why: "キャンペーンは条件つき・3か月間。決済手数料の扱いは公式のキャンペーンの表に書かれていない", instead: "条件・期間・終わったあとの料金をセットで言う" },
             { text: "「スマホで受けられます」", why: "スマホでの利用は断られている", instead: "「iPad・Android か、借りるタブレットです」" },
             { text: "「配達代行と自社配達を両方使えます」", why: "併用は原則できない", instead: "「どちらか選び、あとから切り替えられます」" },
             { text: "「◯日から始められます」と約束する", why: "開始までの日数は公式に書かれていない", instead: "「申込のときに出前館に確かめてお伝えします」" },

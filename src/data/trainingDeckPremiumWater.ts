@@ -17,6 +17,11 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
     { id: "pw-maint", label: "プレミアムウォーター お手入れ方法（公式）", url: "https://premium-water.net/waterserver/maintenance/", checkedDate: D },
     { id: "pw-delivery", label: "プレミアムウォーター ワンウェイ宅配システム（公式）", url: "https://premium-water.net/reason/delivery/", checkedDate: D },
     { id: "pw-results", label: "プレミアムウォーターの実績（公式）", url: "https://premium-water.net/reason/actual-results/", checkedDate: D },
+    { id: "pw-faq-multi", label: "プレミアムウォーター よくあるご質問 法人プランで複数台の契約はできますか？（公式）", url: "https://faq.premium-water.net/answer/642d4c111dff57edd86181d9/", checkedDate: "2026-12-15" },
+    { id: "pw-faq-quote", label: "プレミアムウォーター よくあるご質問 見積書はもらえますか？（公式）", url: "https://faq.premium-water.net/answer/642d4c851dff57edd8619423/", checkedDate: "2026-12-15" },
+    { id: "pw-faq-cb", label: "プレミアムウォーター よくあるご質問 法人プランで乗り換えキャッシュバックプレゼントは適用されますか？（公式）", url: "https://faq.premium-water.net/answer/642b80f33199279fd14dc955/", checkedDate: "2026-12-15" },
+    { id: "pw-faq-office", label: "プレミアムウォーター よくあるご質問 オフィスや店舗でも利用できますか？（公式）", url: "https://faq.premium-water.net/answer/5f4491c73471ab0011eb2241/", checkedDate: "2026-12-15" },
+    { id: "pw-cleaning", label: "プレミアムウォーター 訪問クリーニングサービス（公式）", url: "https://premium-water.net/waterserver/maintenance/cleaning/", checkedDate: "2026-12-15" },
     { id: "pw-server", label: "プレミアムウォーター ウォーターサーバー一覧（公式）", url: "https://premium-water.net/waterserver/", checkedDate: D },
   ],
   summary: [
@@ -25,11 +30,10 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
     "置き場所・1か月に飲む量・支払い方法を先に確かめ、数字は==公式ページで最新==を見せながら話す。",
   ],
   toConfirm: [
-    "個人事業主（法人格のない事業者）が法人プランに申し込めるか（規約は「法人格を有する団体」に限ると書いている）",
-    "法人プランで「乗り換えキャッシュバック」や「新規申込者に天然水ボトル1本プレゼント」が使えるか（よくある質問の答えを開けなかった）",
-    "法人プランの複数台の契約・見積書の出し方（よくある質問の答えを開けなかった）",
-    "訪問クリーニングサービス・セルフクリーニングキットの料金",
-    "他社のウォーターサーバーの料金・契約期間（公式で確かめていない）",
+    "法人プランで「新規申込者に天然水ボトル1本プレゼント」が使えるか（公式に記載なし。乗り換えキャッシュバックは使える＝一部対象外のブランドなど条件あり）",
+    "乗り換えキャッシュバックの対象外のブランドなどの条件（キャンペーンページで最新を見る）",
+    "セルフクリーニングキットの料金（公式の通販ページを開けなかった。訪問クリーニングは11,000円・13,200円〈税込〉）",
+    "他社のウォーターサーバーの料金・契約期間（他社のことなので、各社の公式で確かめる）",
   ],
   checklist: [
     { id: "overview", label: "法人プランを「月額にサーバー代とお水2セット込み」と一言で言える", chapterId: "pw-overview" },
@@ -88,8 +92,8 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             {
               type: "note",
               tone: "info",
-              body: "法人プランの申込は「事業者（株式会社その他法人格を有する団体）」に限ると規約に書かれている。個人事業主のお店は、申込の前に必ず確かめる。",
-              sourceIds: ["pw-terms"],
+              body: "法人プランの申込は「事業者（株式会社その他法人格を有する団体）」に限ると規約に書かれている。法人格のない個人事業主のお店は法人プランの対象外で、公式ページも「法人の方以外は別のプランを」と案内している（個人の申込でほかのプランを使う）。",
+              sourceIds: ["pw-terms", "pw-corp"],
             },
           ],
         },
@@ -124,7 +128,7 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             { icon: "clock", title: "休止は5営業日前まで", body: "お水を止めたいときは、次の配送予定日の5営業日前（北海道は6営業日前）までに連絡する", sourceIds: ["pw-terms"] },
             { icon: "yen", title: "休んでも月額はかかる", body: "休止・停止の月も月額基本料金はかかる。届かなかった月の無料のお水は翌月に繰り越せない", sourceIds: ["pw-terms"] },
             { icon: "x", title: "受け取れないと手数料", body: "不在で保管期限が切れたなど、お店の都合で返送されると配送事務手数料（お水1セット1,100円・サーバー1台5,500円、税込）", sourceIds: ["pw-terms", "pw-price"] },
-            { icon: "shield", title: "お手入れは日々の分だけ", body: "専門メンテナンスは不要。もっと徹底したいときはセルフクリーニングキットや訪問クリーニングもある（料金は要確認）", sourceIds: ["pw-maint"] },
+            { icon: "shield", title: "お手入れは日々の分だけ", body: "専門メンテナンスは不要。もっと徹底したいときはセルフクリーニングキット（料金は要確認）や訪問クリーニング（11,000円か13,200円・税込、平日のみ、約60分、沖縄は対象外）もある", sourceIds: ["pw-maint", "pw-cleaning"] },
           ],
         },
         {
@@ -374,7 +378,8 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
         {
           type: "note",
           tone: "info",
-          body: "キャンペーン（乗り換えキャッシュバック・新規申込者へのボトルプレゼントなど）が法人プランに使えるかは、公式で確かめられなかった。申込のときにキャンペーンデスクに確かめる。",
+          body: "乗り換えキャッシュバックは法人プランでも使える（一部対象外のブランドなど条件あり）と公式のよくある質問にある。新規申込者へのボトルプレゼントが法人プランに使えるかは公式に記載がないので、申込のときにキャンペーンデスクに確かめる。サーバーは2台以上も契約でき（法人プランの申込ページでは1台ずつ申し込む）、見積書はキャンペーンデスクに電話で頼めば出してもらえる。",
+          sourceIds: ["pw-faq-cb", "pw-faq-multi", "pw-faq-quote"],
         },
       ],
     },
@@ -396,10 +401,10 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
           columns: ["項目", "プレミアムウォーター法人プラン", "ペットボトルを買う", "水道につなぐ浄水型"],
           rows: [
             { head: "お水", cells: ["採水地で詰めた非加熱処理の天然水", "買う商品による", "水道水をろ過したもの"] },
-            { head: "冷水・温水", cells: ["サーバーからすぐ出る", "冷蔵庫・ポットが別にいる", { text: "機種による（要確認）", tone: "check" }] },
-            { head: "手間", cells: ["届いたボトルを差すだけ。空きボトルは返送不要", "買い出し・持ち運び・片付け", "ボトルの交換なし（工事の有無は要確認）"] },
+            { head: "冷水・温水", cells: ["サーバーからすぐ出る", "冷蔵庫・ポットが別にいる", { text: "会社・機種ごとに違う（各社の公式で確かめる）", tone: "check" }] },
+            { head: "手間", cells: ["届いたボトルを差すだけ。空きボトルは返送不要", "買い出し・持ち運び・片付け", { text: "ボトルの交換なし（工事の有無は会社ごとに違う＝各社の公式で確かめる）", tone: "check" }] },
             { head: "置き場所", cells: ["サーバー＋ボトルの箱", "買い置きの場所", "サーバー（水道の近く）"] },
-            { head: "契約", cells: ["最低利用期間2年", { text: "なし", tone: "muted" }, { text: "会社による（要確認）", tone: "check" }] },
+            { head: "契約", cells: ["最低利用期間2年", { text: "なし", tone: "muted" }, { text: "会社ごとに違う（各社の公式で確かめる）", tone: "check" }] },
           ],
           highlightCol: 1,
           checked: [{ label: "プレミアムウォーター", date: D }],
@@ -579,8 +584,8 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             {
               say: "掃除や手入れが大変そう。",
               answer: "専門のメンテナンスはいらず、日々のお手入れだけで使えると公式に書かれています。もっと徹底したいときは、セルフクリーニングキットや訪問クリーニングもあります。",
-              check: "クリーニングの料金は要確認",
-              sourceIds: ["pw-maint"],
+              check: "訪問クリーニングは11,000円か13,200円（税込）。セルフクリーニングキットの料金は要確認",
+              sourceIds: ["pw-maint", "pw-cleaning"],
             },
             {
               say: "電気代がかかるのでは？",
@@ -590,9 +595,9 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             },
             {
               say: "個人でやっているお店だけど申し込める？",
-              answer: "法人プランは、規約では法人格のある事業者に限ると書かれています。個人事業主の場合は申し込めるかを確かめてからご案内します。",
-              check: "法人格の有無（個人事業主は要確認）",
-              sourceIds: ["pw-terms"],
+              answer: "法人プランは、規約で法人格のある事業者に限ると書かれていて、公式ページも「法人の方以外は別のプランを」と案内しています。個人のお申込みでほかのプランを使う形になります。",
+              check: "法人格の有無（法人格がなければ法人プランは使えない。請求書払いも法人の申込だけ）",
+              sourceIds: ["pw-terms", "pw-corp", "pw-faq-office"],
             },
             {
               say: "請求書で払える？",
@@ -622,7 +627,7 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             { text: "「休めばお金はかかりません」", why: "休止・停止の月も月額基本料金はかかる", instead: "「お休みの月も月額はかかります」" },
             { text: "「業界No.1だから間違いない」", why: "1位の調査には会社と時期の条件がある。調査を言わない言い切りは誤解を生む", instead: "「◯◯社の◯年の調査でシェア1位と公式に書かれています」と出どころを言う" },
             { text: "「どこよりも安い」", why: "他社の料金を公式で確かめていない", instead: "手間がどう減るか、毎月いくらかを事実で話す" },
-            { text: "「個人事業主でも大丈夫です」と言い切る", why: "規約は法人格のある事業者に限ると書いている", instead: "「確かめてからご案内します」" },
+            { text: "「個人事業主でも大丈夫です」と言い切る", why: "規約は法人格のある事業者に限ると書いている", instead: "「法人プランは法人格のある事業者向けです。個人のお申込みでほかのプランをご案内します」" },
           ],
         },
       ],
@@ -642,7 +647,7 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
           groups: [
             {
               title: "申込の条件",
-              items: ["法人格のある事業者か（個人事業主は要確認）", "沖縄県ではないか", "北海道・青森・秋田・岩手なら送料1セット220円（税込）を伝える"],
+              items: ["法人格のある事業者か（法人格がない個人事業主は法人プランの対象外＝個人の申込でほかのプランを使う）", "沖縄県ではないか", "北海道・青森・秋田・岩手なら送料1セット220円（税込）を伝える"],
             },
             {
               title: "置き場所と量",

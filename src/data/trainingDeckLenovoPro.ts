@@ -11,6 +11,8 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
   sources: [
     { id: "lp-benefits", label: "Lenovo Pro 法人専用ストアの特典・よくある質問（公式）", url: "https://www.lenovo.com/jp/ja/business/benefits/", checkedDate: D },
     { id: "lp-first", label: "Lenovo Pro デビューキャンペーン（初回購入・公式）", url: "https://www.lenovo.com/jp/ja/d/deals/lenovopro-firstpurchase/", checkedDate: D },
+    { id: "lp-lease", label: "Lenovo Pro リース（お申し込み手順・公式）", url: "https://www.lenovo.com/jp/ja/lenovopro/news/lease/", checkedDate: "2026-12-15" },
+    { id: "lp-reg", label: "Lenovo Pro 会員無料登録（会員登録の流れ・公式）", url: "https://www.lenovo.com/jp/ja/lenovopro/registration-bf2/", checkedDate: "2026-12-15" },
     { id: "lp-terms", label: "Lenovo 販売規約（法人のお客様・公式）", url: "https://www.lenovo.com/jp/ja/selling-agreement/direct", checkedDate: D },
   ],
   summary: [
@@ -19,9 +21,9 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
     "営業がすすめるのは「登録」まで。買うかどうかはお店が決め、価格やキャンペーンは==公式ページで最新==を見せる。",
   ],
   toConfirm: [
-    "登録のときに入れる情報（法人番号の要否・個人事業主の場合の入れ方）と、登録できる会社の規模の条件",
+    "登録のときに入れる情報のうち、法人番号の要否・個人事業主の場合の入れ方・会社の規模の条件（公式の案内は「メールアドレスや会社名を入力」まで。登録フォームのページは開けなかった）",
     "自社経由で登録するときの担当者番号（紹介コード）の入れ方と、最新のキャンペーンコードの有無",
-    "後払い・リースの審査の条件と、使える支払い方法の最新の一覧",
+    "後払いの条件と、使える支払い方法の最新の一覧（販売規約は「クレジットカード、銀行振込など、注文時点で利用可能な方法」とだけ書いている。リースの審査の基準は公式に記載なし）",
     "送料無料・まとめ買い割引・ポイントの付き方の細かい条件（公式は「時期や製品によって異なる」とだけ書いている）",
     "家電量販店・他社の法人ストアの価格（公式で確かめていない）",
   ],
@@ -271,11 +273,11 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
           steps: [
             { title: "予定を聞く", body: "パソコンの台数・古さ・買い替えや増設の予定を聞く", who: "営業", days: "商談のとき" },
             { title: "無料で登録", body: "Lenovo Pro の公式ページの「今すぐ無料登録」から登録する", who: "お店", days: "その場で" },
-            { title: "クーポンを受け取る", body: "初回購入のクーポンがメールで届く。届かないときは窓口へ", who: "Lenovo", days: "要確認" },
+            { title: "クーポンを受け取る", body: "初回購入のクーポンがメールで届く。届かないときは営業担当者か専用窓口（0120-148-333）・チャットへ", who: "Lenovo", days: "登録のあと（日数は公式に記載なし）" },
             { title: "必要なときに買う", body: "ログインして会員価格で注文。会計のときにクーポンを入れる", who: "お店", days: "必要になったとき" },
           ],
-          note: "登録で入れる項目（法人番号の要否など）は公式ページで確かめられなかった（要確認）",
-          sourceIds: ["lp-benefits", "lp-first"],
+          note: "登録画面でメールアドレスや会社名などを入れて送ると、Lenovo Pro からメールが届き、その案内に従って登録を終える（公式の案内）。法人番号の要否など細かい項目は公式で確かめられなかった（要確認）",
+          sourceIds: ["lp-benefits", "lp-first", "lp-reg"],
         },
         {
           type: "table",
@@ -319,12 +321,15 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
           columns: ["項目", "購入", "リース", "レンタル"],
           rows: [
             { head: "向いている場面", cells: ["長く使う", "最初の出費をおさえたい", "短い期間・試しに使う"] },
-            { head: "Lenovo Pro で", cells: [{ text: "できる", tone: "good" }, { text: "できる（条件・審査あり）", tone: "good" }, { text: "要確認", tone: "check" }] },
-            { head: "払い方", cells: ["カード・銀行振込・後払いなど", "毎月払う", { text: "要確認", tone: "check" }] },
+            { head: "Lenovo Pro で", cells: [{ text: "できる", tone: "good" }, { text: "できる（条件・審査あり）", tone: "good" }, { text: "公式に記載なし（公式は「購入・リースに対応」と案内）", tone: "check" }] },
+            { head: "払い方", cells: ["カード・銀行振込・後払いなど", "毎月払う", { text: "—", tone: "muted" }] },
           ],
-          checked: [{ label: "Lenovo Pro", date: D }],
-          sourceIds: ["lp-benefits", "lp-terms"],
-          notes: ["タブレットは無料の貸出で試せる（使い心地・ソフトの動きの確認用）"],
+          checked: [{ label: "Lenovo Pro", date: "2026-12-15" }],
+          sourceIds: ["lp-benefits", "lp-terms", "lp-lease"],
+          notes: [
+            "タブレットは無料の貸出で試せる（使い心地・ソフトの動きの確認用）",
+            "リースの申込：コールセンターに電話かチャットでリース希望と伝える → 営業担当と機種を決める（契約期間に合わせた「プレミアサポート＋翌営業日オンサイト修理」の申込が必須）→ レノボか提携パートナー企業が審査 → 結果と手続きを営業担当が案内",
+          ],
         },
         {
           type: "table",
@@ -333,9 +338,9 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
           rows: [
             { head: "価格", cells: ["非会員向け価格", "会員価格（ランクで最大3〜5%OFF）"] },
             { head: "初回の割引", cells: [{ text: "なし", tone: "muted" }, "1台あたり5,000円OFF（2027年1月14日まで）"] },
-            { head: "ポイント", cells: [{ text: "要確認", tone: "check" }, "全オーダーで付与"] },
-            { head: "相談の窓口", cells: [{ text: "要確認", tone: "check" }, "専任担当者・プレミアムサポート"] },
-            { head: "中古パソコンの買い取り", cells: [{ text: "要確認", tone: "check" }, "1台につき5,000円増額"] },
+            { head: "ポイント", cells: [{ text: "公式に記載なし（要確認）", tone: "check" }, "全オーダーで付与"] },
+            { head: "相談の窓口", cells: [{ text: "公式に記載なし（要確認）", tone: "check" }, "専任担当者・プレミアムサポート"] },
+            { head: "中古パソコンの買い取り", cells: [{ text: "公式に記載なし（要確認）", tone: "check" }, "1台につき5,000円増額"] },
             { head: "費用", cells: ["—", "登録・年会費0円"] },
           ],
           highlightCol: 2,
@@ -368,11 +373,11 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
           lead: "家電量販店や他社のストアの価格・特典は公式で確かめていないので「要確認」",
           columns: ["項目", "Lenovo Pro", "家電量販店", "個人向けのオンラインストア"],
           rows: [
-            { head: "会員の費用", cells: ["0円", { text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }] },
-            { head: "法人向けの価格", cells: ["1台から会員価格", { text: "要確認", tone: "check" }, { text: "なし（個人向け）", tone: "muted" }] },
-            { head: "相談", cells: ["専任担当者（電話・チャット）", "店頭の店員", { text: "要確認", tone: "check" }] },
-            { head: "仕事向けの支払い", cells: ["後払い・リース（条件・審査あり）", { text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }] },
-            { head: "実物を見る", cells: ["タブレットは無料貸出あり", "店頭で見られる", { text: "要確認", tone: "check" }] },
+            { head: "会員の費用", cells: ["0円", { text: "店ごとに違う（要確認）", tone: "check" }, { text: "店ごとに違う（要確認）", tone: "check" }] },
+            { head: "法人向けの価格", cells: ["1台から会員価格", { text: "店ごとに違う（要確認）", tone: "check" }, { text: "なし（個人向け）", tone: "muted" }] },
+            { head: "相談", cells: ["専任担当者（電話・チャット）", "店頭の店員", { text: "店ごとに違う（要確認）", tone: "check" }] },
+            { head: "仕事向けの支払い", cells: ["後払い・リース（条件・審査あり）", { text: "店ごとに違う（要確認）", tone: "check" }, { text: "店ごとに違う（要確認）", tone: "check" }] },
+            { head: "実物を見る", cells: ["タブレットは無料貸出あり", "店頭で見られる", { text: "店ごとに違う（要確認）", tone: "check" }] },
           ],
           highlightCol: 1,
           checked: [{ label: "Lenovo Pro", date: D }],
@@ -522,7 +527,7 @@ export const LENOVO_PRO_DECK: TrainingDeck = {
             {
               say: "個人でやっているお店でも登録できる？",
               answer: "Lenovo Pro は個人事業主も対象と公式に書かれています。仕事でパソコンを使うなら登録できます。",
-              check: "登録で入れる項目は要確認",
+              check: "登録はメールアドレスや会社名などを入れる。法人番号の要否など細かい項目は要確認（公式で確かめられず）",
               sourceIds: ["lp-benefits"],
             },
             {

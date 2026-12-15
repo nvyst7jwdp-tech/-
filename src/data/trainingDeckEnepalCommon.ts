@@ -44,6 +44,18 @@ export const EP_SOURCES: DeckSource[] = [
     url: "https://enepal.co.jp/wp/wp-content/uploads/2026/11/enepal_yakkan_bessatsu_20261201-1.pdf",
     checkedDate: EP_D,
   },
+  {
+    id: "ep-confirm",
+    label: "パルパワー 重要事項説明書 2026年11月1日改定（公式PDF）",
+    url: "https://enepal.co.jp/wp/wp-content/uploads/2025/03/confirm_enepal_palpower_20261101.pdf",
+    checkedDate: "2026-12-15",
+  },
+  {
+    id: "ep-gas-kanto",
+    label: "パルパワー ガス 料金表（関東）2026年11月27日改定（公式PDF）",
+    url: "https://enepal.co.jp/wp/wp-content/uploads/2026/11/%E3%80%90%E3%82%A8%E3%83%8D%E3%83%91%E3%83%AB%E3%80%91%E6%96%99%E9%87%91%E8%A1%A8%EF%BC%88%E9%96%A2%E6%9D%B1%EF%BC%8920261127.pdf",
+    checkedDate: "2026-12-15",
+  },
 ];
 
 export const EP_AREA_IDS = ["ep-hokkaido", "ep-tohoku", "ep-kanto", "ep-chubu", "ep-hokuriku", "ep-kansai", "ep-chugoku", "ep-shikoku", "ep-kyushu"];
@@ -255,12 +267,12 @@ export const EP_APPLY_STEPS: DeckBlock = {
   steps: [
     { title: "検針票を用意", body: "当月を含む12か月以内に届いた「電気ご使用量のお知らせ（検針票）」を用意する", who: "お店", days: "その場" },
     { title: "申込", body: "申込フォーム（24時間受付）か電話（カスタマーセンター 平日10時〜18時）。申込用紙への記入でも申し込める", who: "お店・営業", days: "その場" },
-    { title: "契約の確認", body: "エネパルから連絡があり、契約の中身を確かめる", who: "エネパル", days: "要確認" },
-    { title: "切り替え", body: "送配電の会社の手続きが終わったあと、エネパルが決めた日から電気が届く。工事費・立ち会いは原則なし", who: "エネパル", days: "要確認" },
+    { title: "契約の確認", body: "エネパルから連絡があり、契約の中身を確かめる", who: "エネパル", days: "申込のあと" },
+    { title: "切り替え", body: "申込の受付のあと、メーターの取り替えなど必要な手続きが終わってから、エネパルが決めた日（供給開始予定日）から電気が届く。工事費・立ち会いは原則なし", who: "エネパル", days: "手続きが終わったあと" },
     { title: "使い始め", body: "契約後に届く「申込確認書」でマイページに登録し、料金・使用量を確かめる", who: "お店", days: "開始後" },
   ],
-  note: "申込から切り替わるまでの日数は公式に書かれていない（要確認）。スマートメーターでない場合はメーターの交換作業がある（原則無料）",
-  sourceIds: ["ep-apply", "ep-faq", "ep-top", "ep-terms"],
+  note: "申込から切り替わるまでの日数は公式に書かれていない（要確認：重要事項説明書は「手続きが完了した後の日であって、当社が定める日」とだけ書いている）。スマートメーターでない場合はメーターの交換作業がある（原則無料）",
+  sourceIds: ["ep-apply", "ep-faq", "ep-top", "ep-terms", "ep-confirm"],
 };
 
 export const EP_PREPARE_POINTS: DeckBlock = {
@@ -327,14 +339,14 @@ export const EP_COMPARE_TABLE: DeckBlock = {
   rows: [
     { head: "電気を届ける線", cells: ["地域の送配電の会社", "地域の送配電の会社", "地域の送配電の会社"] },
     { head: "単価", cells: ["地域・プランごとに公開（料金表）", { text: "検針票と大手電力の公式で確認", tone: "check" }, { text: "その会社の公式で確認", tone: "check" }] },
-    { head: "毎月変わる部分", cells: ["電源調達調整費（市場価格で変わる調達調整費を含む）", { text: "燃料費調整額など（要確認）", tone: "check" }, { text: "要確認", tone: "check" }] },
-    { head: "契約期間・解約", cells: ["1年・3年・5年（プランで違う）", { text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }] },
-    { head: "動力（低圧電力）", cells: ["あり（基本料金を割引）", "今の契約を確認", { text: "家庭向けで動力がない場合あり（要確認）", tone: "check" }] },
-    { head: "電気以外", cells: ["ガスのセット値引、店舗向けサポートパック", { text: "要確認", tone: "check" }, "ポイント還元（要確認）"] },
+    { head: "毎月変わる部分", cells: ["電源調達調整費（市場価格で変わる調達調整費を含む）", { text: "燃料費調整額など（検針票と公式で確認）", tone: "check" }, { text: "その会社の公式で確認", tone: "check" }] },
+    { head: "契約期間・解約", cells: ["1年・3年・5年（プランで違う）", { text: "今の契約を確認", tone: "check" }, { text: "その会社の公式で確認", tone: "check" }] },
+    { head: "動力（低圧電力）", cells: ["あり（基本料金を割引）", "今の契約を確認", { text: "家庭向けで動力がない会社もある（その会社の公式で確認）", tone: "check" }] },
+    { head: "電気以外", cells: ["ガスとセットでガスの基本料金を値引き（電気セット割）、店舗向けサポートパック", { text: "今の契約を確認", tone: "check" }, { text: "ポイント還元など（その会社の公式で確認）", tone: "check" }] },
   ],
   highlightCol: 1,
   checked: CHECKED,
-  sourceIds: ["ep-top", "ep-kanto", "ep-procure"],
+  sourceIds: ["ep-top", "ep-kanto", "ep-procure", "ep-gas-kanto"],
   notes: ["ほかの電気の会社の数字は、この資料では公式で確かめていないので書いていない"],
 };
 
@@ -357,10 +369,10 @@ export const EP_STRENGTH_PLANS: EpStrength = {
 };
 export const EP_STRENGTH_POWER: EpStrength = {
   what: "動力の基本料金を割引",
-  why: "動力は電力量料金が安い分、基本料金が高め。パルパワーはその基本料金を割り引き、ガスとセットならさらに値引き",
+  why: "動力は電力量料金が安い分、基本料金が高め。パルパワーはその基本料金を割り引く。ガス（パルパワーガス T）もセットにすると、ガスの基本料金が「電気セット割」の料金になる",
   pitch: "「業務用エアコンや冷蔵庫の動力は基本料金が大きいので、そこを下げられます」",
-  evidence: "電気サービスのページ「基本料金の割引でおトク」「セットでさらにおトクに」、各エリアの料金ページ",
-  sourceIds: ["ep-top", "ep-kanto"],
+  evidence: "電気サービスのページ「基本料金の割引でおトク」「セットでさらにおトクに」、各エリアの料金ページ、ガス料金表（関東）の電気セット割",
+  sourceIds: ["ep-top", "ep-kanto", "ep-gas-kanto"],
 };
 export const EP_STRENGTH_DEFER: EpStrength = {
   what: "夏・冬の請求をならす支払繰延",
@@ -525,9 +537,9 @@ export function buildEnepalDeck(c: EnepalDeckConfig): TrainingDeck {
                 "沖縄・離島を除く全国9エリアで、エリアごとの料金表を公開している",
                 "照明や一般的な電化製品は「スタンダード・プレミアム・ライト」、店舗用エアコン・業務用冷蔵庫・自動ドアなどは「動力」",
                 "申込用紙に記入するだけで、工事費や立ち会いは原則いらない",
-                "ガスと電気をセットで申し込むと、基本料金をさらに値引き",
+                "ガスと電気をセットで申し込むと、ガスの基本料金が「電気セット割」の料金になる（例：関東の料金表A 863円55銭→772円65銭。ガスは関東・中部・関西）",
               ],
-              sourceIds: ["ep-top", "ep-bessatsu"],
+              sourceIds: ["ep-top", "ep-bessatsu", "ep-gas-kanto"],
             },
           ],
           right: [{ type: "points", title: `${c.bandName}で押さえること`, items: c.overview.bandPoints, sourceIds: ["ep-kanto", "ep-fare"] }],
@@ -684,8 +696,8 @@ export function buildEnepalDeck(c: EnepalDeckConfig): TrainingDeck {
 
 /** どの区分でも商談前に確かめること（公式で確かめられなかったもの） */
 export const EP_TO_CONFIRM_COMMON = [
-  "申込から切り替わるまでの日数（公式に書かれていない）",
-  "社内の区分名（〜500／〜1000／〜1500KWH以上・動力：一律）の決め方（エネパルの公式の料金表に使用量ごとのプランはない）",
-  "ガスとセットにしたときの電気の基本料金の値引きの額（公式は「さらにお値引き」とだけ書いている）",
+  "申込から切り替わるまでの日数（公式に記載なし。重要事項説明書は「手続きが完了した後の、当社が定める日」とだけ書いている）",
+  "社内の区分名（〜500／〜1000／〜1500KWH以上・動力：一律）の決め方（社内。エネパルの公式の料金表に使用量ごとのプランはない）",
+  "ガスとセットにするときは、お店のエリアのガス料金表（関東・中部・関西）で「電気セット割適用後料金表②」の基本料金を確かめる（セット割は契約のときにしか申し込めない）",
   "今の電気の会社の単価・解約金（お店の検針票と、その会社の公式で確かめる）",
 ];

@@ -24,6 +24,9 @@ export const RE_GUIDE_DECK: TrainingDeck = {
   sources: [
     ...FD_COMMON_SOURCES,
     { id: "rg-inv", label: "RE-Guide 収益物件の売却査定（公式）", url: "https://www.re-guide.jp/assess/investment/", checkedDate: D },
+    { id: "rg-company", label: "株式会社ウェイブダッシュ 会社概要（公式）", url: "https://www.wavedash.co.jp/company/", checkedDate: "2026-12-15" },
+    { id: "rg-privacy", label: "株式会社ウェイブダッシュ 個人情報の取り扱いについて（公式）", url: "https://www.wavedash.co.jp/company/privacy.html", checkedDate: "2026-12-15" },
+    { id: "rg-lease", label: "RE-Guide 賃料一括査定（公式）", url: "https://www.re-guide.jp/lease/", checkedDate: "2026-12-15" },
     { id: "rg-qa", label: "RE-Guide 不動産売却Q&A（公式）", url: "https://www.re-guide.jp/assess/docs/qa/", checkedDate: D },
   ],
   summary: [
@@ -32,9 +35,8 @@ export const RE_GUIDE_DECK: TrainingDeck = {
     "頼んだ会社から連絡が来る。紹介の前に==本人の同意==をもらい、頼む数は本人と決める。",
   ],
   toConfirm: [
-    "運営会社ウェイブダッシュの会社情報・個人情報の取り扱いの中身（公式の会社ページを開けなかった）",
-    "地方で何社まで頼めるか（地域によって参加している会社の数が違う）",
-    "申込フォームで机上査定（簡易査定）を選べるか、その書き方（公式のトップページには書かれていない）",
+    "地方で何社まで頼めるか（地域によって参加している会社の数が違う。地域ごとの社数は公式に記載なし。フォームで確かめる）",
+    "申込フォームで机上査定（簡易査定）を選べるか、その書き方（公式のトップページ・Q&A に記載なし）",
     "私たちから紹介したときの申込の方法と、紹介が成立したと見なされる条件",
   ],
   checklist: [
@@ -75,9 +77,10 @@ export const RE_GUIDE_DECK: TrainingDeck = {
                 "参加しているのは独自の審査を通った会社だけ。プロの目で日々サービスをチェックしていると案内している",
                 "以前の名前は「SBI不動産一括査定」。2006年に SBI不動産ガイドとして始まった",
                 "入力フォームは Yahoo! JAPAN ID からユーザー情報を引き継げる",
-                "運営は株式会社ウェイブダッシュ。大手から地域密着の会社まで、全国の不動産会社と提携している",
+                "運営は株式会社ウェイブダッシュ（本社は東京都千代田区霞が関、設立1990年2月、資本金1億円）。大手から地域密着の会社まで、全国の不動産会社と提携している",
+                "ウェイブダッシュの個人情報保護方針では、本人の承諾がある場合と法令に基づく場合のほかは、個人情報を第三者に開示・提供しないとしている（査定を頼んだ会社には承諾のうえで渡る）",
               ],
-              sourceIds: ["fdc-rg-top"],
+              sourceIds: ["fdc-rg-top", "rg-company", "rg-privacy"],
             },
           ],
           right: [
@@ -194,7 +197,7 @@ export const RE_GUIDE_DECK: TrainingDeck = {
           items: [
             { icon: "x", title: "持ち主でない", body: "持ち主（売る権限のある人）でないと頼めない" },
             { icon: "phone", title: "連絡を受けたくない", body: "頼んだ会社から電話・メールが来る。10社に頼めば連絡も増える" },
-            { icon: "map", title: "参加会社が少ない地域", body: "地域によっては頼める会社が少ないことがある（要確認）" },
+            { icon: "map", title: "参加会社が少ない地域", body: "地域によっては頼める会社が少ないことがある（地域ごとの社数は公式に記載なし＝要確認）" },
             { icon: "x", title: "売る気がない", body: "興味だけの入力はしない" },
           ],
         },
@@ -262,10 +265,10 @@ export const RE_GUIDE_DECK: TrainingDeck = {
           rows: [
             { head: "不動産一括査定", cells: ["マンション・一戸建て・土地など", "複数社の査定額と根拠"] },
             { head: "収益物件の売却査定", cells: ["ワンルーム・マンション一棟・アパート一棟", "最新の査定額とプロの意見（売り時・売り方の考え）"] },
-            { head: "賃料査定", cells: ["貸すことを考えている物件", "貸したときの家賃の目安（中身は要確認）"] },
+            { head: "賃料査定", cells: ["貸すことを考えている物件", "貸したときの家賃を、複数の会社に無料でまとめて査定してもらえる（RE-Guide賃料一括査定。旧SBI賃料一括査定）"] },
           ],
-          checked: [{ label: "RE-Guide", date: D }],
-          sourceIds: ["fdc-rg-top", "rg-inv"],
+          checked: [{ label: "RE-Guide", date: "2026-12-15" }],
+          sourceIds: ["fdc-rg-top", "rg-inv", "rg-lease"],
         },
         FD_SELL_METHODS,
         FD_CONTRACT_TYPES,
@@ -422,7 +425,7 @@ export const RE_GUIDE_DECK: TrainingDeck = {
             {
               say: "家に来られるのは抵抗がある。",
               answer: "まず物件の情報と周りの取引事例で出す簡易査定で目安を知り、納得できた会社だけに現地を見てもらう進め方ができます。",
-              check: "申込のときに簡易査定の希望を伝えられるかは要確認",
+              check: "申込フォームで簡易査定を選べるかは公式に記載なし（要確認）。来てほしくないことは連絡が来たときに会社へ伝える",
               sourceIds: ["fdc-rg-price"],
             },
             {

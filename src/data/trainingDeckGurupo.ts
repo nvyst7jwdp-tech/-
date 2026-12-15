@@ -1,9 +1,11 @@
 // ぐるポ（prod-2-1）の研修スライド（資料型）。表示は TrainingDeckBlocks.tsx。
 // 数字はすべて運営の株式会社OGAの公式サイト（ぐるポの紹介・お店向け・メンバー・利用規約）で 2026-12-14 に確かめたもの。
 // 永年無料の枠の対象・ポイント配布の費用は公式に「個別に案内」とあるので「要確認」。
+// 2026-12-15 に公式（お店向けページ・利用規約〈2026-11-12 改定〉・OGA トップ）を見直した。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
 const D = "2026-12-14";
+const D2 = "2026-12-15";
 
 export const GURUPO_DECK: TrainingDeck = {
   productId: "prod-2-1",
@@ -13,6 +15,7 @@ export const GURUPO_DECK: TrainingDeck = {
     { id: "oga-top", label: "株式会社OGA 公式サイト（会社情報・料金）", url: "https://openguild.jp/", checkedDate: D },
     { id: "oga-members", label: "株式会社OGA メンバー（ビジネス利用）（公式）", url: "https://openguild.jp/members/index.html", checkedDate: D },
     { id: "oga-terms", label: "株式会社OGA 利用規約（公式）", url: "https://openguild.jp/terms/index.html", checkedDate: D },
+    { id: "oga-terms2", label: "株式会社OGA 利用規約 第6条 料金と支払い（公式・2026-11-12 改定版）", url: "https://openguild.jp/terms/index.html", checkedDate: D2 },
   ],
   summary: [
     "来店が確かめられたお客さんだけが記録を残せるグルメSNS。お店は==掲載のみなら0円==から始められる。",
@@ -20,11 +23,12 @@ export const GURUPO_DECK: TrainingDeck = {
     "永年無料の枠は==運営が個別に指定したお店==が対象。「条件を満たせば無料」とは言わない。",
   ],
   toConfirm: [
-    "永年無料の枠の対象・条件（公式に「当社が個別に指定した事業者」「取材の際に説明」とあり、中身は公開されていない）",
+    "永年無料の枠の対象・条件（公式に「当社が個別に指定したお店・事業者」「条件は申込書に記載」「取材の際に説明」とあり、中身は公開されていない）",
+    "永年無料の枠で初期費用11,000円も無料になるか（公式は「月額料金を無料とする枠」とだけ書いている）",
     "ポイント配布にかかる費用（公式に「取材の際に説明」とある）",
-    "掲載のみプランで使える範囲（公式にくらべる一覧がない）",
+    "掲載のみプランで、記録への返信・今日のおすすめ・ポイントが使えるか（公式は「取材記事・店舗ページの掲載だけを行うプラン」とだけ書いている）",
     "取材そのものに費用がかかるか（公式に書かれていない）",
-    "有料オプションの中身と料金（公式に「事前に表示する」とだけある）",
+    "有料オプションの中身と料金（公式に「提供する場合は内容と料金をあらかじめ表示する」とだけある。2026-12-15 時点でお店向けページに有料オプションの表示はない）",
   ],
   checklist: [
     { id: "overview", label: "ぐるポを「来店確認つきのグルメSNS。掲載のみ0円から」と一言で言える", chapterId: "gp-overview" },
@@ -147,7 +151,7 @@ export const GURUPO_DECK: TrainingDeck = {
             { title: "特典を決める", body: "ポイントと交換する特典はお店が自由に決める（大盛り・裏メニュー・優先予約など）" },
             { title: "お客さんが交換", body: "交換した特典は「チケット」になり、お客さんがお店で見せて使う" },
           ],
-          note: "ポイント配布の費用は、取材のときに説明されると公式にある（要確認）。口コミや高評価と引き換えにする特典は作れない",
+          note: "ポイント配布の費用は、取材のときに説明されると公式にある（要確認：金額は公式に記載なし）。口コミや高評価と引き換えにする特典は作れない",
           sourceIds: ["gp-shop", "gp-user"],
         },
       ],
@@ -171,8 +175,8 @@ export const GURUPO_DECK: TrainingDeck = {
             { head: "月額", cells: [{ text: "0円", tone: "good" }, "3,300円（税込）"] },
             { head: "初期費用", cells: [{ text: "0円", tone: "good" }, "11,000円（税込）"] },
             { head: "できること", cells: ["お店のページの掲載", "記録への返信・今日のおすすめの投稿・ポイント配布"] },
-            { head: "掲載のみで使える範囲", cells: [{ text: "公式に一覧なし（要確認）", tone: "check" }, { text: "—", tone: "muted" }] },
-            { head: "ポイント配布の費用", cells: [{ text: "—", tone: "muted" }, { text: "取材のときに説明（要確認）", tone: "check" }] },
+            { head: "掲載のみで使える範囲", cells: [{ text: "取材記事・店舗ページの掲載だけ（公式）。返信・投稿・ポイントが使えるかは公式に記載なし", tone: "check" }, { text: "—", tone: "muted" }] },
+            { head: "ポイント配布の費用", cells: [{ text: "—", tone: "muted" }, { text: "取材のときに説明（金額は公式に記載なし）", tone: "check" }] },
             { head: "契約", cells: [{ text: "—", tone: "muted" }, "1か月ごとの自動更新・いつでも解約"] },
           ],
           highlightCol: 2,
@@ -267,8 +271,8 @@ export const GURUPO_DECK: TrainingDeck = {
           type: "steps",
           steps: [
             { title: "フォームで申込", body: "店名と連絡先を入れる", who: "お店", days: "約3分" },
-            { title: "取材を受ける", body: "OGAパートナーがお店を訪ね、お店のことを聞いて使い方を説明する。ポイント配布の費用もここで説明", who: "OGAパートナー", days: "要確認" },
-            { title: "アカウントが届く", body: "スマホでログインし、写真とメニューを確かめれば完了", who: "お店", days: "要確認" },
+            { title: "取材を受ける", body: "OGAパートナーがお店を訪ね、お店のことを聞いて使い方を説明する。ポイント配布の費用もここで説明", who: "OGAパートナー", days: "公式に記載なし" },
+            { title: "アカウントが届く", body: "スマホでログインし、写真とメニューを確かめれば完了", who: "お店", days: "公式に記載なし" },
           ],
           note: "アプリの「お店を登録する」から、スマホだけで登録することもできる。取材からアカウントが届くまでの日数は公式に書かれていない",
           sourceIds: ["gp-shop"],
@@ -305,13 +309,13 @@ export const GURUPO_DECK: TrainingDeck = {
           rows: [
             { head: "費用", cells: [{ text: "0円", tone: "good" }, "月額3,300円・初期11,000円（税込）"] },
             { head: "お客さんの記録", cells: ["ページに並ぶ", "ページに並び、お店から返信できる"] },
-            { head: "お店からの発信", cells: [{ text: "要確認", tone: "check" }, "「今日のおすすめ」を投稿できる"] },
-            { head: "ポイント・特典", cells: [{ text: "要確認", tone: "check" }, "配れる（毎月の上限つき）"] },
+            { head: "お店からの発信", cells: [{ text: "公式に記載なし（掲載のみは「店舗ページの掲載だけ」のプラン）", tone: "check" }, "「今日のおすすめ」を投稿できる"] },
+            { head: "ポイント・特典", cells: [{ text: "公式に記載なし（要確認）", tone: "check" }, "配れる（毎月の上限つき）"] },
             { head: "向いているお店", cells: ["まず載せて様子を見たい", "常連さんを増やす工夫をしたい"] },
           ],
           highlightCol: 2,
           checked: [{ label: "ぐるポ（株式会社OGA）", date: D }],
-          sourceIds: ["gp-shop"],
+          sourceIds: ["gp-shop", "oga-terms2"],
           latestNotice: true,
         },
         {
@@ -320,9 +324,9 @@ export const GURUPO_DECK: TrainingDeck = {
           lead: "公式の料金だけで計算。ポイント配布の費用・有料オプション・決済費用は入れていない",
           columns: ["項目", "通常", "永年無料の枠（運営が個別に指定したお店）"],
           rows: [
-            { head: "初期費用", cells: ["11,000円", { text: "要確認", tone: "check" }] },
+            { head: "初期費用", cells: ["11,000円", { text: "要確認（無料になるか公式に記載なし）", tone: "check" }] },
             { head: "月額×12か月", cells: ["39,600円", { text: "0円（月額が無料）", tone: "good" }] },
-            { head: "1年の合計", cells: ["50,600円", { text: "要確認", tone: "check" }] },
+            { head: "1年の合計", cells: ["50,600円", { text: "要確認（初期費用しだい）", tone: "check" }] },
           ],
           highlightCol: 1,
           checked: [{ label: "ぐるポ（株式会社OGA）", date: D }],
@@ -539,7 +543,7 @@ export const GURUPO_DECK: TrainingDeck = {
             {
               say: "ポイントを配ると、お金がかかるのでは？",
               answer: "ポイントや特典は使わなくても大丈夫です。配るときは毎月の上限を決められ、上限に来ると自動で止まります。配る費用は取材のときにご説明があります。",
-              check: "費用の金額はその場で言わない（要確認）",
+              check: "費用の金額はその場で言わない（金額は公式に記載なし）",
               sourceIds: ["gp-shop"],
             },
             {
