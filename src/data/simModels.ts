@@ -44,3 +44,35 @@ export function useSimModel(id: string | null): SimModel | null | undefined {
   }, [id]);
   return model;
 }
+
+/** いくつかの商材の料金データをまとめて読み込む（読み込み中は null） */
+export function useSimModels(ids: string[]): Record<string, SimModel> | null {
+  const key = ids.join(",");
+  const [models, setModels] = useState<Record<string, SimModel> | null>(() =>
+    ids.every((id) => cache.has(id) || !hasSim(id)) ? Object.fromEntries(ids.filter((id) => cache.has(id)).map((id) => [id, cache.get(id)!])) : null,
+  );
+  useEffect(() => {
+    let active = true;
+    const list = key ? key.split(",").filter(hasSim) : [];
+    Promise.all(
+      list.map((id) =>
+        cache.has(id)
+          ? Promise.resolve([id, cache.get(id)!] as const)
+          : BY_ID[id]().then((m) => {
+              cache.set(id, m);
+              return [id, m] as const;
+            }),
+      ),
+    )
+      .then((pairs) => {
+        if (active) setModels(Object.fromEntries(pairs));
+      })
+      .catch(() => {
+        if (active) setModels({});
+      });
+    return () => {
+      active = false;
+    };
+  }, [key]);
+  return models;
+}
