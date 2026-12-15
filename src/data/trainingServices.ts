@@ -184,7 +184,7 @@ export const SERVICE_TOPICS: ServiceTopic[] = [
     summary: "カード・電子マネー・QRコードの3つが中心。1台の端末でまとめて受けられるサービスが多い。",
     howItWorks: [
       "クレジットカード：後払い。VISA・Mastercard・JCB・American Express など。",
-      "電子マネー：先にお金を入れて（チャージして）かざす。交通系IC（Suica・SUGOCA など）など。iD・QUICPay は、クレジット・デビット・プリペイドのカードにつないで使う。",
+      "電子マネー：先にお金を入れて（チャージして）かざす。交通系IC（Suica・SUGOCA など）。iD・QUICPay は、クレジット・デビット・プリペイドのカードにつないで使う。",
       "QRコード決済：スマホの画面で払う。PayPay・楽天ペイ・d払い・au PAY など。",
       "お店は「決済サービスの会社」と契約し、端末やアプリで受ける。売上は手数料を引いて、あとからお店の口座に入る。",
     ],
