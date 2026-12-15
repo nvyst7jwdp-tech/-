@@ -13,7 +13,7 @@ export const FACTS: ServiceFacts = {
         { label: "プランと機能", value: "使える機能はどのプランも同じ。違うのは無料で送れる数と、追加で送れるかどうか", sourceIds: ["plan"] },
         { label: "上限に達したとき", value: "コミュニケーションは200通、ライトは5,000通を超えて送れない。もっと送るならプランを上げる", sourceIds: ["plan"] },
         { label: "開設したときのプラン", value: "コミュニケーションプラン。ライト・スタンダードにするには開設後にプランを変える", sourceIds: ["plan"] },
-        { label: "追加メッセージの料金改定", value: "2026年10月1日に改定（くわしい単価は公式の料金ページの表で確かめる）", sourceIds: ["plan"] },
+        { label: "追加メッセージの料金改定", value: "2026年10月1日に改定。月20万通までは1通3円、20万通を超えた分は1通2.5円（税別。日本のみ）", sourceIds: ["plan", "kaitei"] },
       ],
     },
     {
@@ -59,12 +59,13 @@ export const FACTS: ServiceFacts = {
     },
   ],
   toConfirm: [
-    "スタンダードプランの追加メッセージの単価表（送る数ごと）：公式ページの表は画像・別ページで、この確認では数字を読み取れなかった。",
+    "改定前の単価とのちがい：改定のお知らせには新しい単価だけが書かれているので、前とくらべるときは2026年2月16日の予告のお知らせで確かめる。",
     "iPhone のアプリから買う場合の料金：プレミアムIDなどは購入の経路で料金が変わると公式に書かれているので、その場の画面で確かめる。",
     "飲食店向けパッケージ（LINEレストランプラスなど）の料金：公式の料金ページに金額の記載なし。",
   ],
   sources: [
     { id: "plan", label: "LINE公式アカウント 料金プラン（LINEヤフー for Business 公式）", url: "https://www.lycbiz.com/jp/service/line-official-account/plan/", checkedDate: "2026-12-15" },
+    { id: "kaitei", label: "LINE公式アカウント 追加メッセージ料金改定のお知らせ（LINEヤフー for Business 公式）", url: "https://www.lycbiz.com/jp/news/line-official-account/20261001/", checkedDate: "2026-12-15" },
     { id: "top", label: "LINE公式アカウント（LINEヤフー for Business 公式）", url: "https://www.lycbiz.com/jp/service/line-official-account/", checkedDate: "2026-12-15" },
   ],
 };
