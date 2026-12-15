@@ -1,4 +1,7 @@
-import { ASK_CONTEXT_MAX, ASK_HISTORY_MAX, buildAskPrompt, materialContext, questionChips, tidyAnswer } from "../src/lib/askAi.ts";
+import { ASK_CONTEXT_MAX, ASK_DECK_MAX, ASK_HISTORY_MAX, buildAskPrompt, deckContext, materialContext, questionChips, tidyAnswer } from "../src/lib/askAi.ts";
+import { ALL_TRAINING_DECKS } from "../src/data/trainingDeckList.ts";
+import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
+import { lessonContext } from "../src/lib/askAiLesson.ts";
 
 let passed = 0;
 let failed = 0;
@@ -41,6 +44,53 @@ ok("会話は新しいものだけ", p3.includes("発言19") && !p3.includes("�
 
 ok("太字と見出しを外す", tidyAnswer("## 結論\n**大事**です\n- 一つ目") === "結論\n大事です\n・一つ目");
 ok("長すぎる返事は切る", tidyAnswer("あ".repeat(1000)).length <= 600);
+
+// くわしい研修資料（資料型）をAIに渡す文章
+{
+  const d = deckContext(DEMAECAN_DECK);
+  ok("資料型：章の結論が入る", d.includes("結論："));
+  ok("資料型：表の確認日が入る", d.includes("確認日：出前館 2026-12-13"));
+  ok("資料型：手数料の表の中身が入る", d.includes("25%"));
+  ok("資料型：要確認が入る", d.includes("【要確認"));
+  ok("資料型：強調の印を外す", !d.includes("=="));
+  for (const deck of ALL_TRAINING_DECKS) {
+    const c = deckContext(deck);
+    ok(`資料型 ${deck.productId}：上限以内`, c.length <= ASK_DECK_MAX);
+    ok(`資料型 ${deck.productId}：中身がある`, c.length > 5000);
+  }
+  ok("短い上限で切る", deckContext(DEMAECAN_DECK, 500).length <= 500);
+  ok("食い違いは新しいほうの指示", buildAskPrompt({ question: "q", context: "x" }).includes("確認日の新しいほう"));
+}
+
+// 研修スライド（光回線の料金表など）をAIに渡す文章
+{
+  const money = { amountYen: 5720, tax: "税込" as const, unit: "月" as const, status: "confirmed" as const, sourceIds: ["s"], checkedDate: "2026-12-05" };
+  const lesson = {
+    productId: "p",
+    practice: { checklist: [] },
+    sources: [],
+    chapters: [
+      {
+        id: "c1",
+        kind: "plans" as const,
+        title: "基本料金",
+        shortLabel: "料金",
+        conclusion: "料金を伝える",
+        blocks: [
+          { type: "planTable" as const, table: { columns: [{ key: "fee", label: "月額" }], groups: [{ label: "ホーム", rows: [{ cells: { fee: money } }] }] } },
+          { type: "talk" as const, body: "「工事の前から使えます」" },
+          { type: "overview" as const },
+        ],
+      },
+      { id: "c2", kind: "flow" as const, title: "流れ", shortLabel: "流れ", blocks: [{ type: "faq" as const }] },
+    ],
+  };
+  const c = lessonContext(lesson);
+  ok("研修スライド：金額と確認日が入る", c.includes("5,720円/月（税込）（確認日 2026-12-05）"));
+  ok("研修スライド：言い方のかっこを重ねない", c.includes("言い方の例：「工事の前から使えます」") && !c.includes("「「"));
+  ok("研修スライド：中身のない章は入れない", !c.includes("【流れ】"));
+  ok("研修スライド：確かめていない金額は「公式で確認」", lessonContext({ ...lesson, chapters: [{ ...lesson.chapters[0], blocks: [{ type: "planTable" as const, table: { columns: [{ key: "fee", label: "月額" }], groups: [{ label: "x", rows: [{ cells: { fee: { ...money, amountYen: null, status: "official_check" as const } } }] }] } }] }] }).includes("公式で確認"));
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
