@@ -1,6 +1,7 @@
 // 研修スライド（資料型）の中身の確かめ：大きな数字は3つまで・数字には出典・「準備中」がない・試算の計算が合う など
 import { readFileSync } from "node:fs";
 import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
+import { ALL_TRAINING_DECKS } from "../src/data/trainingDeckList.ts";
 import { simulatePlan } from "../src/lib/trainingDeckSim.ts";
 import type { DeckBlock, TrainingDeck } from "../src/data/trainingDeckTypes.ts";
 
@@ -14,7 +15,9 @@ const ok = (cond: boolean, name: string) => {
   }
 };
 
-const DECKS: TrainingDeck[] = [DEMAECAN_DECK];
+const DECKS: TrainingDeck[] = ALL_TRAINING_DECKS;
+ok(DECKS.length === 34 && DECKS.every((d) => d.chapters.length > 0), `資料型は34商材ぶん、どれも中身がある（${DECKS.length}）`);
+ok(DECKS.includes(DEMAECAN_DECK), "出前館の資料型が一覧に入っている");
 
 function walk(blocks: DeckBlock[], f: (b: DeckBlock) => void) {
   for (const b of blocks) {
@@ -80,6 +83,22 @@ for (const deck of DECKS) {
         ok(b.sim.assumptions.length > 0, `${p}/${c.id}：試算の前提がある`);
         ref(b.sim.sourceIds, "試算");
       }
+      // 画面で同じ見出しが重ならない（表の行は位置で区別するので除く）
+      const uniq = (xs: string[], what: string) => ok(new Set(xs).size === xs.length, `${p}/${c.id}：${what}が重なっていない`);
+      if (b.type === "kpis") uniq(b.items.map((k) => k.label), "大きな数字の名前");
+      if (b.type === "points") uniq(b.items, "箇条書き");
+      if (b.type === "cards") uniq(b.items.map((x) => x.title), "カードの見出し");
+      if (b.type === "steps") uniq(b.steps.map((x) => x.title), "手順の見出し");
+      if (b.type === "talks") uniq(b.items.map((x) => x.scene), "場面");
+      if (b.type === "objections") uniq(b.items.map((x) => x.say), "断り文句");
+      if (b.type === "donts") uniq(b.items.map((x) => x.text), "言ってはいけないこと");
+      if (b.type === "strengths") uniq(b.items.map((x) => x.what), "強み");
+      if (b.type === "checklist") {
+        uniq(b.groups.map((g) => g.title), "確認リストのまとまり");
+        for (const g of b.groups) uniq(g.items, `確認リスト「${g.title}」`);
+      }
+      if (b.type === "table") uniq(b.columns, `表「${b.title}」の列`);
+      if (b.type === "bars") uniq(b.items.map((x) => x.label), `グラフ「${b.title}」`);
       // 根拠のない言い切りをしない（言ってはいけない章で例として書くものは除く）
       if (b.type !== "donts") ok(!/一番安い|必ず売|業界最安|No\.?1/.test(JSON.stringify(b)), `${p}/${c.id}：根拠のない言い切りがない`);
     });
@@ -87,6 +106,20 @@ for (const deck of DECKS) {
   ok(kpiCount <= 3, `${p}：大きな数字は3つまで（${kpiCount}）`);
   const chapterIds = new Set(deck.chapters.map((c) => c.id));
   for (const item of deck.checklist) ok(chapterIds.has(item.chapterId), `${p}：実践チェック ${item.id} の行き先の章がある`);
+}
+
+// どの資料型も：今までの章の中身（画像・表・グラフ・リスト・FAQ）をすべてどこかの章に1回だけ残す（消さない決まり）。
+// 実践チェックの id は今までと同じ（保存済みのチェックを消さない）
+for (const deck of DECKS) {
+  if (deck === DEMAECAN_DECK) continue;
+  const kept = deck.chapters.flatMap((c) => c.keep?.kinds ?? []);
+  for (const k of ["overview", "fit_and_pitch", "plans", "initial_campaign", "comparison", "flow", "objections"]) {
+    ok(kept.filter((x) => x === k).length === 1, `${deck.productId}：今までの章「${k}」の中身を1か所に残している`);
+  }
+  ok(
+    JSON.stringify(deck.checklist.map((c) => c.id)) === JSON.stringify(["overview", "fit", "price", "flow", "cautions", "counter"]),
+    `${deck.productId}：実践チェックの id が今までと同じ`,
+  );
 }
 
 // 出前館：今までの章の中身（画像・表・グラフ・リスト・FAQ）をすべてどこかの章に残している（消さない決まり）

@@ -319,8 +319,14 @@ function reportConclusion(kind: ChapterKind, m: ProductTrainingMaterial, lead: s
   }
 }
 
-export function buildTrainingLesson(material: ProductTrainingMaterial): TrainingLesson {
-  const deck = getTrainingDeck(material.productId);
+/**
+ * 研修スライドを組み立てる。deck は資料型（useTrainingDeck で読み込んだもの）。
+ * 省くと読み込み済みの資料型を使い、なければ今までの研修スライドにする。
+ */
+export function buildTrainingLesson(
+  material: ProductTrainingMaterial,
+  deck: TrainingDeck | null | undefined = getTrainingDeck(material.productId),
+): TrainingLesson {
   if (deck) return lessonFromDeck(material, deck);
   const bundleKind: ChapterKind = "bundle_discount";
   const showBundle = hasBundleData(getFiberChapterContent(material.productId, bundleKind) ?? []);

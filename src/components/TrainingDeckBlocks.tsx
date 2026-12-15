@@ -164,8 +164,8 @@ function Table({ block, sources }: { block: Extract<DeckBlock, { type: "table" }
             </tr>
           </thead>
           <tbody>
-            {block.rows.map((r) => (
-              <tr key={r.head} className="border-b border-line">
+            {block.rows.map((r, ri) => (
+              <tr key={`${ri}-${r.head}`} className="border-b border-line">
                 <th scope="row" className="px-2.5 py-3.5 align-top font-semibold text-ink">
                   {r.head}
                 </th>
@@ -181,8 +181,8 @@ function Table({ block, sources }: { block: Extract<DeckBlock, { type: "table" }
       </div>
       {/* せまい画面 */}
       <ul className="mt-3 border-t-[1.5px] border-ink @xl:hidden">
-        {block.rows.map((r) => (
-          <li key={r.head} className="border-b border-line py-3">
+        {block.rows.map((r, ri) => (
+          <li key={`${ri}-${r.head}`} className="border-b border-line py-3">
             <p className="text-[15px] font-semibold text-ink">{r.head}</p>
             <dl className="mt-1.5 space-y-1">
               {r.cells.map((c, i) => (

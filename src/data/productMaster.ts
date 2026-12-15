@@ -95,17 +95,17 @@ const RAW_PRODUCT_CATALOG: {
       },
       {
         name: "USEN PAY",
-        summary: "クレカ・電子マネー・QR主要56種対応のマルチ決済端末（手数料2.99%〜）。",
+        summary: "クレカ・電子マネー・QR主要約70種対応のマルチ決済端末（手数料2.99%〜）。",
         hearingPoints: ["決済端末設置状況", "Wi-Fi有無", "至近1ヶ月のクレカ売上明細"],
       },
       {
         name: "USEN MUSIC（Wi-Fiプラン）",
-        summary: "店内Wi-Fi環境で使える約600CH店舗向けBGMサービス。",
+        summary: "店内Wi-Fi環境で使える1,000以上のCH店舗向けBGMサービス。",
         hearingPoints: ["店舗Wi-Fiの有無", "現在のBGM環境"],
       },
       {
         name: "USEN MUSIC（LTEプラン）",
-        summary: "Wi-Fi工事不要でLTE通信で使える約600CH店舗向けBGMサービス。",
+        summary: "Wi-Fi工事不要でLTE通信で使える1,000以上のCH店舗向けBGMサービス。",
         hearingPoints: ["店内Wi-Fi有無", "タブレット設置スペース"],
       },
     ],

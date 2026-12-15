@@ -7,10 +7,10 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     genre: "デリバリー",
     differentiation: [{"rival": "Uber Eats", "winPoint": "ファミリー・住宅街", "difference": "単身・都市部中心のUber Eatsに対し、出前館は住宅街のファミリー層に強く、1年更新・違約金なし。"}, {"rival": "Rocket Now", "winPoint": "全国認知・実績", "difference": "Rocket Nowはエリア拡大中かつ送料0円訴求だが、出前館は国内大手として全国的な認知度と注文母数が安定。専用LTE機必須。"}],
     solvedIssues: ["店内の席数が満席でこれ以上ランチ・ディナー売上を伸ばせない", "雨天・猛暑・寒波の日に来店客数が落ち込むのを防ぎたい", "自前の配達スタッフを雇う人件費・採用コスト・事故リスクを負えない"],
-    scaleAndStats: "国内大手フードデリバリーの代表格。特にファミリー層・住宅街エリアに強い認知度を持ち、加盟店数は全国規模で展開（最新加盟店数は公式発表要確認）。",
+    scaleAndStats: "国内大手フードデリバリーの代表格。特にファミリー層・住宅街エリアに強い認知度を持ち、加盟店数は全国規模で展開（加盟店11万店舗以上＝2022年12月末時点・出前館公式「当社の強み」。それより新しい数は公式で確かめられなかった）。",
     strengths: ["初期費用・月額固定費0円、1年自動更新・契約違約金なしでリスクが低い", "配達代行（シェアリングデリバリー）と自社配達の両方に対応", "専用LTEタブレット支給のため店内Wi-Fiがなくても安定受注できる"],
     convenience: ["注文通知が専用タブレットで鳴り、ワンタップで受注・調理時間調整が可能", "オンライン決済の注文は配達時の現金のやり取りがない（使える決済方法の最新条件は公式で確認）", "忙しいピーク帯は一時受付停止で店内営業を優先できる"],
-    pricingAndCampaigns: ["初期費用0円・月額固定費0円（公式掲載）", "LTEタブレットレンタル月額2,000円（税抜）／契約期間1年自動更新・違約金なし", "最新サービス手数料率・エリア別キャンペーンは自社営業資料要確認"],
+    pricingAndCampaigns: ["初期費用0円・月額固定費0円（公式掲載）", "LTEタブレットレンタル月額2,000円（税抜）／契約期間1年自動更新・違約金なし", "サービス手数料は商品代金（税抜）の10%、配達代行を使うと配達代行手数料25%を追加、決済手数料は注文金額（税込）の〜3%（キャッシュレス決済のときだけ）（公式・2026-12-14確認）。「お店価格での出店」キャンペーンは初めての出店・全メニュー店頭価格・配達代行が条件（バーチャルレストランを除く）で予告なく終わる場合あり。エリア別のキャンペーンは公式ページに記載なし"],
     requirements: ["飲食店営業許可証（名義一致）", "店内と同価格（お店価格）ベースのメニュー表・料理写真", "専用LTEタブレット設置スペースと電源（スマホ不可・他社アプリ併用不可）"],
     caseStudies: ["住宅街の唐揚げ・弁当店が雨天や週末夜のファミリー注文を獲得し日商を上乗せ", "既存店がUber Eatsと併売し、異なる客層を取り込んで厨房稼働率を向上"],
     cautions: ["専用LTEタブレット必須（スマホ不可・他社アプリ併用不可）", "「お店価格」方針のため過度な上乗せ価格設定は原則不可", "ピークタイムの調理遅延は低評価につながるため提供メニューの絞り込み推奨"],
@@ -124,7 +124,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     scaleAndStats: "世界最大級のデリバリープラットフォーム。日本国内の主要都市・駅近エリアで圧倒的なアクティブユーザー数・アプリ利用率を誇る。",
     strengths: ["都市部・単身・若年層・インバウンドの強い集客力", "デリバリーだけでなくテイクアウト・Uber Direct（自社EC配達委託）・POS統合に対応", "店舗譲渡や法人変更時の所有権変更導線も公式整備"],
     convenience: ["多言語自動翻訳機能によりインバウンド客からの注文もスムーズ", "POSレジ連携で打ち込みミスや受注管理の手間を削減可能", "タイムセールやプロモーション機能で閑散時間帯の注文を促進できる"],
-    pricingAndCampaigns: ["成果報酬型のサービス手数料（配達代行／お持ち帰り等で料率が異なる・要最新確認）", "各種新規出店プロモーション・広告クレジット特典は時期により変動"],
+    pricingAndCampaigns: ["サービス手数料：Uber の配達パートナー35%・セルフ配達15%・お持ち帰り12%（公式「価格設定」2026-12-14確認。税込・税抜の基準は要確認）。初回の登録手数料あり（金額は要確認）", "各種新規出店プロモーション・広告クレジット特典は時期により変動"],
     requirements: ["飲食店営業許可証・本人確認書類", "高品質なメニュー写真・価格・営業時間設定", "受注用タブレットおよび安定した通信環境"],
     caseStudies: ["駅近カフェ・ハンバーガー店がテイクアウト併用でランチのレジ待ちを解消しつつ売上増", "インバウンドが多いエリアの飲食店が多言語メニュー経由で夜間注文を獲得"],
     cautions: ["配達パートナーが少ない郊外・山間部では配達遅延や機会損失が起きやすい", "プロモーション費用や手数料を踏まえた利益率設計（セット商品化等）が重要"],
@@ -345,19 +345,19 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     differentiation: [{"rival": "食べログ・ぐるなび等", "winPoint": "来店確認つき・0円〜", "difference": "星評価や高額掲載枠の競争ではなく「来店確認つき」実体験投稿でファンを増やせる。掲載のみ0円〜・永年無料枠もあり。"}, {"rival": "Instagram単体運用", "winPoint": "無料取材・記事作成", "difference": "店舗側で毎日投稿を作らなくても無料取材・記事化で看板メニューや求人PRを形にできる。"}],
     solvedIssues: ["大手グルメサイトの星評価・課金競争に疲弊し、お店のこだわりが伝わらない", "広告費をかけずに新規集客とリピーター・ファン作りを進めたい", "料理だけでなく店舗の想いやスタッフ募集（求人PR）も同時に発信したい"],
     scaleAndStats: "株式会社OGAが運営する「来店確認つき」グルメSNS。ユーザー利用無料、店舗は掲載のみ0円〜・お店アカウント月額3,300円（税込）で永年無料枠も用意。",
-    strengths: ["「来店確認つき」投稿により冷やかし・エア口コミを防止し信頼性が高い", "掲載のみプランは月額0円・初期費用なしで完全ノーリスク開始が可能", "いつでも解約可能＆条件達成で永年無料枠の活用もできる"],
+    strengths: ["「来店確認つき」投稿により冷やかし・エア口コミを防止し信頼性が高い", "掲載のみプランは月額0円・初期費用なしで完全ノーリスク開始が可能", "いつでも解約可能。運営が個別に指定したお店には月額無料の永年無料枠もある"],
     convenience: ["無料取材・記事作成サポートによりSNS更新が苦手な店主でも魅力を残せる", "星評価に左右されず、看板メニューや店主のこだわりストーリーを訴求", "求人PRやイベント告知にもそのまま転用できる"],
-    pricingAndCampaigns: ["掲載のみプラン：月額0円・初期費用なし", "お店アカウント：月額3,300円（税込）・初期費用11,000円（税込）／いつでも解約可", "条件達成による永年無料枠あり（最新適用条件は要確認）"],
+    pricingAndCampaigns: ["掲載のみプラン：月額0円・初期費用なし", "お店アカウント：月額3,300円（税込）・初期費用11,000円（税込）／いつでも解約可", "月額を無料にする「永年無料の枠」あり（対象は株式会社OGAが個別に指定した事業者。譲渡不可・決済費用と有料オプションは含まない。条件は取材の際に説明）"],
     requirements: ["店舗基本情報・看板メニュー写真（取材撮影も可）", "店主のこだわりやPRしたいポイントのヒアリング回答"],
     caseStudies: ["隠れ家系居酒屋がこだわり記事と来店投稿の拡散により新規のファン客を獲得", "SNS更新に手が回らない個人店が掲載のみ0円から始め、求人応募にも活用"],
     cautions: ["今日明日で一気に満席になる短期刈り取り型広告ではなくファン育成型メディア", "取材・写真提供に最低限の協力が必要／永年無料枠の条件を正確に説明"],
     tagline: "来店確認つきグルメSNS！掲載のみ0円〜永年無料枠もある飲食特化集客",
     overview:
-      "株式会社OGA運営の「来店確認つき」グルメSNS。ユーザーは無料、店舗も「掲載のみプラン（月額0円・初期費用なし）」から始められ、お店アカウントは月額3,300円（税込）・初期費用11,000円（税込）。条件付き永年無料枠やいつでも解約可能な柔軟さが特徴。",
+      "株式会社OGA運営の「来店確認つき」グルメSNS。ユーザーは無料、店舗も「掲載のみプラン（月額0円・初期費用なし）」から始められ、お店アカウントは月額3,300円（税込）・初期費用11,000円（税込）。運営が個別に指定する永年無料枠やいつでも解約可能な柔軟さが特徴。",
     keyPoints: [
       "「来店確認つき」投稿により実際の来店ベースでの信頼性・拡散力を重視",
       "掲載のみプランは月額0円・初期費用なし（アカウント運用は月額3,300円税込）",
-      "条件達成で永年無料枠あり・いつでも解約可能でリスクが低い",
+      "運営が個別に指定したお店は永年無料枠あり・いつでも解約可能でリスクが低い",
     ],
     metrics: [
       { label: "導入のしやすさ", score: 96, note: "掲載のみ0円・初期負担も極小", color: "emerald" },
@@ -388,7 +388,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
       {
         question: "「月額費用がずっとかかるのはちょっと…」",
-        counterTalk: "まずは月額0円・初期費用なしの「掲載のみプラン」から始められますし、条件を満たせば永年無料枠も活用いただけます。有料アカウントでもいつでも解約可能です。",
+        counterTalk: "まずは月額0円・初期費用なしの「掲載のみプラン」から始められますし、運営が個別に指定したお店には永年無料枠もあります（条件は取材の際に説明）。有料アカウントでもいつでも解約可能です。",
         checkPoint: "永年無料枠の適用条件を最新資料で確認",
       },
       {
@@ -439,7 +439,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "ぐるポ 店舗向け公式ページ", summary: "掲載プラン・料金・永年無料枠・運営会社情報", url: "https://openguild.jp/gurupo/user/index.html" },
+      { platform: "公式サイト", title: "ぐるポ 店舗向け公式ページ", summary: "掲載プラン・料金・永年無料枠・運営会社情報", url: "https://openguild.jp/gurupo/shop/index.html" },
       { platform: "公式サイト", title: "株式会社OGA（運営会社）", summary: "ぐるポ運営元の企業情報・サービス概要", url: "https://openguild.jp/" },
       { platform: "Google", title: "Google検索：ぐるポ グルメSNS", summary: "ぐるポの最新情報や店舗掲載事例を確認", url: "https://www.google.com/search?q=%E3%81%90%E3%82%8B%E3%83%9D+%E3%82%B0%E3%83%AB%E3%83%A1SNS" },
       { platform: "Yahoo!", title: "Yahoo!検索：ぐるポ 株式会社OGA", summary: "Yahoo!での検索結果・関連情報を確認", url: "https://search.yahoo.co.jp/search?p=%E3%81%90%E3%82%8B%E3%83%9D+%E6%A0%AA%E5%BC%8F%E4%BC%9A%E7%A4%BEOGA" },
@@ -466,7 +466,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     overview:
       "株式会社U-POWERが取次、株式会社UPXが供給する店舗・法人向け電力サービス。低圧・高圧・環境配慮型GREENプランを用意し、スマートメーターがあれば原則工事なしで切り替え可能。現在の電気利用明細をもとに削減試算を行うのが鉄則。",
     keyPoints: [
-      "取次：株式会社U-POWER、供給：株式会社UPX（低圧・高圧・GREEN対応）",
+      "USENでんき：取次は株式会社U-POWER、供給は株式会社UPX（低圧・高圧）。GREENプランはU-POWERの法人プラン（供給はU-POWER GREEN MARKETING）",
       "電気の品質や停電リスクは地域電力会社時代と変わらない",
       "直近の電気利用明細（検針票）での事前試算が必須",
     ],
@@ -781,7 +781,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     productId: "prod-3-4",
     productName: "USEN PAY",
     genre: "USEN関連",
-    differentiation: [{"rival": "他社単体QR決済ポップ", "winPoint": "56種を1台完結", "difference": "QRだけでなくクレカ・電子マネー含め最大56種を1台で処理できレジ周りがすっきり。手数料も2.99%〜と競争力あり。"}, {"rival": "他社マルチ決済端末", "winPoint": "USEN窓口一本化", "difference": "USEN光・BGM・レジ等と同じUSENサポートで一元管理でき店舗運営の手間を減らせる。"}],
+    differentiation: [{"rival": "他社単体QR決済ポップ", "winPoint": "約70種を1台完結", "difference": "QRだけでなくクレカ・電子マネー含め約70種を1台で処理できレジ周りがすっきり。手数料も2.99%〜と競争力あり。"}, {"rival": "他社マルチ決済端末", "winPoint": "USEN窓口一本化", "difference": "USEN光・BGM・レジ等と同じUSENサポートで一元管理でき店舗運営の手間を減らせる。"}],
     solvedIssues: ["電気・ネット・BGM・決済など店舗インフラの契約と請求先がバラバラで管理が大変", "個人向け音楽サブスクの無断商用利用や家庭用Wi-Fi流用のリスクを抱えている", "キャッシュレス未対応や高い決済手数料による機会損失・利益圧迫"],
     scaleAndStats: "60年以上の店舗BGM実績を持つUSENグループの店舗向けインフラ商材。全国多数の飲食店・美容室・小売店で導入が進む定番ラインアップ。",
     strengths: ["店舗運営に必要なインフラをUSENブランドでワンストップ整備できる", "著作権処理（BGM）や業務/来客分離（Wi-Fi）など店舗特化のコンプライアンス・安全性", "固定費削減（でんき・光・手数料）と顧客体験向上を同時に提案可能"],
@@ -790,23 +790,23 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
     caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
-    tagline: "主要56種のキャッシュレスに1台対応！手数料2.99%〜のオールインワン決済",
+    tagline: "主要約70種のキャッシュレスに1台対応！手数料2.99%〜のオールインワン決済",
     overview:
-      "クレジットカード・電子マネー・QRコード決済の最大56種に1台で対応するマルチ決済サービス。決済手数料2.99%〜で月額固定費0円プランもあり、インバウンド対応や会計時短・機会損失防止に直結する。",
+      "クレジットカード・電子マネー・QRコード決済の約70種に1台で対応するマルチ決済サービス。決済手数料2.99%〜で月額固定費0円プランもあり、インバウンド対応や会計時短・機会損失防止に直結する。",
     keyPoints: [
-      "クレカ・電子マネー・QRなど最大56種類のキャッシュレスに1台対応",
+      "クレカ・電子マネー・QRなど約70種類のキャッシュレスに1台対応",
       "決済手数料2.99%〜（公式案内）／端末コスト・月額固定費を抑えた導入が可能",
       "提案時は現在の決済端末有無・Wi-Fi環境・直近1ヶ月のクレカ売上明細を確認",
     ],
     metrics: [
-      { label: "対応決済ブランドの広さ", score: 95, note: "主要56種を1台でカバー", color: "indigo" },
+      { label: "対応決済ブランドの広さ", score: 95, note: "主要約70種を1台でカバー", color: "indigo" },
       { label: "手数料・コスト競争力", score: 88, note: "手数料2.99%〜で導入しやすい", color: "emerald" },
       { label: "審査・明細準備の手間", score: 74, note: "加盟店審査と売上明細の確認が必要", color: "amber" },
     ],
     recommendedFor: [
       "現在現金のみで機会損失が出ている、またはQR決済しか入れていない飲食店・小売店",
       "複数社の決済端末やQRポップがレジ周りに乱立してオペレーションが煩雑な店舗",
-      "他社決済端末の手数料（3.24%〜3.74%等）を見直したい店舗",
+      "他社決済端末の手数料を見直したい店舗",
     ],
     notRecommendedFor: [
       "完全に現金主義でキャッシュレス客を取り込む意向が一切ない店舗",
@@ -822,7 +822,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「キャッシュレスは手数料が引かれるから現金の方が得ですよね？」",
-        counterTalk: "現金のみだと「カードやQRが使えないなら別のお店にしよう」という機会損失や、インバウンド・グループ客の単価ダウンが起きやすいです。USEN PAYなら手数料2.99%〜で56種に対応でき、売上アップで十分回収できます。",
+        counterTalk: "現金のみだと「カードやQRが使えないなら別のお店にしよう」という機会損失や、インバウンド・グループ客の単価ダウンが起きやすいです。USEN PAYなら手数料2.99%〜で約70種に対応でき、売上アップで十分回収できます。",
         checkPoint: "客単価とインバウンド/オフィス客の比率を確認",
       },
       {
@@ -841,9 +841,9 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
         id: "q-3-4-1",
         aspect: "対応範囲",
         question: "USEN PAYが1台で対応できるキャッシュレス決済の最大ブランド数はいくつですか？",
-        choices: ["10種", "24種", "最大56種", "100種以上"],
+        choices: ["10種", "24種", "約70種", "100種以上"],
         answerIndex: 2,
-        explanation: "公式ページにてクレカ・電子マネー・QRなど最大56種対応と案内されています。",
+        explanation: "公式ページにてクレカ・電子マネー・QRなど約70種対応と案内されています。",
       },
       {
         id: "q-3-4-2",
@@ -868,7 +868,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "USEN PAY 公式ページ", summary: "最大56種決済・手数料2.99%〜の公式案内", url: "https://usen.com/service/payment/u-pay/" },
+      { platform: "公式サイト", title: "USEN PAY 公式ページ", summary: "約70種決済・手数料2.99%〜の公式案内", url: "https://usen.com/service/payment/u-pay/" },
       { platform: "YouTube", title: "USEN PAY サービス紹介動画（公式YouTube）", summary: "1台でカード・電子マネー・QR対応の実機紹介", url: "https://m.youtube.com/watch?v=cOqNwwMhe0U" },
       { platform: "Google", title: "Google検索：USEN PAY 評判 手数料", summary: "導入店舗の評判や入金サイクル情報を確認", url: "https://www.google.com/search?q=USEN+PAY+%E8%A9%95%E5%88%A4" },
       { platform: "Yahoo!", title: "Yahoo!検索：USEN PAY キャッシュレス", summary: "他社端末（Airペイ・Square等）との比較を確認", url: "https://search.yahoo.co.jp/search?p=USEN+PAY" },
@@ -882,7 +882,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     productId: "prod-3-5",
     productName: "USEN MUSIC（Wi-Fiプラン）",
     genre: "USEN関連",
-    differentiation: [{"rival": "Spotify・YouTube（個人用）", "winPoint": "著作権処理済みで合法", "difference": "個人向けサブスクの店舗再生は規約・著作権違反リスクがあるが、USEN MUSICは約600CHが著作権処理込みで安心。"}, {"rival": "USEN MUSIC（LTEプラン）", "winPoint": "既存Wi-Fi活用", "difference": "LTE通信費が不要な分、安定した店内Wi-Fiがある店舗ならWi-Fiプランの方がすっきり導入可能。"}],
+    differentiation: [{"rival": "Spotify・YouTube（個人用）", "winPoint": "著作権処理済みで合法", "difference": "個人向けサブスクの店舗再生は規約・著作権違反リスクがあるが、USEN MUSICは1,000以上のCHが著作権処理込みで安心。"}, {"rival": "USEN MUSIC（LTEプラン）", "winPoint": "既存Wi-Fi活用", "difference": "LTE通信費が不要な分、安定した店内Wi-Fiがある店舗ならWi-Fiプランの方がすっきり導入可能。"}],
     solvedIssues: ["電気・ネット・BGM・決済など店舗インフラの契約と請求先がバラバラで管理が大変", "個人向け音楽サブスクの無断商用利用や家庭用Wi-Fi流用のリスクを抱えている", "キャッシュレス未対応や高い決済手数料による機会損失・利益圧迫"],
     scaleAndStats: "60年以上の店舗BGM実績を持つUSENグループの店舗向けインフラ商材。全国多数の飲食店・美容室・小売店で導入が進む定番ラインアップ。",
     strengths: ["店舗運営に必要なインフラをUSENブランドでワンストップ整備できる", "著作権処理（BGM）や業務/来客分離（Wi-Fi）など店舗特化のコンプライアンス・安全性", "固定費削減（でんき・光・手数料）と顧客体験向上を同時に提案可能"],
@@ -891,17 +891,17 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     requirements: ["現在の請求明細（電気検針票・回線明細・クレカ売上明細など）", "店内Wi-Fi有無・スピーカー接続環境・設置電源スペースの確認"],
     caseStudies: ["新規開業店舗が光・Wi-Fi・決済・BGMを一括導入し開業準備の工数を大幅圧縮", "既存飲食店がU-POWER＋USEN PAY切替で固定費と決済手数料を同時見直し"],
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
-    tagline: "著作権処理済み約600CHの店舗BGM！店内Wi-Fiを活用して手軽に導入",
+    tagline: "著作権処理済み1,000以上のCHの店舗BGM！店内Wi-Fiを活用して手軽に導入",
     overview:
-      "60年以上のBGMノウハウを持つUSENの店舗向け音楽配信サービス（Wi-Fiプラン）。店内の既存Wi-Fiを使って約600チャンネル以上の業態別・時間帯別BGMを流せ、個人向けサブスクの店舗利用による著作権違反リスクも解消できる。",
+      "60年以上のBGMノウハウを持つUSENの店舗向け音楽配信サービス（Wi-Fiプラン）。店内の既存Wi-Fiを使って1,000以上のチャンネルの業態別・時間帯別BGMを流せ、個人向けサブスクの店舗利用による著作権違反リスクも解消できる。",
     keyPoints: [
       "店舗BGM用に著作権処理（JASRAC等）が済んでおり法的リスクゼロ",
-      "約600CH以上の豊富なチャンネルで業態・時間帯に合わせた演出が可能",
+      "1,000以上の豊富なチャンネルで業態・時間帯に合わせた演出が可能",
       "店内Wi-Fiを活用するため新規の回線工事が不要",
     ],
     metrics: [
       { label: "著作権コンプライアンス", score: 98, note: "個人サブスク商用利用リスクを完全解消", color: "emerald" },
-      { label: "チャンネル豊富さ", score: 92, note: "業態・季節・時間帯別の約600CH", color: "indigo" },
+      { label: "チャンネル豊富さ", score: 92, note: "業態・季節・時間帯別の1,000以上のCH", color: "indigo" },
       { label: "Wi-Fi環境の安定性依存", score: 76, note: "安定した店内Wi-Fiとスピーカー接続確認要", color: "amber" },
     ],
     recommendedFor: [
@@ -979,7 +979,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
     ],
     references: [
-      { platform: "公式サイト", title: "USEN MUSIC 公式ページ（Standard）", summary: "約600CHの店舗BGM・特徴・仕様の公式案内", url: "https://usen.com/service/bgm/u-music/standard/" },
+      { platform: "公式サイト", title: "USEN MUSIC 公式ページ（Standard）", summary: "1,000以上のCHの店舗BGM・特徴・仕様の公式案内", url: "https://usen.com/service/bgm/u-music/standard/" },
       { platform: "公式サイト", title: "USEN MUSIC 設定・導入ガイド", summary: "Wi-Fi接続・スピーカー連携の公式解説", url: "https://usen.com/service/bgm/u-music/setting/" },
       { platform: "YouTube", title: "USEN MUSIC TAB サービス紹介動画（公式YouTube）", summary: "タブレット型店舗BGMの操作イメージ", url: "https://www.youtube.com/watch?v=rIq_GQMNeo0" },
       { platform: "Google", title: "Google検索：USEN MUSIC Wi-Fiプラン 料金 評判", summary: "店舗BGMの比較・導入事例を確認", url: "https://www.google.com/search?q=USEN+MUSIC+Wi-Fi%E3%83%97%E3%83%A9%E3%83%B3" },
@@ -993,7 +993,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     productId: "prod-3-6",
     productName: "USEN MUSIC（LTEプラン）",
     genre: "USEN関連",
-    differentiation: [{"rival": "USEN MUSIC（Wi-Fiプラン）", "winPoint": "回線・Wi-Fi工事不要", "difference": "Wi-Fiがない店や不安定な店でもLTE通信内蔵のためコンセントとスピーカーにつなぐだけで即日から流せる。"}, {"rival": "従来の有線チューナーBGM", "winPoint": "アンテナ工事不要", "difference": "大掛かりなアンテナ・天井配線工事なしでコンパクトなタブレット型で運用可能。"}],
+    differentiation: [{"rival": "USEN MUSIC（Wi-Fiプラン）", "winPoint": "回線・Wi-Fi工事不要", "difference": "Wi-Fiがない店や不安定な店でもLTE通信内蔵のため光回線やWi-Fiの工事なしで、契約から最短4営業日で流せる。"}, {"rival": "従来の有線チューナーBGM", "winPoint": "アンテナ工事不要", "difference": "大掛かりなアンテナ・天井配線工事なしでコンパクトなタブレット型で運用可能。"}],
     solvedIssues: ["電気・ネット・BGM・決済など店舗インフラの契約と請求先がバラバラで管理が大変", "個人向け音楽サブスクの無断商用利用や家庭用Wi-Fi流用のリスクを抱えている", "キャッシュレス未対応や高い決済手数料による機会損失・利益圧迫"],
     scaleAndStats: "60年以上の店舗BGM実績を持つUSENグループの店舗向けインフラ商材。全国多数の飲食店・美容室・小売店で導入が進む定番ラインアップ。",
     strengths: ["店舗運営に必要なインフラをUSENブランドでワンストップ整備できる", "著作権処理（BGM）や業務/来客分離（Wi-Fi）など店舗特化のコンプライアンス・安全性", "固定費削減（でんき・光・手数料）と顧客体験向上を同時に提案可能"],
@@ -1004,11 +1004,11 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     cautions: ["ビル一括受電物件（電気）やひかり電話オフィス（USEN光タイプV）の制約に注意", "地下店舗ではLTE通信の電波状況を事前確認する"],
     tagline: "Wi-Fi工事一切不要！電源だけで即使えるLTE通信内蔵の店舗BGM",
     overview:
-      "LTE通信モジュール（SIM）を内蔵したUSEN MUSICプラン。店内に光回線やWi-Fi環境がなくても電源とスピーカーがあれば届いたその日から約600CHの著作権処理済み店舗BGMを再生できる。",
+      "LTE通信モジュール（SIM）を内蔵したUSEN MUSICプラン。店内に光回線やWi-Fi環境がなくても電源があれば契約から最短4営業日で、1,000以上のチャンネルの著作権処理済み店舗BGMを再生できる（スピーカー・アンプの設置はUSENが行う）。",
     keyPoints: [
       "店内Wi-Fi・光回線不要！LTE通信込みで導入スピードが極めて速い",
       "地下・キッチンカー・ポップアップ店舗・既存ネット回線が不安定な店に最適",
-      "約600CHの著作権処理済みBGMで個人サブスク利用リスクを解消",
+      "1,000以上のCHの著作権処理済みBGMで個人サブスク利用リスクを解消",
     ],
     metrics: [
       { label: "回線不要の導入スピード", score: 96, note: "Wi-Fiなしでも電源だけで即利用可能", color: "emerald" },
@@ -1029,12 +1029,12 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       "店内Wi-Fiの有無とスマホ電波の入りを確認",
       "タブレット設置場所・スピーカー接続確認",
       "著作権リスク＋工事不要の利便性を案内",
-      "端末到着後、電源ONでBGM開始",
+      "USENが設置し、契約から最短4営業日でBGM開始",
     ],
     faqCounters: [
       {
         question: "「店にWi-Fiがないのですが、工事が必要になりますか？」",
-        counterTalk: "LTEプランは端末自体にモバイル通信が入っていますので、光回線やWi-Fi工事は一切不要です。コンセントとスピーカーにつなぐだけで届いた日から使えます。",
+        counterTalk: "LTEプランは端末自体にモバイル通信が入っていますので、光回線やWi-Fi工事は一切不要です。光回線やWi-Fiの工事を待たず、契約から最短4営業日で使えます。",
         checkPoint: "レジ付近など設置予定場所で携帯電波が入るか確認",
       },
       {
@@ -1852,6 +1852,9 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
     ],
     references: [
+      { platform: "公式サイト", title: "ドコモ光 新規契約（公式）", summary: "新規の申込方法・事務手数料・工事料・開始まで2週間〜1か月程度の案内", url: "https://www.docomo.ne.jp/internet/hikari/subscribe/" },
+      { platform: "公式サイト", title: "ドコモ光セット割（公式）", summary: "ペア回線と同一ファミリー割引グループの携帯料金の割引条件", url: "https://www.docomo.ne.jp/charge/hikari_set/" },
+      { platform: "公式サイト", title: "ドコモ光のプロバイダ（公式）", summary: "GMOとくとくBBを含むプロバイダの一覧と、法人名義で契約できない場合の注意", url: "https://www.docomo.ne.jp/internet/hikari/provider_list/" },
       { platform: "比較・解説", title: "ドコモ光 OCNとGMO比較解説", summary: "速度・特典・プロバイダ比較の詳細", url: "https://starcraft-n.co.jp/erisgood/internet/hikari/docomo-hikari-ocn-gmo/" },
       { platform: "Google", title: "Google検索：ドコモ光 GMOとくとくBB 評判", summary: "ルーター・キャッシュバック・速度評判を確認", url: "https://www.google.com/search?q=%E3%83%89%E3%82%B3%E3%83%A2%E5%85%89+GMO%E3%81%A8%E3%81%8F%E3%81%A8%E3%81%8FBB+%E8%A9%95%E5%88%A4" },
       { platform: "Yahoo!", title: "Yahoo!検索：ドコモ光 GMO 特典", summary: "Yahoo!上の解説・口コミを確認", url: "https://search.yahoo.co.jp/search?p=%E3%83%89%E3%82%B3%E3%83%A2%E5%85%89+GMO" },
@@ -2172,6 +2175,8 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       },
     ],
     references: [
+      { platform: "公式サイト", title: "他社光サービスからのきりかえ（事業者変更）（公式）", summary: "事業者変更承諾番号（有効15日間）・契約事務手数料4,950円・工事が要る場合の案内", url: "https://www.docomo.ne.jp/internet/hikari/collabo_change/" },
+      { platform: "公式サイト", title: "ドコモ光のプロバイダ（公式）", summary: "GMOとくとくBBを含むプロバイダの一覧と、法人名義で契約できない場合の注意", url: "https://www.docomo.ne.jp/internet/hikari/provider_list/" },
       { platform: "比較・解説", title: "ドコモ光 OCNとGMO徹底比較", summary: "GMOとくとくBBのメリット・特典詳細", url: "https://www.noiat.co.jp/liveli/docomo-gmo-ocn" },
       { platform: "Google", title: "Google検索：ドコモ光 事業者変更 GMO", summary: "事業者変更の最新特典・手順を確認", url: "https://www.google.com/search?q=%E3%83%89%E3%82%B3%E3%83%A2%E5%85%89+%E4%BA%8B%E6%A5%AD%E8%80%85%E5%A4%89%E6%9B%B4+GMO" },
       { platform: "Yahoo!", title: "Yahoo!検索：ドコモ光 事業者変更 注意点", summary: "ルーター返却や違約金体験談を確認", url: "https://search.yahoo.co.jp/search?p=%E3%83%89%E3%82%B3%E3%83%A2%E5%85%89+%E4%BA%8B%E6%A5%AD%E8%80%85%E5%A4%89%E6%9B%B4" },

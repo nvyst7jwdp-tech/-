@@ -6,6 +6,7 @@ import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID, type ProductTrainingMater
 import { buildTrainingLesson, quizzesFor } from "../data/trainingLessons";
 import type { ChapterKind } from "../data/trainingLessonTypes";
 import { useQuizBank } from "../data/quizBank";
+import { useTrainingDeck } from "../data/trainingDecks";
 import { SERVICE_BANK_SIZE, hasServiceBank, serviceBankIds, useServiceBank } from "../data/serviceQuizBank";
 import {
   allCorrect,
@@ -645,7 +646,8 @@ function ProductQuizView({
   const questions = useMemo(() => bank ?? quizzesFor(material), [bank, material]);
   const quizSets = useQuizSets(questions, { progress, save: onSave });
   // 解説の下の「章3 基本料金より」：押すと資料（勉強）でこの商材を開く
-  const lesson = useMemo(() => buildTrainingLesson(material), [material]);
+  const deck = useTrainingDeck(material.productId);
+  const lesson = useMemo(() => buildTrainingLesson(material, deck), [material, deck]);
   const chapterByKind = (kind: ChapterKind): ChapterLink | undefined => {
     const idx = lesson.chapters.findIndex((c) => c.kind === kind);
     return idx < 0 ? undefined : { id: lesson.chapters[idx].id, no: idx + 1, label: lesson.chapters[idx].shortLabel };
