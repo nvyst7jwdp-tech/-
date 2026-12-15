@@ -32,6 +32,54 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
       checkedDate: "2026-12-15",
     },
     {
+      id: "ddk-imp-hokkaido",
+      label: "ドコモでんき ご契約に関する重要事項説明書 北海道電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_hokkaido_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-tohoku",
+      label: "ドコモでんき ご契約に関する重要事項説明書 東北電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_tohoku_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-chubu",
+      label: "ドコモでんき ご契約に関する重要事項説明書 中部電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_chubu_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-hokuriku",
+      label: "ドコモでんき ご契約に関する重要事項説明書 北陸電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_hokuriku_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-kansai",
+      label: "ドコモでんき ご契約に関する重要事項説明書 関西電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kansai_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-chugoku",
+      label: "ドコモでんき ご契約に関する重要事項説明書 中国電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_chugoku_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-shikoku",
+      label: "ドコモでんき ご契約に関する重要事項説明書 四国電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_shikoku_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-imp-kyushu",
+      label: "ドコモでんき ご契約に関する重要事項説明書 九州電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kyushu_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
       id: "ddk-kyokyu",
       label: "ドコモでんき 供給約款 2026年12月1日版（公式・PDF）",
       url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_kyokyu_2026_1201.pdf",
@@ -57,7 +105,6 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
     "電気料金そのものは燃料費などで動く。「必ず安くなる」とは言わず、検針票と公式のシミュレーションで比べる。",
   ],
   toConfirm: [
-    "東京電力エリア以外の単価（エリアごとの重要事項説明書 2026年12月1日版で確かめる）",
     "個人名義でお店（事業用）の電気に使えるか（公式に記載なし。法人名義の申込は約款で「承諾しないことがある」）",
     "ドコモでんきでたまるdポイントが通常ポイントか期間・用途限定か（公式ページ・dポイント提供条件に記載なし）",
     "「電力市場連動単価」の毎月の値（市場の平均価格で月ごとに変わる。基準市場単価と市場調達比率は重要事項説明書にある）",
@@ -216,7 +263,7 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
         {
           type: "table",
           title: "東京電力エリアの単価（2026年12月検針分から・税込）",
-          lead: "重要事項説明書（2026年12月1日版）の料金表。ほかのエリアはそのエリアの重要事項説明書で確かめる",
+          lead: "重要事項説明書（2026年12月1日版）の料金表。ほかのエリアは次の表",
           columns: ["項目", "Mプラン（従量電灯B相当）", "Lプラン（従量電灯C相当）"],
           rows: [
             { head: "基本料金（Basic）", cells: ["10A 392円06銭／20A 784円12銭／30A 1,176円18銭／40A 1,568円24銭／60A 2,352円36銭", "1kVAあたり392円06銭"] },
@@ -230,6 +277,30 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
           notes: [
             "このほかに燃料費等調整額と再エネ賦課金がかかる。2027年1月検針分から燃料費等調整額に「電力市場連動単価」が入る（基準市場単価は1月13円50銭・2月と3月14円00銭、市場調達比率は1月15%・2月21%・3月33%。上限はない）",
             "まったく使わない月は基本料金が半額",
+          ],
+        },
+        {
+          type: "table",
+          title: "東京電力エリア以外の単価（2026年12月1日版・税込・Basic）",
+          lead: "エリアごとの重要事項説明書（2026年12月1日版）の料金表。Green は基本料金（または最低料金・最低月額料金）に＋500円",
+          columns: ["エリア", "Mプランの基本料金（または最低料金）", "Mプランの電力量料金（1kWh）", "Lプラン（1kVA・1kWh）"],
+          rows: [
+            { head: "北海道", cells: ["10Aあたり572円10銭（最低月額料金505円72銭）", "120kWhまで35円77銭／280kWhまで42円06銭／それ以上45円78銭", "基本料金572円10銭・電力量はMと同じ"] },
+            { head: "東北", cells: ["10Aあたり410円71銭（最低月額料金389円24銭）", "120kWhまで31円01銭／300kWhまで37円76銭／それ以上41円71銭", "基本料金410円71銭・電力量はMと同じ"] },
+            { head: "中部", cells: ["10Aあたり447円92銭（最低月額料金340円88銭）", "120kWhまで21円25銭／300kWhまで25円73銭／それ以上28円68銭", "基本料金447円92銭・電力量はMと同じ"] },
+            { head: "北陸", cells: ["10Aあたり302円50銭（最低月額料金302円50銭）", "120kWhまで30円86銭／300kWhまで34円75銭／それ以上36円46銭", "基本料金302円50銭・電力量はMと同じ"] },
+            { head: "関西", cells: ["最低料金763円81銭（15kWhまで）", "120kWhまで20円89銭／300kWhまで26円29銭／それ以上29円27銭", "基本料金497円82銭・120kWhまで18円49銭／300kWhまで21円70銭／それ以上24円20銭"] },
+            { head: "中国", cells: ["最低料金983円37銭（15kWhまで）", "120kWhまで33円32銭／300kWhまで40円00銭／それ以上42円12銭", "基本料金476円18銭・120kWhまで30円63銭／300kWhまで36円72銭／それ以上38円59銭"] },
+            { head: "四国", cells: ["最低料金953円13銭（11kWhまで）", "120kWhまで31円42銭／300kWhまで38円04銭／それ以上41円55銭", "基本料金444円88銭・120kWhまで28円02銭／300kWhまで33円55銭／それ以上36円47銭"] },
+            { head: "九州", cells: ["10Aあたり441円69銭（最低月額料金397円58銭）", "120kWhまで18円33銭／300kWhまで23円93銭／それ以上26円93銭", "基本料金441円69銭・電力量はMと同じ"] },
+          ],
+          checked: [{ label: "ドコモでんき（エリアごとの重要事項説明書）", date: "2026-12-15" }],
+          sourceIds: ["ddk-imp-hokkaido", "ddk-imp-tohoku", "ddk-imp-chubu", "ddk-imp-hokuriku", "ddk-imp-kansai", "ddk-imp-chugoku", "ddk-imp-shikoku", "ddk-imp-kyushu"],
+          latestNotice: true,
+          notes: [
+            "Mプランは従量電灯B相当（関西・中国・四国は従量電灯A相当＝最低料金の形）。基本料金は10A・15A・20A・30A・40A・50A・60A で、10Aあたりの額×アンペア数",
+            "関西・中国の電力量料金の1段目は15kWhをこえた分から、四国は11kWhをこえた分から",
+            "このほかに燃料費等調整額と再エネ賦課金がかかる（北海道・東北・中国・九州は離島ユニバーサルサービス調整も入る）",
           ],
         },
         {

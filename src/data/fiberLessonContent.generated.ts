@@ -381,7 +381,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割は公式で確認です。"
+          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割もBBIQが対象で、トクトクプラン2などは1,100円/月の割引です（UQ公式・税込、こちらも「ネット＋電話」が条件）。"
         },
         {
           "type": "bundle",
@@ -438,15 +438,28 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "bundle",
           "bundle": {
-            "exists": "official_check",
+            "exists": "yes",
             "name": "UQ mobile 自宅セット割（インターネットコース）",
             "targetMobiles": [
-              "UQ mobileの対象プラン"
+              "UQ mobile：トクトクプラン2・トクトクプラン・ミニミニプラン・くりこしプラン +5G（S／M／L）"
             ],
+            "discount": {
+              "amountYen": 1100,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "sourceIds": [
+                "s-uq-jitaku"
+              ],
+              "checkedDate": "2026-12-15",
+              "note": "UQ公式：トクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。申し込み翌月から割引"
+            },
             "appliesTo": "mobile_bill",
             "conditions": [
-              "auスマートバリューと同じ「ネット＋電話」のサービスが対象とされる。BBIQが対象かはUQ公式で確認",
-              "UQ mobileの月額料金からの割引"
+              "UQ公式の対象サービス一覧にBBIQが載っている（2026/12/15確認）",
+              "BBIQの「ネット＋電話」のセットが条件。BBIQ光電話の契約も必要",
+              "申し込みが必要。BBIQの場合はMy UQ mobileでは申し込めず、au Style／auショップ・UQスポット・電話で手続き（UQ公式）",
+              "UQ mobileの月額料金からの割引。au回線は割引の対象外"
             ]
           }
         },
@@ -593,7 +606,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "コース：1ギガ（九州全県）／6ギガ・10ギガ（福岡・長崎・宮崎・熊本県御船町の一部）。プロバイダー料金込み。",
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
             "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後であり、通常料金ではない。",
-            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）。UQ mobileは公式で確認。",
+            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）、UQ mobile 自宅セット割（トクトクプラン2などで1,100円/月、ネット＋電話が条件。UQ公式）。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
         }
@@ -643,6 +656,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-bbiq-top",
         "label": "BBIQ 公式トップ",
@@ -1168,7 +1187,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割は公式で確認です。"
+          "body": "セット割はあり。九電グループの電気とまとめる割引に加えて、スマホとのセット割（auスマートバリュー、BBIQ×QTモバイル セット割）もあります。auは「ネット＋電話」が条件なので、BBIQ光電話の契約も必要です。UQ mobileの自宅セット割もBBIQが対象で、トクトクプラン2などは1,100円/月の割引です（UQ公式・税込、こちらも「ネット＋電話」が条件）。"
         },
         {
           "type": "bundle",
@@ -1225,15 +1244,28 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "bundle",
           "bundle": {
-            "exists": "official_check",
+            "exists": "yes",
             "name": "UQ mobile 自宅セット割（インターネットコース）",
             "targetMobiles": [
-              "UQ mobileの対象プラン"
+              "UQ mobile：トクトクプラン2・トクトクプラン・ミニミニプラン・くりこしプラン +5G（S／M／L）"
             ],
+            "discount": {
+              "amountYen": 1100,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "sourceIds": [
+                "s-uq-jitaku"
+              ],
+              "checkedDate": "2026-12-15",
+              "note": "UQ公式：トクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。申し込み翌月から割引"
+            },
             "appliesTo": "mobile_bill",
             "conditions": [
-              "auスマートバリューと同じ「ネット＋電話」のサービスが対象とされる。BBIQが対象かはUQ公式で確認",
-              "UQ mobileの月額料金からの割引"
+              "UQ公式の対象サービス一覧にBBIQが載っている（2026/12/15確認）",
+              "BBIQの「ネット＋電話」のセットが条件。BBIQ光電話の契約も必要",
+              "申し込みが必要。BBIQの場合はMy UQ mobileでは申し込めず、au Style／auショップ・UQスポット・電話で手続き（UQ公式）",
+              "UQ mobileの月額料金からの割引。au回線は割引の対象外"
             ]
           }
         },
@@ -1390,7 +1422,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "【通常】1ギガ 13カ月目以降5,500円/月（つづけて割などの割引適用後）。",
             "ホーム1ギガの通常料金は6,380円（13か月目以降、プロバイダ料込み）。ホーム6ギガの通常料金は7,150円、ホーム10ギガは7,370円（いずれも13か月目以降）。マンション6ギガは5,280〜7,150円、マンション10ギガは5,500〜7,370円（加入戸数によって変動。ダイレクト方式は1戸料金）。つづけて割と九電グループまとめてあんしん割は条件付きの割引。つづけて割は36か月ごとの自動更新で、途中解約すると料金がかかる。出典：https://www.bbiq.jp/hikari/internet/price/ 、https://www.bbiq.jp/hikari/recommend/start/ 、https://www.bbiq.jp/hikari/recommend/tsuzuketewari/ および https://www.bbiq.jp/hikari/internet/yakkan/pdf/jyuyoujikou.pdf（2026/12/5）。公式の5,500円（13カ月目以降）はつづけて割などの適用後であり、通常料金ではない。",
             "BBIQ（通常）との中身の違いは、対応表では5枚目の窓口の記載だけ。お店に話す内容（コース・料金・工事）は同じ。",
-            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）。UQ mobileは公式で確認。",
+            "セット割：あり（リサーチ資料）。九電グループまとめてあんしん割（ホーム最大330円/月）で、九電グループの電気とセットにする割引。スマホとのセット割もあり：auスマートバリュー（BBIQ光電話の契約も必要）、BBIQ×QTモバイル セット割（最大220円/月）、UQ mobile 自宅セット割（トクトクプラン2などで1,100円/月、ネット＋電話が条件。UQ公式）。",
             "ほかの回線と比べて「速い」「安い」とは言わない。"
           ]
         }
@@ -1440,6 +1472,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-bbiq-top",
         "label": "BBIQ 公式トップ",
@@ -1855,10 +1893,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "tax": "税込",
               "unit": "月",
               "status": "confirmed",
-              "note": "ソフトバンクのスマホ。ワイモバイルは1,650円",
+              "note": "ソフトバンクのスマホ。ワイモバイルはシンプル3 S/M/L・シンプル2 M/Lで1,650円、シンプル2 Sは1,100円（ワイモバイル公式・税込、2026/12/15確認）",
               "sourceIds": [
                 "air-price",
-                "air-top"
+                "air-top",
+                "s-ym-hikariset"
               ],
               "checkedDate": "2026-12-03"
             },
@@ -2022,6 +2061,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-ym-hikariset",
+        "label": "ワイモバイル おうち割 光セット（A） 公式",
+        "url": "https://www.ymobile.jp/plan/discount/hikarisetwari/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "air-price",
         "label": "SoftBank Air 料金",
@@ -2516,9 +2561,10 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "tax": "税込",
               "unit": "月",
               "status": "confirmed",
-              "note": "ソフトバンクのスマホ毎月1,100円割引。ワイモバイルは1,650円",
+              "note": "ソフトバンクのスマホ毎月1,100円割引。ワイモバイルはシンプル3 S/M/L・シンプル2 M/Lで1,650円、シンプル2 Sは1,100円（ワイモバイル公式・税込、2026/12/15確認）",
               "sourceIds": [
-                "sbh-top"
+                "sbh-top",
+                "s-ym-hikariset"
               ],
               "checkedDate": "2026-12-03"
             },
@@ -2689,6 +2735,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-ym-hikariset",
+        "label": "ワイモバイル おうち割 光セット（A） 公式",
+        "url": "https://www.ymobile.jp/plan/discount/hikarisetwari/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "sbh-price",
         "label": "SoftBank 光＋ 料金（月額費用・初期費用）",
@@ -3138,7 +3190,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。TNCヒカリでの同じセット割の可否は公式で確認。"
+          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。UQ公式の自宅セット割の対象一覧（2026/12/15確認）には@T COMヒカリはあり、TNCヒカリの名前はありません。TNCヒカリでの可否はTNC公式で確認。"
         },
         {
           "type": "bundle",
@@ -3180,15 +3232,17 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "unit": "月",
               "status": "confirmed",
               "sourceIds": [
-                "s-tcom-promo"
+                "s-tcom-promo",
+                "s-uq-jitaku"
               ],
-              "checkedDate": "2026-12-05",
-              "note": "1回線あたり最大858円。最大10回線、合計最大8,580円/月（@T COMヒカリ公式）"
+              "checkedDate": "2026-12-15",
+              "note": "@T COMヒカリ公式の表記は1回線あたり最大858円。UQ公式（2026/12/15確認）ではトクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。商談前にUQ公式で最新を確認"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
               "UQ mobileの月額料金からの割引（公式）",
-              "対象プランの細部はUQ公式で確認"
+              "UQ公式の対象サービス一覧に「@T COM（アットティーコム）ヒカリ」が載っている。「ネット＋電話」を同じプロバイダで申し込むことが条件（UQ公式）",
+              "UQ公式の対象サービス一覧（2026/12/15確認）にTNCヒカリの名前はない"
             ]
           }
         },
@@ -3335,7 +3389,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "事業者変更は、光コラボ同士の乗り換え。転用（フレッツ光から光コラボへ）とは、今の回線が違う。",
             "工事は原則不要（タイプ・速度の変更などは工事料がかかる）。",
             "TNC光は同じ会社のTNCヒカリ（静岡県内のNTT西エリア）。@T COMヒカリは全国（離島など一部を除く）。最大1Gbps（ベストエフォート）。",
-            "セット割：あり。auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式に記載。どれもスマホ側の割引（リサーチ資料：auスマートバリュー1,100円、UQモバイル自宅セット割858円、LIBMO×光セット割220円）。TNCヒカリで同じセット割が使えるかは公式で確認。",
+            "セット割：あり。auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式に記載。どれもスマホ側の割引（リサーチ資料：auスマートバリュー1,100円、UQモバイル自宅セット割858円、LIBMO×光セット割220円）。UQ公式（2026/12/15確認）では今のプラン（トクトクプラン2など）は1,100円/月。UQ公式の対象一覧にTNCヒカリの名前はなく、TNCヒカリで使えるかは公式で確認。",
             "【通常】2年バリューパック月額：ファミリー5,610円／マンション4,180円（TNC光も同額）。契約事務手数料3,300円。"
           ]
         }
@@ -3386,6 +3440,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-tcom-promo",
         "label": "@T COM（アットティーコム）ヒカリ 公式",
@@ -3859,7 +3919,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。TNCヒカリでの同じセット割の可否は公式で確認。"
+          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。UQ公式の自宅セット割の対象一覧（2026/12/15確認）には@T COMヒカリはあり、TNCヒカリの名前はありません。TNCヒカリでの可否はTNC公式で確認。"
         },
         {
           "type": "bundle",
@@ -3901,15 +3961,17 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "unit": "月",
               "status": "confirmed",
               "sourceIds": [
-                "s-tcom-promo"
+                "s-tcom-promo",
+                "s-uq-jitaku"
               ],
-              "checkedDate": "2026-12-05",
-              "note": "1回線あたり最大858円。最大10回線、合計最大8,580円/月（@T COMヒカリ公式）"
+              "checkedDate": "2026-12-15",
+              "note": "@T COMヒカリ公式の表記は1回線あたり最大858円。UQ公式（2026/12/15確認）ではトクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。商談前にUQ公式で最新を確認"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
               "UQ mobileの月額料金からの割引（公式）",
-              "対象プランの細部はUQ公式で確認"
+              "UQ公式の対象サービス一覧に「@T COM（アットティーコム）ヒカリ」が載っている。「ネット＋電話」を同じプロバイダで申し込むことが条件（UQ公式）",
+              "UQ公式の対象サービス一覧（2026/12/15確認）にTNCヒカリの名前はない"
             ]
           }
         },
@@ -4091,6 +4153,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-tcom-promo",
         "label": "@T COM（アットティーコム）ヒカリ 公式",
@@ -4633,7 +4701,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。TNCヒカリでの同じセット割の可否は公式で確認。"
+          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。UQ公式の自宅セット割の対象一覧（2026/12/15確認）には@T COMヒカリはあり、TNCヒカリの名前はありません。TNCヒカリでの可否はTNC公式で確認。"
         },
         {
           "type": "bundle",
@@ -4675,15 +4743,17 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "unit": "月",
               "status": "confirmed",
               "sourceIds": [
-                "s-tcom-promo"
+                "s-tcom-promo",
+                "s-uq-jitaku"
               ],
-              "checkedDate": "2026-12-05",
-              "note": "1回線あたり最大858円。最大10回線、合計最大8,580円/月（@T COMヒカリ公式）"
+              "checkedDate": "2026-12-15",
+              "note": "@T COMヒカリ公式の表記は1回線あたり最大858円。UQ公式（2026/12/15確認）ではトクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。商談前にUQ公式で最新を確認"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
               "UQ mobileの月額料金からの割引（公式）",
-              "対象プランの細部はUQ公式で確認"
+              "UQ公式の対象サービス一覧に「@T COM（アットティーコム）ヒカリ」が載っている。「ネット＋電話」を同じプロバイダで申し込むことが条件（UQ公式）",
+              "UQ公式の対象サービス一覧（2026/12/15確認）にTNCヒカリの名前はない"
             ]
           }
         },
@@ -4821,7 +4891,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "新規は、工事（立ち会い）をして新しく回線を引く形。転用・事業者変更は工事なしで切り替えられる点が違う。",
             "TNC光は同じ会社のTNCヒカリ（静岡県内のNTT西エリア）。@T COMヒカリは全国（離島など一部を除く）。最大1Gbps（ベストエフォート）。",
-            "セット割：あり。auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式に記載。どれもスマホ側の割引（リサーチ資料：auスマートバリュー1,100円、UQモバイル自宅セット割858円、LIBMO×光セット割220円）。TNCヒカリで同じセット割が使えるかは公式で確認。",
+            "セット割：あり。auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式に記載。どれもスマホ側の割引（リサーチ資料：auスマートバリュー1,100円、UQモバイル自宅セット割858円、LIBMO×光セット割220円）。UQ公式（2026/12/15確認）では今のプラン（トクトクプラン2など）は1,100円/月。UQ公式の対象一覧にTNCヒカリの名前はなく、TNCヒカリで使えるかは公式で確認。",
             "【通常】2年バリューパック月額：ファミリー5,610円／マンション4,180円（TNC光も同額）。契約事務手数料3,300円。"
           ]
         }
@@ -4871,6 +4941,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-tcom-promo",
         "label": "@T COM（アットティーコム）ヒカリ 公式",
@@ -5325,7 +5401,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "bundle_discount": [
         {
           "type": "text",
-          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。TNCヒカリでの同じセット割の可否は公式で確認。"
+          "body": "セット割はあり。@T COMヒカリ公式（2026/12/5確認）に、3つのスマホ側割引が載っています。対象プランの細部は各社公式で確認してください。UQ公式の自宅セット割の対象一覧（2026/12/15確認）には@T COMヒカリはあり、TNCヒカリの名前はありません。TNCヒカリでの可否はTNC公式で確認。"
         },
         {
           "type": "bundle",
@@ -5367,15 +5443,17 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "unit": "月",
               "status": "confirmed",
               "sourceIds": [
-                "s-tcom-promo"
+                "s-tcom-promo",
+                "s-uq-jitaku"
               ],
-              "checkedDate": "2026-12-05",
-              "note": "1回線あたり最大858円。最大10回線、合計最大8,580円/月（@T COMヒカリ公式）"
+              "checkedDate": "2026-12-15",
+              "note": "@T COMヒカリ公式の表記は1回線あたり最大858円。UQ公式（2026/12/15確認）ではトクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。商談前にUQ公式で最新を確認"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
               "UQ mobileの月額料金からの割引（公式）",
-              "対象プランの細部はUQ公式で確認"
+              "UQ公式の対象サービス一覧に「@T COM（アットティーコム）ヒカリ」が載っている。「ネット＋電話」を同じプロバイダで申し込むことが条件（UQ公式）",
+              "UQ公式の対象サービス一覧（2026/12/15確認）にTNCヒカリの名前はない"
             ]
           }
         },
@@ -5521,7 +5599,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "@T COMヒカリは、フレッツ光回線とプロバイダのセット。転用なら工事なしで切り替えられる。",
             "TNC光は同じ会社のTNCヒカリ（静岡県内のNTT西エリア）。@T COMヒカリは全国（離島など一部を除く）。最大1Gbps（ベストエフォート）。",
-            "セット割：あり。auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式に記載。どれもスマホ側の割引（リサーチ資料：auスマートバリュー1,100円、UQモバイル自宅セット割858円、LIBMO×光セット割220円）。TNCヒカリで同じセット割が使えるかは公式で確認。",
+            "セット割：あり。auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式に記載。どれもスマホ側の割引（リサーチ資料：auスマートバリュー1,100円、UQモバイル自宅セット割858円、LIBMO×光セット割220円）。UQ公式（2026/12/15確認）では今のプラン（トクトクプラン2など）は1,100円/月。UQ公式の対象一覧にTNCヒカリの名前はなく、TNCヒカリで使えるかは公式で確認。",
             "【通常】2年バリューパック月額：ファミリー5,610円／マンション4,180円（TNC光も同額）。契約事務手数料3,300円。"
           ]
         }
@@ -5572,6 +5650,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-tcom-promo",
         "label": "@T COM（アットティーコム）ヒカリ 公式",
@@ -6157,7 +6241,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "info",
-          "body": "UQ mobileの自宅セット割の対象可否・割引額は、この項目の対応表には載っていないため公式で確認。"
+          "body": "UQ mobileの自宅セット割：UQ公式の対象一覧に、auひかりプラス（BIGLOBE・So-net・nifty。提供開始時期はプロバイダにより異なる）が載っています。トクトクプラン2などは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月の割引（税込、申し込みが必要。UQ公式・2026/12/15確認）。"
         }
       ],
       "flow": [
@@ -6226,7 +6310,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "回線の工事が終わるまでの間も、早めにネットを使いたいお店",
             "引っ越しや新規開業で、これからお店のネットを整える方",
-            "スマホでau・UQモバイルをお使いの方（auスマートバリューはスマホ側の割引。UQのセット割は公式で確認）"
+            "スマホでau・UQモバイルをお使いの方（auスマートバリューはスマホ側の割引。UQ mobileは自宅セット割でトクトクプラン2などが1,100円/月引き。UQ公式）"
           ]
         },
         {
@@ -6270,7 +6354,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "items": [
             "ふつうの光回線は、開通工事が終わってから使えることが多い。auひかりプラスは、ルーター到着日から5G通信で使える点が違う（5G通信のときは契約した住所でのみ利用可）。",
             "月額（【通常】・BIGLOBE・2年契約の例、13カ月目〜）：ホーム5,720円／マンション4,642円＋ルーター858円。ホーム10ギガ6,380円、マンション10ギガ6,380円（確認メモ）。",
-            "セット割：あり（リサーチ資料）。auスマートバリューはスマホ側の割引で、対象プランは最大1,100円/月。UQ mobileの自宅セット割の対象可否・割引額は公式で確認。",
+            "セット割：あり（リサーチ資料）。auスマートバリューはスマホ側の割引で、対象プランは最大1,100円/月。UQ mobileの自宅セット割もauひかりプラス（BIGLOBE・So-net・nifty）が対象で、トクトクプラン2などは1,100円/月（UQ公式）。",
             "ほかの回線と比べて「速い」「安い」とは言わない。お店を開ける日や、工事を待つ余裕があるかで選んでもらう。"
           ]
         }
@@ -6321,6 +6405,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "s-au-plus-home",
         "label": "auひかりプラス ホーム 公式",
@@ -6428,7 +6518,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       "recommendedFor": [
         "回線の工事が終わるまでの間も、早めにネットを使いたいお店",
         "引っ越しや新規開業で、これからお店のネットを整える方",
-        "スマホでau・UQモバイルをお使いの方（auスマートバリューはスマホ側の割引。UQのセット割は公式で確認）"
+        "スマホでau・UQモバイルをお使いの方（auスマートバリューはスマホ側の割引。UQ mobileは自宅セット割でトクトクプラン2などが1,100円/月引き。UQ公式）"
       ],
       "notRecommendedFor": [
         "提供エリアの外にあるお店",
@@ -6903,22 +6993,25 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "exists": "yes",
             "name": "UQ mobile 自宅セット割",
             "targetMobiles": [
-              "UQ mobile（対象プランは公式で確認）"
+              "UQ mobile：トクトクプラン2・トクトクプラン・ミニミニプラン・くりこしプラン +5G（S／M／L）"
             ],
             "discount": {
-              "amountYen": null,
-              "tax": "不明",
-              "status": "official_check",
-              "note": "割引額は今回の取得ページに記載なし",
+              "amountYen": 1100,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "note": "UQ公式：トクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。申し込み翌月から割引",
               "sourceIds": [
-                "eo-net"
+                "eo-net",
+                "s-uq-jitaku"
               ],
-              "checkedDate": "2026-12-05"
+              "checkedDate": "2026-12-15"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
-              "eo光ネットとeo光電話の契約が必要（eo光ネットのページ）",
-              "割引額は公式で確認"
+              "eo光ネットとeo光電話の契約が必要（eo光ネットのページ。UQ公式も「ネット＋電話」が条件）",
+              "UQ公式の対象サービス一覧にeo光が載っている（2026/12/15確認）",
+              "申し込みが必要。eo光の場合はMy UQ mobileでは申し込めず、au Style／auショップ・UQスポット・電話で手続き（UQ公式）"
             ]
           }
         }
@@ -6983,7 +7076,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "items": [
             "収集日：2026/12/5（eo公式ページを再取得して確認）。キャンペーンの印は既存の対応表にあわせて【キャンペーン・2026/12/3】。",
-            "eo光シンプルプランの1年目の通常料金、UQ mobile 自宅セット割の割引額、解約精算金の金額：公式で確認。",
+            "eo光シンプルプランの1年目の通常料金、解約精算金の金額：公式で確認。UQ mobile 自宅セット割はトクトクプラン2などで1,100円/月（UQ公式・2026/12/15確認）。",
             "ぐるポ側の取次の社内手順：社内確認。"
           ],
           "title": "確認日・公式で確認が残る点"
@@ -7042,7 +7135,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "エリアは近畿2府4県＋福井県の一部。速度はプランにより異なり、ベストエフォート。",
             "【通常】eo光ネット（即割・2年条件）：10ギガ6,530円／5ギガ5,960円／1ギガ5,500円/月（即割ありは毎年同じ金額。即割なしは1〜2年目が高い）。シンプルプランは2年目以降5,500円/月。",
             "ほかの回線を「混雑する」と悪く言わない。「独自回線」という特徴だけを伝える。",
-            "セット割：あり（リサーチ資料）。auスマートバリュー（対象プランは1,100円/月割引・スマホ側）、eo×mineoセット割（330円/月・回線側）。UQ mobile自宅セット割もあるが、割引額は公式で確認。"
+            "セット割：あり（リサーチ資料）。auスマートバリュー（対象プランは1,100円/月割引・スマホ側）、eo×mineoセット割（330円/月・回線側）。UQ mobile自宅セット割もあり、トクトクプラン2などは1,100円/月割引（UQ公式）。"
           ]
         }
       ],
@@ -7091,6 +7184,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "eo-net",
         "label": "eo光ネット（戸建て向け）料金・特長",
@@ -7699,22 +7798,25 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "exists": "yes",
             "name": "UQ mobile 自宅セット割",
             "targetMobiles": [
-              "UQ mobile（対象プランは公式で確認）"
+              "UQ mobile：トクトクプラン2・トクトクプラン・ミニミニプラン・くりこしプラン +5G（S／M／L）"
             ],
             "discount": {
-              "amountYen": null,
-              "tax": "不明",
-              "status": "official_check",
-              "note": "割引額は今回の取得ページに記載なし",
+              "amountYen": 1100,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
+              "note": "UQ公式：トクトクプラン2・トクトクプラン・ミニミニプランは1,100円/月、くりこしプランS/M +5Gは638円/月、L +5Gは858円/月（税込）。申し込み翌月から割引",
               "sourceIds": [
-                "eo-net"
+                "eo-net",
+                "s-uq-jitaku"
               ],
-              "checkedDate": "2026-12-05"
+              "checkedDate": "2026-12-15"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
-              "eo光ネットとeo光電話の契約が必要（eo光ネットのページ）",
-              "割引額は公式で確認"
+              "eo光ネットとeo光電話の契約が必要（eo光ネットのページ。UQ公式も「ネット＋電話」が条件）",
+              "UQ公式の対象サービス一覧にeo光が載っている（2026/12/15確認）",
+              "申し込みが必要。eo光の場合はMy UQ mobileでは申し込めず、au Style／auショップ・UQスポット・電話で手続き（UQ公式）"
             ]
           }
         }
@@ -7780,7 +7882,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "items": [
             "収集日：2026/12/5（eo公式ページを再取得して確認）。キャンペーンの印は既存の対応表にあわせて【キャンペーン・2026/12/3】。",
-            "eo光シンプルプランの1年目の通常料金、UQ mobile 自宅セット割の割引額、解約精算金の金額：公式で確認。",
+            "eo光シンプルプランの1年目の通常料金、解約精算金の金額：公式で確認。UQ mobile 自宅セット割はトクトクプラン2などで1,100円/月（UQ公式・2026/12/15確認）。",
             "ぐるポ側の取次の社内手順：社内確認。"
           ],
           "title": "確認日・公式で確認が残る点"
@@ -7839,7 +7941,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "エリアは近畿2府4県＋福井県の一部。速度はプランにより異なり、ベストエフォート。",
             "【通常】eo光ネット（即割・2年条件）：10ギガ6,530円／5ギガ5,960円／1ギガ5,500円/月（即割ありは毎年同じ金額。即割なしは1〜2年目が高い）。シンプルプランは2年目以降5,500円/月。",
             "eo光（通常）との中身の違いは、対応表では5枚目の手続きの記載だけ。お店に話す内容（プラン・料金・工事）は同じ。",
-            "セット割：あり（リサーチ資料）。auスマートバリュー（対象プランは1,100円/月割引・スマホ側）、eo×mineoセット割（330円/月・回線側）。UQ mobile自宅セット割もあるが、割引額は公式で確認。"
+            "セット割：あり（リサーチ資料）。auスマートバリュー（対象プランは1,100円/月割引・スマホ側）、eo×mineoセット割（330円/月・回線側）。UQ mobile自宅セット割もあり、トクトクプラン2などは1,100円/月割引（UQ公式）。"
           ]
         }
       ],
@@ -7889,6 +7991,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "eo-net",
         "label": "eo光ネット（戸建て向け）料金・特長",
@@ -8332,7 +8440,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "name": "auスマートバリュー・UQ mobile 自宅セット割",
             "targetMobiles": [
               "au（今のプランは1,100円/月、U18バリュープランは550円/月）",
-              "UQ mobile（割引額は要確認）"
+              "UQ mobile（トクトクプラン2などは1,100円/月。じたくWi-Fiが対象かは要確認）"
             ],
             "discount": {
               "amountYen": 1100,
@@ -8343,13 +8451,13 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "s-au-smartvalue"
               ],
               "checkedDate": "2026-12-15",
-              "note": "auスマートバリューの額。auの今のプラン（auバリューリンクプランなど）で1,100円/月、U18バリュープランは550円/月。au公式の対象に「コミュファじたくWi-Fi by au 5G」がある。UQ mobile 自宅セット割の額は要確認（UQ公式サイトが開けず未確認）"
+              "note": "auスマートバリューの額。auの今のプラン（auバリューリンクプランなど）で1,100円/月、U18バリュープランは550円/月。au公式の対象に「コミュファじたくWi-Fi by au 5G」がある。UQ mobile 自宅セット割の額はUQ公式でトクトクプラン2などが1,100円/月（税込）。ただしUQ公式の対象一覧（2026/12/15確認）に「コミュファじたくWi-Fi」の名前はない"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
               "ニュースリリース（2026/2/27）に対象と記載",
               "au公式のauスマートバリューの対象に「コミュファじたくWi-Fi by au 5G」が載っている（2026/12/15確認）",
-              "UQ mobile 自宅セット割の割引額は要確認（UQ公式サイトが開けず未確認）"
+              "UQ mobile 自宅セット割：UQ公式の対象一覧（2026/12/15確認）にコミュファ光はあるが「コミュファじたくWi-Fi」の名前はない。対象かは要確認（公式に記載なし）"
             ]
           }
         }
@@ -8398,7 +8506,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "items": [
             "収集日：既存の対応表の2026/12/3。",
-            "auスマートバリューの割引額：auの今のプランで1,100円/月、U18バリュープランは550円/月（au公式、2026/12/15確認）。UQ mobile 自宅セット割の割引額は要確認（UQ公式サイトが開けなかった）。",
+            "auスマートバリューの割引額：auの今のプランで1,100円/月、U18バリュープランは550円/月（au公式、2026/12/15確認）。UQ mobile 自宅セット割の割引額はトクトクプラン2などで1,100円/月（UQ公式、2026/12/15確認）。ただしUQ公式の対象一覧に「コミュファじたくWi-Fi」の名前はなく、対象かは要確認。",
             "事務手数料24カ月割の適用条件：公式で確認。"
           ],
           "title": "確認日・公式で確認が残る点"
@@ -8506,6 +8614,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
       ]
     },
     "sources": [
+      {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
       {
         "id": "cf-jitaku",
         "label": "コミュファじたくWi-Fi by au 5G（コミュファ光公式）",
@@ -14472,6 +14586,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
     },
     "sources": [
       {
+        "id": "s-uq-jitaku",
+        "label": "UQ mobile 自宅セット割 公式",
+        "url": "https://www.uqwimax.jp/mobile/newplan/setwari/jitaku/",
+        "checkedDate": "2026-12-15"
+      },
+      {
         "id": "w-next",
         "label": "NTT西日本 フレッツ 光ネクスト",
         "url": "https://flets-w.com/service/next/",
@@ -14865,7 +14985,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "SB光・SBair：おうち割 光セット（ソフトバンクスマホ毎月1,100円、ワイモバイル1,650円）",
               "eo光：auスマートバリュー（au対象プラン1,100円/月、eo光ネット＋eo光電話が必要、シンプルプランは対象外）、eo × mineoセット割（eo側330円/月）",
               "@T COMヒカリ：auスマートバリュー・UQ自宅セット割・LIBMO×光セット割に対応、と公式",
-              "コミファホームwifi：光セット割引・U29割引（330円/月）、auスマートバリュー・UQ自宅セット割の対象（割引額は公式で確認）",
+              "コミファホームwifi：光セット割引・U29割引（330円/月）、auスマートバリュー・auスマートバリューの対象。UQ自宅セット割はトクトクプラン2などで1,100円/月だが、UQ公式の対象一覧に「コミュファじたくWi-Fi」の名前はなく要確認",
               "光ネクスト・Go-Fi：公式で確認"
             ]
           }
