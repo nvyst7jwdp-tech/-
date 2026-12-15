@@ -11,6 +11,16 @@ export function hasServiceFacts(id: string): boolean {
   return id in BY_ID;
 }
 
+/** 読み込む（無ければ undefined） */
+export async function loadServiceFacts(id: string): Promise<ServiceFacts | undefined> {
+  if (!hasServiceFacts(id)) return undefined;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const f = await BY_ID[id]();
+  cache.set(id, f);
+  return f;
+}
+
 /** 読み込み中は null、無ければ undefined */
 export function useServiceFacts(id: string): ServiceFacts | null | undefined {
   const [facts, setFacts] = useState<ServiceFacts | null | undefined>(() => (hasServiceFacts(id) ? (cache.get(id) ?? null) : undefined));

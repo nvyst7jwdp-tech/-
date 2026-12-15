@@ -1934,6 +1934,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 3
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "登録住所（公式・2026/12/15確認）：SoftBank Airの登録住所（設置場所住所）には、契約者の自宅住所を登録するよう公式に書かれている。出張先などの一時的な場所は登録できない。登録住所以外に置くと使えなくなり、住所変更は月1回まで。お店に置いて使う場合（お店の住所で登録できるか、名義の扱い）は、申し込み前にソフトバンクに確かめる（要確認）。"
         }
       ],
       "quiz_sources": [
@@ -1948,7 +1953,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "SoftBank Air 公式トップ（確認日 2026-12-03） https://www.softbank.jp/internet/air/",
             "SoftBank Air ご利用までの流れ（確認日 2026-12-03） https://www.softbank.jp/internet/air/orderflow/",
             "Airターミナル6 最大にねんサポートキャンペーン 提供条件書（確認日 2026-12-03） https://www.softbank.jp/internet/campaigns/list/air6-ninen-support/",
-            "U-25／O-60向け SoftBank Air スマートライフ割 提供条件書（確認日 2026-12-05） https://www.softbank.jp/internet/campaigns/list/sbair-smartlife/"
+            "U-25／O-60向け SoftBank Air スマートライフ割 提供条件書（確認日 2026-12-05） https://www.softbank.jp/internet/campaigns/list/sbair-smartlife/",
+            "SoftBank Air 引っ越しのお手続き（登録住所）（確認日 2026-12-15） https://www.softbank.jp/internet/moving/air/",
+            "SoftBank Air FAQ：引っ越し後もそのまま利用する場合の手続き（確認日 2026-12-15） https://www.softbank.jp/support/faq/view/18974"
           ]
         },
         {
@@ -2054,7 +2061,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "流れ：店頭・Web・電話で手続き→本人確認と支払い登録→端末配送→コンセントにさして設定。",
             "つながらないときは、受け取ってから8日以内に連絡する。",
             "【キャンペーン・2026/12/3】端末購入で24カ月目まで5,280円/月（2025/8/1〜・条件あり）。",
-            "【キャンペーン・2026/12/3】25歳以下・60歳以上は24カ月目まで3,608円/月（条件あり）。"
+            "【キャンペーン・2026/12/3】25歳以下・60歳以上は24カ月目まで3,608円/月（条件あり）。",
+            "登録住所は「契約者の自宅住所」と公式に書かれている。お店に置いて使う場合は、申し込み前にソフトバンクに確かめる（要確認）。"
           ],
           "tone": "warning"
         }
@@ -2096,6 +2104,18 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "U-25／O-60向け SoftBank Air スマートライフ割 提供条件書",
         "url": "https://www.softbank.jp/internet/campaigns/list/sbair-smartlife/",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "air-moving",
+        "label": "SoftBank Air 引っ越しのお手続き（登録住所）",
+        "url": "https://www.softbank.jp/internet/moving/air/",
+        "checkedDate": "2026-12-15"
+      },
+      {
+        "id": "air-faq-address",
+        "label": "SoftBank Air FAQ：引っ越し後もそのまま利用する場合の手続き",
+        "url": "https://www.softbank.jp/support/faq/view/18974",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [
@@ -2415,6 +2435,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 2
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "月額の改定（料金ページ・2026/12/15確認）：2026年12月1日から、既存の料金プランの月額が改定された（今の月額に対し330円上がる。SoftBank 光・10ギガは対象外）。すでに使っているお客さまの月額は、公式の改定のページで確かめる。"
         }
       ],
       "initial_campaign": [
@@ -2544,6 +2569,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 5
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "新規の回線工事費割引の条件（公式・2026/12/15確認）：割引は課金開始月から数えて7か月目から始まる。申込日から180日以内に課金開始していること。他社のネット回線などから乗り換えるときは、6か月目の末日までに証明書を出す。同じ住所・同じ名字で過去3か月以内にソフトバンクのネット回線を解約していると対象外。自動更新なしプランも対象外。"
         }
       ],
       "bundle_discount": [
@@ -2606,6 +2636,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 3
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "開通前レンタル（公式FAQ・2026/12/15確認）：開通までネットが使えない人に、AirターミナルかPocket WiFiを無料で貸す（機種は選べない）。ソフトバンクの公式ホームページや電話、一部の販売代理店のホームページで契約した場合は使えない。申し込み前なら店頭で、申し込み後はチャットで頼む。開通日・申込日から180日目・キャンセルのいちばん早い日まで。返さないと違約金がかかる。"
         }
       ],
       "quiz_sources": [
@@ -2616,11 +2651,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "title": "出典",
           "items": [
-            "SoftBank 光＋ 料金（月額費用・初期費用）（確認日 2026-12-05） https://www.softbank.jp/internet/sbhikari/price/",
+            "SoftBank 光＋ 料金（月額費用・初期費用）（確認日 2026-12-15） https://www.softbank.jp/internet/sbhikari/price/",
             "SoftBank 光＋ 公式トップ（確認日 2026-12-03） https://www.softbank.jp/internet/sbhikari/",
             "SoftBank 光＋（N）ご利用までの流れ（新規・転用・事業者変更）（確認日 2026-12-03） https://www.softbank.jp/internet/sbhikari/order-flow/",
             "SoftBank 光＋ 2ねんメガ得割 提供条件書（確認日 2026-12-05） https://www.softbank.jp/internet/campaigns/list/sbhikariplus-ninen-megatoku/",
-            "新規お申し込みで回線工事費割引キャンペーン（確認日 2026-12-03） https://www.softbank.jp/internet/campaigns/list/sbhikari-koujihi-2026/"
+            "新規お申し込みで回線工事費割引キャンペーン（確認日 2026-12-15） https://www.softbank.jp/internet/campaigns/list/sbhikari-koujihi-2026/",
+            "SoftBank 光＋ 開通前レンタルの申込方法（公式FAQ）（確認日 2026-12-15） https://www.softbank.jp/support/faq/view/53623"
           ]
         },
         {
@@ -2728,7 +2764,10 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "流れ：手続き→本人確認・支払い登録→開通工事（転用・事業者変更は基本工事不要）→機器接続。",
             "回線工事費（2026/6/1以降の手続き）：立ち会いあり47,520円（1,980円×24回）／立ち会いなし5,280円。転用など工事が不要な場合は0円。更新月以外の解約は解除料がかかる。",
             "【キャンペーン・2026/12/3】新規工事費相当を月額割引（期間・金額は見積もりで確認）。転用・事業者変更は対象外。",
-            "【キャンペーン・2026/12/3】2ねんメガ得割：乗り換えなどで24カ月割引（2026/12/1〜・条件あり）。"
+            "【キャンペーン・2026/12/3】2ねんメガ得割：乗り換えなどで24カ月割引（2026/12/1〜・条件あり）。",
+            "開通前レンタルは、公式ホームページ・電話・一部の代理店のホームページで契約した場合は使えない。ぐるポ経由で使えるかは確かめてから伝える。",
+            "2026年12月1日から既存の料金プランの月額が330円上がった（10ギガは対象外）。",
+            "新規の工事費割引は7か月目から。乗り換えは6か月目の末日までに証明書が必要。同じ住所・同じ名字で過去3か月以内に解約していると対象外。"
           ],
           "tone": "warning"
         }
@@ -2745,7 +2784,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "sbh-price",
         "label": "SoftBank 光＋ 料金（月額費用・初期費用）",
         "url": "https://www.softbank.jp/internet/sbhikari/price/",
-        "checkedDate": "2026-12-05"
+        "checkedDate": "2026-12-15"
       },
       {
         "id": "sbh-top",
@@ -2769,7 +2808,13 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "sbh-koujihi",
         "label": "新規お申し込みで回線工事費割引キャンペーン",
         "url": "https://www.softbank.jp/internet/campaigns/list/sbhikari-koujihi-2026/",
-        "checkedDate": "2026-12-03"
+        "checkedDate": "2026-12-15"
+      },
+      {
+        "id": "sbh-rental",
+        "label": "SoftBank 光＋ 開通前レンタルの申込方法（公式FAQ）",
+        "url": "https://www.softbank.jp/support/faq/view/53623",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [
@@ -6168,7 +6213,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "warning",
-          "body": "2年契約の更新月以外の解約は解除料3,102円（税込・公式）。5G通信時は契約住所でのみ利用可。法人・店舗名義での手続き可否は公式で確認。"
+          "body": "2年契約の更新月以外の解約は解除料3,102円（税込・公式）。5G通信時は契約住所でのみ利用可。法人名義では申し込めない（公式の説明事項・2026/12/15確認）。"
         },
         {
           "type": "image",
@@ -6277,6 +6322,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 3
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "公式の説明事項（2026/12/15確認）：①法人名義では申し込めない。②5Gのサービスは届け出た住所でだけ使える。③光回線の開通後は、光回線だけを解約できない（5Gも一緒に解約）。④工事ができないときや工事日の連絡がとれないときは、光回線の契約が解除されて5Gだけの「タイプ2」になる。出典：auひかりプラス説明事項（重要）共通編。"
         }
       ],
       "quiz_sources": [
@@ -6295,13 +6345,14 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "auひかりプラス マンション 公式（確認日 2026-12-03） https://www.au.com/internet/auhikari_plus-mansion/",
             "au インターネット 公式（確認日 2026-12-03） https://www.au.com/internet/",
             "auひかりプラス 乗りかえスタートサポート特典（確認日 2026-12-03） https://www.au.com/internet/campaign/auhikariplus-norikae-startsupport/",
-            "auスマートバリュー 公式（確認日 2026-12-05） https://www.au.com/mobile/charge/charge-discount/smartvalue/"
+            "auスマートバリュー 公式（確認日 2026-12-05） https://www.au.com/mobile/charge/charge-discount/smartvalue/",
+            "auひかりプラス説明事項（重要）共通編 PDF（確認日 2026-12-15） https://www.au.com/content/dam/au-com/internet/application/contract/pdf/auhikari-plus_common_2ce0233992976a68.pdf"
           ]
         },
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：BIGLOBE以外のプロバイダ料金と標準契約の料金／土日祝割増が初期費用相当額割引の対象か／法人・店舗名義の可否／従来auひかりの受付状況と取扱い／乗りかえ特典の終了日・適用事業者の細部／UQ自宅セット割の対象可否。"
+          "body": "残っている確認事項：BIGLOBE以外のプロバイダ料金と標準契約の料金／土日祝割増が初期費用相当額割引の対象か／従来auひかりの受付状況と取扱い／乗りかえ特典の終了日・適用事業者の細部／UQ自宅セット割の対象可否。"
         }
       ],
       "fit_and_pitch": [
@@ -6399,7 +6450,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "初期費用は登録料4,950円＋工事費（新規は最大24カ月の相当額割引。タイプ3は3,300円で割引なし）。土日祝の工事は別途3,300円。",
             "5G通信のときは、契約した住所でのみ使える。",
             "【キャンペーン・2026/12/3】乗りかえで、他社の違約金相当を最大3万円分（2026/9/17〜・条件あり）。",
-            "法人・店舗名義での手続きができるかは未確認。"
+            "法人名義では申し込めない（公式の説明事項）。お店で使うときは、誰の名義で契約するかを先に確かめる。",
+            "光回線の開通後は、光回線だけを解約することはできない（5Gのサービスも一緒に解約になる）。",
+            "建物などの理由で光回線の工事ができないときや、工事日の連絡がとれないときは、光回線の契約が解除され、5Gだけの「タイプ2」になる。工事日の連絡がとれる電話番号を必ず聞いておく。"
           ],
           "tone": "warning"
         }
@@ -6441,6 +6494,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "auスマートバリュー 公式",
         "url": "https://www.au.com/mobile/charge/charge-discount/smartvalue/",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "s-au-juyo",
+        "label": "auひかりプラス説明事項（重要）共通編 PDF",
+        "url": "https://www.au.com/content/dam/au-com/internet/application/contract/pdf/auhikari-plus_common_2ce0233992976a68.pdf",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [
@@ -8489,6 +8548,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 3
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "お店・法人名義（要確認）：公式はじたくWi-Fiを住まい向け（戸建住宅の案内の中、「中部5県にお住まいのお客さま」）として紹介している。お店に置いて使う場合や法人名義で契約できるかは、申し込み前にコミュファに確かめる。"
         }
       ],
       "quiz_sources": [
@@ -8499,8 +8563,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "title": "出典",
           "items": [
-            "コミュファじたくWi-Fi by au 5G（コミュファ光公式）（確認日 2026-12-03） https://www.commufa.jp/services/information_jitakuwifi/",
-            "ctcニュースリリース「コミュファじたくWi-Fi by au 5Gを3月1日より提供開始」（2026/2/27）（確認日 2026-12-03） https://www.ctc.co.jp/news/2026/20260227-2/"
+            "コミュファじたくWi-Fi by au 5G（コミュファ光公式）（確認日 2026-12-15） https://www.commufa.jp/services/information_jitakuwifi/",
+            "ctcニュースリリース「コミュファじたくWi-Fi by au 5Gを3月1日より提供開始」（2026/2/27）（確認日 2026-12-15） https://www.ctc.co.jp/news/2026/20260227-2/"
           ]
         },
         {
@@ -8566,8 +8630,13 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "光回線は工事で光ファイバーを引く。じたくWi-Fiは工事不要で、コンセントに挿すだけ。",
             "コミュファの公式も、超低遅延のゲームや、たくさんの端末をつなぎ続ける使い方なら光回線をすすめている。用途で選ぶ。",
             "【通常】自動更新あり（3年）5,170円/月、自動更新なし5,500円/月（端末レンタル858円込み）。事務手数料5,500円。",
-            "月間容量の上限なし（混雑時は速度制限の場合あり・ベストエフォート）。"
+            "ふだん使うスタンダードモードは月間容量の上限なし（混雑時は速度制限の場合あり・ベストエフォート）。プラスエリアモードは月30GBを超えると、月末まで送受信最大128kbpsになる。"
           ]
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "データ量の決まり（公式・2026/12/15確認）：上限がないのはスタンダードモードのとき。プラスエリアモードは、月間データ容量30GBを超えると当月末まで送受信最大128kbpsに制限される。"
         }
       ],
       "objections": [
@@ -8579,7 +8648,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "talk",
           "speaker": "返しの例",
-          "body": "「ご心配ですよね。月間容量の上限はありませんが、混雑時は速度が制限される場合があります（ベストエフォート）。お店の使い方をお聞きして、光回線と比べてみるだけでも大丈夫です。」"
+          "body": "「ご心配ですよね。ふだん使うスタンダードモードなら月間容量の上限はありませんが、混雑時は速度が制限される場合があります（ベストエフォート）。お店の使い方をお聞きして、光回線と比べてみるだけでも大丈夫です。」"
         },
         {
           "type": "talk",
@@ -8608,7 +8677,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "住所によって使えない場合があるので、手続きの前に提供エリアを確かめる。契約した住所でのみ使える。",
             "流れ：①Webか電話で手続き②ルーターが自宅に届く③コンセントに挿してWi-Fi接続。",
             "【キャンペーン・2026/12/3】2年間割引：自動更新ありで2年間3,580円/月、3年目以降5,170円/月。",
-            "【キャンペーン・2026/12/3】乗りかえで他社解除料などを最大5万円分還元／事務手数料24カ月割（最大5,520円）。"
+            "【キャンペーン・2026/12/3】乗りかえで他社解除料などを最大5万円分還元／事務手数料24カ月割（最大5,520円）。",
+            "プラスエリアモードは月30GBを超えると月末まで送受信最大128kbps。上限がないのはスタンダードモードのとき。",
+            "お店に置いて使う場合・法人名義で契約できるかは、申し込み前にコミュファに確かめる（公式は住まい向けとして紹介）。"
           ],
           "tone": "warning"
         }
@@ -8625,13 +8696,13 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "cf-jitaku",
         "label": "コミュファじたくWi-Fi by au 5G（コミュファ光公式）",
         "url": "https://www.commufa.jp/services/information_jitakuwifi/",
-        "checkedDate": "2026-12-03"
+        "checkedDate": "2026-12-15"
       },
       {
         "id": "cf-news",
         "label": "ctcニュースリリース「コミュファじたくWi-Fi by au 5Gを3月1日より提供開始」（2026/2/27）",
         "url": "https://www.ctc.co.jp/news/2026/20260227-2/",
-        "checkedDate": "2026-12-03"
+        "checkedDate": "2026-12-15"
       },
       {
         "id": "s-au-smartvalue",
@@ -8728,7 +8799,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
     "faqs": [
       {
         "question": "「工事がないのは助かるけど、速度が心配」",
-        "counterTalk": "「ご心配ですよね。月間容量の上限はありませんが、混雑時は速度が制限される場合があります（ベストエフォート）。お店の使い方をお聞きして、光回線と比べてみるだけでも大丈夫です。」"
+        "counterTalk": "「ご心配ですよね。ふだん使うスタンダードモードなら月間容量の上限はありませんが、混雑時は速度が制限される場合があります（ベストエフォート）。お店の使い方をお聞きして、光回線と比べてみるだけでも大丈夫です。」"
       },
       {
         "question": "「2年たったら高くなるの？」",
@@ -11530,6 +11601,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 5
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "OCNの現金還元の条件（OCN公式・2026/12/15確認）：OCNのWebサイトのフォームか電話で「ドコモ光」と「OCN インターネット」を申し込んだ場合だけが対象（このWebサイト経由の申し込み限定）。ドコモの携帯の契約が条件で、OCN モバイル ONEは対象外。転用も対象外。ペアなしのお店や、ぐるポ経由の申し込みでは条件に合わないことがあるので、特典を前提に話さない。"
         }
       ],
       "bundle_discount": [
@@ -11562,7 +11638,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "conditions": [
               "ペア回線を設定する場合は、ドコモ光と携帯の名義を同一にする必要がある（提供条件書）",
               "ペアなし契約での適用可否は公式で確認",
-              "ドコモ光とペア回線の契約期間は別（対応表）"
+              "ドコモ光とペア回線の契約期間は別（対応表）",
+              "ahamo・ahamo光はドコモ光セット割の対象外（ドコモ公式・2026/12/15確認）"
             ]
           }
         },
@@ -11619,7 +11696,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "ドコモ光 新規工事料特典 公式（確認日 2026-12-05） https://www.docomo.ne.jp/campaign_event/hikari_shinkikojiryo_free/",
             "ドコモ光 工事費 公式（確認日 2026-12-05） https://www.docomo.ne.jp/internet/hikari/construction_costs/",
             "ドコモ光 プロバイダ一覧 公式（確認日 2026-12-03） https://www.docomo.ne.jp/internet/hikari/provider_list/",
-            "OCN インターネット ドコモ光 特典 公式（確認日 2026-12-03） https://service.ocn.ne.jp/hikari/ocn-internet/docomohikari/tokuten/"
+            "OCN インターネット ドコモ光 特典 公式（確認日 2026-12-15） https://service.ocn.ne.jp/hikari/ocn-internet/docomohikari/tokuten/",
+            "ドコモ光セット割 公式（確認日 2026-12-15） https://www.docomo.ne.jp/charge/hikari_set/"
           ]
         },
         {
@@ -11722,7 +11800,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "2年定期の更新期間外の解約金：戸建5,500円／マンション4,180円。",
             "【キャンペーン・2026/12/3】工事料相当をdポイント（期間・用途限定）で24か月に分けて付与（円での値引きではない。ペアなしはdアカウント登録で対象）。工事料は2026/6/1以降の手続きで、屋内配線あり28,600円、なし18,260円。",
             "【キャンペーン・2026/12/3】OCN 37,000円還元（ドコモの携帯の契約が条件）。公式・自社窓口の手続きが対象（ぐるポ経由は公式で確認）。",
-            "キャンペーンを伝えるときは、円の値引きや無料に聞こえる言い方をせず、「dポイント（期間・用途限定）を24か月に分けて付与する」と伝える。初期費用の合計は代表例33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。"
+            "キャンペーンを伝えるときは、円の値引きや無料に聞こえる言い方をせず、「dポイント（期間・用途限定）を24か月に分けて付与する」と伝える。初期費用の合計は代表例33,550円（屋内配線なし23,210円、派遣工事なし8,250円）。",
+            "OCNの現金還元は、OCNのWebサイト・電話からの申し込み限定で、ドコモの携帯の契約が条件（OCN モバイル ONEは対象外）。ペアなし・ぐるポ経由では対象にならないことがある。",
+            "ahamo・ahamo光は、ドコモ光セット割の対象外（ドコモ公式・2026/12/15確認）。"
           ],
           "tone": "warning"
         }
@@ -11787,13 +11867,19 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "s-ocn-tokuten",
         "label": "OCN インターネット ドコモ光 特典 公式",
         "url": "https://service.ocn.ne.jp/hikari/ocn-internet/docomohikari/tokuten/",
-        "checkedDate": "2026-12-03"
+        "checkedDate": "2026-12-15"
       },
       {
         "id": "s-gmo",
         "label": "GMOとくとくBB ドコモ光（箱からHTTP 403のため未確認）",
         "url": "https://gmobb.jp/service/docomohikari/",
         "checkedDate": "2026-12-03"
+      },
+      {
+        "id": "s-docomo-hikariset",
+        "label": "ドコモ光セット割 公式",
+        "url": "https://www.docomo.ne.jp/charge/hikari_set/",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [
@@ -13083,8 +13169,8 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "Go-Fi 料金表画像（端末AIR-1）（確認日 2026-12-05） https://static.wixstatic.com/media/26bb7f_f2390a6528d14cecb426ffb49a90040d~mv2.jpg",
             "Go-Fi プラン紹介と特定商取引法に基づく表記の画像（端末AIR-1）（確認日 2026-12-05） https://static.wixstatic.com/media/26bb7f_2bb1624d9f8d45988c4b23cca33e8f31~mv2.jpg",
             "wifi 契約確認書（TERAS）（確認日 2026-12-03） https://www.teras.inc/wif-pdf",
-            "契約確認書「Go-Fi 20GB【3980】Air2(W500M)」PDF（確認日 2026-12-03） https://www.teras.inc/_files/ugd/26bb7f_38f2415dd9c84a37b6d0cd6194bc0c4b.pdf",
-            "契約確認書「Go-Fi 100GB【5980】Air2(W500M)」PDF（確認日 2026-12-03） https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf",
+            "契約確認書「Go-Fi 20GB【3980】Air2(W500M)」PDF（確認日 2026-12-15） https://www.teras.inc/_files/ugd/26bb7f_38f2415dd9c84a37b6d0cd6194bc0c4b.pdf",
+            "契約確認書「Go-Fi 100GB【5980】Air2(W500M)」PDF（確認日 2026-12-15） https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf",
             "Go-Fi 約款PDF（確認日 2026-12-05） http://wificenter.jp/kiyaku/Go-Fi_kiyaku.pdf"
           ]
         },
@@ -13227,13 +13313,13 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "id": "teras-air2-20",
         "label": "契約確認書「Go-Fi 20GB【3980】Air2(W500M)」PDF",
         "url": "https://www.teras.inc/_files/ugd/26bb7f_38f2415dd9c84a37b6d0cd6194bc0c4b.pdf",
-        "checkedDate": "2026-12-03"
+        "checkedDate": "2026-12-15"
       },
       {
         "id": "teras-air2-100",
         "label": "契約確認書「Go-Fi 100GB【5980】Air2(W500M)」PDF",
         "url": "https://www.teras.inc/_files/ugd/26bb7f_b992f11d37384e4399229d566eeb8481.pdf",
-        "checkedDate": "2026-12-03"
+        "checkedDate": "2026-12-15"
       },
       {
         "id": "gofi-kiyaku",
@@ -13694,6 +13780,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 5
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "申し込み先と時期で工事費が変わる（NTT東西の公式・2026/12/15確認）：公式サイト以外から申し込むと、分割の初回が3,300円ではなく4,400円になり、工事費は22,000円ではなく23,100円（2027年3月31日までの申し込み）。西日本は2027年4月1日の申し込み分から、公式サイトから27,500円、公式サイト以外から28,600円に変わる。NTT西日本の「光はじめ割ネクスト」は2026年9月30日で新規受付を終えたので、割引として案内しない。"
         }
       ],
       "bundle_discount": [
@@ -13753,7 +13844,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "NTT西日本 フレッツ光 料金（契約料・工事費・マンションのプラン別月額）（確認日 2026-12-05） https://flets-w.com/price/",
             "NTT東日本 フレッツ 光ネクスト（戸建て向け）（確認日 2026-12-05） https://flets.com/flets-hikari/next/",
             "NTT東日本 フレッツ 光ネクスト（集合住宅向け）（確認日 2026-12-05） https://flets.com/flets-hikari/next/mn_index.html",
-            "NTT東日本 フレッツ 光ネクスト 工事費（確認日 2026-12-05） https://flets.com/flets-hikari/next/const_fee.html"
+            "NTT東日本 フレッツ 光ネクスト 工事費（確認日 2026-12-05） https://flets.com/flets-hikari/next/const_fee.html",
+            "NTT西日本 フレッツ 光ネクスト サービスメニュー（初期費用・受付終了の案内）（確認日 2026-12-15） https://flets-w.com/service/next/service_menu/",
+            "NTT東日本 フレッツ 光ネクスト 工事費（公式ホームページ以外からの申し込み）（確認日 2026-12-15） https://flets.com/flets-hikari/next/const_fee.html"
           ]
         },
         {
@@ -13858,9 +13951,10 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "title": "注意点",
           "items": [
             "東日本・西日本で料金・工事費・割引が違うので、設置先のエリアで確かめる。",
-            "公式サイト以外からの手続きは工事費が高い（西23,980円・東23,100円）。",
+            "公式サイト以外からの手続きは工事費が高い（工事費は東西とも23,100円、公式サイトからは22,000円。西日本は契約料880円を足すと23,980円）。",
             "2027/4/1以降の受付分から工事費改定。",
-            "オプション：Wi-Fi、ひかり電話、テレビ（マンションタイプなどは不可）、リモートサポートなど。"
+            "オプション：Wi-Fi、ひかり電話、テレビ（マンションタイプなどは不可）、リモートサポートなど。",
+            "NTT西日本の「光はじめ割ネクスト」は2026年9月30日で新規受付を終了。割引として案内しない。"
           ],
           "tone": "warning"
         }
@@ -13896,6 +13990,18 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "NTT東日本 フレッツ 光ネクスト 工事費",
         "url": "https://flets.com/flets-hikari/next/const_fee.html",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "w-next-menu",
+        "label": "NTT西日本 フレッツ 光ネクスト サービスメニュー（初期費用・受付終了の案内）",
+        "url": "https://flets-w.com/service/next/service_menu/",
+        "checkedDate": "2026-12-15"
+      },
+      {
+        "id": "e-const-1215",
+        "label": "NTT東日本 フレッツ 光ネクスト 工事費（公式ホームページ以外からの申し込み）",
+        "url": "https://flets.com/flets-hikari/next/const_fee.html",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [
@@ -14415,6 +14521,11 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "image",
           "slideNo": 5
+        },
+        {
+          "type": "callout",
+          "tone": "warning",
+          "body": "申し込み先と時期で工事費が変わる（NTT東西の公式・2026/12/15確認）：公式サイト以外から申し込むと、分割の初回が3,300円ではなく4,400円になり、工事費は22,000円ではなく23,100円（2027年3月31日までの申し込み）。西日本は2027年4月1日の申し込み分から、公式サイトから27,500円、公式サイト以外から28,600円に変わる。NTT西日本の「光はじめ割ネクスト」は2026年9月30日で新規受付を終えたので、割引として案内しない。"
         }
       ],
       "bundle_discount": [
@@ -14474,7 +14585,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "NTT西日本 フレッツ光 料金（契約料・工事費・マンションのプラン別月額）（確認日 2026-12-05） https://flets-w.com/price/",
             "NTT東日本 フレッツ 光ネクスト（戸建て向け）（確認日 2026-12-05） https://flets.com/flets-hikari/next/",
             "NTT東日本 フレッツ 光ネクスト（集合住宅向け）（確認日 2026-12-05） https://flets.com/flets-hikari/next/mn_index.html",
-            "NTT東日本 フレッツ 光ネクスト 工事費（確認日 2026-12-05） https://flets.com/flets-hikari/next/const_fee.html"
+            "NTT東日本 フレッツ 光ネクスト 工事費（確認日 2026-12-05） https://flets.com/flets-hikari/next/const_fee.html",
+            "NTT西日本 フレッツ 光ネクスト サービスメニュー（初期費用・受付終了の案内）（確認日 2026-12-15） https://flets-w.com/service/next/service_menu/",
+            "NTT東日本 フレッツ 光ネクスト 工事費（公式ホームページ以外からの申し込み）（確認日 2026-12-15） https://flets.com/flets-hikari/next/const_fee.html"
           ]
         },
         {
@@ -14578,8 +14691,9 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "title": "注意点",
           "items": [
             "東日本・西日本で料金・工事費・割引が違うので、設置先のエリアで確かめる。",
-            "公式サイト以外からの手続きは工事費が高い（西23,980円・東23,100円）。",
-            "2027/4/1以降の受付分から工事費改定（西は新規28,380円）。"
+            "公式サイト以外からの手続きは工事費が高い（工事費は東西とも23,100円、公式サイトからは22,000円。西日本は契約料880円を足すと23,980円）。",
+            "2027/4/1以降の受付分から工事費改定（西は新規28,380円）。",
+            "NTT西日本の「光はじめ割ネクスト」は2026年9月30日で新規受付を終了。割引として案内しない。"
           ],
           "tone": "warning"
         }
@@ -14621,6 +14735,18 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "NTT東日本 フレッツ 光ネクスト 工事費",
         "url": "https://flets.com/flets-hikari/next/const_fee.html",
         "checkedDate": "2026-12-05"
+      },
+      {
+        "id": "w-next-menu",
+        "label": "NTT西日本 フレッツ 光ネクスト サービスメニュー（初期費用・受付終了の案内）",
+        "url": "https://flets-w.com/service/next/service_menu/",
+        "checkedDate": "2026-12-15"
+      },
+      {
+        "id": "e-const-1215",
+        "label": "NTT東日本 フレッツ 光ネクスト 工事費（公式ホームページ以外からの申し込み）",
+        "url": "https://flets.com/flets-hikari/next/const_fee.html",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [

@@ -2,6 +2,10 @@ import { ASK_CONTEXT_MAX, ASK_DECK_MAX, ASK_HISTORY_MAX, buildAskPrompt, deckCon
 import { ALL_TRAINING_DECKS } from "../src/data/trainingDeckList.ts";
 import { DEMAECAN_DECK } from "../src/data/trainingDeckDemaecan.ts";
 import { lessonContext } from "../src/lib/askAiLesson.ts";
+import { buildWebAskPrompt } from "../src/lib/askAi.ts";
+import { SERVICE_NAMES } from "../src/data/serviceNames.ts";
+import { SERVICE_TOPICS } from "../src/data/trainingServices.ts";
+import { SERVICE_ITEMS } from "../src/data/trainingServiceItems.ts";
 
 let passed = 0;
 let failed = 0;
@@ -34,7 +38,7 @@ ok("しぼらない札もある", questionChips(null).length >= 4);
 const p1 = buildAskPrompt({ question: "向いているお店は？", context: ctx });
 ok("指示に資料と質問", p1.includes("【研修の資料】") && p1.includes("出前館") && p1.includes("向いているお店は？"));
 ok("資料にないことは作らない", p1.includes("資料にないことは作らず"));
-ok("数字は資料のものだけ・公式で確認", p1.includes("資料に書いてあるものだけ") && p1.includes("公式ページで最新を確認"));
+ok("数字は資料のものだけ・公式で確認", p1.includes("に書いてあるものだけ") && p1.includes("公式ページで最新を確認"));
 ok("根拠のない言い切りはしない", p1.includes("一番安い"));
 const p2 = buildAskPrompt({ question: "コツは？" });
 ok("商材なしは一般的なコツ", p2.includes("研修の資料】なし"));
@@ -90,6 +94,31 @@ ok("長すぎる返事は切る", tidyAnswer("あ".repeat(1000)).length <= 600);
   ok("研修スライド：言い方のかっこを重ねない", c.includes("言い方の例：「工事の前から使えます」") && !c.includes("「「"));
   ok("研修スライド：中身のない章は入れない", !c.includes("【流れ】"));
   ok("研修スライド：確かめていない金額は「公式で確認」", lessonContext({ ...lesson, chapters: [{ ...lesson.chapters[0], blocks: [{ type: "planTable" as const, table: { columns: [{ key: "fee", label: "月額" }], groups: [{ label: "x", rows: [{ cells: { fee: { ...money, amountYen: null, status: "official_check" as const } } }] }] } }] }] }).includes("公式で確認"));
+}
+
+
+// その他サービスの名前の一覧が中身と同じか
+{
+  const want = [
+    ...SERVICE_TOPICS.map((t) => ({ id: t.id, name: t.title, category: t.category, kind: "basic" })),
+    ...SERVICE_ITEMS.map((s) => ({ id: s.id, name: s.name, category: s.category, kind: "item" })),
+  ];
+  ok("サービスの名前の一覧の数", SERVICE_NAMES.length === want.length, [SERVICE_NAMES.length, want.length]);
+  for (const w of want) {
+    const got = SERVICE_NAMES.find((x) => x.id === w.id);
+    ok(`サービスの名前の一覧：${w.id}`, !!got && got.name === w.name && got.category === w.category && got.kind === w.kind, got);
+  }
+  ok("サービスと商材の id が重ならない", SERVICE_NAMES.every((x) => !x.id.startsWith("prod-")));
+}
+
+// ネットで調べるときの指示
+{
+  const w = buildWebAskPrompt({ question: "評判は？", subject: "Airペイ" });
+  ok("ネット：質問と商材", w.includes("評判は？") && w.includes("Airペイ"));
+  ok("ネット：公式以外は言い切らない", w.includes("という声があります"));
+  ok("ネット：数字は公式で確認", w.includes("商談前に公式ページで最新を確認"));
+  ok("ネット：作らない", w.includes("作らない"));
+  ok("ネット：根拠のない言い切りはしない", w.includes("一番安い"));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

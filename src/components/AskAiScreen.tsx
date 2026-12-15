@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Check, Plus, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowUp, Check, ExternalLink, Globe, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { PRODUCT_GENRES, PRODUCT_MASTER } from "../data/productMaster";
+import { SERVICE_NAMES } from "../data/serviceNames";
+import { SERVICE_CATEGORIES } from "../data/trainingServices";
 import { loadAskContext } from "../data/askAiMaterial";
 import { questionChips, type AskMessage } from "../lib/askAi";
-import { askAi } from "../services/geminiAskService";
+import { askAi, askWeb } from "../services/geminiAskService";
 import { ModalPortal } from "./ModalPortal";
 
 /**
@@ -40,10 +42,14 @@ export default function AskAiScreen({
   const [pickerOpen, setPickerOpen] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
-  const product = useMemo(
-    () => PRODUCT_MASTER.find((p) => p.id === productId) ?? null,
-    [productId],
-  );
+  // しぼっている商材（prod-*）か、その他サービス（まず基礎・サービス1つずつ）
+  const product = useMemo(() => {
+    if (!productId) return null;
+    const p = PRODUCT_MASTER.find((x) => x.id === productId);
+    if (p) return { id: p.id, name: p.name, kind: "商材" as const };
+    const s = SERVICE_NAMES.find((x) => x.id === productId);
+    return s ? { id: s.id, name: s.name, kind: "その他サービス" as const } : null;
+  }, [productId]);
   const chips = questionChips(product?.name).slice(0, 4);
 
   // 研修カンペからの依頼：その商材を選び、会話を新しくする
@@ -96,6 +102,25 @@ export default function AskAiScreen({
     }
   };
 
+  // 「ネットで調べる」：いちばん新しい質問を、Google 検索つきで調べ直す（出典つき）
+  const lastQuestion = [...messages].reverse().find((m) => m.role === "user")?.text ?? "";
+  const lastIsAi = messages.length > 0 && messages[messages.length - 1].role === "ai" && !messages[messages.length - 1].web;
+  const searchWeb = async () => {
+    if (!lastQuestion || busy) return;
+    const history = messages;
+    setError("");
+    setBusy(true);
+    setPartial("");
+    try {
+      const r = await askWeb({ question: lastQuestion, history, subject: product?.name, geminiApiKey: apiKey });
+      setMessages([...history, { role: "ai", text: r.text, web: r.links }]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ネットで調べられませんでした。");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const reset = () => {
     setMessages([]);
     setError("");
@@ -120,8 +145,8 @@ export default function AskAiScreen({
             </h1>
             <p className="mt-2 text-[15px] leading-[1.6] text-sub">
               {product
-                ? `${product.name}の研修の資料から答えます。`
-                : "研修の資料から、商材や営業のことに答えます。"}
+                ? `${product.name}の研修の資料・公式で確かめたこと・ネットの評判などから答えます。`
+                : "研修の資料から、商材・その他サービス・営業のことに答えます。資料にないことは「ネットで調べる」で探せます。"}
             </p>
 
             <div className="mt-auto pb-3 pt-8">
@@ -173,8 +198,18 @@ export default function AskAiScreen({
                 {m.text}
               </div>
             ) : (
-              <AiAnswer key={i} text={m.text} />
+              <AiAnswer key={i} text={m.text} web={m.web} />
             ),
+          )}
+          {!busy && lastIsAi && (
+            <button
+              type="button"
+              onClick={() => void searchWeb()}
+              className={`inline-flex min-h-11 items-center gap-1.5 self-start rounded-full border border-line bg-surface px-3.5 text-[14px] text-ink active:bg-surface-2 ${TAP}`}
+            >
+              <Globe className="h-4 w-4" aria-hidden="true" />
+              ネットで調べる
+            </button>
           )}
           {busy && <AiAnswer text={partial} waiting={!partial} />}
           {error && (
@@ -199,7 +234,7 @@ export default function AskAiScreen({
                 disabled={busy}
                 className={`min-h-11 ${TAP}`}
               >
-                商材：{product.name}
+                {product.kind}：{product.name}
               </button>
               <button
                 type="button"
@@ -219,7 +254,7 @@ export default function AskAiScreen({
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[14px] text-ink active:bg-surface-2 disabled:opacity-60 ${TAP}`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              商材でしぼる
+              商材・サービスでしぼる
             </button>
           )}
         </div>
@@ -250,7 +285,7 @@ export default function AskAiScreen({
           </button>
         </form>
         <p className="mt-1.5 text-center text-[12px] leading-snug text-sub">
-          金額などは資料の確認日時点です。商談前に公式ページで確かめてください。
+          金額などは資料の確認日時点です。ネットの評判は参考です。商談前に公式ページで確かめてください。
         </p>
         {/* 入力欄の下まで送って、最後の返事が入力欄に隠れないようにする */}
         <div ref={endRef} />
@@ -274,9 +309,12 @@ export default function AskAiScreen({
 function AiAnswer({
   text,
   waiting = false,
+  web,
 }: {
   text: string;
   waiting?: boolean;
+  /** ネットで調べた答えのときの出典 */
+  web?: { title: string; url: string }[];
 }) {
   return (
     <div className="flex max-w-[92%] gap-2.5 self-start md:max-w-[80%]">
@@ -293,7 +331,27 @@ function AiAnswer({
             aria-label="考えています"
           />
         ) : (
-          text
+          <>
+            {web && <span className="mb-1 block text-[12px] text-sub">ネットで調べた参考（公式以外も含む）</span>}
+            {text}
+            {web && web.length > 0 && (
+              <ul className="mt-2 border-t border-line">
+                {web.map((l) => (
+                  <li key={l.url} className="border-b border-line">
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex min-h-11 items-center gap-2 text-[13px] leading-snug text-ink active:bg-surface-2 ${TAP}`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{l.title || l.url}</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sub" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -318,6 +376,16 @@ function ProductPicker({
       })).filter((g) => g.items.length > 0),
     [],
   );
+  // その他サービス：分野ごとに「まず基礎」→サービス1つずつ
+  const services = useMemo(
+    () =>
+      SERVICE_CATEGORIES.map((c) => ({
+        genre: c,
+        items: [...SERVICE_NAMES.filter((x) => x.category === c && x.kind === "basic"), ...SERVICE_NAMES.filter((x) => x.category === c && x.kind === "item")],
+      })).filter((g) => g.items.length > 0),
+    [],
+  );
+  const [tab, setTab] = useState<"product" | "service">(() => (SERVICE_NAMES.some((x) => x.id === value) ? "service" : "product"));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -325,7 +393,7 @@ function ProductPicker({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  const row = (id: string, label: string) => (
+  const row = (id: string, label: string, basic = false) => (
     <li key={id || "all"}>
       <button
         type="button"
@@ -335,7 +403,10 @@ function ProductPicker({
           value === id ? "font-semibold text-main-text" : "text-ink"
         }`}
       >
-        <span className="min-w-0 flex-1">{label}</span>
+        <span className="min-w-0 flex-1">
+          {basic && <span className="mr-1.5 text-[12px] text-sub">基礎</span>}
+          {label}
+        </span>
         {value === id && (
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
         )}
@@ -352,13 +423,13 @@ function ProductPicker({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="商材でしぼる"
+        aria-label="商材・サービスでしぼる"
         className="gurupo-sheet-rise fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-sheet bg-surface shadow-raised md:max-w-2xl"
       >
         <div className="shrink-0 px-4 pt-2">
           <div className="mx-auto mb-1 h-1.5 w-12 rounded-full bg-line-strong/60" />
           <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-semibold text-ink">商材でしぼる</h2>
+            <h2 className="text-[17px] font-semibold text-ink">商材・サービスでしぼる</h2>
             <button
               type="button"
               onClick={onClose}
@@ -373,15 +444,43 @@ function ProductPicker({
           <ul className="divide-y divide-line">
             {row("", "しぼらない（営業全般）")}
           </ul>
-          <div className="md:columns-2 md:gap-6">
-            {grouped.map((g) => (
-              <div key={g.genre} className="break-inside-avoid pt-3">
-                <h3 className="text-[13px] text-sub">{g.genre}</h3>
-                <ul className="divide-y divide-line">
-                  {g.items.map((p) => row(p.id, p.name))}
-                </ul>
-              </div>
+          <div role="tablist" aria-label="しぼる種類" className="mt-3 grid grid-cols-2 gap-1 rounded-full border border-line p-1">
+            {(
+              [
+                ["product", "商材（勉強）"],
+                ["service", "その他サービス"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`min-h-11 rounded-full text-[14px] ${TAP} ${tab === k ? "bg-main-soft font-semibold text-main-text" : "text-ink active:bg-surface-2"}`}
+              >
+                {label}
+              </button>
             ))}
+          </div>
+          <div className="md:columns-2 md:gap-6">
+            {tab === "product"
+              ? grouped.map((g) => (
+                  <div key={g.genre} className="break-inside-avoid pt-3">
+                    <h3 className="text-[13px] text-sub">{g.genre}</h3>
+                    <ul className="divide-y divide-line">
+                      {g.items.map((p) => row(p.id, p.name))}
+                    </ul>
+                  </div>
+                ))
+              : services.map((g) => (
+                  <div key={g.genre} className="break-inside-avoid pt-3">
+                    <h3 className="text-[13px] text-sub">{g.genre}</h3>
+                    <ul className="divide-y divide-line">
+                      {g.items.map((x) => row(x.id, x.name, x.kind === "basic"))}
+                    </ul>
+                  </div>
+                ))}
           </div>
         </div>
       </section>
