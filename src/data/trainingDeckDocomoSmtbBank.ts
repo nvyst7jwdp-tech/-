@@ -21,6 +21,8 @@ export const DOCOMO_SMTB_BANK_DECK: TrainingDeck = {
     { id: "smtb-launch", label: "ドコモSMTBネット銀行×freee 会社設立（公式）", url: "https://www.netbk.co.jp/contents/hojin/launch/", checkedDate: D },
     { id: "smtb-cp-hojin", label: "ドコモSMTBネット銀行「法人さま向け円定期預金２ヵ月もので短期運用キャンペーン」実施のお知らせ（公式・2026年11月2日）", url: "https://www.netbk.co.jp/contents/company/press/2026/1102_006556.html", checkedDate: "2026-12-15" },
     { id: "smtb-acc-cond", label: "ドコモSMTBネット銀行 アプリで口座開設（申込の条件・公式）", url: "https://www.netbk.co.jp/contents/account-2/", checkedDate: "2026-12-15" },
+    { id: "smtb-faq-name", label: "ドコモSMTBネット銀行 よくあるご質問：〔銀行名変更〕他行から振込する場合、銀行名はどうすればよいですか？（公式）", url: "https://help.netbk.co.jp/faq_detail.html?id=7676", checkedDate: "2026-12-15" },
+    { id: "smtb-faq-hojin-ng", label: "ドコモSMTBネット銀行 よくあるご質問：〔法人口座〕開設できない会社や団体はありますか？（公式）", url: "https://help.netbk.co.jp/faq_detail.html?id=776", checkedDate: "2026-12-15" },
     { id: "smtb-top", label: "ドコモSMTBネット銀行 公式サイト（個人のお客さま）", url: "https://www.netbk.co.jp/contents/", checkedDate: D },
     { id: "smtb-docomo", label: "ドコモSMTBネット銀行 ドコモサービス利用特典（公式）", url: "https://www.netbk.co.jp/contents/lineup/docomo-benefits/", checkedDate: D },
     { id: "smtb-dacc", label: "ドコモSMTBネット銀行 dアカウント連携について（公式）", url: "https://www.netbk.co.jp/contents/lineup/daccount/", checkedDate: D },
@@ -32,10 +34,8 @@ export const DOCOMO_SMTB_BANK_DECK: TrainingDeck = {
     "個人口座は「ドコモの銀行」として、dアカウント連携と dカード引落でdポイントの特典がある（法人口座は対象外）。",
   ],
   toConfirm: [
-    "旧銀行名「住信SBIネット銀行」を指定した振込の受付が終わった正確な日（公式の社名変更ページが今はトップに移り、案内のよくある質問のページも開けず、確かめられなかった）",
     "法人の円定期預金キャンペーンの最新（2026年12月27日までの「2ヵ月もので短期運用キャンペーン」は法人だけが対象。そのあとは公式のお知らせで見る）",
     "このポータル経由で紹介するときの条件・特典（公式ページに書かれていない）",
-    "個人事業主が法人口座を開けるか（個人口座は屋号の名義では作れないと公式にある。法人口座の対象かは、案内のよくある質問のページが開けず確かめられなかった）",
     "メガバンクなど他の銀行の法人口座の手数料・開設日数（各銀行の公式を確かめていない）",
   ],
   checklist: [
@@ -99,8 +99,8 @@ export const DOCOMO_SMTB_BANK_DECK: TrainingDeck = {
         {
           type: "note",
           tone: "info",
-          body: "他の銀行から振り込んでもらうときは、新しい銀行名「ドコモSMTBネット銀行」を指定する。旧銀行名で登録した振込先は、登録し直す必要がある。",
-          sourceIds: ["smtb-top"],
+          body: "他の銀行から振り込んでもらうときは、新しい銀行名「ドコモSMTBネット銀行」を指定する。旧銀行名での振込の受付は2026年10月30日までで、今は旧銀行名で登録した振込先は登録し直す必要がある。振込のカナは「ﾄﾞｺﾓSMTBﾈﾂﾄ」か「ﾄﾞｺﾓｴｽｴﾑﾃｲ-ﾋﾞ-」。",
+          sourceIds: ["smtb-top", "smtb-faq-name"],
         },
       ],
     },
@@ -218,6 +218,7 @@ export const DOCOMO_SMTB_BANK_DECK: TrainingDeck = {
             { icon: "doc", title: "事業の中身を示す資料がない", body: "事業内容が分かる資料を1点以上求められる。用意できないと審査で止まることがある", sourceIds: ["smtb-jigyou"] },
             { icon: "users", title: "法人口座でdポイントを狙う", body: "ドコモの銀行引落特典は法人口座は対象外", sourceIds: ["dcard-bank"] },
             { icon: "x", title: "屋号の名前で口座がほしい", body: "個人の屋号などを使った名義では口座を作れない（個人口座の申込の条件）", sourceIds: ["smtb-acc-cond"] },
+            { icon: "x", title: "法人にしていない個人事業主", body: "法人口座は法人登記のない名義・屋号の名義では開けない（公式のよくある質問）", sourceIds: ["smtb-faq-hojin-ng"] },
           ],
         },
         {

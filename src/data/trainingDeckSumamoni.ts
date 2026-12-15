@@ -12,6 +12,7 @@ export const SUMAMONI_DECK: TrainingDeck = {
     { id: "sm-lp", label: "スマモニ 案内ページ（電話セミナー・お仕事・よくある質問・公式）", url: "https://sm-mn.jp/lp/", checkedDate: D },
     { id: "sm-terms", label: "スマモニ 利用規約（公式）", url: "https://sm-mn.jp/agreement/", checkedDate: D },
     { id: "sm-company", label: "スマモニ 会社概要（公式）", url: "https://sm-mn.jp/company/", checkedDate: D },
+    { id: "nta-1900", label: "国税庁 タックスアンサー No.1900 給与所得者で確定申告が必要な人", url: "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1900.htm", checkedDate: "2026-12-15" },
     { id: "sm-top", label: "スマモニ トップ（お仕事のカテゴリ・公式）", url: "https://sm-mn.jp/", checkedDate: D },
   ],
   summary: [
@@ -22,7 +23,7 @@ export const SUMAMONI_DECK: TrainingDeck = {
   toConfirm: [
     "現金に換えられる最低のポイント数（規約は「ウェブサイトにてお知らせ」とだけ書き、Q&A・現金交換のページは会員のログインが要るので確かめられなかった）",
     "案件ごとの自己負担（立て替え・利用料）の有無と金額（案件ごとに違う）",
-    "謝礼にかかる税金の扱い（規約は「税金は会員の負担」。申告が要るかは本人の収入による＝税務署・税理士に聞く）",
+    "謝礼がどの所得の区分になるか（国税庁のタックスアンサーにアンケートの謝礼の例はない。本人の状況は税務署・税理士に聞く。給与をもらう人の申告の目安は表に書いた）",
     "自社から紹介するときの専用の登録ページ・紹介コードの有無",
   ],
   checklist: [
@@ -166,10 +167,10 @@ export const SUMAMONI_DECK: TrainingDeck = {
             { head: "振込の手数料", cells: [{ text: "スマモニの負担", tone: "good" }] },
             { head: "振込の時期", cells: ["申請から7営業日以内に振込の処理"] },
             { head: "交換できる最低のポイント", cells: [{ text: "サイトで告知（会員ページのみ。要確認）", tone: "check" }] },
-            { head: "税金", cells: ["本人の負担（規約）"] },
+            { head: "税金", cells: ["本人の負担（規約）。給与をもらう人は、給与・退職所得以外の所得の合計が年20万円を超えると確定申告が要る（国税庁）"] },
           ],
           checked: [{ label: "スマモニ", date: D }],
-          sourceIds: ["sm-lp", "sm-terms"],
+          sourceIds: ["sm-lp", "sm-terms", "nta-1900"],
           latestNotice: true,
           notes: ["先払いやキャンペーンの分はポイントで付く", "振込口座は1人1口座まで", "交換の業務を外の会社に任せることがあり、そこを通して換えるときは、その会社の決まり（上限・手数料・振込の時期・本人確認）による（規約第10条）"],
         },
