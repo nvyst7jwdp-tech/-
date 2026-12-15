@@ -21,6 +21,7 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
     { id: "pw-faq-quote", label: "プレミアムウォーター よくあるご質問 見積書はもらえますか？（公式）", url: "https://faq.premium-water.net/answer/642d4c851dff57edd8619423/", checkedDate: "2026-12-15" },
     { id: "pw-faq-cb", label: "プレミアムウォーター よくあるご質問 法人プランで乗り換えキャッシュバックプレゼントは適用されますか？（公式）", url: "https://faq.premium-water.net/answer/642b80f33199279fd14dc955/", checkedDate: "2026-12-15" },
     { id: "pw-faq-office", label: "プレミアムウォーター よくあるご質問 オフィスや店舗でも利用できますか？（公式）", url: "https://faq.premium-water.net/answer/5f4491c73471ab0011eb2241/", checkedDate: "2026-12-15" },
+    { id: "pw-selfkit", label: "プレミアムモール セルフクリーニングキット（プレミアムウォーター公式・契約者向けの通販）", url: "https://mall.premium-water.net/shop/g/gPWS-050/", checkedDate: "2026-12-15" },
     { id: "pw-cleaning", label: "プレミアムウォーター 訪問クリーニングサービス（公式）", url: "https://premium-water.net/waterserver/maintenance/cleaning/", checkedDate: "2026-12-15" },
     { id: "pw-server", label: "プレミアムウォーター ウォーターサーバー一覧（公式）", url: "https://premium-water.net/waterserver/", checkedDate: D },
   ],
@@ -128,7 +129,7 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             { icon: "clock", title: "休止は5営業日前まで", body: "お水を止めたいときは、次の配送予定日の5営業日前（北海道は6営業日前）までに連絡する", sourceIds: ["pw-terms"] },
             { icon: "yen", title: "休んでも月額はかかる", body: "休止・停止の月も月額基本料金はかかる。届かなかった月の無料のお水は翌月に繰り越せない", sourceIds: ["pw-terms"] },
             { icon: "x", title: "受け取れないと手数料", body: "不在で保管期限が切れたなど、お店の都合で返送されると配送事務手数料（お水1セット1,100円・サーバー1台5,500円、税込）", sourceIds: ["pw-terms", "pw-price"] },
-            { icon: "shield", title: "お手入れは日々の分だけ", body: "専門メンテナンスは不要。もっと徹底したいときはセルフクリーニングキット（料金は要確認）や訪問クリーニング（11,000円か13,200円・税込、平日のみ、約60分、沖縄は対象外）もある", sourceIds: ["pw-maint", "pw-cleaning"] },
+            { icon: "shield", title: "お手入れは日々の分だけ", body: "専門メンテナンスは不要。もっと徹底したいときはセルフクリーニングキット（電解水で内部を洗う。2,860円・税込、すすぎ用のお水1本つき）や訪問クリーニング（11,000円か13,200円・税込、平日のみ、約60分、沖縄は対象外）もある", sourceIds: ["pw-maint", "pw-cleaning", "pw-selfkit"] },
           ],
         },
         {
@@ -584,8 +585,8 @@ export const PREMIUM_WATER_DECK: TrainingDeck = {
             {
               say: "掃除や手入れが大変そう。",
               answer: "専門のメンテナンスはいらず、日々のお手入れだけで使えると公式に書かれています。もっと徹底したいときは、セルフクリーニングキットや訪問クリーニングもあります。",
-              check: "訪問クリーニングは11,000円か13,200円（税込）。セルフクリーニングキットの料金は要確認",
-              sourceIds: ["pw-maint", "pw-cleaning"],
+              check: "訪問クリーニングは11,000円か13,200円（税込）。セルフクリーニングキットは2,860円（税込・数量限定の販売）",
+              sourceIds: ["pw-maint", "pw-cleaning", "pw-selfkit"],
             },
             {
               say: "電気代がかかるのでは？",
