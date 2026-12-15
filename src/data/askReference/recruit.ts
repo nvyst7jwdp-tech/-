@@ -34,7 +34,7 @@ export const REF: AskReference = {
     { q: "求人に書かないといけないことは？", a: "仕事の内容・働く場所・給与などの労働条件です。2024年4月からは、仕事や働く場所が変わる範囲なども書きます。", sourceIds: ["s6"] },
     { q: "求人を出したのに載らない", a: "給与が最低賃金を下回る、同じ求人の重複、職種名の飾りなどがよくある原因と紹介されています。", sourceIds: ["s9", "s12"] },
     { q: "職種名に「急募」と入れたい", a: "職種名の飾りは載らない原因になりやすいと紹介されています。職種名は仕事の名前だけにします。", sourceIds: ["s9", "s12"] },
-    { q: "2店舗まとめて1つの求人でいい？", a: "働く場所ごとに分けて作るのが基本です。", sourceIds: ["s8", "s9"] },
+    { q: "2店舗まとめて1つの求人でいい？", a: "ハローワークでは働く場所ごとに分けて作ります。Indeed でも1つの原稿に1勤務地が原則と紹介されています。", sourceIds: ["s8", "s13"] },
     { q: "採用が決まったら有料はどうする？", a: "Indeed も求人ボックスも、いつでも止められます。", sourceIds: ["s1", "s4"] },
     { q: "予算をこえて請求されない？", a: "タウンワーク（Indeed PLUS）は予算の上限を自分で決められます。Indeed は1日の予算をもとに使われます。", sourceIds: ["s3", "s2"] },
     { q: "タウンワークの会社はリクルート？", a: "2025年4月1日から提供会社は Indeed Japan株式会社です。", sourceIds: ["s5"] },
@@ -55,5 +55,6 @@ export const REF: AskReference = {
     { id: "s10", label: "トラコム：Indeed PLUSでのタウンワーク掲載｜料金形態やメリット・注意点", url: "https://www.tracom.co.jp/tralog/indeed-plus-tw/", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
     { id: "s11", label: "採用係長の採用アカデミー：バイトルとは？特徴・料金・会員属性を徹底解説", url: "https://saiyo-kakaricho.com/wp/what-baitoru/", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
     { id: "s12", label: "採用係長の採用アカデミー：求人ボックスは無料で掲載できる？方法と掲載されない原因", url: "https://saiyo-kakaricho.com/wp/kyujinbox-published/", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
+    { id: "s13", label: "サイデジ：Indeedに無料掲載できない・非掲載になる理由と改善のコツ", url: "https://digitalrecruit.or.jp/indeed/indeed-notlisted/", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
   ],
 };
