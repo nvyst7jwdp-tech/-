@@ -2,7 +2,9 @@
 // Rocket Now の加盟店向けページは 2026-12-15 もこの作業場所から開けなかった（アクセスが断られた）。
 // 加盟店向けページの数字は、このアプリに記録してある 2026-11-29 の確認内容を使う。
 // 運営会社・対応エリア・解約手数料なし・お客さんの配達料0円などは、運営会社 CP One Japan 合同会社の公式の発表（PR TIMES、2026-12-15 確認）で足した。
-// 手数料の率・振込のしくみなど公式の発表にもないものは「要確認」。推測で埋めない。
+// 売上の精算（しめ日・振込の手続きの時期・週ごとへの変更・手数料の消費税）は、公式の「精算に関する説明資料」（PDF、2026-12-15 確認）で足した。
+// 対応エリアは 2026-12-15 に CP One Japan の公式発表を見直し、いちばん新しい数字は 46都道府県・420都市（2026-08-07 発表、2026-09-03 の発表でも同じ）のまま。
+// 手数料の率など公式にないものは「要確認」。推測で埋めない。
 // 出前館は出前館の公式（2026-12-13 確認）、Uber Eats は Uber Eats の公式（2026-12-14 確認）。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
@@ -20,6 +22,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
     { id: "rn-pr-ads", label: "CP One Japan 公式発表 飲食店向け広告サービス開始（2026-04-15・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000015.000161570.html", checkedDate: PR },
     { id: "rn-pr-hours", label: "CP One Japan 公式発表 営業時間の延長（2026-05-19・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000018.000161570.html", checkedDate: PR },
     { id: "rn-pr-area", label: "CP One Japan 公式発表 46都道府県・420都市に拡大（2026-08-07・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000029.000161570.html", checkedDate: PR },
+    { id: "rn-settle", label: "Rocket Now 精算に関する説明資料（利用ガイド 店舗様向け・公式 PDF）", url: "https://rnstore.zendesk.com/hc/ja-jp/article_attachments/52575466197657", checkedDate: PR },
     { id: "rn-pr-latest", label: "CP One Japan 公式発表 壱角家などが新規出店（2026-12-14・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000049.000161570.html", checkedDate: PR },
     { id: "dc-cost", label: "出前館 出店費用（公式）", url: "https://service.demae-can.co.jp/restaurant/cost/", checkedDate: DC },
     { id: "dc-faq", label: "出前館 よくある質問（公式）", url: "https://service.demae-can.co.jp/restaurant/faq/", checkedDate: DC },
@@ -37,7 +40,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
     "お店が払う手数料の率（販売手数料・決済手数料など。公式の発表は「追加料金のない低い手数料率」とだけで、率は書かれていない。加盟店向けページは開けなかった）",
     "手数料をかける金額の基準（税込・税抜、割引の前か後か。公式の発表に記載なし）",
     "契約期間の決まりと解約の方法（公式の発表は「長期契約不要」「解約手数料なし」まで）",
-    "売上の振込のしくみ（しめ日・振込の回数・振込手数料。公式の発表に記載なし）",
+    "振込手数料がかかるか（公式の精算の案内に記載なし）。しめ日・支払いの時期・週ごとへの変更は精算の案内で確かめた",
     "店頭と同じ値段にする決まりがあるか、その範囲（公式の発表では、店頭と同じ値段は「マーケティング施策」として紹介されているだけ）",
     "お店の住所が配達できるエリアに入っているか（46都道府県・420都市に広がったが、市の中でも場所で違う）",
     "広告支援クレジット（最大2万円分）が今も配られているか（2026年4月の広告開始のときの発表）",
@@ -114,7 +117,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
       kind: "store_flow",
       title: "注文が入ってから、配達員に渡すまで",
       shortLabel: "注文〜渡す",
-      conclusion: "注文はタブレットに届き、作って配達員に渡す。売上の受け取り方は申込のときに確かめる",
+      conclusion: "注文はタブレットに届き、作って配達員に渡す。売上はふだん月末しめで、翌月の第10営業日までに振込の手続きが始まる",
       blocks: [
         {
           type: "steps",
@@ -135,12 +138,12 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
           columns: ["項目", "わかっていること", "商談で確かめること"],
           rows: [
             { head: "お客さんが払うもの", cells: ["料理の代金。送料・サービス料は無料（2026-12-14 の公式発表まで同じ）", "お客さんが早く届く「優先デリバリー」を選ぶと配達料がかかる（公式の発表）"] },
-            { head: "お店が払うもの", cells: ["注文ごとの手数料（公式の発表は「追加料金のない低い手数料率」）", { text: "率と、かける金額の基準（公式の発表に記載なし）", tone: "check" }] },
-            { head: "売上の受け取り", cells: [{ text: "公式の発表に記載なし", tone: "muted" }, { text: "しめ日・振込の回数・振込手数料", tone: "check" }] },
+            { head: "お店が払うもの", cells: ["注文ごとの手数料（公式の発表は「追加料金のない低い手数料率」）。精算では手数料に消費税（10%）が足される（公式の精算の案内）", { text: "率と、かける金額の基準（公式の発表に記載なし）", tone: "check" }] },
+            { head: "売上の受け取り", cells: ["月ごと：1日〜末日の分を、翌月の第10営業日までに登録した口座へ振込の手続き。サポートセンターに頼むと週ごと（翌週の火曜日までに手続き）にも変えられ、頼んだ次の日から変わる（公式の精算の案内）", { text: "振込手数料がかかるか（公式の精算の案内に記載なし）", tone: "check" }] },
             { head: "最初にかかるもの", cells: ["登録料・月額固定費・解約手数料なし（公式の発表）。初期費用・タブレットのレンタル0円（記録）", "ほかにかかるものがないか"] },
           ],
-          checked: [{ label: "Rocket Now（記録）", date: RN }, { label: "Rocket Now 公式の発表", date: PR }],
-          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-latest"],
+          checked: [{ label: "Rocket Now（記録）", date: RN }, { label: "Rocket Now 公式の発表・精算の案内", date: PR }],
+          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-latest", "rn-settle"],
           latestNotice: true,
         },
         {
@@ -178,7 +181,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { head: "月額の固定費", cells: [{ text: "なし", tone: "good" }, "公式の発表（2025-06-30）"] },
             { head: "注文ごとの手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表は「追加料金のない低い手数料率」とだけで、率は書かれていない"] },
             { head: "決済の手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表に記載なし。手数料に含まれるか別かも確かめる"] },
-            { head: "振込手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表に記載なし"] },
+            { head: "振込手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表にも精算の案内にも記載なし"] },
             { head: "解約の費用", cells: [{ text: "解約手数料なし", tone: "good" }, "公式の発表（2025-06-30）。「長期契約不要」とある"] },
             { head: "広告（使うときだけ）", cells: ["クリックされた分だけ", "1日の予算はお店が決める。始めるときに最大2万円分のクレジット（2026年4月の発表。いまも続くかは要確認）"] },
           ],
@@ -354,7 +357,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { head: "配達のしかた", cells: ["Rocket Now が配る（対応エリアのみ）", "配達代行か自社配達を選ぶ（併用は原則不可）", "配達パートナー・セルフ配達・お持ち帰り"] },
             { head: "申込の書類", cells: ["店舗の基本情報・営業許可証・メニュー表", "基本情報・ロゴ・メニュー・営業許可証など", "営業許可・メニュー（カタログ）など"] },
             { head: "始めるまで", cells: ["最短1週間（記録）", { text: "要確認", tone: "check" }, "店舗数により登録から数日"] },
-            { head: "売上の振込", cells: [{ text: "要確認（公式に記載なし）", tone: "check" }, "毎月（利用料と相殺）", "毎週"] },
+            { head: "売上の振込", cells: ["毎月（1日〜末日の分を翌月の第10営業日までに手続き）。頼めば毎週にも変えられる（公式の精算の案内）", "毎月（利用料と相殺）", "毎週"] },
             { head: "契約期間", cells: ["長期契約不要・解約手数料なし（公式の発表）", "1年の自動更新・違約金なし", { text: "要確認（公式に記載なし）", tone: "check" }] },
           ],
           highlightCol: 1,
@@ -363,7 +366,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { label: "出前館", date: DC },
             { label: "Uber Eats", date: UE },
           ],
-          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-latest", "dc-cost", "dc-faq", "dc-start", "ue-price", "ue-faq", "ue-signup"],
+          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-latest", "rn-settle", "dc-cost", "dc-faq", "dc-start", "ue-price", "ue-faq", "ue-signup"],
           latestNotice: true,
           notes: ["Rocket Now の書類・日数は、このアプリに記録した確認内容（2026-11-29）。0円・解約手数料なしは運営会社の公式の発表（2026-12-15 確認）"],
         },
