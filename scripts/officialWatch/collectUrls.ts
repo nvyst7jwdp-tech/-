@@ -1,10 +1,13 @@
 // 研修資料に載せている公式の出典 URL を集める（公式ページの見張り用）。
 // esbuild で1つにまとめてから node で動かす（.github/workflows/official-watch.yml）。
-import { writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { ALL_TRAINING_DECKS } from "../../src/data/trainingDeckList.ts";
 import { LESSON_EXTRAS } from "../../src/data/trainingLessonExtras.ts";
 import { getFiberSources } from "../../src/data/trainingLessonContentFiber.ts";
 import { TRAINING_MATERIALS } from "../../src/data/trainingMaterials.ts";
+import { SERVICE_TOPICS } from "../../src/data/trainingServices.ts";
+import { SERVICE_DEEP } from "../../src/data/trainingServiceDeep.ts";
+import { SERVICE_ITEMS } from "../../src/data/trainingServiceItems.ts";
 
 type Entry = { url: string; labels: string[]; products: string[] };
 
@@ -28,6 +31,29 @@ for (const [id, x] of Object.entries(LESSON_EXTRAS)) for (const s of x.sources ?
 for (const m of TRAINING_MATERIALS) {
   for (const s of getFiberSources(m.productId) ?? []) add(s.url, s.label, m.productId);
   for (const r of m.references) if (r.platform === "公式サイト") add(r.url, r.title, m.productId);
+}
+
+// その他サービス：公式サイトと「公式で確かめたこと」の出典
+for (const t of SERVICE_TOPICS) {
+  names.set(t.id, `その他サービス：${t.title}`);
+  for (const l of SERVICE_DEEP[t.id]?.officialLinks ?? []) add(l.url, l.title, t.id);
+}
+for (const it of SERVICE_ITEMS) {
+  names.set(it.id, `その他サービス：${it.name}`);
+  for (const l of it.officialLinks) add(l.url, l.title, it.id);
+}
+// リポジトリのいちばん上で動かす（ワークフローもそこで動く）
+const factsDir = `${process.cwd()}/src/data/serviceFacts/`;
+let factFiles: string[] = [];
+try {
+  factFiles = readdirSync(factsDir).filter((f) => f.endsWith(".ts"));
+} catch {
+  factFiles = [];
+}
+for (const f of factFiles) {
+  const id = f.replace(/\.ts$/, "");
+  const src = readFileSync(factsDir + f, "utf8");
+  for (const m of src.matchAll(/label:\s*"([^"]*)",\s*url:\s*"(https:[^"]+)"/g)) add(m[2], m[1], id);
 }
 
 const list = [...byUrl.values()].sort((a, b) => a.url.localeCompare(b.url));

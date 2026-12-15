@@ -44,6 +44,8 @@ import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import { BrandIcon } from "./BrandIcon";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { DeckHero } from "./TrainingReveal";
+import { hasServiceFacts } from "../data/serviceFacts";
+import { ServiceFactsBody, useServiceFactsConclusion } from "./ServiceFactsSection";
 import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
 
 /**
@@ -497,6 +499,7 @@ function sectionsFor(t: ServiceTopic, d: ServiceDeep | undefined): SectionDef[] 
   if (d) out.push({ id: "benefits", label: "お店にとってよいところ" });
   out.push({ id: "concerns", label: "お店が気にすること" });
   out.push({ id: "talk", label: "話のつなぎ方" });
+  if (hasServiceFacts(t.id)) out.push({ id: "facts", label: "公式で確かめたこと" });
   if (d) {
     out.push({ id: "faq", label: "よくある質問と返し方" });
     out.push({ id: "cautions", label: "注意点" });
@@ -701,6 +704,8 @@ function ServiceLesson({
             </div>
           </Section>
 
+          {hasServiceFacts(topic.id) && <FactsSection ownerId={topic.id} n={numOf("facts")} label={topic.title} />}
+
           {d && (
             <Section topicId={topic.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" label={topic.title} conclusion={`よく聞かれる${d?.faq.length ?? 0}つの質問と返し方`}>
               <div className="divide-y divide-line border-y border-line">
@@ -830,6 +835,16 @@ function Section({
       <DeckHero no={n} shortLabel={label} title={title} conclusion={conclusion} />
       {children}
     </section>
+  );
+}
+
+/** 「公式で確かめたこと」の章（開いたときに中身を読み込む） */
+function FactsSection({ ownerId, n, label }: { ownerId: string; n: number; label: string }) {
+  const conclusion = useServiceFactsConclusion(ownerId);
+  return (
+    <Section topicId={ownerId} id="facts" n={n} title="公式で確かめたこと" label={label} conclusion={conclusion}>
+      <ServiceFactsBody id={ownerId} />
+    </Section>
   );
 }
 
@@ -1032,6 +1047,7 @@ function ItemLesson({
     { id: "strengths", label: "強み・特ちょう" },
     { id: "fit", label: "向いているお店" },
     { id: "compare", label: "ほかとの違い" },
+    ...(hasServiceFacts(item.id) ? [{ id: "facts", label: "公式で確かめたこと" }] : []),
     { id: "faq", label: "よくある質問と返し方" },
     { id: "cautions", label: "注意点" },
     { id: "quiz", label: "クイズ" },
@@ -1171,6 +1187,8 @@ function ItemLesson({
               ))}
             </ul>
           </Section>
+
+          {hasServiceFacts(item.id) && <FactsSection ownerId={item.id} n={numOf("facts")} label={item.name} />}
 
           <Section topicId={item.id} id="faq" n={numOf("faq")} title="よくある質問と返し方" label={item.name} conclusion={`よく聞かれる${item.faq.length}つの質問と返し方`}>
             <div className="divide-y divide-line border-y border-line">
