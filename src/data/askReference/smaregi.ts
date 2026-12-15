@@ -15,6 +15,7 @@ export const REF: AskReference = {
     { topic: "多店舗", text: "複数のお店をまとめて管理できるので、店舗が増えるお店に向く、と紹介されている。", sourceIds: ["s2", "s3"] },
     { topic: "古い情報に注意", text: "比較サイトにはフードビジネスの月額が今と違う古い数字で載っていることがある。料金は公式で確かめる。", sourceIds: ["s2", "s4", "s1"] },
     { topic: "料金", text: "公式では、スタンダードは0円（1店舗のみ）、プレミアム5,500円、プレミアムプラス8,800円、フードビジネス・リテールビジネス15,400円（どれも1店舗の月額・税込）。", sourceIds: ["s1"] },
+    { topic: "総額で比べる", text: "無料プランは入口が安くても、在庫管理や複数店舗の管理が有料のことがある。使う年数で総額を出して比べるとよい、と解説されている。", sourceIds: ["s6", "s3"] },
     { topic: "支払い方法", text: "公式では有料プランの支払いはクレジットカード決済だけ。", sourceIds: ["s1"] },
     { topic: "レジの台数", text: "公式では1店舗3台まで。追加は1台月1,540円（税込）で、スタンダードは追加できない。", sourceIds: ["s1"] },
     { topic: "セルフレジ", text: "公式ではセルフレジはプレミアムプラス以上で使える。", sourceIds: ["s1"] },
@@ -48,5 +49,6 @@ export const REF: AskReference = {
     { id: "s3", label: "お名前.com ビジネスコンシェルジュ：無料で使えるPOSレジアプリ（口コミつき）", url: "https://www.onamae.com/business/article/51756/", kind: "口コミ", checkedDate: "2026-12-15" },
     { id: "s4", label: "創業手帳：POSレジ比較10選と選び方", url: "https://sogyotecho.jp/poscashregister-comparison/", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
     { id: "s5", label: "NECモバイルPOS コラム：タブレットPOSレジ選び 4つの比較ポイント", url: "https://jpn.nec.com/mobile-pos/column/column0025/index.html", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
+    { id: "s6", label: "お名前.com ビジネスコンシェルジュ：POSレジとは？種類・費用・機能", url: "https://www.onamae.com/business/article/306412/", kind: "比較・解説サイト", checkedDate: "2026-12-15" },
   ],
 };

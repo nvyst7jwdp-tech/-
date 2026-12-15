@@ -13,6 +13,7 @@ export const REF: AskReference = {
     { topic: "支払い方法", text: "申し込みにはクレジットカードが必要で、デビットカード・プリペイドカードは使えない。", sourceIds: ["s1"] },
     { topic: "解約の評判", text: "解約は専用のチャットから24時間受け付けていると紹介されている。2年以内の解約は契約解除料と工事費の残りがかかる点に注意。", sourceIds: ["s6"] },
     { topic: "2年契約の解除料", text: "2年バリューパックは24か月ごとの自動更新で、更新期間（24〜26か月目）以外の解約・プラン変更はファミリー3,300円、マンション2,200円の契約解除料がかかる。", sourceIds: ["s1"] },
+    { topic: "電話で案内するとき", text: "国民生活センターは、事業者名とサービス名を名乗らずに今の契約先のように話す勧誘や、説明書面がないまま契約になる相談が増えていると注意している。電話で案内するときは会社名・サービス名を先に伝え、説明書面を見てから決めてもらう。", sourceIds: ["s9"] },
     { topic: "新規の対象", text: "インターネットを使っていない人や、auひかり・NURO光・ケーブルテレビ・ADSLなどNTTのフレッツ光を使っていない人が新規の対象。", sourceIds: ["s2"] },
     { topic: "工事日の決め方", text: "申し込むと@T COMから電話で工事日の連絡がある。エリアや建物によっては日程が決まるまで時間がかかる。", sourceIds: ["s2"] },
     { topic: "工事の立ち会い", text: "工事はNTTの工事業者が光ファイバーを引き込み、立ち会いが必要。設備の状況によっては立ち会いがいらないこともある。", sourceIds: ["s2"] },
@@ -53,5 +54,6 @@ export const REF: AskReference = {
     { id: "s3", label: "@T COM公式：@T COMヒカリ 10ギガ", url: "https://www.t-com.ne.jp/promo/tcomhikari/10g/", kind: "公式", checkedDate: "2026-12-15" },
     { id: "s5", label: "Liveli（ノイアット）：@TCOMヒカリの評判や口コミ", url: "https://www.noiat.co.jp/liveli/tcom", kind: "口コミ", checkedDate: "2026-12-15" },
     { id: "s6", label: "GetNavi web：@TCOMヒカリの評判や口コミを解説", url: "https://getnavi.jp/internet/898207/", kind: "口コミ", checkedDate: "2026-12-15" },
+    { id: "s9", label: "国民生活センター：光回線サービスの電話勧誘トラブルが増えています", url: "https://www.kokusen.go.jp/news/data/n-20260701_1.html", kind: "国・自治体", checkedDate: "2026-12-15" },
   ],
 };
