@@ -88,7 +88,8 @@ for (const f of files) {
       const label = "label" in l ? l.label : "";
       ok(l.sourceIds.length > 0 && l.sourceIds.every((s) => srcIds.has(s)), `${id}/${p.id}：「${label}」の出典がある`);
       l.sourceIds.forEach((s) => used.add(s));
-      ok(Number.isFinite(l.yen) && l.yen >= 0, `${id}/${p.id}：「${label}」の金額`);
+      const yens = "tiers" in l ? l.tiers.map((t) => t.yen) : [l.yen];
+      ok(yens.length > 0 && yens.every((y) => Number.isFinite(y) && y >= 0), `${id}/${p.id}：「${label}」の金額`);
     }
     for (const l of p.lines) {
       if (l.kind === "per" || l.kind === "tiered") ok(inputIds.has(l.input), `${id}/${p.id}：「${l.label}」の入力 ${l.input} がある`);
