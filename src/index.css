@@ -341,7 +341,7 @@ html.gurupo-app-lock #root {
     color 400ms var(--ease-standard);
 }
 
-/* ===== 商談モード（SalesDeckView）の動き =====
+/* ===== 研修の資料の動き（sd-*） =====
    上の共通ルールどおり opacity・left・幅・SVGの線だけを動かす。fill-mode は backwards（終了後に残さない）。 */
 @keyframes sdInNext {
   from {

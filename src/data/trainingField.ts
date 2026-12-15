@@ -2,7 +2,6 @@
 import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID } from "./trainingMaterials";
 import { getFiberFaqs, getFiberSources } from "./trainingLessonContentFiber";
 import { getLessonExtras } from "./trainingLessonExtras";
-import { getSalesDeck } from "./salesDecks";
 
 export interface FieldFaq {
   question: string;
@@ -19,7 +18,6 @@ export interface FieldSheet {
   faqs: FieldFaq[];
   /** 料金表・出典の確認日のうち一番新しい日（YYYY-MM-DD）。無ければ null＝未確認 */
   priceCheckedDate: string | null;
-  hasSalesDeck: boolean;
 }
 
 /** 現場で選べる商材（ジャンルまとめは除く） */
@@ -62,7 +60,6 @@ export function getFieldSheet(productId: string): FieldSheet | undefined {
     pricePoints: m.pricingAndCampaigns.filter(Boolean).slice(0, 3),
     faqs,
     priceCheckedDate: latestPriceDate(productId),
-    hasSalesDeck: Boolean(getSalesDeck(productId)),
   };
   cache.set(productId, sheet);
   return sheet;

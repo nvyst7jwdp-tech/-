@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarCheck, ChevronDown, ChevronLeft, ChevronUp, Presentation, Sparkles } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronDown, ChevronLeft, ChevronUp, Sparkles } from "lucide-react";
 import { formatCheckedDate, getFieldSheet, pushRecent } from "../data/trainingField";
-import { getSalesDeck } from "../data/salesDecks";
 import { ModalPortal } from "./ModalPortal";
-import { SalesDeckView } from "./SalesDeckView";
 import { requestAsk } from "../lib/askRequest";
 
 /**
  * 1枚カンペ（現場用）。スマホ1画面に収まるよう、要点だけを出す。演出は付けない。
- * 下に「商談モード」「AIに聞く」「詳しく学ぶ」を固定（片手で押せる位置）。
+ * 下に「AIに聞く」「詳しく学ぶ」を固定（片手で押せる位置）。
  * body 直下に出す（下部ナビや画面切替の動きの影響を受けないように）。
  */
 export function TrainingCheatSheet({
@@ -25,23 +23,20 @@ export function TrainingCheatSheet({
   onLearnMore?: () => void;
 }) {
   const sheet = useMemo(() => getFieldSheet(productId), [productId]);
-  const deck = useMemo(() => getSalesDeck(productId), [productId]);
-  const [salesOpen, setSalesOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   useEffect(() => {
     if (uid && sheet) pushRecent(uid, productId);
   }, [uid, productId, sheet]);
 
-  // 戻るキー（Esc）で閉じる。商談モード中は商談モード側が受け持つ
+  // 戻るキー（Esc）で閉じる
   useEffect(() => {
-    if (salesOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, salesOpen]);
+  }, [onClose]);
 
   if (!sheet) return null;
   const unchecked = !sheet.priceCheckedDate;
@@ -144,16 +139,7 @@ export function TrainingCheatSheet({
 
         {/* 下：主なボタン（親指が届く位置に固定） */}
         <div className="shrink-0 border-t border-line bg-surface px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)]">
-          <div className="mx-auto grid w-full max-w-md grid-cols-3 gap-2">
-            <button
-              type="button"
-              disabled={!deck}
-              onClick={() => setSalesOpen(true)}
-              className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-main px-1 text-[13px] font-bold text-white disabled:bg-surface-2 disabled:text-sub focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <Presentation className="h-5 w-5" aria-hidden="true" />
-              {deck ? "商談モード" : "商談資料なし"}
-            </button>
+          <div className={`mx-auto grid w-full max-w-md ${onLearnMore ? "grid-cols-2" : "grid-cols-1"} gap-2`}>
             <button
               type="button"
               onClick={() => {
@@ -176,13 +162,10 @@ export function TrainingCheatSheet({
                 <BookOpen className="h-5 w-5" aria-hidden="true" />
                 詳しく学ぶ
               </button>
-            ) : (
-              <span />
-            )}
+            ) : null}
           </div>
         </div>
       </div>
-      {salesOpen && deck && <SalesDeckView deck={deck} onClose={() => setSalesOpen(false)} />}
     </ModalPortal>
   );
 }

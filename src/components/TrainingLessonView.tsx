@@ -10,12 +10,9 @@ import {
   List,
   ClipboardList,
   ListChecks,
-  Presentation,
   X,
 } from "lucide-react";
-import { getSalesDeck } from "../data/salesDecks";
 import { ChapterHero, DeckHero, Reveal } from "./TrainingReveal";
-import { SalesDeckView } from "./SalesDeckView";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
 import { formatCheckedDate, getFieldSheet } from "../data/trainingField";
 import { ModalPortal } from "./ModalPortal";
@@ -244,8 +241,6 @@ function LessonBody({
   // 実践チェック欄（PC・タブレットは右の欄、スマホは引き出し）と、PCの左の章メニュー。どちらも最初は閉じる
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  // 商談モード（全画面）を開いているあいだは、↓キーで章を送らない
-  const [salesOpen, setSalesOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
   const [allChecks, setAllChecks] = useState<Record<string, string[]>>(() => loadChecks(uid));
@@ -400,7 +395,7 @@ function LessonBody({
   // PC：キーボードの↓キーで次の章へ
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (salesOpen || e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (!window.matchMedia("(min-width: 1024px)").matches) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -410,7 +405,7 @@ function LessonBody({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeIdx, total, goChapter, focusPractice, salesOpen]);
+  }, [activeIdx, total, goChapter, focusPractice]);
 
   // 実践チェック欄が開いている間は Esc で閉じる
   useEffect(() => {
@@ -448,8 +443,6 @@ function LessonBody({
         : "lg:grid-cols-[56px_minmax(0,1fr)]",
   ].join(" ");
 
-  // 商談モード（お店に見せる営業資料）。データがある商材だけボタンを出す
-  const salesDeck = useMemo(() => getSalesDeck(material.productId), [material.productId]);
   // 1枚カンペ（現場用）を開くボタン。勉強側に足すのはこのボタンだけ
   const [sheetOpen, setSheetOpen] = useState(false);
   // 料金の最終確認日（料金表・出典の日付。無ければ「未確認」）。商材の頭に小さく出す
@@ -475,17 +468,6 @@ function LessonBody({
       <span className="max-[389px]:sr-only">カンペ</span>
     </button>
   );
-  const salesButton = salesDeck ? (
-    <button
-      type="button"
-      onClick={() => setSalesOpen(true)}
-      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-main px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-    >
-      <Presentation className="h-4 w-4" aria-hidden="true" />
-      商談モード
-    </button>
-  ) : null;
-
   const backButton = (
     <button
       type="button"
@@ -499,7 +481,6 @@ function LessonBody({
 
   return (
     <div className="gurupo-lesson-wide mx-auto max-w-6xl pb-24 lg:max-w-[1440px]">
-      {salesOpen && salesDeck && <SalesDeckView deck={salesDeck} onClose={() => setSalesOpen(false)} />}
       {sheetOpen && (
         <TrainingCheatSheet
           productId={material.productId}
@@ -514,7 +495,6 @@ function LessonBody({
           {backButton}
           <div className="flex items-center gap-2">
             {sheetButton}
-            {salesButton}
             <span className="gurupo-nowrap text-xs font-semibold text-sub">
               章 {activeIdx + 1} / {total}
             </span>
@@ -675,7 +655,6 @@ function LessonBody({
               <span className="w-16 shrink-0 text-xs font-semibold text-sub">読了 {readPct}%</span>
             </div>
             {sheetButton}
-            {salesButton}
           </div>
           {hasAudience && (
             <AudienceSwitch
