@@ -1,6 +1,6 @@
 // ドコモ電気（prod-7-5）の研修スライド（資料型）。表示は TrainingDeckBlocks.tsx。
 // 数字はすべてドコモでんきの公式サイト・公式のお知らせ・重要事項説明書で 2026-12-14 に確かめたもの。
-// 料金単価表は公式ページで数字が表示されない（画面で読み込む形）ため、単価そのものは「料金単価表で確認」とする。
+// 料金単価表の公式ページは画面で読み込む形のため、単価は重要事項説明書（東京電力エリア 2026年12月1日版）の料金表で確かめた（2026-12-15）。
 // アルカナ おうちでんきの数字は、アルカナエナジーの公式サイト・重要事項説明（2026年10月10日版）で確かめたもの。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
@@ -25,6 +25,24 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
       url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kanto_2026_0521.pdf",
       checkedDate: D,
     },
+    {
+      id: "ddk-imp1201",
+      label: "ドコモでんき ご契約に関する重要事項説明書 東京電力エリア 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_important_kanto_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-kyokyu",
+      label: "ドコモでんき 供給約款 2026年12月1日版（公式・PDF）",
+      url: "https://denki.docomo.ne.jp/assets_brand/pdf/terms/docomodenki_kyokyu_2026_1201.pdf",
+      checkedDate: "2026-12-15",
+    },
+    {
+      id: "ddk-subsidy",
+      label: "ドコモでんき 電気・ガス料金の補助金の解説（公式・2026年11月30日更新）",
+      url: "https://denki.docomo.ne.jp/article/145_electricity_gas_subsidy_guide.html",
+      checkedDate: "2026-12-15",
+    },
     { id: "ar-top", label: "アルカナエナジー 公式サイト（料金プラン）", url: "https://arcana-energy.co.jp/", checkedDate: D },
     {
       id: "ar-imp",
@@ -39,11 +57,11 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
     "電気料金そのものは燃料費などで動く。「必ず安くなる」とは言わず、検針票と公式のシミュレーションで比べる。",
   ],
   toConfirm: [
-    "最新の料金単価（料金単価表は画面で読み込む形で、2026年12月検針分からの単価を数字で確かめられなかった）",
-    "お店（事業用）や法人名義で申し込めるか（公式は「家庭向けの電気サービス」と案内。事業用の可否は書かれていない）",
-    "ドコモでんきでたまるdポイントが通常ポイントか期間・用途限定か（公式ページに書かれていない）",
-    "2027年1月検針分から燃料費等調整額に入る「電力市場連動」の毎月の単価（月ごとに変わる）",
-    "国の電気料金の値引き（負担軽減の補助）がいつまで続くか",
+    "東京電力エリア以外の単価（エリアごとの重要事項説明書 2026年12月1日版で確かめる）",
+    "個人名義でお店（事業用）の電気に使えるか（公式に記載なし。法人名義の申込は約款で「承諾しないことがある」）",
+    "ドコモでんきでたまるdポイントが通常ポイントか期間・用途限定か（公式ページ・dポイント提供条件に記載なし）",
+    "「電力市場連動単価」の毎月の値（市場の平均価格で月ごとに変わる。基準市場単価と市場調達比率は重要事項説明書にある）",
+    "国の値引き（2027年2月使用分まで）のあとに延長があるか（公式に記載なし）",
   ],
   checklist: [
     { id: "overview", label: "ドコモでんきを「電気代でdポイントがたまる、ドコモの家庭向けの電気」と一言で言える", chapterId: "ddk-overview" },
@@ -197,6 +215,40 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
         },
         {
           type: "table",
+          title: "東京電力エリアの単価（2026年12月検針分から・税込）",
+          lead: "重要事項説明書（2026年12月1日版）の料金表。ほかのエリアはそのエリアの重要事項説明書で確かめる",
+          columns: ["項目", "Mプラン（従量電灯B相当）", "Lプラン（従量電灯C相当）"],
+          rows: [
+            { head: "基本料金（Basic）", cells: ["10A 392円06銭／20A 784円12銭／30A 1,176円18銭／40A 1,568円24銭／60A 2,352円36銭", "1kVAあたり392円06銭"] },
+            { head: "電力量料金（1kWh）", cells: ["120kWhまで29円85銭／300kWhまで36円45銭／それ以上40円54銭", "同じ"] },
+            { head: "最低月額料金", cells: ["368円64銭", "—"] },
+            { head: "Green", cells: ["Basic の基本料金（最低月額料金）に＋500円", "Basic の基本料金に＋500円"] },
+          ],
+          checked: [{ label: "ドコモでんき（重要事項説明書）", date: "2026-12-15" }],
+          sourceIds: ["ddk-imp1201"],
+          latestNotice: true,
+          notes: [
+            "このほかに燃料費等調整額と再エネ賦課金がかかる。2027年1月検針分から燃料費等調整額に「電力市場連動単価」が入る（基準市場単価は1月13円50銭・2月と3月14円00銭、市場調達比率は1月15%・2月21%・3月33%。上限はない）",
+            "まったく使わない月は基本料金が半額",
+          ],
+        },
+        {
+          type: "table",
+          title: "国の値引き（電気・ガス料金の補助）",
+          lead: "申請はいらず、自動で値引きされる。ドコモでんきは使った3か月後の請求に入る",
+          columns: ["使った月", "低圧の電気の値引き（1kWh）", "ドコモでんきの請求"],
+          rows: [
+            { head: "2026年12月", cells: ["1.0円", "2027年3月"] },
+            { head: "2027年1月", cells: ["4.5円", "2027年4月"] },
+            { head: "2027年2月", cells: ["4.5円", "2027年5月"] },
+          ],
+          checked: [{ label: "ドコモでんき", date: "2026-12-15" }],
+          sourceIds: ["ddk-subsidy"],
+          latestNotice: true,
+          notes: ["国の発表では2027年2月使用分まで。その後の延長は決まっていない"],
+        },
+        {
+          type: "table",
           title: "公式の計算例（東京電力エリア・Basic・40A・1か月330kWh）",
           lead: "2026年10月時点の条件で公式が計算した例。電力市場連動単価は入っていない",
           columns: ["項目", "計算", "金額（税抜）"],
@@ -262,10 +314,10 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
           items: [
             "dアカウントが必要（ドコモ回線がなくても作れる）",
             "今の電力会社の解約で違約金などがかかる場合がある。今の契約内容を確かめる",
-            "公式は「家庭向けの電気サービス」と案内している。お店（事業用）の電気に使えるかは要確認",
+            "公式は「家庭向けの電気サービス」と案内している。法人名義の申込は約款で「承諾しないことがある」とされ、個人名義でお店（事業用）の電気に使えるかは公式に記載なし（要確認）",
             "携帯をほかの会社に乗り換えても、ドコモでんきはそのまま使える（還元率は回線の条件で変わる）",
           ],
-          sourceIds: ["ddk-imp", "ddk-top", "ddk-cancel"],
+          sourceIds: ["ddk-imp", "ddk-top", "ddk-cancel", "ddk-kyokyu"],
         },
       ],
     },
@@ -407,16 +459,16 @@ export const DOCOMO_DENKI_DECK: TrainingDeck = {
             { head: "基本料金", cells: ["契約アンペアで決まる（料金単価表）", "0円", { text: "検針票で確認", tone: "check" }] },
             { head: "電力量料金", cells: ["3段階（使うほど高い）", "1段（東京エリア29.80円/kWh・税込）", { text: "検針票で確認", tone: "check" }] },
             { head: "毎月変わる調整", cells: ["燃料費等調整額（2027年1月検針分から電力市場連動を含む）", "調達調整額（市場の値段に連動・追加の負担に上限なし）", "燃料費調整額"] },
-            { head: "ポイント", cells: [{ text: "dポイント 0.5%〜12%", tone: "good" }, { text: "公式に記載なし", tone: "muted" }, { text: "会社ごとに要確認", tone: "check" }] },
+            { head: "ポイント", cells: [{ text: "dポイント 0.5%〜12%", tone: "good" }, { text: "公式に記載なし", tone: "muted" }, { text: "今の契約で確認", tone: "check" }] },
             { head: "契約期間・解約", cells: [{ text: "期間の定めなし（成立から解約まで）", tone: "good" }, "1年の自動更新。1年以内の解約は22,000円（税込）", { text: "今の契約で確認", tone: "check" }] },
-            { head: "最初の手数料", cells: [{ text: "公式に記載なし（要確認）", tone: "check" }, "初回事務手数料3,300円（税込）", "—"] },
+            { head: "最初の手数料", cells: [{ text: "約款・重要事項説明書に定めなし（払込票などの手数料は別）", tone: "muted" }, "初回事務手数料3,300円（税込）", "—"] },
           ],
           highlightCol: 1,
           checked: [
             { label: "ドコモでんき", date: D },
             { label: "アルカナエナジー", date: D },
           ],
-          sourceIds: ["ddk-imp", "ddk-structure", "ddk-notice", "ar-top", "ar-imp"],
+          sourceIds: ["ddk-imp", "ddk-structure", "ddk-notice", "ar-top", "ar-imp", "ddk-kyokyu", "ddk-imp1201"],
           latestNotice: true,
           notes: [
             "アルカナの数字は重要事項説明（2026年10月10日版）。地域の電力会社の単価は、そのお店の検針票で比べる",

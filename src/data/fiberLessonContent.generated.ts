@@ -189,17 +189,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                       "area": "九州全県",
                       "displayed_early": "2,200〜4,070円/月（公式の割引適用後・範囲。棟内LAN方式は2〜12カ月目1,980〜3,080円/月）",
                       "displayed_13": "4,400〜6,270円/月（公式の割引適用後・範囲。棟内LAN方式は13カ月目以降4,180〜5,280円/月）",
-                      "base": {
-                        "amountYen": null,
-                        "tax": "不明",
-                        "unit": "月",
-                        "status": "official_check",
-                        "note": "加入戸数ごとの通常料金は公式で確認。加入戸数によって変動。ダイレクト方式は1戸料金。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
-                        "sourceIds": [
-                          "s-bbiq-price"
-                        ],
-                        "checkedDate": "2026-12-05"
-                      }
+                      "base": "4,510〜6,380円"
                     }
                   },
                   {
@@ -325,17 +315,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "ホーム1ギガの月額（2〜12カ月目）",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 6380,
+                "tax": "税込",
                 "unit": "月",
-                "status": "official_check",
-                "note": "2〜12カ月目の通常料金の公式記載は今回確認していない。ホーム1ギガの通常料金6,380円は13か月目以降（キャンペーンページ・重要事項説明書、2026/12/5）。",
+                "status": "confirmed",
                 "sourceIds": [
-                  "s-bbiq-recommend-start",
                   "s-bbiq-jyuyoujikou",
                   "s-bbiq-price"
                 ],
-                "checkedDate": "2026-12-05"
+                "checkedDate": "2026-12-15",
+                "note": "割引前の月額（定額利用料）。2〜12カ月目も同じ6,380円で、ここから月額料金割引キャンペーン1,100円・ギガスタート割1,430円・つづけて割550円・まとめてあんしん割330円を引くと2,970円（重要事項説明書・料金ページ）"
               },
               "afterCampaign": {
                 "text": "公式のWeb・電話手続き限定表示は2,970円/月。内訳は公式注記：月額料金割引キャンペーン1,100円＋ギガスタート割1,430円＋つづけて割550円＋九電グループまとめてあんしん割最大330円。ホーム1ギガの通常料金は6,380円（13か月目以降）。ぐるポ経由がこの表示の対象かは公式で確認。",
@@ -428,15 +417,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "au（スマホ／ケータイ／タブレット）の対象プラン"
             ],
             "discount": {
-              "amountYen": null,
-              "tax": "不明",
+              "amountYen": 1100,
+              "tax": "税込",
               "unit": "月",
-              "status": "official_check",
+              "status": "confirmed",
               "sourceIds": [
                 "s-au-smartvalue"
               ],
-              "checkedDate": "2026-12-07",
-              "note": "割引額はauの料金プランによって違うため、au公式で確認"
+              "checkedDate": "2026-12-15",
+              "note": "auの今のプラン（auバリューリンクプランなど）で1,100円/月。U18バリュープランは550円/月。受付を終えたプランは額が違う（au公式）"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
@@ -793,7 +782,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "九州7県にあるお店",
         "プロバイダ料金込みで、請求をひとつにまとめたいお店",
         "新しくお店を開く、または引っ越して、これから回線を引くお店",
-            "スマホがauかQTモバイルで、スマホ代もいっしょに下げたいお店（auはBBIQ光電話の契約も必要）"
+        "スマホがauかQTモバイルで、スマホ代もいっしょに下げたいお店（auはBBIQ光電話の契約も必要）"
       ],
       "notRecommendedFor": [
         "九州の外にあるお店",
@@ -987,17 +976,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                       "area": "九州全県",
                       "displayed_early": "2,200〜4,070円/月（公式の割引適用後・範囲。棟内LAN方式は2〜12カ月目1,980〜3,080円/月）",
                       "displayed_13": "4,400〜6,270円/月（公式の割引適用後・範囲。棟内LAN方式は13カ月目以降4,180〜5,280円/月）",
-                      "base": {
-                        "amountYen": null,
-                        "tax": "不明",
-                        "unit": "月",
-                        "status": "official_check",
-                        "note": "加入戸数ごとの通常料金は公式で確認。加入戸数によって変動。ダイレクト方式は1戸料金。料金ページFAQの『集合住宅は通常6,380円/月』は、今回確認したホーム1ギガの通常料金（13か月目以降6,380円）とは別記載のため採用しない。",
-                        "sourceIds": [
-                          "s-bbiq-price"
-                        ],
-                        "checkedDate": "2026-12-05"
-                      }
+                      "base": "4,510〜6,380円"
                     }
                   },
                   {
@@ -1123,17 +1102,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "ホーム1ギガの月額（2〜12カ月目）",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 6380,
+                "tax": "税込",
                 "unit": "月",
-                "status": "official_check",
-                "note": "2〜12カ月目の通常料金の公式記載は今回確認していない。ホーム1ギガの通常料金6,380円は13か月目以降（キャンペーンページ・重要事項説明書、2026/12/5）。",
+                "status": "confirmed",
                 "sourceIds": [
-                  "s-bbiq-recommend-start",
                   "s-bbiq-jyuyoujikou",
                   "s-bbiq-price"
                 ],
-                "checkedDate": "2026-12-05"
+                "checkedDate": "2026-12-15",
+                "note": "割引前の月額（定額利用料）。2〜12カ月目も同じ6,380円で、ここから月額料金割引キャンペーン1,100円・ギガスタート割1,430円・つづけて割550円・まとめてあんしん割330円を引くと2,970円（重要事項説明書・料金ページ）"
               },
               "afterCampaign": {
                 "text": "公式のWeb・電話手続き限定表示は2,970円/月。内訳は公式注記：月額料金割引キャンペーン1,100円＋ギガスタート割1,430円＋つづけて割550円＋九電グループまとめてあんしん割最大330円。ホーム1ギガの通常料金は6,380円（13か月目以降）。ぐるポ経由がこの表示の対象かは公式で確認。",
@@ -1226,15 +1204,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
               "au（スマホ／ケータイ／タブレット）の対象プラン"
             ],
             "discount": {
-              "amountYen": null,
-              "tax": "不明",
+              "amountYen": 1100,
+              "tax": "税込",
               "unit": "月",
-              "status": "official_check",
+              "status": "confirmed",
               "sourceIds": [
                 "s-au-smartvalue"
               ],
-              "checkedDate": "2026-12-07",
-              "note": "割引額はauの料金プランによって違うため、au公式で確認"
+              "checkedDate": "2026-12-15",
+              "note": "auの今のプラン（auバリューリンクプランなど）で1,100円/月。U18バリュープランは550円/月。受付を終えたプランは額が違う（au公式）"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
@@ -3965,7 +3943,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "info",
-          "body": "10ギガでも同じ3つのセット割が使えるかは、10ギガページでの個別記載を公式で確認（1ギガ公式には記載あり）。"
+          "body": "10ギガも同じ3つのセット割に対応と@T COMヒカリ10ギガの公式ページに記載あり（2026/12/15確認）。auとUQ mobileは「ネット＋電話」が条件。"
         }
       ],
       "flow": [
@@ -4009,7 +3987,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "warning",
-          "body": "残っている確認事項：TNCに10ギガがあるか／10ギガページのマンション欄空欄と料金表の関係／転用・事業者変更の例外／セット割が10ギガでも同じか／service.t-com.ne.jpの10G料金ページ（ブラウザ要）。"
+          "body": "残っている確認事項：TNCに10ギガがあるか（TNC公式が開けず未確認）／10ギガページのマンション欄空欄と料金表の関係／転用・事業者変更の例外（10ギガは他社からの事業者変更を受け付けていないと@T COM公式に記載）／service.t-com.ne.jpの10G料金ページ（ブラウザ要）。"
         }
       ],
       "fit_and_pitch": [
@@ -4065,7 +4043,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "解除料も違う：10ギガは更新期間（24〜26ヶ月目）以外の解約・変更で契約解除料4,400円（1ギガより高い）。",
             "【通常】2年バリューパック月額：ファミリー・マンションとも6,380円（通常プラン7,810円）。10ギガ対応ルーター550円/月。",
             "IPoE方式のみ。TNC光の公式に10ギガの記載はなし。",
-            "セット割：あり（リサーチ資料）。auスマートバリュー・UQモバイル自宅セット割・LIBMO×光セット割はスマホ側の割引。ただし10ギガでも同じセット割が使えるかは、10ギガページの記載を公式で確認。"
+            "セット割：あり。@T COMヒカリ10ギガの公式ページに「3つのスマホセット割引に対応」と記載（auスマートバリュー・UQモバイル自宅セット割・LIBMO×光セット割。どれもスマホ側の割引）。"
           ]
         }
       ],
@@ -8353,22 +8331,25 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             "exists": "yes",
             "name": "auスマートバリュー・UQ mobile 自宅セット割",
             "targetMobiles": [
-              "au・UQ mobile（対象プラン・割引額は公式で確認）"
+              "au（今のプランは1,100円/月、U18バリュープランは550円/月）",
+              "UQ mobile（割引額は要確認）"
             ],
             "discount": {
-              "amountYen": null,
-              "tax": "不明",
-              "status": "official_check",
-              "note": "ニュースリリースに「対象となります」とあるが割引額の記載なし",
+              "amountYen": 1100,
+              "tax": "税込",
+              "unit": "月",
+              "status": "confirmed",
               "sourceIds": [
-                "cf-news"
+                "s-au-smartvalue"
               ],
-              "checkedDate": "2026-12-05"
+              "checkedDate": "2026-12-15",
+              "note": "auスマートバリューの額。auの今のプラン（auバリューリンクプランなど）で1,100円/月、U18バリュープランは550円/月。au公式の対象に「コミュファじたくWi-Fi by au 5G」がある。UQ mobile 自宅セット割の額は要確認（UQ公式サイトが開けず未確認）"
             },
             "appliesTo": "mobile_bill",
             "conditions": [
-              "ニュースリリース（2026/2/27）の記載",
-              "割引額・対象プランは公式で確認"
+              "ニュースリリース（2026/2/27）に対象と記載",
+              "au公式のauスマートバリューの対象に「コミュファじたくWi-Fi by au 5G」が載っている（2026/12/15確認）",
+              "UQ mobile 自宅セット割の割引額は要確認（UQ公式サイトが開けず未確認）"
             ]
           }
         }
@@ -8417,7 +8398,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
           "type": "bullets",
           "items": [
             "収集日：既存の対応表の2026/12/3。",
-            "auスマートバリュー・UQ mobile 自宅セット割の割引額：公式で確認。",
+            "auスマートバリューの割引額：auの今のプランで1,100円/月、U18バリュープランは550円/月（au公式、2026/12/15確認）。UQ mobile 自宅セット割の割引額は要確認（UQ公式サイトが開けなかった）。",
             "事務手数料24カ月割の適用条件：公式で確認。"
           ],
           "title": "確認日・公式で確認が残る点"
@@ -8536,6 +8517,12 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         "label": "ctcニュースリリース「コミュファじたくWi-Fi by au 5Gを3月1日より提供開始」（2026/2/27）",
         "url": "https://www.ctc.co.jp/news/2026/20260227-2/",
         "checkedDate": "2026-12-03"
+      },
+      {
+        "id": "s-au-smartvalue",
+        "label": "au公式 auスマートバリュー",
+        "url": "https://www.au.com/mobile/charge/charge-discount/smartvalue/",
+        "checkedDate": "2026-12-15"
       }
     ],
     "checklist": [
@@ -9043,7 +9030,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 ]
               },
               {
-                "label": "提携CATV タイプC（提供条件書に記載。2年定期の額）",
+                "label": "提携CATV タイプC（提供条件書に記載）",
                 "rows": [
                   {
                     "cells": {
@@ -9062,16 +9049,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7370,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は提供条件書の当該欄を公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   },
@@ -9092,16 +9078,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 5500,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   },
@@ -9122,16 +9107,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 8030,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   }
@@ -9217,20 +9201,20 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "初期費用の合計",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 4950,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
-                "note": "原則工事なしの場合は事務手数料4,950円。速度変更等で工事料がかかる場合の額は公式で確認。新規の工事料（2026/6/1以降の手続き：屋内配線あり28,600円、なし18,260円）と、dポイント（期間・用途限定）の24か月付与は新規／光回線再利用向けで、事業者変更は対象外。",
+                "status": "confirmed",
                 "sourceIds": [
-                  "s-docomo-charge",
-                  "s-docomo-koji"
+                  "s-docomo-collabo",
+                  "s-docomo-charge"
                 ],
-                "checkedDate": "2026-12-05"
+                "checkedDate": "2026-12-15",
+                "note": "工事がいらない事業者変更の場合（事務手数料4,950円だけ）。速度変更やオプションで工事がいるときは別に工事料がかかる（額は公式ページに記載なし）"
               },
               "afterCampaign": {
-                "text": "初期費用の合計は公式で確認。新規工事料特典（dポイント（期間・用途限定）を24か月に分けて付与。円での値引きではない）は事業者変更は対象外。",
-                "status": "official_check"
+                "text": "工事なしなら4,950円（事務手数料）。新規工事料特典（dポイント（期間・用途限定）を24か月に分けて付与。円での値引きではない）は事業者変更は対象外。",
+                "status": "confirmed"
               }
             },
             {
@@ -10047,7 +10031,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 ]
               },
               {
-                "label": "提携CATV タイプC（提供条件書に記載。2年定期の額）",
+                "label": "提携CATV タイプC（提供条件書に記載）",
                 "rows": [
                   {
                     "cells": {
@@ -10066,16 +10050,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7370,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は提供条件書の当該欄を公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   },
@@ -10096,16 +10079,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 5500,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   },
@@ -10126,16 +10108,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 8030,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   }
@@ -10299,16 +10280,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "checkedDate": "2026-12-03"
               },
               "afterCampaign": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 3300,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
+                "status": "confirmed",
                 "sourceIds": [
                   "s-docomo-koji",
                   "s-docomo-charge"
                 ],
-                "checkedDate": "2026-12-03",
-                "note": "割増が新規工事料特典（dポイント進呈）の対象かは公式で確認"
+                "checkedDate": "2026-12-15",
+                "note": "新規工事料特典の対象外（公式：土日・祝日工事の追加工事料は特典対象外）。現金で別にかかる"
               }
             },
             {
@@ -11134,7 +11115,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 ]
               },
               {
-                "label": "提携CATV タイプC（提供条件書に記載。2年定期の額）",
+                "label": "提携CATV タイプC（提供条件書に記載）",
                 "rows": [
                   {
                     "cells": {
@@ -11153,16 +11134,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 7370,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は提供条件書の当該欄を公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   },
@@ -11183,16 +11163,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 5500,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   },
@@ -11213,16 +11192,15 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                         "note": "提供条件書"
                       },
                       "no": {
-                        "amountYen": null,
-                        "tax": "不明",
+                        "amountYen": 8030,
+                        "tax": "税込",
                         "unit": "月",
-                        "status": "official_check",
+                        "status": "confirmed",
                         "sourceIds": [
-                          "s-docomo-kihon",
-                          "s-docomo-charge"
+                          "s-docomo-kihon"
                         ],
-                        "checkedDate": "2026-12-03",
-                        "note": "定期なしの額は公式で確認"
+                        "checkedDate": "2026-12-15",
+                        "note": "税込。提供条件書「ドコモ光基本プラン」のタイプC／定期契約なしの欄"
                       }
                     }
                   }
@@ -11381,16 +11359,16 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
                 "checkedDate": "2026-12-03"
               },
               "afterCampaign": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 3300,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
+                "status": "confirmed",
                 "sourceIds": [
                   "s-docomo-koji",
                   "s-docomo-charge"
                 ],
-                "checkedDate": "2026-12-03",
-                "note": "割増が新規工事料特典（dポイント進呈）の対象かは公式で確認"
+                "checkedDate": "2026-12-15",
+                "note": "新規工事料特典の対象外（公式：土日・祝日工事の追加工事料は特典対象外）。現金で別にかかる"
               }
             },
             {
@@ -12255,20 +12233,19 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
             {
               "item": "初期費用の合計",
               "normal": {
-                "amountYen": null,
-                "tax": "不明",
+                "amountYen": 4950,
+                "tax": "税込",
                 "unit": "回",
-                "status": "official_check",
-                "note": "速度そのままの代表例では事務手数料4,950円＋工事料0円と計算できるが、速度変更時の工事料や土日休日の派遣工事割増3,300円（該当時）があるため、合計は公式で確認。新規の工事料（2026/6/1以降の手続き：屋内配線あり28,600円、なし18,260円）と、dポイント（期間・用途限定）の24か月付与（円での値引きではない）は転用では対象外。",
+                "status": "confirmed",
                 "sourceIds": [
-                  "docomo-charge",
-                  "docomo-kojiryo"
+                  "docomo-charge"
                 ],
-                "checkedDate": "2026-12-05"
+                "checkedDate": "2026-12-15",
+                "note": "代表例（速度そのまま・工事料0円）：事務手数料4,950円だけ。1ギガから10ギガに変えると工事料22,000円（代表例）、土日休日の派遣工事は3,300円が加わる"
               },
               "afterCampaign": {
-                "text": "初期費用の合計は公式で確認。転用で使える初期費用のキャンペーンは公式に記載なし。新規工事料特典（dポイント（期間・用途限定）の24か月付与。円での値引きではない）は転用は対象外。",
-                "status": "official_check"
+                "text": "代表例で4,950円。転用で使える初期費用のキャンペーンは公式に記載なし。新規工事料特典（dポイント（期間・用途限定）の24か月付与。円での値引きではない）は転用は対象外。",
+                "status": "confirmed"
               }
             },
             {
@@ -13638,7 +13615,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "check",
-          "body": "東日本の流れ・開通までの日数は公式で確認。"
+          "body": "NTT東日本もWebで申し込める（フレッツ 光ネクストの公式ページに「Webでお申し込み」。ホームページからの申し込みは契約料880円・標準的な初期工事費22,000円、2026/12/15確認）。開通までの日数は要確認（公式ページに日数の記載なし）。"
         },
         {
           "type": "image",
@@ -14359,7 +14336,7 @@ export const FIBER_LESSONS: Record<string, FiberLessonPack> =
         {
           "type": "callout",
           "tone": "check",
-          "body": "東日本の流れ・開通までの日数は公式で確認。"
+          "body": "NTT東日本もWebで申し込める（フレッツ 光ネクストの公式ページに「Webでお申し込み」。ホームページからの申し込みは契約料880円・標準的な初期工事費22,000円、2026/12/15確認）。開通までの日数は要確認（公式ページに日数の記載なし）。"
         },
         {
           "type": "image",

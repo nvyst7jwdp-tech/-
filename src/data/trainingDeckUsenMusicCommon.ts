@@ -14,6 +14,7 @@ export const MU_SOURCES: DeckSource[] = [
   { id: "mu-guide", label: "USEN MUSIC 活用イメージ・設置の流れ（公式）", url: "https://usen.com/service/bgm/u-music/guide/", checkedDate: MU_D },
   { id: "mu-copy", label: "USEN 店舗BGMの著作権について（公式）", url: "https://usen.com/service/bgm/copyright/", checkedDate: MU_D },
   { id: "mu-case", label: "USEN MUSIC 導入事例（公式）", url: "https://usen.com/case/bgm/usenmusic/", checkedDate: MU_D },
+  { id: "mu-yakkan", label: "USEN MUSIC サービス契約約款（2026年11月25日改定・公式PDF）", url: "https://usen.com/legal/service/umusic.pdf", checkedDate: "2026-12-15" },
 ];
 
 /** 大きな数字（1資料3つまで。どちらのプランも同じ） */
@@ -79,7 +80,7 @@ export function muModelTable(highlightCol: 1 | 2): DeckBlock {
       { head: "つなぎ方", cells: ["タブレットに SIM が入っていて、携帯の電波でつなぐ", "お店の光回線などのネットに、Wi-Fi でつなぐ"] },
       { head: "お店で用意するもの", cells: [{ text: "本体だけ（回線・ルーターはいらない）", tone: "good" }, "通信回線と Wi-Fi（別に必要）"] },
       { head: "初期費用", cells: ["見積もり（SIM の発行手数料を含む）", "見積もり"] },
-      { head: "月額利用料", cells: [{ text: "見積もり（モデルで変わる）", tone: "check" }, { text: "見積もり（モデルで変わる）", tone: "check" }] },
+      { head: "基本利用料（月・税抜）", cells: ["7,000円（スタンダード PLAN LTEモデル）", "6,000円（スタンダード PLAN Wi-Fiモデル）"] },
       { head: "ほかにかかるもの", cells: ["なし（BGM の通信は月額に含まれる）", "お店のネット回線の料金（今払っているもの）"] },
       { head: "気をつけること", cells: ["携帯の電波が入りにくい場所（地下・建物の奥など）", "回線やルーターの調子が悪いと止まることがある"] },
       { head: "仕事の通信にも使う", cells: ["「USEN MUSIC with AIR」なら、BGM のほかに月10GB・25GBまで使える", { text: "なし（お店の回線を使う）", tone: "muted" }] },
@@ -87,11 +88,33 @@ export function muModelTable(highlightCol: 1 | 2): DeckBlock {
     ],
     highlightCol,
     checked: [{ label: "USEN", date: MU_D }],
-    sourceIds: ["mu-price", "mu-faq", "mu-func"],
+    sourceIds: ["mu-price", "mu-faq", "mu-func", "mu-yakkan"],
     latestNotice: true,
-    notes: ["料金はどちらも「お問い合わせください」と公式にある。表示はすべて税抜", "どちらが安いかは公式に書かれていないので、見積もりで比べる"],
+    notes: ["基本利用料は約款の料金表の金額（税抜）。料金ページは「お問い合わせください」で、初期費用・機器のレンタル料は申込の内容で変わる", "Wi-Fiモデルはお店のネット回線の料金が別にかかるので、合計は見積もりで比べる"],
   };
 }
+
+/** 契約期間・やめるときの決まり（共通。約款の料金表） */
+export const MU_CONTRACT_TABLE: DeckBlock = {
+  type: "table",
+  title: "契約期間とやめるときの決まり",
+  lead: "USEN MUSIC サービス契約約款で決まっている。申込のときに書面で渡す",
+  columns: ["項目", "内容"],
+  rows: [
+    { head: "契約期間", cells: ["使い始めた月の翌月1日から2年。満了月に申し出がなければ2年ずつ自動更新"] },
+    { head: "やめる手続き", cells: ["やめたい月の前々月の末日までに、所定の書面で申し込む"] },
+    { head: "費用がかからない月", cells: ["契約更新期間（契約が満了する月）"] },
+    { head: "それ以外の月にやめる（法人）", cells: ["解約事務手数料10,000円＋契約期間の残りの月数分の基本利用料（どちらも課税対象外）"] },
+    { head: "それ以外の月にやめる（個人・2022年7月1日以降の申込）", cells: ["通信 PLAN とそのセット：手数料0円＋月額利用料の1か月分（初回の契約期間だけ）／それ以外：10,000円＋残りの月数分の基本利用料"] },
+    { head: "プランの変更", cells: ["所定の方法で申し込めば変えられる。契約期間は変わらない"] },
+    { head: "そのほかの手数料（税抜）", cells: ["契約事務手数料3,000円・SIM カードの再発行3,000円・一時休止1回3,000円"] },
+    { head: "機器をなくした・こわした", cells: ["タブレット・STB 1台30,000円（税抜）など"] },
+  ],
+  checked: [{ label: "USEN MUSIC サービス契約約款", date: "2026-12-15" }],
+  sourceIds: ["mu-yakkan"],
+  latestNotice: true,
+  notes: ["スタンダード PLAN がどちらの区分（通信 PLAN か、それ以外か）に入るかは、申込書で確かめる（要確認）"],
+};
 
 /** セットのプラン（共通） */
 export const MU_SET_TABLE: DeckBlock = {
@@ -212,9 +235,9 @@ export const MU_COMMON_OBJECTIONS = [
   },
   {
     say: "いくらかかるの？",
-    answer: "月額も初期費用も、つなぎ方とスピーカーの数で変わるので見積もりになります。お店の広さを見せてもらえれば、見積もりを出します。",
-    check: "その場で金額を言わない（公式も「お問い合わせください」）",
-    sourceIds: ["mu-price"],
+    answer: "基本利用料は月7,000円（LTEモデル）・6,000円（Wi-Fiモデル）、税抜です。初期費用とスピーカーなどの機器は、お店の広さで変わるので見積もりを出します。",
+    check: "合計は見積もり。料金ページは「お問い合わせください」",
+    sourceIds: ["mu-price", "mu-yakkan"],
   },
   {
     say: "今のタブレットで使えないの？",
@@ -245,10 +268,10 @@ export const MU_COMMON_OBJECTIONS = [
 /** 言ってはいけないこと（どちらのプランにも当てはまるもの） */
 export const MU_COMMON_DONTS = [
   { text: "「スマホで音楽アプリを流すのは犯罪です」と責める", why: "お店を責めると話が終わる。正しくは「規約違反」で、お店も知らないことが多い", instead: "「お店で流すには手続きが要るんです。知らない方が多いんですよ」" },
-  { text: "「月◯円です」とその場で言う", why: "公式でも料金は「お問い合わせください」。モデル・機器で変わる", instead: "「お店の広さとつなぎ方で見積もりを出します」" },
+  { text: "「月◯円だけです」と合計のように言う", why: "約款の基本利用料（LTE 7,000円・Wi-Fi 6,000円、税抜）のほかに、初期費用・機器のレンタル料がかかる", instead: "「基本利用料は月◯円（税抜）で、ほかに初期費用と機器の分を見積もります」" },
   { text: "「業界No.1です」とだけ言う", why: "公式の記載には調査の条件（2025年1月のインターネット調査・店舗で働く人が対象）がつく。条件を落とすと誤解される", instead: "「お客さんの数は約80万件です」と事実で話す" },
   { text: "「今日届いてすぐ流せます」", why: "契約から最短4営業日。設置の日はお店と決める", instead: "「早ければ契約から4営業日で使えます」" },
-  { text: "「契約期間も解約金もありません」", why: "契約期間・解約の条件は公式ページに書かれていない（約款で決まる）", instead: "「契約の条件は申込のときに書面で確かめましょう」" },
+  { text: "「契約期間も解約金もありません」", why: "約款で契約期間は2年（自動更新）。更新の月以外にやめると解約事務手数料・違約金がかかる", instead: "「契約は2年ごとで、やめる月は契約の満了月です」" },
 ];
 
 /** 商談前の確認（どちらのプランにも当てはまるもの） */

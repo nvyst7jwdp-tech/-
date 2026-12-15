@@ -8,8 +8,8 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     differentiation: [{"rival": "Uber Eats", "winPoint": "ファミリー・住宅街", "difference": "単身・都市部中心のUber Eatsに対し、出前館は住宅街のファミリー層に強く、1年更新・違約金なし。"}, {"rival": "Rocket Now", "winPoint": "全国認知・実績", "difference": "Rocket Nowはエリア拡大中かつ送料0円訴求だが、出前館は国内大手として全国的な認知度と注文母数が安定。専用LTE機必須。"}],
     solvedIssues: ["店内の席数が満席でこれ以上ランチ・ディナー売上を伸ばせない", "雨天・猛暑・寒波の日に来店客数が落ち込むのを防ぎたい", "自前の配達スタッフを雇う人件費・採用コスト・事故リスクを負えない"],
     scaleAndStats: "国内大手フードデリバリーの代表格。特にファミリー層・住宅街エリアに強い認知度を持ち、加盟店数は全国規模で展開（加盟店11万店舗以上＝2022年12月末時点・出前館公式「当社の強み」。それより新しい数は公式で確かめられなかった）。",
-    strengths: ["初期費用・月額固定費0円、1年自動更新・契約違約金なしでリスクが低い", "配達代行（シェアリングデリバリー）と自社配達の両方に対応", "専用LTEタブレット支給のため店内Wi-Fiがなくても安定受注できる"],
-    convenience: ["注文通知が専用タブレットで鳴り、ワンタップで受注・調理時間調整が可能", "オンライン決済の注文は配達時の現金のやり取りがない（使える決済方法の最新条件は公式で確認）", "忙しいピーク帯は一時受付停止で店内営業を優先できる"],
+    strengths: ["初期費用・月額固定費0円、1年自動更新・契約違約金なしでリスクが低い", "配達代行（シェアリングデリバリー）と自社配達から選べる（併用は原則不可）", "タブレットがなければLTEモデルを月2,000円（税抜）で借りられ、店内Wi-Fiがなくても受注できる"],
+    convenience: ["注文通知が専用タブレットで鳴り、ワンタップで受注・調理時間調整が可能", "オンライン決済の注文は配達時の現金のやり取りがない（使えるキャッシュレス決済：クレジットカード〈VISA/Master/JCB/AMEX/Diners〉・Apple Pay・Amazon Pay・auかんたん決済・ソフトバンクまとめて支払い・PayPay・d払い）", "忙しいピーク帯は一時受付停止で店内営業を優先できる"],
     pricingAndCampaigns: ["初期費用0円・月額固定費0円（公式掲載）", "LTEタブレットレンタル月額2,000円（税抜）／契約期間1年自動更新・違約金なし", "サービス手数料は商品代金（税抜）の10%、配達代行を使うと配達代行手数料25%を追加、決済手数料は注文金額（税込）の〜3%（キャッシュレス決済のときだけ）（公式・2026-12-14確認）。「お店価格での出店」キャンペーンは初めての出店・全メニュー店頭価格・配達代行が条件（バーチャルレストランを除く）で予告なく終わる場合あり。エリア別のキャンペーンは公式ページに記載なし"],
     requirements: ["飲食店営業許可証（名義一致）", "店内と同価格（お店価格）ベースのメニュー表・料理写真", "専用LTEタブレット設置スペースと電源（スマホ不可・他社アプリ併用不可）"],
     caseStudies: ["住宅街の唐揚げ・弁当店が雨天や週末夜のファミリー注文を獲得し日商を上乗せ", "既存店がUber Eatsと併売し、異なる客層を取り込んで厨房稼働率を向上"],
@@ -113,7 +113,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：出前館 飲食店", summary: "ショート動画での話題メニューや利用層を確認", url: "https://www.tiktok.com/search?q=%E5%87%BA%E5%89%8D%E9%A4%A8" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新のサービス手数料率・自社取次条件"],
+    needsConfirmation: ["自社取次条件・「お店価格での出店」キャンペーンが続いているか"],
   },
   {
     productId: "prod-1-2",
@@ -121,14 +121,14 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     genre: "デリバリー",
     differentiation: [{"rival": "出前館", "winPoint": "都市部・インバウンド・POS", "difference": "出前館（専用LTE機・他社併用不可）と違い、Uber Eatsは多言語対応・テイクアウト・Uber Direct・POS統合など拡張性が高い。"}, {"rival": "Rocket Now", "winPoint": "アプリ利用率", "difference": "新興のRocket Nowに比べ、都市部・駅近でのアクティブユーザー数とテイクアウト需要の取り込みで先行。"}],
     solvedIssues: ["都市部・オフィス街の単身世帯や若年層の需要を取りこぼしている", "訪日外国人（インバウンド）の注文に多言語対応できていない", "テイクアウトの事前決済・混雑緩和を実現したい"],
-    scaleAndStats: "世界最大級のデリバリープラットフォーム。日本国内の主要都市・駅近エリアで圧倒的なアクティブユーザー数・アプリ利用率を誇る。",
+    scaleAndStats: "2021年9月から47都道府県で使え、加盟店は12万（2026年1月時点の公式発表）。配達・セルフ配達・お持ち帰りから選べる。",
     strengths: ["都市部・単身・若年層・インバウンドの強い集客力", "デリバリーだけでなくテイクアウト・Uber Direct（自社EC配達委託）・POS統合に対応", "店舗譲渡や法人変更時の所有権変更導線も公式整備"],
     convenience: ["多言語自動翻訳機能によりインバウンド客からの注文もスムーズ", "POSレジ連携で打ち込みミスや受注管理の手間を削減可能", "タイムセールやプロモーション機能で閑散時間帯の注文を促進できる"],
-    pricingAndCampaigns: ["サービス手数料：Uber の配達パートナー35%・セルフ配達15%・お持ち帰り12%（公式「価格設定」2026-12-14確認。税込・税抜の基準は要確認）。初回の登録手数料あり（金額は要確認）", "各種新規出店プロモーション・広告クレジット特典は時期により変動"],
+    pricingAndCampaigns: ["サービス手数料：Uber の配達パートナー35%・セルフ配達15%・お持ち帰り12%（公式「価格設定」2026-12-14確認。注文額に一定割合で計算。税込・税抜は公式に記載なし）。初回の登録手数料あり（導入キット・タブレット・ソフト・写真撮影の料金。金額は公式に記載なし）", "各種新規出店プロモーション・広告クレジット特典は時期により変動"],
     requirements: ["飲食店営業許可証・本人確認書類", "高品質なメニュー写真・価格・営業時間設定", "受注用タブレットおよび安定した通信環境"],
     caseStudies: ["駅近カフェ・ハンバーガー店がテイクアウト併用でランチのレジ待ちを解消しつつ売上増", "インバウンドが多いエリアの飲食店が多言語メニュー経由で夜間注文を獲得"],
     cautions: ["配達パートナーが少ない郊外・山間部では配達遅延や機会損失が起きやすい", "プロモーション費用や手数料を踏まえた利益率設計（セット商品化等）が重要"],
-    tagline: "都市部・若年層・インバウンドにも強い世界最大級デリバリー網",
+    tagline: "都市部・若年層・インバウンドにも強い全国47都道府県のデリバリー網",
     overview:
       "デリバリー掲載に加え、自社EC注文の配達委託（Uber Direct）やPOS連携、店舗の所有権変更にも対応するグローバルプラットフォーム。都市部・駅近エリアやテイクアウト併用店舗との相性が特に高い。",
     keyPoints: [
@@ -227,7 +227,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：Uber Eats 人気店", summary: "バズっているデリバリー業態・メニューを確認", url: "https://www.tiktok.com/search?q=Uber%20Eats" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新の配達代行手数料率・お持ち帰り手数料率"],
+    needsConfirmation: ["初回の登録手数料の金額・手数料が税込か税抜か・契約期間（公式に記載なし）"],
   },
   {
     productId: "prod-1-3",
@@ -238,7 +238,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     scaleAndStats: "ユーザー送料・サービス料0円を掲げて急拡大中のデリバリープラットフォーム（対象エリア順次拡大中）。最短3分申込・最短1週間で開始可能。",
     strengths: ["ユーザー送料・サービス料0円のため注文転換率が非常に高い", "店舗側も登録費・初期費用・タブレットレンタル費がすべて0円", "必要書類3点（店舗基本情報・営業許可証・メニュー表）で最短1週間スタート"],
     convenience: ["最短3分のオンライン入力で申込が完了する手軽さ", "タブレットレンタル費0円で固定費リスクなし", "他社デリバリーと並べて追加の売上枠として運用しやすい"],
-    pricingAndCampaigns: ["登録費0円・初期費用0円・タブレットレンタル0円（公式ページ記載）", "ユーザー側送料・サービス料0円キャンペーン／販売手数料率は要確認"],
+    pricingAndCampaigns: ["登録費0円・初期費用0円・タブレットレンタル0円（公式ページ記載）", "お客さんの送料・サービス料は無料（運営会社の公式発表。優先デリバリーは有料）／登録料・月額固定費・解約手数料なし（2025-06-30 公式発表）／販売手数料率は公式に記載なし"],
     requirements: ["店舗基本情報・営業許可証・メニュー表の3点", "Rocket Now配達対応エリア内であること", "店内と同価格での提供要件（同価格要件）への対応可否"],
     caseStudies: ["初期コストを抑えたい新規開業店舗が1週間でデリバリーを開設し認知を獲得", "出前館・Uber導入済み店舗が送料無料フックを活かしてリピーターを拡大"],
     cautions: ["対象エリアが拡大途上のため、商談前のエリア判定が必須", "店内同価格要件を満たせる利益率のメニュー構成確認が必要"],
@@ -447,7 +447,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：ぐるポ", summary: "動画でのグルメ紹介トレンドを確認", url: "https://www.tiktok.com/search?q=%E3%81%90%E3%82%8B%E3%83%9D" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["永年無料枠の最新適用条件"],
+    needsConfirmation: ["永年無料枠の対象と条件（運営が個別に指定。条件は申込書に記載）・初期費用も無料になるか"],
   },
   {
     productId: "prod-3-1",
@@ -558,7 +558,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：店舗 電気代", summary: "飲食店オーナーの固定費対策動画を確認", url: "https://www.tiktok.com/search?q=%E5%BA%97%E8%88%97%20%E9%9B%BB%E6%B0%97%E4%BB%A3" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["エリア別単価表・解約条件の詳細"],
+    needsConfirmation: ["高圧の単価（契約ごとの見積もり）・USENでんきの切替日数"],
   },
   {
     productId: "prod-3-2",
@@ -664,7 +664,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：USEN 光回線", summary: "店舗開業・インフラ関連の投稿を確認", url: "https://www.tiktok.com/search?q=USEN%20%E5%85%89" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["2年縛り更新月以外の解約金詳細"],
+    needsConfirmation: ["USEN NET にねん割の値引き後の月額（契約内容確認書で個別）"],
   },
   {
     productId: "prod-3-3",
@@ -775,7 +775,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：店舗 Free Wi-Fi", summary: "店舗設備・集客ノウハウ動画を確認", url: "https://www.tiktok.com/search?q=%E5%BA%97%E8%88%97%20Wi-Fi" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新の月額料金・工事費・最低利用期間"],
+    needsConfirmation: ["子機の上限台数・申込から設置までの日数（公式に記載なし）"],
   },
   {
     productId: "prod-3-4",
@@ -876,7 +876,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：USEN PAY", summary: "キャッシュレス端末の使い方・比較動画を確認", url: "https://www.tiktok.com/search?q=USEN%20PAY" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["端末購入/レンタル条件・入金サイクル詳細"],
+    needsConfirmation: ["USEN PAY+ の初期費用の内訳・翌日入金サービスの上乗せ率（公式に記載なし）"],
   },
   {
     productId: "prod-3-5",
@@ -987,7 +987,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "Instagram", title: "Instagram：#店舗BGM", summary: "業態別の雰囲気づくり事例を確認", url: "https://www.instagram.com/explore/tags/%E5%BA%97%E8%88%97bgm/" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新のWi-Fiプラン月額料金・最低利用期間"],
+    needsConfirmation: ["Wi-Fiモデルの初期費用（申込書で決まる見積もり）"],
   },
   {
     productId: "prod-3-6",
@@ -1098,7 +1098,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：店舗BGM USEN", summary: "開業準備・店舗BGM選びの投稿を確認", url: "https://www.tiktok.com/search?q=%E5%BA%97%E8%88%97BGM%20USEN" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新のLTEプラン月額料金・電波要件"],
+    needsConfirmation: ["LTEモデルの初期費用（見積もり）・使う携帯の電波の会社（公式に記載なし）"],
   },
   // === 光回線・インターネット（19商材） ===
   {
@@ -1422,7 +1422,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：光回線 おすすめ", summary: "初心者向け回線解説ショート動画", url: "https://www.tiktok.com/search?q=%E5%85%89%E5%9B%9E%E7%B7%9A" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新の工事費割引の条件・キャッシュバック金額"],
+    needsConfirmation: ["基本工事費の最大22,000円（税込）を月額から23回で割引（6カ月目末までの開通、既存の@T COMプロバイダ利用者は対象外、土休日・夜間工事は対象外）。キャッシュバックではなくTLCポイント（ファミリー50,000／マンション20,000）"],
   },
   {
     productId: "prod-4-4",
@@ -1437,7 +1437,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     requirements: ["お店の住所（九州7県・コースの対象地域か）と、建物が持ちものか賃貸か（賃貸は引き込みの許可）", "九電グループまとめてあんしん割を使う場合は、九州電力の『お客さま番号』"],
     caseStudies: ["回線とプロバイダを別々に払っていた九州のお店が、プロバイダー料金込みのBBIQにまとめる", "九州電力の電気を使うお店が、九電グループまとめてあんしん割の条件（同一姓・同一住所）を確かめて申し込む"],
     cautions: ["九州7県の外では使えない。6ギガ・10ギガは対象地域が限られるので、まずエリアを確かめる", "つづけて割は36カ月の自動更新。更新期間以外の解約は1カ月分の基本料相当、全部の撤去は11,000円"],
-    tagline: "九州エリア満足度トップクラス！九電グループ×プロバイダ一体型光回線",
+    tagline: "九州7県の九電グループ（QTnet）の光回線。プロバイダ料金込み",
     overview:
       "九州電力グループ（QTnet）が提供する九州限定の独自光回線＆プロバイダ一体型サービス。1ギガ・10ギガ等を用意し、九電グループまとめてあんしん割（電気とのセット）やauスマートバリュー・BBIQ×QTモバイル セット割が使えるため九州エリアで極めて強い競争力を持つ。",
     keyPoints: [
@@ -1528,7 +1528,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：BBIQ", summary: "九州エリアのネット選び投稿を確認", url: "https://www.tiktok.com/search?q=BBIQ" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["最新の九州電力セット割額・初期工事費特典"],
+    needsConfirmation: ["九電グループまとめてあんしん割：つづけて割ありは330円/月、通常プランは110円/月。初期費用は事務手数料880円・標準工事費43,560円（標準工事費相当割で分割相当額を月額から割引）"],
   },
   {
     productId: "prod-4-5",
@@ -1972,7 +1972,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "YouTube", title: "YouTube検索：事業者変更 やり方", summary: "事業者変更承諾番号の取得と乗換解説", url: "https://www.youtube.com/results?search_query=%E4%BA%8B%E6%A5%AD%E8%80%85%E5%A4%89%E6%9B%B4+%E5%85%89%E5%9B%9E%E7%B7%9A" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["1G/10G別の事業者変更手数料・特典条件"],
+    needsConfirmation: ["事業者変更は工事不要が原則（速度・タイプを同時に変えると別途工事料）。10ギガは他社からの事業者変更を受け付けていない（新規で申込）。TLCポイントは事業者変更も対象"],
   },
   {
     productId: "prod-4-9",
@@ -1982,7 +1982,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     solvedIssues: ["マンションやビルの中のお店で、NTTのフレッツ光を使いたい", "プロバイダを自分で選んで、回線と分けて契約したい", "新しくお店を開く・引っ越すので、これから回線を引きたい"],
     scaleAndStats: "NTT東日本/西日本のフレッツ 光ネクスト マンションタイプ（マンション隼・ギガライン、最大概ね1Gbps・ベストエフォート）。プロバイダーは別途契約・別料金。",
     strengths: ["NTT東西の光回線で、プロバイダを自分で選んで契約できる", "月額は建物の契約数で変わる（西3,520〜4,950円/月、東ギガライン3,355〜4,455円/月＋プロバイダ料）", "Wi-Fi・ひかり電話・リモートサポートなどのオプションがある"],
-    convenience: ["Webで申し込める（NTT西日本の公式の流れ。東日本の流れは公式で確認）", "工事業者が伺って工事、または開通日までに機器を送付", "最大概ね10G（ベストエフォート）の「フレッツ 光クロス」もある（エリア限定）"],
+    convenience: ["Webで申し込める（NTT東日本・西日本とも公式にWeb申込あり）", "工事業者が伺って工事、または開通日までに機器を送付", "最大概ね10G（ベストエフォート）の「フレッツ 光クロス」もある（エリア限定）"],
     pricingAndCampaigns: ["月額は回線料に加えてプロバイダ料が別にかかるので、合計で説明する", "公式サイト以外からの手続きは工事費が高い（西23,980円・東23,100円）。2027/4/1以降の受付分から工事費を改定"],
     requirements: ["設置先の住所（東日本／西日本）と、建物の回線の状況", "契約するプロバイダ（別途契約・別料金）"],
     caseStudies: ["ビルの中に新しく開くお店が、フレッツ 光ネクストと好きなプロバイダを組み合わせて開通する", "プロバイダを自分で選びたいお店が、回線とプロバイダを分けて契約し、合計の月額を確かめる"],
@@ -2198,9 +2198,9 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     requirements: ["支払い情報（クレジットカード番号・口座番号など）と契約者情報（氏名・住所・電話番号・メールアドレス）", "借家・公共住宅などは、建物所有者などの承諾が必要な場合がある"],
     caseStudies: ["関西の戸建てタイプのお店が、ネット・電話・テレビをeo光でまとめる", "他社の回線から乗りかえるお店が、違約金・撤去費用の還元（開通後に申請）を確かめて申し込む"],
     cautions: ["開通まで約1〜2カ月。それまで今の回線は解約しないよう案内する", "公式ページの「Web手続き限定」の記載と異なる点があるため、手続きの手順は社内の案内に従う"],
-    tagline: "関西満足度No.1級！オプテージ独自光回線の専門窓口トスアップ",
+    tagline: "関西電力グループ（オプテージ）の独自光回線の専門窓口トスアップ",
     overview:
-      "関西エリア（大阪・京都・兵庫・奈良・滋賀・和歌山・福井一部）で圧倒的なシェアと顧客満足度を誇る関西電力グループ（オプテージ）の独自光回線「eo光」を、専門オペレーターへトスアップするルート。au/UQ/mineoセット割やeo電気との相性が抜群。",
+      "関西エリア（大阪・京都・兵庫・奈良・滋賀・和歌山・福井一部）で使える、関西電力グループ（オプテージ）が回線もプロバイダも自社で管理する光回線「eo光」を、専門オペレーターへトスアップするルート。au/UQ/mineoセット割やeo電気との相性が抜群。",
     keyPoints: [
       "関西エリア限定の独自光ファイバー網（1G/5G/10G）で通信速度が非常に速い",
       "auスマートバリュー／UQモバイル自宅セット割／mineoセット割に対応",
@@ -2291,12 +2291,12 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     productName: "TCOM光・TNC光 新規（10G）",
     genre: "光回線・インターネット",
     differentiation: [{"rival": "ドコモ光・SB光", "winPoint": "au/UQ/LIBMO割", "difference": "全国NTT網を使いつつauスマートバリュー・UQ自宅セット割・LIBMO割が使える（TNCは静岡エリアサポート強み）。"}, {"rival": "auひかり", "winPoint": "エリア外でも導入可", "difference": "auひかり提供エリア外の関西・東海戸建て等でもau/UQセット割を適用できる受け皿になる。"}],
-    solvedIssues: ["これから新しく回線を引くお店で、通信速度の大きいプランを使いたい", "お店でネットをたくさん使うので、10ギガを検討したい", "スマホとのセット割も気になる（10ギガで使えるかは公式で確認）"],
+    solvedIssues: ["これから新しく回線を引くお店で、通信速度の大きいプランを使いたい", "お店でネットをたくさん使うので、10ギガを検討したい", "スマホとのセット割も気になる（10ギガも3つのセット割に対応＝@T COM公式）"],
     scaleAndStats: "@T COMヒカリの最大概ね10Gbps（ベストエフォート）の新規。提供エリアは東京・神奈川・千葉・埼玉、大阪・京都・愛知・静岡などの一部。TNCヒカリの公式に10ギガの記載はない。",
     strengths: ["最大概ね10Gbps（ベストエフォート）。2年バリューパック月額はファミリー・マンションとも6,380円", "【キャンペーン・2026/12/3】回線新規でTLCポイント ファミリー6万／マンション3万（法人名義は対象外など条件あり）", "基本工事費（最大22,000円）を23回割引（途中でやめたときは残りを一括）"],
     convenience: ["電話またはWebで手続きでき、オペレーターがエリアを確認する", "IPoE方式のみ", "10ギガ対応ルーターは550円/月"],
     pricingAndCampaigns: ["【通常】2年バリューパック月額：ファミリー・マンションとも6,380円（通常プラン7,810円）。10ギガ対応ルーター550円/月", "初期費用は事務手数料3,300円＋工事費（代表例22,000円）。『実質0円』とは言わない"],
-    requirements: ["お店の住所（10ギガの提供エリアか確かめる）", "工事日の調整と、スマホの会社（セット割は10ギガでの可否を公式で確認）"],
+    requirements: ["お店の住所（10ギガの提供エリアか確かめる）", "工事日の調整と、スマホの会社10ギガも3つのセット割に対応（@T COM公式）"],
     caseStudies: ["これから回線を引くお店が、10ギガの提供エリアを確かめて新規で申し込む", "1ギガと10ギガの月額・解除料の違いを比べてから、プランを選ぶ"],
     cautions: ["10ギガは新規のみの受付で、他社からの転用・事業者変更は受け付けていない", "更新期間（24〜26ヶ月目）以外の解約・変更は契約解除料4,400円（1ギガより高い）"],
     tagline: "最大10Gbpsの超高速光コラボ！多人数・大容量・最新Wi-Fi環境向け",
@@ -2308,7 +2308,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       "10G提供エリア限定＆10G対応ルーター・LANケーブル（CAT6A以上）が必要",
     ],
     metrics: [
-      { label: "通信スペック（10Gbps）", score: 98, note: "大容量・同時接続に圧倒的余裕", color: "indigo" },
+      { label: "通信スペック（10Gbps）", score: 98, note: "最大10Gbpsで大人数の同時接続向き", color: "indigo" },
       { label: "公式特典・キャンペーン", score: 86, note: "10G専用の高額特典が設定されやすい", color: "emerald" },
       { label: "エリア・周辺機器要件", score: 62, note: "10Gエリア判定と10Gルーターが必要", color: "rose" },
     ],
@@ -2393,7 +2393,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "YouTube", title: "YouTube検索：10ギガ 光回線 ルーター", summary: "10G回線の実測と対応ルーター解説", url: "https://www.youtube.com/results?search_query=10%E3%82%AE%E3%82%AC+%E5%85%89%E5%9B%9E%E7%B7%9A" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["10ギガでも同じセット割（auスマートバリュー・UQモバイル自宅セット割・LIBMO×光セット割）が使えるか"],
+    needsConfirmation: ["お店の住所が10ギガの提供エリアに入っているか"],
   },
   {
     productId: "prod-4-13",
@@ -2655,7 +2655,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     faqCounters: [
       {
         question: "「光回線とホームルーター（Air）はどちらが良いですか？」",
-        counterTalk: "動画やSNS、日常利用がメインで「工事なし・すぐ使いたい」ならSoftBank Airが圧倒的に楽です。オンラインゲームや在宅ワークでの大容量会議が多いならSoftBank 光をおすすめします。",
+        counterTalk: "動画やSNS、日常利用がメインで「工事なし・すぐ使いたい」なら工事なしで使えるSoftBank Airが手軽です。オンラインゲームや在宅ワークでの大容量会議が多いならSoftBank 光をおすすめします。",
         checkPoint: "ネットの主な用途と工事可否を確認",
       },
       {
@@ -2724,12 +2724,12 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     solvedIssues: ["戸建てタイプの建物のお店で、NTTのフレッツ光を使いたい", "プロバイダを自分で選んで、回線と分けて契約したい", "新しくお店を開く・引っ越すので、これから回線を引きたい"],
     scaleAndStats: "NTT東日本/西日本のフレッツ 光ネクスト ファミリータイプ（ファミリー隼・ファミリー・ギガライン、最大概ね1Gbps・ベストエフォート）。プロバイダーは別途契約・別料金。",
     strengths: ["NTT東西の光回線で、プロバイダを自分で選んで契約できる", "西日本は、セキュリティ対策ツール1台分を標準装備と公式に記載", "Wi-Fi・ひかり電話・テレビ・リモートサポートなどのオプションがある"],
-    convenience: ["Webで申し込める（NTT西日本の公式の流れ。東日本の流れは公式で確認）", "工事業者が伺って工事、または開通日までに機器を送付", "最大概ね10G（ベストエフォート）の「フレッツ 光クロス」もある（エリア限定）"],
+    convenience: ["Webで申し込める（NTT東日本・西日本とも公式にWeb申込あり）", "工事業者が伺って工事、または開通日までに機器を送付", "最大概ね10G（ベストエフォート）の「フレッツ 光クロス」もある（エリア限定）"],
     pricingAndCampaigns: ["【通常】ファミリー隼（西）・ファミリー・ギガライン（東）：どちらも5,940円/月＋プロバイダ料", "公式サイト以外からの手続きは工事費が高い（西23,980円・東23,100円）。2027/4/1以降の受付分から工事費を改定"],
     requirements: ["設置先の住所（東日本／西日本）と建物のタイプ", "契約するプロバイダ（別途契約・別料金）"],
     caseStudies: ["戸建てタイプの建物に新しく開くお店が、フレッツ 光ネクストと好きなプロバイダを組み合わせて開通する", "プロバイダを自分で選びたいお店が、回線とプロバイダを分けて契約し、合計の月額を確かめる"],
     cautions: ["東日本・西日本で料金・工事費・割引が違うので、設置先のエリアで確かめる", "工事費の分割払いの途中で解約すると、残額を一括で支払う"],
-    tagline: "戸建て・店舗・事務所向けのNTT純正光回線！安定性・法人拡張性No.1",
+    tagline: "戸建て・店舗・事務所向けのNTT東西のフレッツ光",
     overview:
       "NTT東日本/西日本が提供する戸建て・店舗・事務所向け「フレッツ 光ネクスト ファミリータイプ」（最大概ね1Gbps）。マンションタイプ設備がない集合住宅でもオーナー許可のもと導入可能で、法人用ひかり電話オフィスや固定IP、VPN等に幅広く対応。",
     keyPoints: [
@@ -2844,7 +2844,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
     keyPoints: [
       "ソフトバンク／ワイモバイルの「おうち割 光セット」で家族のスマホ代も割引",
       "1ギガ・10ギガ対応で、IPv6高速ハイブリッド（光BBユニット）により快適通信",
-      "他社からの乗換時の違約金・撤去費用の還元キャンペーンは、最新の条件を公式で確認",
+      "SoftBank あんしん乗り換えキャンペーン：対象は SoftBank 光＋とSoftBank Air。他社の契約解除料・撤去費用などを最大10万円、普通為替で還元",
     ],
     metrics: [
       { label: "SB/ワイモバ割引力", score: 96, note: "家族複数台で非常に大きな節約効果", color: "emerald" },

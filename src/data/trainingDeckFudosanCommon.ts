@@ -17,6 +17,8 @@ export const FD_COMMON_SOURCES: DeckSource[] = [
   { id: "fdc-zb-top", label: "ズバット不動産売却 トップ（公式）", url: "https://sumikamatch.jp/", checkedDate: FD_CHECKED },
   { id: "fdc-zb-camp", label: "ズバット不動産売却 キャンペーン情報（公式）", url: "https://sumikamatch.jp/campaign/", checkedDate: FD_CHECKED },
   { id: "fdc-rg-top", label: "RE-Guide不動産一括査定 トップ（公式）", url: "https://www.re-guide.jp/assess/", checkedDate: FD_CHECKED },
+  { id: "fdc-ik-company", label: "いえカツLIFE 運営会社（公式）", url: "https://iekatu-life.com/company_data", checkedDate: "2026-12-15" },
+  { id: "fdc-ik-terms", label: "いえカツLIFE 利用規約（公式）", url: "https://iekatu-life.com/terms", checkedDate: "2026-12-15" },
   { id: "fdc-rg-price", label: "RE-Guide 不動産売却ガイド 売り出し価格を決める（公式）", url: "https://www.re-guide.jp/assess/docs/guide/price.html", checkedDate: FD_CHECKED },
 ];
 
@@ -191,7 +193,7 @@ export function fdCompareTable(highlightCol: 1 | 2 | 3 | 4): DeckBlock {
       { head: "入力の時間", cells: ["最短60秒", "最短45秒", "58秒", "約1分"] },
       { head: "売り方", cells: ["仲介・業者買取・リースバックをまとめて査定", "売却・買取・任意売却・リースバック・土地活用など目的ごとに", "売却（仲介）の査定が中心", "売却の査定・収益物件の査定・賃料の査定"] },
       { head: "物件で目立つ点", cells: ["相続・離婚・共有持分・借地・底地・再建築不可なども案内", "戸建て・マンション・土地のほか、アパートや山林も", "マンション・戸建て・土地。売却事例から相場を調べられる", "アパート一棟・マンション一棟・事務所や店舗ビルも選べる"] },
-      { head: "運営", cells: [{ text: "公式ページで確かめられず（要確認）", tone: "check" }, "リビン・テクノロジーズ（東証グロース・4445）", "ウェブクルー", "ウェイブダッシュ（2006年にSBI不動産ガイドとして開始）"] },
+      { head: "運営", cells: ["サムライ・アドウェイズ（アドウェイズグループ）", "リビン・テクノロジーズ（東証グロース・4445）", "ウェブクルー", "ウェイブダッシュ（2006年にSBI不動産ガイドとして開始）"] },
       { head: "安心の材料", cells: ["弁護士の初回法律相談が無料", "プライバシーマーク", "ISO27001", "参加する会社を独自に審査"] },
     ],
     highlightCol,
@@ -201,7 +203,7 @@ export function fdCompareTable(highlightCol: 1 | 2 | 3 | 4): DeckBlock {
       { label: "ズバット不動産売却", date: FD_CHECKED },
       { label: "RE-Guide", date: FD_CHECKED },
     ],
-    sourceIds: ["fdc-ik-top", "fdc-lv-top", "fdc-lv-faq", "fdc-zb-top", "fdc-zb-camp", "fdc-rg-top"],
+    sourceIds: ["fdc-ik-top", "fdc-ik-company", "fdc-ik-terms", "fdc-lv-top", "fdc-lv-faq", "fdc-zb-top", "fdc-zb-camp", "fdc-rg-top"],
     latestNotice: true,
     notes: [
       "どのサイトも査定の依頼は無料。売ったときの仲介手数料などは、頼んだ不動産会社に払う",

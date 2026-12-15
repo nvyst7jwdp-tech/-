@@ -4,6 +4,8 @@
 // 注意：U-POWER には「U-POWER の法人向けプラン（供給は U-POWER GREEN MARKETING）」と、
 // USEN のお客さま向けの「USENでんき（U-POWER が取次、供給は UPX）」があり、初期費用・契約期間・解約の条件が違う。
 // 地域の大手電力・ほかの新電力の料金は公式で確かめていないので「要確認」。
+// 2026-12-15：料金表［低圧］で USENでんき 低圧の対象が8エリア（東京電力・沖縄・離島は対象外）、U-POWER 低圧法人の約款で東京電力エリアが対象、
+// 定義書【低圧法人】の単価、高圧の重要事項説明書で解約違約金の式を確かめた。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
 const D = "2026-12-14";
@@ -18,6 +20,12 @@ export const UPOWER_DECK: TrainingDeck = {
     { id: "up-jusetsu", label: "重要事項説明書［USENでんき 低圧］2026年11月1日実施（公式PDF）", url: "https://u-power.jp/files/20261101_L20_v2.1.pdf", checkedDate: D },
     { id: "up-fee", label: "料金表［低圧］2026年11月1日改定（公式PDF）", url: "https://u-power.jp/files/20261101_L21_v2.0.pdf", checkedDate: D },
     { id: "uh-plus", label: "USEN光 plus 料金プラン（グリーンプラン・公式）", url: "https://usen-networks.ne.jp/hikariplus/", checkedDate: D },
+    { id: "up-terms", label: "U-POWER 重要事項説明書・約款の一覧（公式）", url: "https://u-power.jp/terms/", checkedDate: "2026-12-15" },
+    { id: "up-l-yakkan", label: "電気需給約款（低圧）U-POWER 法人 2026年7月1日（公式PDF）", url: "https://u-power.jp/files/20260701_yakkan_low_L7_Ver.2.1.0.pdf", checkedDate: "2026-12-15" },
+    { id: "up-l-teigi", label: "電気料金種別定義書【低圧法人】2026年11月1日（公式PDF）", url: "https://u-power.jp/files/20261101_L12_v2.3.pdf", checkedDate: "2026-12-15" },
+    { id: "up-h-fix", label: "重要事項説明書 高圧・特別高圧【固定プラン】2026年4月1日（公式PDF）", url: "https://u-power.jp/files/20260401_guide_fix_high_upw.pdf", checkedDate: "2026-12-15" },
+    { id: "up-h-mkt", label: "重要事項説明書 高圧・特別高圧【市場連動プラン】2026年4月1日（公式PDF）", url: "https://u-power.jp/files/20260401_upw_mkt_guide_high.pdf", checkedDate: "2026-12-15" },
+    { id: "up-h-cf", label: "重要事項説明書 高圧・特別高圧【上限付き市場連動プランC&F】2026年6月1日（公式PDF）", url: "https://u-power.jp/files/20260601_guide_mktCF_high_upw.pdf", checkedDate: "2026-12-15" },
   ],
   summary: [
     "電気の通り道（電線・メーター）は今のまま。変わるのは==契約先と料金==だけ。",
@@ -25,11 +33,9 @@ export const UPOWER_DECK: TrainingDeck = {
     "提案は必ず==検針票==から。燃料費・市場価格の調整額には上限がないので「必ず安くなる」とは言わない。",
   ],
   toConfirm: [
-    "USENでんき 低圧の適用地域（2026年10月1日実施の約款）に東京電力エリア・沖縄が書かれていない。関東・山梨・静岡東部のお店が申し込めるか",
-    "USENでんきでの申込から切り替わるまでの日数（U-POWER のよくある質問では「1週間〜2か月程度」だが、USENでんきについては書かれていない）",
-    "U-POWER の法人プラン（市場連動型・固定料金型・スタンダードなど）の単価と、契約期間の細かい条件",
-    "USEN光 plus グリーンプランの「U-POWER ご契約者」に、USENでんきの契約が入るか",
-    "高圧（USENでんき［高圧］・U-POWER 高圧）の料金と、高圧の解約違約金の計算に使う「残りの期間」の数え方",
+    "USENでんきでの申込から切り替わるまでの日数（重要事項説明書は「需給契約のとおり・別途協議」。公式に記載なし）",
+    "USEN光 plus グリーンプランの「U-POWER ご契約者」に、USENでんきの契約が入るか（公式に記載なし）",
+    "高圧（USENでんき［高圧］・U-POWER 高圧）の単価と、上限付市場連動C&F の上限・下限の単価（どれも契約ごとに決める＝見積）",
     "地域の大手電力の標準プラン・エネパルなどほかの新電力の単価（今回は公式で確かめていない）",
   ],
   checklist: [
@@ -110,7 +116,7 @@ export const UPOWER_DECK: TrainingDeck = {
           title: "切り替えの日まで",
           steps: [
             { title: "申込", body: "約款・料金表・重要事項説明書を確かめて申し込む。今の電力会社への解約の連絡は、ふつうは新しい会社の申込で進む", who: "お店" },
-            { title: "検針日に切り替わる", body: "U-POWER のよくある質問では、次回か次々回の検針日に切り替わり、目安は1週間〜2か月程度", who: "U-POWER", days: "1週間〜2か月程度（USENでんきは要確認）" },
+            { title: "検針日に切り替わる", body: "U-POWER のよくある質問では、次回か次々回の検針日に切り替わり、目安は1週間〜2か月程度", who: "U-POWER", days: "1週間〜2か月程度（USENでんきは要確認・公式に記載なし）" },
             { title: "前の会社の最後の請求", body: "使った期間は重ならないので二重には請求されない。切り替え前の期間の請求が、切り替えのあとに届くことはある", who: "前の電力会社" },
           ],
           sourceIds: ["up-faq", "up-jusetsu"],
@@ -186,7 +192,7 @@ export const UPOWER_DECK: TrainingDeck = {
           checked: [{ label: "料金表［低圧］2026年11月1日改定", date: D }],
           sourceIds: ["up-fee"],
           latestNotice: true,
-          notes: ["燃料費調整額・市場価格調整額・再エネ賦課金・その他調整額は別にかかる", "東京電力エリア・沖縄はこの料金表に入っていない（要確認）"],
+          notes: ["燃料費調整額・市場価格調整額・再エネ賦課金・その他調整額は別にかかる", "この料金表の対象は北海道・東北・中部・北陸・関西・中国・四国・九州の8エリア。東京電力エリア・沖縄・離島は対象外（関東などは U-POWER の低圧法人プランで見積もる）"],
         },
         {
           type: "table",
@@ -237,7 +243,7 @@ export const UPOWER_DECK: TrainingDeck = {
           tone: "caution",
           items: [
             { icon: "store", title: "ビルで一括して電気を買っている", body: "検針票がビル管理会社から届くなら、テナントは電力会社を選べないことが多い", sourceIds: ["up-yakkan", "up-jusetsu", "up-faq"] },
-            { icon: "map", title: "東京電力エリア・沖縄・離島", body: "USENでんき 低圧の約款の適用地域に入っていない（関東は要確認）", sourceIds: ["up-yakkan", "up-jusetsu", "up-faq"] },
+            { icon: "map", title: "東京電力エリア・沖縄・離島", body: "USENでんき 低圧の料金表は対象外。東京電力エリア（関東・山梨・静岡の富士川以東）は U-POWER の低圧法人プランの適用地域に入っている。沖縄・離島はどちらも対象外", sourceIds: ["up-fee", "up-yakkan", "up-l-yakkan"] },
             { icon: "clock", title: "今の契約に縛りがある", body: "今の会社と1年未満・長期契約だと、前の会社から精算金を求められることがある", sourceIds: ["up-yakkan", "up-jusetsu", "up-faq"] },
             { icon: "x", title: "新しく電気を引く（低圧）", body: "U-POWER は低圧の新設工事での申込を受け付けていない", sourceIds: ["up-yakkan", "up-jusetsu", "up-faq"] },
           ],
@@ -274,9 +280,9 @@ export const UPOWER_DECK: TrainingDeck = {
             { title: "契約の名義を確かめる", body: "検針票の発行元が電力会社か、ビル管理会社か。ビルの一括受電なら切り替えられない", who: "営業" },
             { title: "契約種別と比べる", body: "電灯・電灯フラット・動力・低圧電力のどれが合うかを決め、同じ使用量で今の請求と比べる", who: "営業" },
             { title: "条件を説明して申込", body: "初回事務手数料・契約期間（1年の自動更新）・途中でやめるときの決まり・調整額に上限がないことを説明", who: "営業・お店" },
-            { title: "検針日に切り替わる", body: "送配電会社の手続きで切り替わる。工事は原則いらない", who: "UPX・送配電会社", days: "要確認" },
+            { title: "検針日に切り替わる", body: "送配電会社の手続きで切り替わる。工事は原則いらない", who: "UPX・送配電会社", days: "要確認（公式に記載なし）" },
           ],
-          note: "U-POWER のよくある質問では「1週間〜2か月程度」。USENでんきの日数は公式に書かれていないので申込のときに確かめる",
+          note: "U-POWER のよくある質問では「1週間〜2か月程度」。USENでんきの重要事項説明書では需給開始日は「需給契約のとおり・別途協議」なので、申込のときに確かめる",
           sourceIds: ["up-jusetsu", "up-faq"],
         },
         {
@@ -328,16 +334,34 @@ export const UPOWER_DECK: TrainingDeck = {
         {
           type: "table",
           title: "U-POWER の法人プラン（料金の決まり方）",
-          lead: "単価は公式ページに書かれていない。見積もりで確かめる",
+          lead: "高圧のメニュー。単価や上限・下限は契約ごとに決める（見積もり）。低圧の法人プランは下の表のとおり単価が公開されている",
           columns: ["プラン", "しくみ", "向いているお店", "気をつけること"],
           rows: [
             { head: "市場連動型", cells: ["JEPX の市場価格で調達した分に手数料を足す。それ以外は原価", "使い方を工夫でき、安い時間に使えるお店", "夏・冬など需要の多い時期は市場価格が上がる影響を受ける"] },
             { head: "固定料金型", cells: ["電力量の単価が決まっている（燃料費などの毎月の調整はある）", "夜も使う・見通しを立てたいお店", "単価は固定でも、調整額で毎月変わる"] },
             { head: "スタンダード", cells: ["基本料金と電力量の単価が一律で決まっている", "値動きを抑えて安定して使いたいお店", "市場価格の影響は、U-POWER の市場から買う割合の分だけ"] },
-            { head: "上限付市場連動C&F／プレミアムGREEN10", cells: ["月の平均市場価格が上限を超える（下限を下回る）と、その月は全部固定単価", "市場連動のよさを残しつつ値上がりが心配なお店", "上限・下限の値は要確認"] },
+            { head: "上限付市場連動C&F／プレミアムGREEN10", cells: ["月の平均市場価格が上限を超える（下限を下回る）と、その月は全部固定単価", "市場連動のよさを残しつつ値上がりが心配なお店", "上限・下限の単価は需給契約で決める（見積もりで確かめる）"] },
           ],
-          checked: [{ label: "U-POWER", date: D }],
-          sourceIds: ["up-svc"],
+          checked: [{ label: "U-POWER", date: D }, { label: "U-POWER 高圧の重要事項説明書", date: "2026-12-15" }],
+          sourceIds: ["up-svc", "up-terms", "up-h-cf"],
+        },
+        {
+          type: "table",
+          title: "U-POWER 低圧法人プランの単価（東京電力エリア・税込）",
+          lead: "USENでんき 低圧が対象外の東京電力エリアの例。ほかのエリアの単価も料金種別定義書に載っている",
+          columns: ["契約", "料金", "単価"],
+          rows: [
+            { head: "電灯（アンペア・kVA・kW 契約）", cells: ["基本料金（10A・1kVA・1kWあたり）", "361.03円"] },
+            { head: "電灯", cells: ["〜120kWh（1kWhあたり）", "29.80円"] },
+            { head: "電灯", cells: ["120kWh超〜300kWh（1kWhあたり）", "36.40円"] },
+            { head: "電灯", cells: ["300kWh超（1kWhあたり）", "40.49円"] },
+            { head: "動力（kW 契約）", cells: ["基本料金（1kWあたり）", "1,156.66円"] },
+            { head: "動力", cells: ["夏季／その他季（1kWhあたり）", "27.14円／25.57円"] },
+          ],
+          checked: [{ label: "電気料金種別定義書【低圧法人】2026年11月1日", date: "2026-12-15" }],
+          sourceIds: ["up-l-teigi"],
+          latestNotice: true,
+          notes: ["ほかに市場調整額（平均市場価格と基準市場価格19.03円の差×市場係数1.07。上限なし）・非化石証書費・その他調整額・再エネ賦課金がかかる", "使わなかった月の基本料金は半額。法人か、事業のために使う個人事業主だけが使える", "最低利用期間は使い始めた最初の検針月から35か月後まで（その後3年ごとに自動更新）。更新月とその翌月以外の解約は9,800円（不課税）"],
         },
         {
           type: "table",
@@ -347,7 +371,7 @@ export const UPOWER_DECK: TrainingDeck = {
             { head: "電気の供給", cells: ["UPX（U-POWER が取次ぎ）", "U-POWER GREEN MARKETING（U-POWER が取次ぎ）"] },
             { head: "最初の費用", cells: ["初回事務手数料 3,850円（税込）", { text: "事務手数料などの初期費用なし", tone: "good" }] },
             { head: "契約期間", cells: ["1年（1年ごとに自動更新）", "3年（契約満了月とその翌月末までの解約は違約金なし）"] },
-            { head: "途中でやめるとき", cells: ["原則できない。3か月前までに書面で知らせ、合意すれば可", "契約単位で解約違約金 9,800円（非課税）"] },
+            { head: "途中でやめるとき", cells: ["原則できない。3か月前までに書面で知らせ、合意すれば可", "契約単位で解約違約金 9,800円（不課税）"] },
             { head: "問い合わせ", cells: ["USENエネルギーカスタマーセンター 9:00〜22:30（年中無休）", "U-POWER カスタマーセンター 平日10時〜18時"] },
           ],
           highlightCol: 1,
@@ -355,9 +379,9 @@ export const UPOWER_DECK: TrainingDeck = {
             { label: "USENでんき", date: D },
             { label: "U-POWER", date: D },
           ],
-          sourceIds: ["up-jusetsu", "up-yakkan", "up-faq", "up-svc"],
           latestNotice: true,
-          notes: ["高圧は別の条件（U-POWER 高圧は1年未満の解約で違約金を計算して請求）。高圧の見積もりは要確認", "どちらの契約で申し込むかで書類が違う。申込書の会社名を必ず確かめる"],
+          notes: ["U-POWER 高圧（固定プラン・市場連動プラン）は、契約期間の途中でやめると「それまでの料金の合計÷料金を計算した月数×残りの期間×20%」の解約違約金。高圧の単価は見積もり", "どちらの契約で申し込むかで書類が違う。申込書の会社名を必ず確かめる"],
+          sourceIds: ["up-jusetsu", "up-yakkan", "up-faq", "up-svc", "up-h-fix", "up-h-mkt", "up-l-teigi"],
         },
         {
           type: "table",
@@ -401,7 +425,7 @@ export const UPOWER_DECK: TrainingDeck = {
           checked: [{ label: "USENでんき・USEN光 plus", date: D }],
           sourceIds: ["up-jusetsu", "up-fee", "uh-plus"],
           latestNotice: true,
-          notes: ["地域の電力会社・ほかの新電力は公式で確かめていないので数字を入れていない。比べるときはお店の検針票と、相手の公式の料金表で", "USEN光 plus グリーンプランを USENでんきの契約で使えるかは要確認"],
+          notes: ["地域の電力会社・ほかの新電力は公式で確かめていないので数字を入れていない。比べるときはお店の検針票と、相手の公式の料金表で", "USEN光 plus グリーンプランを USENでんきの契約で使えるかは要確認（公式に記載なし）"],
         },
         {
           type: "points",
@@ -563,9 +587,9 @@ export const UPOWER_DECK: TrainingDeck = {
             },
             {
               say: "市場の価格が上がったら怖い。",
-              answer: "USENでんき 低圧は市場価格調整額があり、上限はありません。値動きが心配なら、固定料金型やスタンダードなど値動きを抑えた U-POWER の法人プランも見積もれます。",
-              check: "法人プランの単価は要確認",
-              sourceIds: ["up-jusetsu", "up-svc"],
+              answer: "USENでんき 低圧は市場価格調整額があり、上限はありません。U-POWER の低圧法人プランも市場調整額に上限はありません。高圧のお店なら、固定プランや上限付きの市場連動も見積もれます。",
+              check: "低圧か高圧か。高圧の単価は見積もり",
+              sourceIds: ["up-jusetsu", "up-svc", "up-l-teigi", "up-terms"],
             },
             {
               say: "今の電力会社の割引があるから。",
@@ -600,7 +624,7 @@ export const UPOWER_DECK: TrainingDeck = {
             { text: "「停電が減ります」「電気が強くなります」", why: "電線・メーターは今と同じで、質は変わらない", instead: "「電気の質は今と同じです」" },
             { text: "「初期費用は0円です」とだけ言う", why: "USENでんき 低圧は初回事務手数料3,850円（税込）がかかる", instead: "どちらの契約かを決めてから、その契約の費用を言う" },
             { text: "「いつでも違約金なしでやめられます」", why: "USENでんきは途中の廃止が原則できず、法人プランは解約違約金がある", instead: "契約期間と、やめるときの決まりを書面で見せる" },
-            { text: "「関東でも申し込めます」と言い切る", why: "USENでんき 低圧の約款の適用地域に東京電力エリアが書かれていない", instead: "「申し込めるか確かめてお返事します」" },
+            { text: "「関東でも USENでんきに申し込めます」と言う", why: "USENでんき 低圧の料金表は東京電力エリアが対象外", instead: "「関東は U-POWER の低圧法人プランでお見積もりします」" },
             { text: "検針票をお店の許可なく持ち帰る・撮影する", why: "お客さま番号や住所が書かれた大事な書類", instead: "許可をもらってから写真を撮り、用が済んだら消すと伝える" },
           ],
         },
@@ -622,7 +646,7 @@ export const UPOWER_DECK: TrainingDeck = {
             {
               title: "行く前に",
               items: [
-                "お店のエリア（東京電力エリア・沖縄・離島なら USENでんき 低圧は要確認）",
+                "お店のエリア（東京電力エリア・沖縄・離島は USENでんき 低圧の対象外。東京電力エリアは U-POWER の低圧法人プラン）",
                 "USEN のサービス（USEN MUSIC・USEN光 plus など）を使っているか",
                 "最新の料金表・約款・重要事項説明書（公式の交付書面一覧）",
               ],

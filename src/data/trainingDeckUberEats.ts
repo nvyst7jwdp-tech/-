@@ -1,12 +1,14 @@
 // Uber Eats（prod-1-2）の研修スライド（資料型）。表示は TrainingDeckBlocks.tsx。
 // 数字は Uber Eats の加盟店向け公式ページと Uber Japan の公式ニュースルーム・公式ブログで 2026-12-14 に確かめたもの。
-// 出前館は出前館の公式ページ（2026-12-13 確認）、Rocket Now はこのアプリに記録してある 2026-11-29 の確認内容だけを使う。
+// 出前館は出前館の公式ページ（2026-12-13 確認）、Rocket Now はこのアプリに記録してある 2026-11-29 の確認内容と、
+// 運営会社 CP One Japan 合同会社の公式の発表（PR TIMES、2026-12-15 確認）を使う。
 // 分からないもの（登録手数料の金額・手数料の計算の基準・契約期間など）は「要確認」。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
 const D = "2026-12-14";
 const DC = "2026-12-13";
 const RN = "2026-11-29";
+const PR = "2026-12-15";
 
 export const UBER_EATS_DECK: TrainingDeck = {
   productId: "prod-1-2",
@@ -26,6 +28,8 @@ export const UBER_EATS_DECK: TrainingDeck = {
     { id: "dc-cost", label: "出前館 出店費用（公式）", url: "https://service.demae-can.co.jp/restaurant/cost/", checkedDate: DC },
     { id: "dc-faq", label: "出前館 よくある質問（公式）", url: "https://service.demae-can.co.jp/restaurant/faq/", checkedDate: DC },
     { id: "rn-top", label: "Rocket Now 加盟店向けページ（公式）", url: "https://www.rocketnow.co.jp/merchant/", checkedDate: RN },
+    { id: "rn-pr-bk", label: "CP One Japan 公式発表 バーガーキングと提携・登録料などが無料（2025-06-30・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000002.000161570.html", checkedDate: PR },
+    { id: "ue-pickup-price", label: "Uber Eats 公式ブログ「お持ち帰り」価格の設定・変更方法", url: "https://www.uber.com/jp/ja/blog/how-to-setup-pickup/", checkedDate: PR },
   ],
   summary: [
     "手数料は配達のしかたで変わる：Uber の配達パートナー==35%==・セルフ配達==15%==・お持ち帰り==12%==。",
@@ -33,14 +37,13 @@ export const UBER_EATS_DECK: TrainingDeck = {
     "登録手数料の金額・手数料の計算の基準・契約の条件は==公式で確かめてから==話す。",
   ],
   toConfirm: [
-    "初回の登録手数料の金額（公式に「導入キット・タブレット・ソフト・写真撮影の料金」とあるが金額は書かれていない）",
-    "手数料（35%・15%・12%）を税込・税抜どちらの金額にかけるか",
-    "契約期間・解約の方法・違約金の有無（公式ページに書かれていない）",
-    "セルフ配達が、お店のある市で使えるか（市ごとに違う）",
-    "お持ち帰りを始める手続き（サポートか担当マネージャーに相談と公式にある）",
-    "店舗の持ち主が変わったときの手続き（今回は公式のヘルプページを開けなかった）",
-    "お客さんの画面の多言語表示のしくみ（今回は公式で確かめられなかった）",
-    "Rocket Now の手数料・契約期間（公式ページを開けなかった）",
+    "初回の登録手数料の金額（公式に「導入キット・タブレット・ソフト・写真撮影の料金」とあるが金額は書かれていない。公式の問い合わせ先は r.jp@uber.com）",
+    "手数料（35%・15%・12%）を税込・税抜どちらの金額にかけるか（公式は「注文額に対して一定割合」までで、税込・税抜は書かれていない）",
+    "契約期間・解約の方法・違約金の有無（加盟店向けの公式ページに書かれていない）",
+    "セルフ配達が、お店のある市で使えるか（公式に「都市により異なる」とある。お店ごとに確かめる）",
+    "店舗の持ち主が変わったときの手続き（日本の公式ページに書かれていない）",
+    "お客さんの画面の多言語表示のしくみ（公式に書かれていない）",
+    "Rocket Now の手数料の率（運営会社の公式の発表にも率は書かれていない）",
   ],
   checklist: [
     { id: "overview", label: "Uber Eats を「配達のしかたで手数料が変わる、全国で使える出前のサービス」と一言で言える", chapterId: "ue-overview" },
@@ -194,12 +197,12 @@ export const UBER_EATS_DECK: TrainingDeck = {
             { head: "手数料", cells: ["35%", "15%", "12%"] },
             { head: "だれが届ける", cells: ["Uber の配達パートナー", "お店のスタッフ", { text: "お客さんが取りに来る", tone: "muted" }] },
             { head: "バーチャルレストラン", cells: ["使える（同じ手数料）", "使える", { text: "使えない", tone: "muted" }] },
-            { head: "手数料の計算の基準", cells: [{ text: "注文額にかける（税込・税抜は要確認）", tone: "check" }, { text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }] },
-            { head: "使えるか", cells: ["配達エリアの中", { text: "市ごとに違う（要確認）", tone: "check" }, { text: "サポートに相談", tone: "check" }] },
+            { head: "手数料の計算の基準", cells: [{ text: "注文額に一定の割合をかける（税込・税抜は公式に記載なし）", tone: "check" }, { text: "同じく注文額にかける（税込・税抜は公式に記載なし）", tone: "check" }, { text: "同じく注文額にかける（税込・税抜は公式に記載なし）", tone: "check" }] },
+            { head: "使えるか", cells: ["配達エリアの中", { text: "市ごとに違う（公式。お店の市で使えるかは申込で確かめる）", tone: "check" }, "サポートか担当のアカウントマネージャーに頼んで始める。値段は管理画面のメニューで「お持ち帰り」価格を店頭と同じに設定"] },
           ],
           highlightCol: 1,
-          checked: [{ label: "Uber Eats", date: D }],
-          sourceIds: ["ue-price", "ue-signup"],
+          checked: [{ label: "Uber Eats", date: D }, { label: "Uber Eats 公式ブログ", date: PR }],
+          sourceIds: ["ue-price", "ue-signup", "ue-dp", "ue-pickup-price"],
           latestNotice: true,
           notes: ["表の料金プランは日本国内だけのもの（公式の注記）", "どのプランにも、配達・お持ち帰りの運営、注文の管理と追跡、決済の処理、分析データ、24時間のサポートが入っている"],
         },
@@ -209,8 +212,8 @@ export const UBER_EATS_DECK: TrainingDeck = {
           columns: ["項目", "中身", "金額"],
           rows: [
             { head: "初回の登録手数料", cells: ["導入キット・タブレット・お店用のソフト・プロの写真撮影の料金", { text: "公式に金額の記載なし（要確認）", tone: "check" }] },
-            { head: "月額の固定費", cells: ["公式の価格のページに記載なし", { text: "要確認", tone: "check" }] },
-            { head: "広告・割引", cells: ["使うかはお店が選ぶ（マーケティングマネージャー）", { text: "使った分（要確認）", tone: "check" }] },
+            { head: "月額の固定費", cells: ["公式の価格のページに記載なし", { text: "要確認（公式に記載なし）", tone: "check" }] },
+            { head: "広告・割引", cells: ["使うかはお店が選ぶ（マーケティングマネージャー）", { text: "使った分（金額のしくみは公式の価格のページに記載なし）", tone: "check" }] },
             { head: "Uber Direct（自社の注文の配達だけ頼む）", cells: ["仲介の手数料・初期費用・月額の最低料金なし。距離などで決まる配達料", "1回690円から"] },
           ],
           checked: [{ label: "Uber Eats", date: D }],
@@ -299,8 +302,8 @@ export const UBER_EATS_DECK: TrainingDeck = {
         {
           type: "steps",
           steps: [
-            { title: "登録", body: "公式の「利用を開始する」で店名か住所を入れて進む。事業名・所在地・許可証・見込みの注文数などを入れる", who: "お店", days: "要確認" },
-            { title: "Uber が確かめる", body: "Uber がアカウントを確かめて設定する。すべての申込が通るわけではない", who: "Uber", days: "要確認" },
+            { title: "登録", body: "公式の「利用を開始する」で店名か住所を入れて進む。事業名・所在地・許可証・見込みの注文数などを入れる", who: "お店", days: "公式に記載なし" },
+            { title: "Uber が確かめる", body: "Uber がアカウントを確かめて設定する。すべての申込が通るわけではない", who: "Uber", days: "公式に記載なし" },
             { title: "届け方を選ぶ", body: "Uber の配達パートナーか、自分のお店で配るかを選ぶ。お持ち帰りはサポートか担当に相談", who: "お店", days: "—" },
             { title: "メニューを出して開始", body: "メニュー・営業時間・選べる中身・値段を入れ、タブレットで注文を受け始める", who: "お店", days: "店舗数により数日" },
           ],
@@ -382,7 +385,7 @@ export const UBER_EATS_DECK: TrainingDeck = {
                 "一時的な割引ではなく、ずっと続ける形として案内されている",
                 "対象のお店には「お店と同じ価格」の目印が出る",
                 "お客さんには配達手数料・サービス料が別にかかる場合がある（Uber One の会員は特典で0円）",
-                "加盟店の条件・手数料が変わるかは、公式の発表に書かれていない（要確認）",
+                "加盟店の条件・手数料が変わるかは、公式の発表に書かれていない（要確認：公式に記載なし）",
               ],
               sourceIds: ["ue-isp", "ue-isp2"],
             },
@@ -422,19 +425,19 @@ export const UBER_EATS_DECK: TrainingDeck = {
           rows: [
             {
               head: "手数料（配達をまかせる）",
-              cells: ["35%", "サービス10%＋配達代行25%（商品代金・税抜）＋決済〜3%", { text: "要確認", tone: "check" }],
+              cells: ["35%", "サービス10%＋配達代行25%（商品代金・税抜）＋決済〜3%", { text: "要確認（率は公式の発表に記載なし）", tone: "check" }],
             },
             {
               head: "手数料（自分で配る）",
-              cells: ["15%（市ごとに使えるか違う）", "サービス10%（商品代金・税抜）＋決済〜3%", { text: "要確認", tone: "check" }],
+              cells: ["15%（市ごとに使えるか違う）", "サービス10%（商品代金・税抜）＋決済〜3%", { text: "公式に記載なし", tone: "muted" }],
             },
             {
               head: "お持ち帰り",
-              cells: ["12%", { text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }],
+              cells: ["12%", { text: "公式の料金のページに記載なし", tone: "muted" }, { text: "公式に記載なし", tone: "muted" }],
             },
             {
               head: "最初の費用",
-              cells: [{ text: "初回の登録手数料あり（金額は要確認）", tone: "check" }, "初期制作費用0円（一部有料の場合あり）", "登録費・初期費用0円（記録）"],
+              cells: [{ text: "初回の登録手数料あり（金額は公式に記載なし）", tone: "check" }, "初期制作費用0円（一部有料の場合あり）", "登録料・月額固定費なし（公式の発表）。初期費用0円（記録）"],
             },
             {
               head: "端末",
@@ -442,11 +445,11 @@ export const UBER_EATS_DECK: TrainingDeck = {
             },
             {
               head: "売上の振込",
-              cells: ["毎週", "毎月（利用料と相殺）", { text: "要確認", tone: "check" }],
+              cells: ["毎週（月曜〜月曜の分を月曜から手続き。銀行で1〜2日）", "毎月（利用料と相殺）", { text: "要確認（公式に記載なし）", tone: "check" }],
             },
             {
               head: "契約期間",
-              cells: [{ text: "要確認", tone: "check" }, "1年の自動更新・違約金なし", { text: "要確認", tone: "check" }],
+              cells: [{ text: "要確認（公式に記載なし）", tone: "check" }, "1年の自動更新・違約金なし", "長期契約不要・解約手数料なし（公式の発表）"],
             },
           ],
           highlightCol: 1,
@@ -454,12 +457,13 @@ export const UBER_EATS_DECK: TrainingDeck = {
             { label: "Uber Eats", date: D },
             { label: "出前館", date: DC },
             { label: "Rocket Now", date: RN },
+            { label: "Rocket Now 公式の発表", date: PR },
           ],
-          sourceIds: ["ue-price", "ue-signup", "ue-faq", "dc-cost", "dc-faq", "rn-top"],
+          sourceIds: ["ue-price", "ue-signup", "ue-faq", "dc-cost", "dc-faq", "rn-top", "rn-pr-bk"],
           latestNotice: true,
           notes: [
             "出前館の決済手数料はキャッシュレス決済のときだけ",
-            "Rocket Now は、このアプリに記録した確認内容（2026-11-29）。今回は公式ページを開いて確かめ直せなかった",
+            "Rocket Now の書類・端末は、このアプリに記録した確認内容（2026-11-29）。登録料・月額固定費・解約手数料なしは運営会社の公式の発表（2025-06-30、2026-12-15 確認）",
             "Uber Eats の手数料は、税込・税抜どちらにかかるかが公式ページに書かれていない",
           ],
         },
@@ -670,7 +674,7 @@ export const UBER_EATS_DECK: TrainingDeck = {
           items: [
             { text: "「一番安い」「必ず売上が上がる」", why: "根拠がなく、公式にも書かれていない", instead: "「届け方を選べる」「毎週振り込まれる」と事実で話す" },
             { text: "「手数料は15%です」とだけ言う", why: "15%はセルフ配達のとき。配達パートナーなら35%", instead: "3つの率を表でそろえて見せる" },
-            { text: "「最初の費用は0円です」", why: "初回の登録手数料があると公式にある（金額は要確認）", instead: "「登録手数料の金額は確かめてお伝えします」" },
+            { text: "「最初の費用は0円です」", why: "初回の登録手数料があると公式にある（金額は公式に記載なし）", instead: "「登録手数料の金額は確かめてお伝えします」" },
             { text: "「30分で届きます」など配達時間を約束する", why: "配達時間は配達パートナーの数で変わり、約束されていない", instead: "「エリアと時間帯で変わります」" },
             { text: "「申し込めば必ず出店できます」", why: "すべての申込が通るわけではないと公式にある", instead: "「エリアと許可を確かめて、申し込みます」" },
             { text: "「お店と同じ価格にすれば注文が増えます」と言い切る", why: "公式ブログの例は1店の結果", instead: "「こういう例があります」と出典をつけて伝える" },

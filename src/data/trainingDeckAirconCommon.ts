@@ -18,6 +18,12 @@ export const AIRCON_SOURCES: DeckSource[] = [
   { id: "hi-lineup", label: "日立 室内ユニット ラインアップ（公式）", url: "https://www.hitachi-gls.co.jp/products/office/lineup/index.html", checkedDate: AC_D },
   { id: "hi-power", label: "日立 必要な馬力（目安）（公式）", url: "https://www.hitachi-gls.co.jp/products/office/knowledge/power_01.html", checkedDate: AC_D },
   { id: "hi-lease", label: "日立 リース＆ローン購入（公式）", url: "https://www.hitachi-gls.co.jp/solution/lease/", checkedDate: AC_D },
+  { id: "hi-lease-finance", label: "日立 ファイナンスリース（月額料金例）（公式）", url: "https://www.hitachi-gls.co.jp/solution/lease/finance/", checkedDate: "2026-12-15" },
+  { id: "hi-lease-support", label: "日立 サポートリース（月額料金例）（公式）", url: "https://www.hitachi-gls.co.jp/solution/lease/support/", checkedDate: "2026-12-15" },
+  { id: "hi-lease-loan", label: "日立 ローン購入（支払額例）（公式）", url: "https://www.hitachi-gls.co.jp/solution/lease/purchase/", checkedDate: "2026-12-15" },
+  { id: "hi-comfort", label: "日立 快適性（定格能力キープ・運転温度範囲・除霜）（公式）", url: "https://www.hitachi-gls.co.jp/products/office/premium/07.html", checkedDate: "2026-12-15" },
+  { id: "hi-compact", label: "日立 コンパクト（室外ユニットの高さ・質量）（公式）", url: "https://www.hitachi-gls.co.jp/products/office/premium/05.html", checkedDate: "2026-12-15" },
+  { id: "hi-reorg", label: "日立製作所・日立GLS 空調事業合弁会社の資本再編を完了（公式ニュースリリース 2025年8月1日）", url: "https://www.hitachi.com/ja-jp/press/articles/2025/08/0801/", checkedDate: "2026-12-15" },
   // 三菱電機
   { id: "me-slim", label: "三菱電機 Mr.SLIM（公式）", url: "https://www.mitsubishielectric.co.jp/ldm/slim/", checkedDate: AC_D },
   { id: "me-zr", label: "三菱電機 スリムZR（公式）", url: "https://www.mitsubishielectric.co.jp/ldm/slim/outdoorunit/zr/", checkedDate: AC_D },
@@ -28,6 +34,7 @@ export const AIRCON_SOURCES: DeckSource[] = [
   { id: "me-industry", label: "三菱電機 業種と広さで選ぶ（公式）", url: "https://www.mitsubishielectric.co.jp/ldm/slim/industry/", checkedDate: AC_D },
   { id: "me-melcool", label: "三菱電機 MELく～るLINK for スリム（公式）", url: "https://www.mitsubishielectric.co.jp/ldg/ja/air/guide/solution/melcool/slim/index.html", checkedDate: AC_D },
   { id: "me-pr2026", label: "三菱電機 2026年度 店舗・事務所用パッケージエアコン新製品発売（公式発表資料）", url: "https://www.mitsubishielectric.co.jp/ja/pr/2026/pdf/0121.pdf", checkedDate: AC_D },
+  { id: "me-melcool-terms", label: "三菱電機 MELく～るLINK for スリム 重要事項説明・利用規約（公式PDF）", url: "https://www.mitsubishielectric.co.jp/ldg/ja/air/guide/solution/melcool/slim/pdf/melcool.pdf", checkedDate: "2026-12-15" },
   { id: "me-pr2025", label: "三菱電機 2025年度 店舗・事務所用パッケージエアコン新製品発売（公式発表資料）", url: "https://www.mitsubishielectric.co.jp/ja/pr/2025/pdf/0214.pdf", checkedDate: AC_D },
   // ダイキン
   { id: "dk-shop", label: "ダイキン スカイエア（店舗・オフィスエアコン）（公式）", url: "https://www.ac.daikin.co.jp/shopoffice", checkedDate: AC_D },
@@ -41,6 +48,10 @@ export const AIRCON_SOURCES: DeckSource[] = [
   { id: "dk-after", label: "ダイキン アフターサービス（公式）", url: "https://www.ac.daikin.co.jp/shopoffice/info/after_service", checkedDate: AC_D },
   { id: "dk-subsidy", label: "ダイキン 補助金情報検索（公式）", url: "https://www.ac.daikin.co.jp/customercenter/useful/subsidy", checkedDate: AC_D },
   { id: "dk-furon", label: "ダイキン フロン排出抑制法について（公式）", url: "https://www.ac.daikin.co.jp/furon", checkedDate: AC_D },
+  { id: "dk-lease-business", label: "ダイキン ビジネスリース（料率）（公式）", url: "https://www.ac.daikin.co.jp/lease/business", checkedDate: "2026-12-15" },
+  { id: "dk-lease-warranty", label: "ダイキン 安心保証リース（料率）（公式）", url: "https://www.ac.daikin.co.jp/lease/warranty", checkedDate: "2026-12-15" },
+  { id: "dk-about", label: "ダイキン 空調専門メーカー ダイキンの製品が選ばれる理由（公式）", url: "https://www.ac.daikin.co.jp/customercenter/about/product", checkedDate: "2026-12-15" },
+  { id: "dk-oilmist", label: "ダイキン 工場用ZEAS（オイルミスト・粉塵環境向け）（公式）", url: "https://www.ac.daikin.co.jp/setubi/products/lampblack", checkedDate: "2026-12-15" },
   { id: "dk-furon-check", label: "ダイキン フロン排出抑制法の点検の解説（公式）", url: "https://www.ac.daikin.co.jp/customercenter/useful/article/16", checkedDate: AC_D },
   // 東芝（日本キヤリア）
   { id: "tc-office", label: "日本キヤリア 店舗・オフィス用エアコン（公式）", url: "https://www.toshiba-carrier.co.jp/products/office/index_j.htm", checkedDate: AC_D },
@@ -48,7 +59,10 @@ export const AIRCON_SOURCES: DeckSource[] = [
   { id: "tc-warranty", label: "日本キヤリア 店舗・オフィス用カスタムエアコン長期保証制度（公式）", url: "https://www.toshiba-carrier.co.jp/support/extended_warranty/index_j.htm", checkedDate: AC_D },
   { id: "tc-update", label: "日本キヤリア 機器更新（公式）", url: "https://www.toshiba-carrier.co.jp/support/maintenance/update/index_j.htm", checkedDate: AC_D },
   { id: "tc-support", label: "日本キヤリア サポート（公式）", url: "https://www.toshiba-carrier.co.jp/support/index_j.htm", checkedDate: AC_D },
+  { id: "tc-catalog", label: "日本キヤリア 店舗・オフィス用カスタムエアコン 総合カタログ2026年9月（公式デジタルカタログ）", url: "https://cjc.icata.net/iportal/oc.do?v=CJC00001&d=CJCD01&c=090_90_9999_1&p=1", checkedDate: "2026-12-15" },
   { id: "tc-company", label: "日本キヤリア 企業情報（公式）", url: "https://www.toshiba-carrier.co.jp/company/index_j.htm", checkedDate: AC_D },
+  // 国
+  { id: "env-furon", label: "環境省 フロン排出抑制法の概要（第一種特定製品の管理者向け説明会資料 令和5年度）", url: "https://www.env.go.jp/earth/furon/files/r05_kanrisya.pdf", checkedDate: "2026-12-15" },
 ];
 
 /** 商談前にどの社でも確かめること（toConfirm に足す） */
@@ -56,7 +70,6 @@ export const AC_TO_CONFIRM_COMMON = [
   "自社（ぐるポ）で取り次ぐときのリースの会社・期間・審査・月額の出し方（基本の資料にも「要確認」とある）",
   "現地調査と工事をどの販売店・工事会社が行うか、工事の日数（台数・建物で変わる）",
   "その地域・その年度に使える補助金と、申請の時期（工事の前か後か）",
-  "フロン排出抑制法の定期点検が1年ごとか3年ごとかの分かれ目（機器の大きさで違う。公式の解説では区分まで確かめられなかった）",
 ];
 
 // ===== 法律・補助金（お店に見せる） =====
@@ -101,16 +114,16 @@ export function acRulesChapter(prefix: string, makerNote: DeckBlock): DeckChapte
         columns: ["すること", "中身", "守らないと"],
         rows: [
           { head: "簡易点検", cells: ["すべての機器で3か月に1回以上。お店の人が自分で見てよい", "指導・勧告・命令に従わないと罰金の対象"] },
-          { head: "定期点検", cells: ["圧縮機の電動機の定格出力が7.5kW以上の機器は、資格のある人が1年または3年ごとに点検", "命令に違反すると50万円以下の罰金"] },
+          { head: "定期点検", cells: ["圧縮機の定格出力でエアコンは50kW以上が1年に1回以上、7.5kW以上50kW未満が3年に1回以上（冷凍冷蔵機器は7.5kW以上で1年に1回以上）。十分な知見を持つ人が行う", "命令に違反すると50万円以下の罰金"] },
           { head: "記録の保存", cells: ["点検・修理・ガスの補充・回収の記録を、設置から廃棄まで残し、廃棄後も3年間保存", "命令に違反すると罰金の対象"] },
           { head: "捨てるとき", cells: ["フロンの回収が必要。廃棄のときの書類も廃棄後3年間保存", "回収を怠ると50万円以下の罰金、書類の保存違反は30万円以下の罰金（行政指導を経ずに罰の対象）"] },
           { head: "点検の自動化", cells: ["2022年8月の改正で、冷媒漏えい検知サービスによる簡易点検の自動化が認められた", { text: "—", tone: "muted" }] },
         ],
-        checked: [{ label: "ダイキンの法律の解説", date: AC_D }],
-        sourceIds: ["dk-furon", "dk-furon-check"],
+        checked: [{ label: "ダイキンの法律の解説", date: AC_D }, { label: "環境省の説明資料", date: "2026-12-15" }],
+        sourceIds: ["dk-furon", "dk-furon-check", "env-furon"],
         latestNotice: true,
         notes: [
-          "定期点検が1年ごとか3年ごとかは機器の大きさで分かれる（分かれ目は要確認）",
+          "定期点検の頻度の分かれ目は、環境省の説明資料（令和5年度）で確かめた。お店の機械の定格出力は銘板・仕様書で見る",
           "法律の中身は、メーカーの公式の解説で確かめたもの。くわしくは国の資料や工事会社に確かめる",
         ],
       },
@@ -206,7 +219,7 @@ export function acFlowChapter(prefix: string, makerPoints: string[], makerSource
           "今のエアコンの銘板の写真（室外機・室内機）",
           "お店の図面か、広さの分かるもの",
           "大家・管理会社の工事の許可（テナントのとき）",
-          "リース・ローンの審査に要る書類（会社・個人事業で違う。要確認）",
+          "リース・ローンの審査に要る書類（各社の公式に一覧がない。要確認）",
           "工事に立ち会える日の候補",
         ],
       },
@@ -247,10 +260,10 @@ export function acCompareChapter(prefix: string, highlightCol: number, makerNote
           {
             head: "暑さへの強さ",
             cells: [
-              { text: "外気温の変化に対応する制御（数字は要確認）", tone: "check" },
+              "省エネの達人プレミアム（40〜160型）：外気温43℃まで定格冷房能力、52℃まで冷房運転",
               "スリムZR：外気温43℃まで定格冷房能力、52℃まで冷房運転",
               "FIVE STAR ZEAS：外気温43℃でも定格能力、50℃でも運転",
-              { text: "要確認", tone: "check" },
+              "ウルトラパワーエコ：外気温43〜46℃まで定格冷房能力（形で違う）、52℃まで冷房運転",
             ],
           },
           {
@@ -259,7 +272,7 @@ export function acCompareChapter(prefix: string, highlightCol: number, makerNote
               "寒さ知らず：外気温-15℃（湿球）で業界トップクラスの暖房能力（てんかせ4方向と組み合わせ）",
               "ズバ暖：-15℃まで定格暖房能力（ピーク時）、-25℃まで暖房運転",
               "スゴ暖ZEAS：外気温-25℃でもOK",
-              { text: "要確認", tone: "check" },
+              "暖太郎：外気温-20℃まで定格暖房能力（ピーク時）、-27℃（湿球）まで暖房運転",
             ],
           },
           {
@@ -278,19 +291,19 @@ export function acCompareChapter(prefix: string, highlightCol: number, makerNote
           {
             head: "価格の出し方",
             cells: [
-              { text: "公式サイトに価格の一覧なし（要確認）", tone: "check" },
+              { text: "公式サイトに機器の価格の一覧なし（見積）", tone: "check" },
               "新製品の事業者向け積算見積価格（税抜）を発表資料に掲載",
               "機器＋工事の目安価格を掲載（3馬力以下で50〜60万円など）",
-              { text: "公式サイトに価格の一覧なし（要確認）", tone: "check" },
+              "総合カタログに機器の希望小売価格（税・工事費などは別）",
             ],
           },
           {
             head: "買い方・保証",
             cells: [
               "リース4〜10年・ローン2〜7年（事業者向け・提携リース会社）",
-              { text: "メーカーのリースは要確認", tone: "check" },
+              { text: "メーカーとしてのリースは公式に記載なし（要確認）", tone: "check" },
               "ビジネスリース・安心保証リース・ZEAS Connect（月額の利用サービス）",
-              "長期保証5・7・10年（有料・設置から3か月以内に申込）",
+              "長期保証5・7・10年（有料・設置から3か月以内に申込）、保証延長リース4〜10年（みずほ東芝リース）",
             ],
           },
         ],
@@ -322,6 +335,8 @@ export function acCompareChapter(prefix: string, highlightCol: number, makerNote
           "tc-plasma",
           "tc-warranty",
           "tc-support",
+          "hi-comfort",
+          "tc-catalog",
         ],
         latestNotice: true,
         notes: [
@@ -434,7 +449,7 @@ export function acPrepChapter(prefix: string, makerGroup: { title: string; items
           },
           {
             title: "お金と日にち",
-            items: ["買い方（購入・リース・ローン）の希望", "リースの審査に要るもの（要確認）", "使える補助金と申請の時期", "定休日・営業時間外に工事できるか"],
+            items: ["買い方（購入・リース・ローン）の希望", "リースの審査に要るもの（公式に一覧なし。要確認）", "使える補助金と申請の時期", "定休日・営業時間外に工事できるか"],
           },
           makerGroup,
         ],

@@ -1,18 +1,26 @@
 // Rocket Now（ロケットナウ）（prod-1-3）の研修スライド（資料型）。表示は TrainingDeckBlocks.tsx。
-// Rocket Now の公式ページは 2026-12-14 にこの作業場所から開けなかった（アクセスが断られた）。
-// そのため Rocket Now の数字は、このアプリに記録してある 2026-11-29 の公式ページの確認内容だけを使う。
-// 手数料・契約期間・支払いのしくみなど記録にないものはすべて「要確認」。推測で埋めない。
+// Rocket Now の加盟店向けページは 2026-12-15 もこの作業場所から開けなかった（アクセスが断られた）。
+// 加盟店向けページの数字は、このアプリに記録してある 2026-11-29 の確認内容を使う。
+// 運営会社・対応エリア・解約手数料なし・お客さんの配達料0円などは、運営会社 CP One Japan 合同会社の公式の発表（PR TIMES、2026-12-15 確認）で足した。
+// 手数料の率・振込のしくみなど公式の発表にもないものは「要確認」。推測で埋めない。
 // 出前館は出前館の公式（2026-12-13 確認）、Uber Eats は Uber Eats の公式（2026-12-14 確認）。
 import type { TrainingDeck } from "./trainingDeckTypes";
 
 const RN = "2026-11-29";
 const DC = "2026-12-13";
 const UE = "2026-12-14";
+const PR = "2026-12-15";
 
 export const ROCKET_NOW_DECK: TrainingDeck = {
   productId: "prod-1-3",
   sources: [
     { id: "rn-top", label: "Rocket Now 加盟店向けページ（公式）", url: "https://www.rocketnow.co.jp/merchant/", checkedDate: RN },
+    { id: "rn-pr-launch", label: "CP One Japan 公式発表「Rocket Now」提供開始（2025-04-30・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000001.000161570.html", checkedDate: PR },
+    { id: "rn-pr-bk", label: "CP One Japan 公式発表 バーガーキングと提携・登録料などが無料（2025-06-30・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000002.000161570.html", checkedDate: PR },
+    { id: "rn-pr-ads", label: "CP One Japan 公式発表 飲食店向け広告サービス開始（2026-04-15・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000015.000161570.html", checkedDate: PR },
+    { id: "rn-pr-hours", label: "CP One Japan 公式発表 営業時間の延長（2026-05-19・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000018.000161570.html", checkedDate: PR },
+    { id: "rn-pr-area", label: "CP One Japan 公式発表 46都道府県・420都市に拡大（2026-08-07・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000029.000161570.html", checkedDate: PR },
+    { id: "rn-pr-latest", label: "CP One Japan 公式発表 壱角家などが新規出店（2026-12-14・PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000000049.000161570.html", checkedDate: PR },
     { id: "dc-cost", label: "出前館 出店費用（公式）", url: "https://service.demae-can.co.jp/restaurant/cost/", checkedDate: DC },
     { id: "dc-faq", label: "出前館 よくある質問（公式）", url: "https://service.demae-can.co.jp/restaurant/faq/", checkedDate: DC },
     { id: "dc-start", label: "出前館 出店の流れ（公式）", url: "https://service.demae-can.co.jp/restaurant/start-guide/", checkedDate: DC },
@@ -26,15 +34,13 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
     "手数料の率・対応エリア・値段の決まりは==商談の前に公式で確かめる==。分からないうちは約束しない。",
   ],
   toConfirm: [
-    "お店が払う手数料の率（販売手数料・決済手数料など。今回は公式ページを開けなかった）",
-    "手数料をかける金額の基準（税込・税抜、割引の前か後か）",
-    "契約期間・解約の方法・違約金の有無",
-    "売上の振込のしくみ（しめ日・振込の回数・振込手数料）",
-    "店頭と同じ値段にする決まりがあるか、その範囲（全部の商品か、選べるか）",
-    "いま配達できるエリア（広がっている途中）",
-    "お客さんの配達料・サービス料0円が今も続いているか、条件があるか",
-    "新しく始めるお店向けのキャンペーンがあるか（あれば条件と期間）",
-    "運営会社の名前と、公式の発表（今回は公式ページを開けなかった）",
+    "お店が払う手数料の率（販売手数料・決済手数料など。公式の発表は「追加料金のない低い手数料率」とだけで、率は書かれていない。加盟店向けページは開けなかった）",
+    "手数料をかける金額の基準（税込・税抜、割引の前か後か。公式の発表に記載なし）",
+    "契約期間の決まりと解約の方法（公式の発表は「長期契約不要」「解約手数料なし」まで）",
+    "売上の振込のしくみ（しめ日・振込の回数・振込手数料。公式の発表に記載なし）",
+    "店頭と同じ値段にする決まりがあるか、その範囲（公式の発表では、店頭と同じ値段は「マーケティング施策」として紹介されているだけ）",
+    "お店の住所が配達できるエリアに入っているか（46都道府県・420都市に広がったが、市の中でも場所で違う）",
+    "広告支援クレジット（最大2万円分）が今も配られているか（2026年4月の広告開始のときの発表）",
   ],
   checklist: [
     { id: "overview", label: "Rocket Now を「お客さんの配達料・サービス料0円、お店も初期0円の出前」と一言で言える", chapterId: "rn-overview" },
@@ -74,9 +80,11 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
                 "お客さんの配達料・サービス料が0円なので、注文するときの負担が軽い",
                 "お店は登録費・初期費用・タブレットのレンタルが0円",
                 "配達は Rocket Now が行う（対応エリアの中だけ）",
-                "対応エリアは広がっている途中。商談の前に、お店がエリアに入っているかを必ず確かめる",
+                "運営は CP One Japan 合同会社（米国 Coupang, Inc. の子会社。東京都港区六本木）。2025年1月にサービスを始めた",
+                "対応エリアは46都道府県・420都市（2026年8月の公式発表）。市の中でも場所で違うので、お店がエリアに入っているかを必ず確かめる",
+                "サービスの時間は朝7時〜翌朝4時（2026年5月19日から。地域で違う場合あり、お店ごとの営業時間は別）",
               ],
-              sourceIds: ["rn-top"],
+              sourceIds: ["rn-top", "rn-pr-launch", "rn-pr-area", "rn-pr-hours", "rn-pr-ads"],
             },
           ],
           right: [
@@ -93,8 +101,8 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
         {
           type: "note",
           tone: "warning",
-          body: "Rocket Now の公式ページは 2026-12-14 にこの作業場所から開いて確かめ直せなかった。ここにある数字は、このアプリに記録してある 2026-11-29 の確認内容。商談の前に公式ページで最新を確かめる。",
-          sourceIds: ["rn-top"],
+          body: "Rocket Now の加盟店向けページは 2026-12-15 もこの作業場所から開けなかった。0円の項目・書類・日数は、このアプリに記録してある 2026-11-29 の確認内容。運営会社・エリア・解約手数料なしは運営会社の公式の発表（2026-12-15 確認）。商談の前に公式ページで最新を確かめる。",
+          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-area"],
         },
       ],
     },
@@ -118,21 +126,21 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { title: "配達員に渡す", body: "取りに来た配達員に渡す", who: "お店" },
             { title: "お客さんに届く", body: "Rocket Now の配達でお客さんに届く", who: "Rocket Now" },
           ],
-          note: "注文を受ける操作・受付を止める方法・配達員が着く時間の知らせ方は、申込のあとに案内を確かめる（要確認）",
-          sourceIds: ["rn-top"],
+          note: "注文を受ける操作・受付を止める方法・配達員が着く時間の知らせ方は、公式の発表に書かれていない（要確認：申込のあとの案内で確かめる）。POS などとの API 連携をしているお店もある（公式の発表のバーガーキングの例）",
+          sourceIds: ["rn-top", "rn-pr-bk"],
         },
         {
           type: "table",
           title: "お金の流れで確かめること",
           columns: ["項目", "わかっていること", "商談で確かめること"],
           rows: [
-            { head: "お客さんが払うもの", cells: ["料理の代金。配達料・サービス料0円（記録）", { text: "0円が今も続いているか・条件", tone: "check" }] },
-            { head: "お店が払うもの", cells: [{ text: "記録なし", tone: "muted" }, { text: "手数料の率と、かける金額の基準", tone: "check" }] },
-            { head: "売上の受け取り", cells: [{ text: "記録なし", tone: "muted" }, { text: "しめ日・振込の回数・振込手数料", tone: "check" }] },
-            { head: "最初にかかるもの", cells: ["登録費・初期費用・タブレットのレンタル0円（記録）", "ほかにかかるものがないか"] },
+            { head: "お客さんが払うもの", cells: ["料理の代金。送料・サービス料は無料（2026-12-14 の公式発表まで同じ）", "お客さんが早く届く「優先デリバリー」を選ぶと配達料がかかる（公式の発表）"] },
+            { head: "お店が払うもの", cells: ["注文ごとの手数料（公式の発表は「追加料金のない低い手数料率」）", { text: "率と、かける金額の基準（公式の発表に記載なし）", tone: "check" }] },
+            { head: "売上の受け取り", cells: [{ text: "公式の発表に記載なし", tone: "muted" }, { text: "しめ日・振込の回数・振込手数料", tone: "check" }] },
+            { head: "最初にかかるもの", cells: ["登録料・月額固定費・解約手数料なし（公式の発表）。初期費用・タブレットのレンタル0円（記録）", "ほかにかかるものがないか"] },
           ],
-          checked: [{ label: "Rocket Now（記録）", date: RN }],
-          sourceIds: ["rn-top"],
+          checked: [{ label: "Rocket Now（記録）", date: RN }, { label: "Rocket Now 公式の発表", date: PR }],
+          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-latest"],
           latestNotice: true,
         },
         {
@@ -167,21 +175,23 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { head: "登録費", cells: [{ text: "0円", tone: "good" }, "公式ページの記載（記録）"] },
             { head: "初期費用", cells: [{ text: "0円", tone: "good" }, "公式ページの記載（記録）"] },
             { head: "タブレットのレンタル", cells: [{ text: "0円", tone: "good" }, "公式ページの記載（記録）"] },
-            { head: "注文ごとの手数料", cells: [{ text: "要確認", tone: "check" }, "販売手数料の率は記録になく、今回も確かめられなかった"] },
-            { head: "決済の手数料", cells: [{ text: "要確認", tone: "check" }, "手数料に含まれるか別かも確かめる"] },
-            { head: "振込手数料", cells: [{ text: "要確認", tone: "check" }, "—"] },
-            { head: "解約の費用", cells: [{ text: "要確認", tone: "check" }, "契約期間とあわせて確かめる"] },
+            { head: "月額の固定費", cells: [{ text: "なし", tone: "good" }, "公式の発表（2025-06-30）"] },
+            { head: "注文ごとの手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表は「追加料金のない低い手数料率」とだけで、率は書かれていない"] },
+            { head: "決済の手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表に記載なし。手数料に含まれるか別かも確かめる"] },
+            { head: "振込手数料", cells: [{ text: "要確認", tone: "check" }, "公式の発表に記載なし"] },
+            { head: "解約の費用", cells: [{ text: "解約手数料なし", tone: "good" }, "公式の発表（2025-06-30）。「長期契約不要」とある"] },
+            { head: "広告（使うときだけ）", cells: ["クリックされた分だけ", "1日の予算はお店が決める。始めるときに最大2万円分のクレジット（2026年4月の発表。いまも続くかは要確認）"] },
           ],
           highlightCol: 1,
-          checked: [{ label: "Rocket Now（記録）", date: RN }],
-          sourceIds: ["rn-top"],
+          checked: [{ label: "Rocket Now（記録）", date: RN }, { label: "Rocket Now 公式の発表", date: PR }],
+          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-ads"],
           latestNotice: true,
           notes: ["お客さんの配達料・サービス料0円は、お客さんが払う分の話。お店の手数料が0円という意味ではない"],
         },
         {
           type: "note",
           tone: "warning",
-          body: "手数料の率が分からないうちは「手元にいくら残るか」の計算をしない。公式で率と計算の基準（税込・税抜）を確かめてから、お店と一緒に試算する。",
+          body: "手数料の率は公式の発表にも書かれていない。分からないうちは「手元にいくら残るか」の計算をしない。率と計算の基準（税込・税抜）を Rocket Now に確かめてから、お店と一緒に試算する。",
         },
       ],
     },
@@ -213,8 +223,8 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
           title: "合わないかもしれないお店",
           tone: "caution",
           items: [
-            { icon: "map", title: "対応エリアの外", body: "エリアは広がっている途中。外なら始められない" },
-            { icon: "menu", title: "出前用に高い値段をつけたい", body: "店頭と同じ値段にする決まりがあるかを先に確かめる" },
+            { icon: "map", title: "対応エリアの外", body: "46都道府県・420都市に広がったが、市の中でも場所で違う。外なら始められない" },
+            { icon: "menu", title: "出前用に高い値段をつけたい", body: "店頭と同じ値段で出すお店が多い（公式の発表の例）。決まりかどうかは先に確かめる" },
             { icon: "clock", title: "ピークに厨房の余裕がない", body: "注文が重なると遅れやすい" },
             { icon: "doc", title: "営業許可証がそろわない", body: "書類3点に入っている" },
           ],
@@ -225,9 +235,9 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
           items: [
             "Rocket Now の配達の対応エリアの中にあること",
             "店舗の基本情報・営業許可証・メニュー表の3点をそろえられること",
-            "値段の決まり（店頭と同じ値段）に合わせられるか、範囲とあわせて確かめること（要確認）",
+            "値段の決まり（店頭と同じ値段）があるか、範囲とあわせて確かめること（要確認：公式の発表では「アプリの値段を店頭と同じにするマーケティング施策」として紹介されているだけ）",
           ],
-          sourceIds: ["rn-top"],
+          sourceIds: ["rn-top", "rn-pr-bk"],
         },
       ],
     },
@@ -248,7 +258,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { title: "エリアと値段の決まりを確かめる", body: "お店が対応エリアに入っているか、値段の決まりに合わせられるか", who: "営業・お店", days: "商談の前" },
             { title: "書類3点をそろえる", body: "店舗の基本情報・営業許可証・メニュー表", who: "お店", days: "—" },
             { title: "Web で申込", body: "公式の加盟店向けページから入力する", who: "お店", days: "最短3分" },
-            { title: "審査・準備", body: "審査のあと、タブレットを受け取り、メニューを整える", who: "Rocket Now・お店", days: "要確認" },
+            { title: "審査・準備", body: "審査のあと、タブレットを受け取り、メニューを整える", who: "Rocket Now・お店", days: "要確認（公式に記載なし）" },
             { title: "販売開始", body: "注文を受け始める", who: "お店", days: "最短1週間" },
           ],
           note: "「最短」はいちばん早い場合。お店ごとの日数は申込のときに確かめる",
@@ -285,26 +295,27 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
           rows: [
             { head: "登録・初期", cells: [{ text: "登録費・初期費用0円（記録）", tone: "good" }, "初期制作費用0円（一部有料の場合あり）", { text: "初回の登録手数料あり（金額は要確認）", tone: "check" }] },
             { head: "タブレット", cells: [{ text: "レンタル0円（記録）", tone: "good" }, "手持ちの iPad・Android なら0円／借りるなら月2,000円（税抜）", "登録手数料に含むと案内"] },
-            { head: "月の固定費", cells: [{ text: "要確認", tone: "check" }, "月額運営費用0円", { text: "要確認", tone: "check" }] },
+            { head: "月の固定費", cells: [{ text: "なし（公式の発表）", tone: "good" }, "月額運営費用0円", { text: "公式の価格のページに記載なし", tone: "check" }] },
           ],
           highlightCol: 1,
           checked: [
             { label: "Rocket Now", date: RN },
+            { label: "Rocket Now 公式の発表", date: PR },
             { label: "出前館", date: DC },
             { label: "Uber Eats", date: UE },
           ],
-          sourceIds: ["rn-top", "dc-cost", "ue-signup"],
+          sourceIds: ["rn-top", "rn-pr-bk", "dc-cost", "ue-signup"],
           latestNotice: true,
         },
         {
           type: "table",
           title: "注文ごとの手数料",
-          lead: "Rocket Now の率は確かめられていない。並べて見せるのは、率を公式で確かめてから",
+          lead: "Rocket Now の率は公式の発表にも書かれていない。並べて見せるのは、率を確かめてから",
           columns: ["項目", "Rocket Now", "出前館", "Uber Eats"],
           rows: [
-            { head: "配達をまかせる", cells: [{ text: "要確認", tone: "check" }, "サービス10%＋配達代行25%（商品代金・税抜）＋決済〜3%", "35%"] },
-            { head: "自分で配る", cells: [{ text: "要確認", tone: "check" }, "サービス10%（商品代金・税抜）＋決済〜3%", "15%"] },
-            { head: "お持ち帰り", cells: [{ text: "要確認", tone: "check" }, { text: "要確認", tone: "check" }, "12%"] },
+            { head: "配達をまかせる", cells: [{ text: "要確認（率は公式に記載なし）", tone: "check" }, "サービス10%＋配達代行25%（商品代金・税抜）＋決済〜3%", "35%"] },
+            { head: "自分で配る", cells: [{ text: "公式に記載なし", tone: "muted" }, "サービス10%（商品代金・税抜）＋決済〜3%", "15%"] },
+            { head: "お持ち帰り", cells: [{ text: "公式に記載なし", tone: "muted" }, { text: "公式の料金のページに記載なし", tone: "muted" }, "12%"] },
           ],
           highlightCol: 1,
           checked: [
@@ -319,7 +330,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
         {
           type: "note",
           tone: "info",
-          body: "新しく始めるお店向けのキャンペーンがあるかは記録にない。あると聞いたら、条件・期間・終わったあとの手数料を公式で確かめてから伝える。",
+          body: "新しく始めるお店向けの手数料のキャンペーンは、公式の発表には見当たらない。2026年4月に広告を始めたときは「初めて広告を使うお店に最大2万円分の広告支援クレジット（広告を出し始めて30日間）」と発表された。いまも続くかは確かめてから伝える。",
         },
       ],
     },
@@ -331,7 +342,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
       kind: "comparison",
       title: "他の出前サービスと比べる",
       shortLabel: "他社との比較",
-      conclusion: "お客さんの配達料・サービス料0円と、お店の最初の費用0円が Rocket Now の目立つところ。手数料と契約は要確認",
+      conclusion: "お客さんの配達料・サービス料0円と、お店の最初の費用0円・解約手数料なしが Rocket Now の目立つところ。手数料の率は要確認",
       keep: { kinds: ["comparison"] },
       blocks: [
         {
@@ -339,12 +350,12 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
           title: "Rocket Now・出前館・Uber Eats",
           columns: ["項目", "Rocket Now", "出前館", "Uber Eats"],
           rows: [
-            { head: "お客さんの配達料・サービス料", cells: [{ text: "0円（記録）", tone: "good" }, { text: "要確認", tone: "check" }, "かかる場合あり（お持ち帰りはかからない）"] },
+            { head: "お客さんの配達料・サービス料", cells: [{ text: "0円（公式の発表。優先デリバリーは有料）", tone: "good" }, { text: "要確認", tone: "check" }, "かかる場合あり（お持ち帰りはかからない）"] },
             { head: "配達のしかた", cells: ["Rocket Now が配る（対応エリアのみ）", "配達代行か自社配達を選ぶ（併用は原則不可）", "配達パートナー・セルフ配達・お持ち帰り"] },
             { head: "申込の書類", cells: ["店舗の基本情報・営業許可証・メニュー表", "基本情報・ロゴ・メニュー・営業許可証など", "営業許可・メニュー（カタログ）など"] },
             { head: "始めるまで", cells: ["最短1週間（記録）", { text: "要確認", tone: "check" }, "店舗数により登録から数日"] },
-            { head: "売上の振込", cells: [{ text: "要確認", tone: "check" }, "毎月（利用料と相殺）", "毎週"] },
-            { head: "契約期間", cells: [{ text: "要確認", tone: "check" }, "1年の自動更新・違約金なし", { text: "要確認", tone: "check" }] },
+            { head: "売上の振込", cells: [{ text: "要確認（公式に記載なし）", tone: "check" }, "毎月（利用料と相殺）", "毎週"] },
+            { head: "契約期間", cells: ["長期契約不要・解約手数料なし（公式の発表）", "1年の自動更新・違約金なし", { text: "要確認（公式に記載なし）", tone: "check" }] },
           ],
           highlightCol: 1,
           checked: [
@@ -352,9 +363,9 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             { label: "出前館", date: DC },
             { label: "Uber Eats", date: UE },
           ],
-          sourceIds: ["rn-top", "dc-cost", "dc-faq", "dc-start", "ue-price", "ue-faq", "ue-signup"],
+          sourceIds: ["rn-top", "rn-pr-bk", "rn-pr-latest", "dc-cost", "dc-faq", "dc-start", "ue-price", "ue-faq", "ue-signup"],
           latestNotice: true,
-          notes: ["Rocket Now は、このアプリに記録した確認内容（2026-11-29）。今回は公式ページを開いて確かめ直せなかった"],
+          notes: ["Rocket Now の書類・日数は、このアプリに記録した確認内容（2026-11-29）。0円・解約手数料なしは運営会社の公式の発表（2026-12-15 確認）"],
         },
         {
           type: "cards",
@@ -389,15 +400,15 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
               what: "お客さんが注文しやすい",
               why: "お客さんの配達料・サービス料が0円。料理の代金のほかに払うものが少ない",
               pitch: "「お客さんは配達料もサービス料もかからないので、注文のハードルが低いです」",
-              evidence: "加盟店向けページ（2026-11-29 の記録）",
-              sourceIds: ["rn-top"],
+              evidence: "加盟店向けページ（2026-11-29 の記録）・運営会社の公式発表（2026-12-14 も「送料・サービス料無料」）",
+              sourceIds: ["rn-top", "rn-pr-latest"],
             },
             {
               what: "最初の費用がかからない",
-              why: "登録費・初期費用・タブレットのレンタルが0円。始めるときにお金を用意しなくてよい",
-              pitch: "「登録も初期費用もタブレットも0円なので、始めるときの負担がありません」",
-              evidence: "加盟店向けページ（2026-11-29 の記録）",
-              sourceIds: ["rn-top"],
+              why: "登録費・初期費用・タブレットのレンタルが0円。月額固定費・解約手数料もなく、長期契約もいらない",
+              pitch: "「登録も初期費用もタブレットも0円で、月の固定費や解約手数料もありません」",
+              evidence: "加盟店向けページ（2026-11-29 の記録）・運営会社の公式発表（2025-06-30）",
+              sourceIds: ["rn-top", "rn-pr-bk"],
             },
             {
               what: "書類が少なく、早く始められる",
@@ -525,8 +536,9 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
             },
             {
               say: "やめるときに違約金がかかりますか？",
-              answer: "契約期間と解約の条件は、確かめてからお返事します。",
-              check: "その場で「違約金なし」と言わない",
+              answer: "運営会社の公式の発表では、解約手数料はなく、長期の契約もいりません。細かい解約の手続きは確かめてお伝えします。",
+              check: "公式の発表の日付（2025-06-30）を添え、最新は申込前に確かめる",
+              sourceIds: ["rn-pr-bk"],
             },
           ],
         },
@@ -547,7 +559,7 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
           items: [
             { text: "「手数料0円です」「全部無料です」", why: "0円なのはお客さんの配達料・サービス料と、お店の登録費・初期費用・タブレット。注文ごとの手数料は別", instead: "「最初の費用は0円、手数料は確かめてお伝えします」" },
             { text: "「一番安い」「必ず売れる」", why: "根拠がなく、手数料の率も確かめられていない", instead: "「お客さんの負担が軽い」と事実で話す" },
-            { text: "「どこでも配達できます」", why: "対応エリアは広がっている途中", instead: "「エリアを確かめてからお伝えします」" },
+            { text: "「どこでも配達できます」", why: "46都道府県・420都市に広がったが、市の中でも場所で違う", instead: "「エリアを確かめてからお伝えします」" },
             { text: "「1週間で必ず始められます」", why: "1週間は最短の場合", instead: "「早ければ1週間ほどです」" },
             { text: "ネットの記事や代理店の資料の手数料率をそのまま言う", why: "公式で確かめた数字ではない", instead: "公式の加盟店向けページで確かめた率だけを使う" },
             { text: "他社の契約書や手数料率を見せるよう迫る", why: "お店の取引の中身を無理に聞き出さない", instead: "お店が話してくれた範囲で比べる" },
@@ -574,9 +586,9 @@ export const ROCKET_NOW_DECK: TrainingDeck = {
                 "お店が対応エリアに入っているか",
                 "注文ごとの手数料の率と、かける金額の基準",
                 "店頭と同じ値段にする決まりと、その範囲",
-                "契約期間・解約の条件",
-                "お客さんの配達料・サービス料0円が続いているか",
-                "新しく始めるお店向けのキャンペーンの有無",
+                "解約の手続き（解約手数料なしは公式の発表どおりか）",
+                "お客さんの配達料・サービス料0円が続いているか（優先デリバリーは有料）",
+                "広告支援クレジットなど、新しく始めるお店向けの特典の有無",
               ],
             },
             {

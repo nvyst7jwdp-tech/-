@@ -23,6 +23,7 @@ export const RIBIN_MATCH_DECK: TrainingDeck = {
   productId: "prod-8-3",
   sources: [
     ...FD_COMMON_SOURCES,
+    { id: "lv-present", label: "リビンマッチ 売却依頼で2千円分のギフトカードをプレゼント（公式）", url: "https://www.lvnmatch.jp/sell/present/", checkedDate: "2026-12-15" },
     { id: "lv-privacy", label: "リビンマッチ 個人情報の取り扱い（公式）", url: "https://www.lvnmatch.jp/privacy/", checkedDate: D },
   ],
   summary: [
@@ -31,9 +32,7 @@ export const RIBIN_MATCH_DECK: TrainingDeck = {
     "入力した情報は提携する不動産会社に渡り、各社から直接連絡が来る。紹介の前に==本人の同意==をもらう。",
   ],
   toConfirm: [
-    "取り扱いのない地域（よくある質問に「一部の地域においてはお取り扱いがない」とある。どこかは公式に書かれていない）",
-    "提携の数は、トップページは「2,100社以上（サービスごとに違う）」、よくある質問は「全国数百社」と書き方が違う。商談では「サービスごとに違う」と添える",
-    "アンケートのギフトカードの条件・時期（公式ページに金額はあるが、細かい条件は要確認）",
+    "取り扱いのない地域（よくある質問に「一部の地域においてはお取り扱いがない」とあるが、どこかは公式に記載なし。フォームで確かめる）",
     "私たちから紹介したときの申込の方法と、紹介が成立したと見なされる条件（本人確認・査定の完了など）",
   ],
   checklist: [
@@ -58,7 +57,7 @@ export const RIBIN_MATCH_DECK: TrainingDeck = {
         {
           type: "kpis",
           items: [
-            { value: "2,100", unit: "社以上", label: "全国の提携不動産会社", note: "サービスごとに社数は違う", sourceIds: ["fdc-lv-top"] },
+            { value: "2,100", unit: "社以上", label: "全国の提携不動産会社", note: "サービスごとに社数は違う。よくある質問では「全国数百社」と書いている", sourceIds: ["fdc-lv-top", "fdc-lv-faq"] },
             { value: "6", unit: "社", label: "一度に査定を頼める数（最大）", sourceIds: ["fdc-lv-sell", "fdc-lv-faq"] },
             { value: "45", unit: "秒", label: "申込の入力（最短）", sourceIds: ["fdc-lv-sell"] },
           ],
@@ -260,12 +259,15 @@ export const RIBIN_MATCH_DECK: TrainingDeck = {
         },
         {
           type: "points",
-          title: "アンケートの特典（公式トップページの記載）",
+          title: "ギフトカードの特典（公式の記載）",
           items: [
-            "アンケートに答えた人全員にギフトカード：不動産売却は2千円分、土地活用は契約後の電話取材で1万円分",
-            "細かい条件と時期は要確認。特典を目当てに申し込むことはすすめない",
+            "不動産売却は2千円分、土地活用は契約後の電話取材で1万円分のギフトカード",
+            "不動産売却の2千円分の条件：リビンマッチで査定を頼んだあと、提携の会社と媒介契約を結び、申請して10分ほどの電話取材に答える。1物件につき1回、持ち主本人だけ",
+            "対象外：査定の依頼の前から媒介契約の会社と査定・面談をしていた、依頼のときにすでにその会社と媒介契約していた、申請に不備・うそがあった",
+            "電話取材は申請した月の翌月末まで。確認のメールに14日以内に返さないと無効。ギフトカードは国内の住所に郵送。条件は予告なく変わることがある",
+            "特典を目当てに申し込むことはすすめない",
           ],
-          sourceIds: ["fdc-lv-top"],
+          sourceIds: ["fdc-lv-top", "lv-present"],
         },
         FD_CONTRACT_TYPES,
       ],
