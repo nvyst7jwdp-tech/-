@@ -1,0 +1,357 @@
+// 電気の試算の計算。今の契約（大手電力の料金表など）と商材を、同じ条件で計算する。
+// 単価は src/data/simElectricTariffs.ts（公式で確かめた税込の額・出典と確認日つき）だけを使う。
+import type {
+  AreaId,
+  ElecConfig,
+  ElecExtra,
+  ElecFuel,
+  ElecOffering,
+  ElecTier,
+  LightPlan,
+  PowerPlan,
+} from "../data/simElectricTypes";
+
+export type ElecGroup = "基本料金" | "電力量料金" | "調整額" | "再エネ賦課金" | "国の値引き";
+export const ELEC_GROUPS: ElecGroup[] = ["基本料金", "電力量料金", "調整額", "再エネ賦課金", "国の値引き"];
+
+export interface ElecCond {
+  area: AreaId;
+  /** 電灯の月の使用量（kWh） */
+  lightKwh: number;
+  /** 電灯の契約（kVA。10A＝1kVA） */
+  lightKva: number;
+  /** 動力の契約（kW） */
+  powerKw: number;
+  /** 動力の月の使用量（kWh） */
+  powerKwh: number;
+  season: "summer" | "other";
+  /** 燃料費調整（調達調整額など）を含めて比べる */
+  fuel: boolean;
+  /** 国の値引き（電気・ガス料金支援）を含める。今の契約と商材の両方に同じく当てる */
+  national: boolean;
+}
+
+export interface ElecRow {
+  group: ElecGroup;
+  label: string;
+  yen: number;
+  detail?: string;
+  /** その他調整額などの中身 */
+  note?: string;
+  sourceIds: string[];
+}
+
+export interface ElecPart {
+  part: "電灯" | "動力";
+  /** どの会社のどのプランで計算したか */
+  company: string;
+  plan: string;
+  /** 商材にこの部分がなく、今の契約のまま計算した */
+  kept: boolean;
+  rows: ElecRow[];
+  total: number;
+  /** 燃料費調整を含めて比べるのに、公式の単価がない */
+  fuelMissing: boolean;
+  /** 契約の大きさがプランの条件の外 */
+  outOfRange: boolean;
+}
+
+export interface ElecResult {
+  offeringId: string;
+  name: string;
+  /** この条件で計算できたか */
+  available: boolean;
+  reason?: string;
+  parts: ElecPart[];
+  monthly: number;
+  initialTotal: number;
+}
+
+const floorYen = (n: number) => Math.floor(n + 1e-6);
+const num = (n: number) => n.toLocaleString("ja-JP", { maximumFractionDigits: 2 });
+
+/** 段ごとの電力量料金。from kWh をこえた分から amount kWh までに段を当てる */
+export function tierYen(tiers: ElecTier[], amount: number, from = 0): number {
+  let sum = 0;
+  let prev = 0;
+  for (const t of tiers) {
+    const top = t.upTo === null ? Infinity : t.upTo;
+    const lo = Math.max(prev, from);
+    const hi = Math.min(top, amount);
+    if (hi > lo) sum += (hi - lo) * t.yen;
+    if (t.upTo === null) break;
+    prev = t.upTo;
+  }
+  return sum;
+}
+
+export function needLight(c: ElecCond): boolean {
+  return c.lightKwh > 0 || c.lightKva > 0;
+}
+export function needPower(c: ElecCond): boolean {
+  return c.powerKwh > 0 || c.powerKw > 0;
+}
+
+export function lightEligible(p: LightPlan, kva: number): boolean {
+  if (p.kva?.min !== undefined && kva < p.kva.min) return false;
+  if (p.kva?.max !== undefined && kva > p.kva.max) return false;
+  return true;
+}
+
+function extraRows(extras: ElecExtra[] | undefined, kwh: number, size: number, sizeUnit: "kVA" | "kW"): ElecRow[] {
+  return (extras ?? []).map((x) => {
+    const qty = x.per === "kwh" ? kwh : x.per === "month" ? 1 : size;
+    const unit = x.per === "kwh" ? "kWh" : x.per === "month" ? "か月" : sizeUnit;
+    return {
+      group: x.group,
+      label: x.label,
+      yen: qty * x.yen,
+      detail: x.per === "month" ? undefined : `${num(x.yen)}円×${num(qty)}${unit}`,
+      note: x.note,
+      sourceIds: x.sourceIds,
+    };
+  });
+}
+
+function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: ElecCond): { rows: ElecRow[]; fuelMissing: boolean } {
+  const rows: ElecRow[] = [];
+  let fuelMissing = false;
+  if (c.fuel) {
+    if (fuel) {
+      rows.push({
+        group: "調整額",
+        label: fuel.label,
+        yen: kwh * fuel.yen,
+        detail: `${fuel.month}・${num(fuel.yen)}円×${num(kwh)}kWh`,
+        sourceIds: fuel.sourceIds,
+      });
+    } else if (kwh > 0) {
+      fuelMissing = true;
+    }
+  }
+  rows.push({
+    group: "再エネ賦課金",
+    label: "再エネ賦課金",
+    yen: kwh * cfg.levy.yen,
+    detail: `${num(cfg.levy.yen)}円×${num(kwh)}kWh`,
+    sourceIds: cfg.levy.sourceIds,
+  });
+  if (c.national && cfg.national) {
+    rows.push({
+      group: "国の値引き",
+      label: "国の値引き",
+      yen: -kwh * cfg.national.yen,
+      detail: `${cfg.national.month}・${num(cfg.national.yen)}円×${num(kwh)}kWh`,
+      sourceIds: cfg.national.sourceIds,
+    });
+  }
+  return { rows, fuelMissing };
+}
+
+export function lightCost(cfg: ElecConfig, p: LightPlan, c: ElecCond): { rows: ElecRow[]; total: number; fuelMissing: boolean } {
+  const rows: ElecRow[] = [];
+  const kwh = Math.max(0, c.lightKwh);
+  if (p.basePerKva !== undefined) {
+    rows.push({ group: "基本料金", label: "基本料金", yen: p.basePerKva * c.lightKva, detail: `${num(p.basePerKva)}円×${num(c.lightKva)}kVA`, sourceIds: p.sourceIds });
+  }
+  if (p.minimum) {
+    rows.push({ group: "基本料金", label: `最低料金（${p.minimum.kwh}kWhまで）`, yen: p.minimum.yen, sourceIds: p.sourceIds });
+  }
+  const from = p.minimum?.kwh ?? 0;
+  rows.push({ group: "電力量料金", label: "電力量料金", yen: tierYen(p.tiers, kwh, from), detail: `${num(kwh)}kWh`, sourceIds: p.sourceIds });
+  rows.push(...extraRows(p.extras, kwh, c.lightKva, "kVA"));
+  const common = commonRows(cfg, p.fuel, kwh, c);
+  rows.push(...common.rows);
+  const total = rows.reduce((s, r) => s + r.yen, 0);
+  return { rows, total, fuelMissing: common.fuelMissing };
+}
+
+export function powerCost(cfg: ElecConfig, p: PowerPlan, c: ElecCond): { rows: ElecRow[]; total: number; fuelMissing: boolean } {
+  const kwh = Math.max(0, c.powerKwh);
+  const unit = c.season === "summer" ? p.summer : p.other;
+  const rows: ElecRow[] = [
+    { group: "基本料金", label: "基本料金", yen: p.basePerKw * c.powerKw, detail: `${num(p.basePerKw)}円×${num(c.powerKw)}kW`, sourceIds: p.sourceIds },
+    {
+      group: "電力量料金",
+      label: `電力量料金（${c.season === "summer" ? "夏季" : "その他季"}）`,
+      yen: unit * kwh,
+      detail: `${num(unit)}円×${num(kwh)}kWh`,
+      sourceIds: p.sourceIds,
+    },
+    ...extraRows(p.extras, kwh, c.powerKw, "kW"),
+  ];
+  const common = commonRows(cfg, p.fuel, kwh, c);
+  rows.push(...common.rows);
+  return { rows, total: rows.reduce((s, r) => s + r.yen, 0), fuelMissing: common.fuelMissing };
+}
+
+/** 大手電力（そのエリアの規制料金）の会社 */
+export function utilityFor(cfg: ElecConfig, area: AreaId): ElecOffering | undefined {
+  return cfg.offerings.find((o) => o.utility && o.areas[area]);
+}
+
+/** 今の契約の選び方：会社とプラン（電灯）。manual は請求額を入れて比べる */
+export type CurrentSel = { kind: "plan"; offeringId: string; planId: string } | { kind: "manual" };
+
+export interface CurrentOption {
+  value: string;
+  label: string;
+  sel: CurrentSel;
+}
+
+/** 今の契約の選択肢（大手電力を先に、そのあと商材の会社） */
+export function currentOptions(cfg: ElecConfig, area: AreaId): CurrentOption[] {
+  const list = [...cfg.offerings].sort((a, b) => Number(!!b.utility) - Number(!!a.utility));
+  const out: CurrentOption[] = [];
+  for (const o of list) {
+    const t = o.areas[area];
+    if (!t) continue;
+    for (const p of t.light ?? []) {
+      out.push({ value: `${o.id}:${p.id}`, label: `${o.name}・${p.name}`, sel: { kind: "plan", offeringId: o.id, planId: p.id } });
+    }
+    if (!t.light?.length && t.power) {
+      out.push({ value: `${o.id}:power`, label: `${o.name}・${t.power.name}（動力だけ）`, sel: { kind: "plan", offeringId: o.id, planId: "" } });
+    }
+  }
+  out.push({ value: "manual", label: "ほかの会社（請求額で比べる）", sel: { kind: "manual" } });
+  return out;
+}
+
+/** エリアと契約の大きさから、今の契約の最初の選択（大手電力の使えるプラン） */
+export function defaultCurrent(cfg: ElecConfig, area: AreaId, kva: number): CurrentSel {
+  const u = utilityFor(cfg, area);
+  const plans = u?.areas[area]?.light ?? [];
+  const p = plans.find((x) => lightEligible(x, kva)) ?? plans[0];
+  return u && p ? { kind: "plan", offeringId: u.id, planId: p.id } : { kind: "manual" };
+}
+
+function lightPart(cfg: ElecConfig, o: ElecOffering, p: LightPlan, c: ElecCond, kept: boolean): ElecPart {
+  const r = lightCost(cfg, p, c);
+  return { part: "電灯", company: o.name, plan: p.name, kept, rows: r.rows, total: r.total, fuelMissing: r.fuelMissing, outOfRange: !lightEligible(p, c.lightKva) };
+}
+function powerPart(cfg: ElecConfig, o: ElecOffering, p: PowerPlan, c: ElecCond, kept: boolean): ElecPart {
+  const r = powerCost(cfg, p, c);
+  return { part: "動力", company: o.name, plan: p.name, kept, rows: r.rows, total: r.total, fuelMissing: r.fuelMissing, outOfRange: false };
+}
+
+/** 今の契約の電灯・動力の部分（請求額で比べるときは、大手電力の料金で計算した部分） */
+function currentParts(cfg: ElecConfig, sel: CurrentSel, c: ElecCond): ElecPart[] {
+  const util = utilityFor(cfg, c.area);
+  const parts: ElecPart[] = [];
+  const o = sel.kind === "plan" ? cfg.offerings.find((x) => x.id === sel.offeringId) : undefined;
+  const t = o?.areas[c.area];
+  if (needLight(c)) {
+    const p = sel.kind === "plan" ? t?.light?.find((x) => x.id === sel.planId) : undefined;
+    if (o && p) parts.push(lightPart(cfg, o, p, c, false));
+    else if (util) {
+      const up = util.areas[c.area]?.light?.find((x) => lightEligible(x, c.lightKva)) ?? util.areas[c.area]?.light?.[0];
+      if (up) parts.push(lightPart(cfg, util, up, c, false));
+    }
+  }
+  if (needPower(c)) {
+    if (o && t?.power) parts.push(powerPart(cfg, o, t.power, c, false));
+    else if (util?.areas[c.area]?.power) parts.push(powerPart(cfg, util, util.areas[c.area]!.power!, c, false));
+  }
+  return parts;
+}
+
+export function calcCurrent(cfg: ElecConfig, sel: CurrentSel, c: ElecCond, bill: number): ElecResult {
+  const parts = currentParts(cfg, sel, c);
+  const computed = floorYen(parts.reduce((s, p) => s + p.total, 0));
+  const name = sel.kind === "plan" ? (cfg.offerings.find((o) => o.id === sel.offeringId)?.name ?? "今の契約") : "今の契約（請求額）";
+  return {
+    offeringId: "current",
+    name,
+    available: true,
+    parts: sel.kind === "manual" ? [] : parts,
+    monthly: sel.kind === "manual" ? Math.max(0, Math.floor(bill)) : Math.max(0, computed),
+    initialTotal: 0,
+  };
+}
+
+/** 今の契約の料金表で計算した額（検算用。請求額で比べるときも、大手電力の料金で出す） */
+export function computedCurrent(cfg: ElecConfig, sel: CurrentSel, c: ElecCond): number {
+  return Math.max(0, floorYen(currentParts(cfg, sel, c).reduce((s, p) => s + p.total, 0)));
+}
+
+function missing(o: ElecOffering, part: "電灯" | "動力"): ElecResult {
+  return {
+    offeringId: o.id,
+    name: o.name,
+    available: false,
+    reason: `この商材に${part}がなく、今の${part}の料金表もないので同じ条件で比べられません`,
+    parts: [],
+    monthly: 0,
+    initialTotal: 0,
+  };
+}
+
+/**
+ * 商材の料金。電灯は使えるプランのうち、この条件で安いほうで計算する。
+ * 商材に電灯（動力）がないときは、その部分は今の契約のまま（kept）にして足す＝同じ条件で比べる。
+ */
+export function calcOffering(cfg: ElecConfig, o: ElecOffering, sel: CurrentSel, c: ElecCond): ElecResult {
+  const t = o.areas[c.area];
+  const cur = currentParts(cfg, sel, c);
+  const parts: ElecPart[] = [];
+  let covers = 0;
+  if (needLight(c)) {
+    const plans = (t?.light ?? []).filter((p) => lightEligible(p, c.lightKva));
+    if (plans.length) {
+      const best = plans.map((p) => lightPart(cfg, o, p, c, false)).sort((a, b) => a.total - b.total)[0];
+      parts.push(best);
+      covers++;
+    } else {
+      const keep = cur.find((p) => p.part === "電灯");
+      if (!keep) return missing(o, "電灯");
+      parts.push({ ...keep, kept: true });
+    }
+  }
+  if (needPower(c)) {
+    if (t?.power) {
+      parts.push(powerPart(cfg, o, t.power, c, false));
+      covers++;
+    } else {
+      const keep = cur.find((p) => p.part === "動力");
+      if (!keep) return missing(o, "動力");
+      parts.push({ ...keep, kept: true });
+    }
+  }
+  const initialTotal = covers > 0 ? (t?.initial ?? o.initial ?? []).reduce((s, x) => s + x.yen, 0) : 0;
+  if (covers === 0) {
+    const has = t ? [t.light?.length ? "電灯" : "", t.power ? "動力" : ""].filter(Boolean).join("・") : "";
+    return {
+      offeringId: o.id,
+      name: o.name,
+      available: false,
+      reason: !t ? "このエリアでは使えません" : has ? `この条件では使えません（${has}だけ・契約の大きさの条件あり）` : "この条件では使えません",
+      parts: [],
+      monthly: 0,
+      initialTotal: 0,
+    };
+  }
+  return { offeringId: o.id, name: o.name, available: true, parts, monthly: Math.max(0, floorYen(parts.reduce((s, p) => s + p.total, 0))), initialTotal };
+}
+
+/** 内訳をまとめる（基本料金・電力量料金・調整額・再エネ賦課金・国の値引き） */
+export function groupTotals(r: ElecResult): { group: ElecGroup; yen: number }[] {
+  return ELEC_GROUPS.map((g) => ({ group: g, yen: floorYen(r.parts.flatMap((p) => p.rows).filter((x) => x.group === g).reduce((s, x) => s + x.yen, 0)) })).filter(
+    (x) => x.yen !== 0 || x.group !== "国の値引き",
+  );
+}
+
+/** 始める費用を月の差で取り戻せる月数 */
+export function paybackMonths(initial: number, diff: number): number | null {
+  return diff > 0 && initial > 0 ? Math.ceil(initial / diff) : null;
+}
+
+/** 確認日から何日たったか（今日を含めない） */
+export function daysSince(date: string, today = new Date()): number {
+  const d = new Date(`${date}T00:00:00+09:00`);
+  return Math.floor((today.getTime() - d.getTime()) / 86_400_000);
+}
+
+/** 計算に使った出典の id（重なりなし） */
+export function usedSourceIds(r: ElecResult): string[] {
+  return [...new Set(r.parts.flatMap((p) => p.rows.flatMap((x) => x.sourceIds)))];
+}

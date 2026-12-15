@@ -3,7 +3,7 @@ import { BookOpen, Calculator, CalendarCheck, ChevronDown, ChevronLeft, ChevronU
 import { formatCheckedDate, getFieldSheet, pushRecent } from "../data/trainingField";
 import { ModalPortal } from "./ModalPortal";
 import { requestSim } from "../lib/simRequest";
-import { hasSim } from "../data/simModels";
+import { canSimulate as hasSim } from "../data/simCategories";
 
 /**
  * 1枚カンペ（現場用）。スマホ1画面に収まるよう、要点だけを出す。演出は付けない。
