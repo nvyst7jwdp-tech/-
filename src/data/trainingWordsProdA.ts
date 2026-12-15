@@ -578,7 +578,7 @@ export const WORDS_PROD_A: Word[] = [
     category: "集客・ネット",
     term: "グルメサイト",
     reading: "ぐるめさいと",
-    short: "お店の情報・口コミ・予約をまとめたサイト（食べログ・ぐるなび・ホットペッパーなど）。",
+    short: "お店の情報・口コミ・予約をまとめたサイト（食べログ・楽天ぐるなび・ホットペッパーなど）。",
     detail: "お店を探す人が地域やジャンルで調べて比べる場所。星の評価や有料の掲載枠で目立ち方が変わるものが多い。ぐるポはこれと競うより、来店した人の投稿とお店のこだわりでファンを作る、という違いで話す。",
     related: ["portal-site", "hoshi-hyouka", "dl-keisai-waku", "dl-gourmet-sns"],
     products: GURUPO,
