@@ -15,6 +15,8 @@ export const USPOT_BIZ_DECK: TrainingDeck = {
     { id: "uh-plus", label: "USEN光 plus 料金プラン（公式）", url: "https://usen-networks.ne.jp/hikariplus/", checkedDate: D },
     { id: "us-js02", label: "U-SPOT biz 重要事項説明書（2026年12月15日以降の申込）", url: "https://usen-networks.co.jp/pdf/U-SPOT_biz02_js.pdf", checkedDate: "2026-12-15" },
     { id: "us-js01", label: "U-SPOT biz 重要事項説明書（2026年12月14日以前の申込）", url: "https://usen-networks.co.jp/pdf/U-SPOT_biz_js.pdf", checkedDate: "2026-12-15" },
+    { id: "us-faq-area", label: "USEN NETWORKS よくあるご質問：大きな店舗ですが、1台で大丈夫ですか？（U-SPOT biz・公式）", url: "https://faq.usen-networks.ne.jp/faq_detail.html?id=118&category=18&page=1", checkedDate: "2026-12-15" },
+    { id: "us-faq-ip", label: "USEN NETWORKS よくあるご質問：U-SPOT bizは固定IPですか？（公式）", url: "https://faq.usen-networks.ne.jp/faq_detail.html?id=119&category=18&page=1", checkedDate: "2026-12-15" },
     { id: "us-kiyaku02", label: "U-SPOT biz 契約約款（2026年12月15日版）", url: "https://usen-networks.co.jp/pdf/U-SPOT_biz02_kiyaku.pdf", checkedDate: "2026-12-15" },
   ],
   summary: [
@@ -24,7 +26,8 @@ export const USPOT_BIZ_DECK: TrainingDeck = {
   ],
   toConfirm: [
     "U-SPOT biz を使うとき、今のプロバイダを解約してよいか（プロバイダ標準搭載と公式にあるが、回線ごとの扱いは公式に記載なし）",
-    "親機1台でカバーできる広さの目安と、子機を何台までつけられるか（公式に記載なし。1台の接続は最大200台・理論値）",
+    "子機を何台までつけられるか（公式に記載なし。1台の接続は最大200台・理論値）。親機1台の広さの目安は、公式のよくある質問で「直径20mを推奨、超える広さは子機」と確かめた（2026-12-15）",
+    "固定IPか動的IPか（公式のよくある質問は「いいえ。動的IPです。」のあとに「動的IPはご利用いただけません」と続き、文が食い違っている。固定IPが要るお店は申込の前に USEN NETWORKS に確かめる）",
     "ダッシュボードの男女比・平均来店日数の集め方の細かい点（約款では、来店客は USEN NETWORKS が指定するアプリを通じてつなぐとだけある）",
     "申込から設置までの日数（公式に記載なし）",
     "家庭用ルーター・ほかの会社の業務用 Wi-Fi の料金（今回は公式で確かめていない）",
@@ -68,8 +71,9 @@ export const USPOT_BIZ_DECK: TrainingDeck = {
                 "Wi-Fi6 に対応。1台で最大200台まで同時につなげる（理論値）",
                 "業務用と来店客用のネットワークを完全に分けられる",
                 "技術スタッフが設置工事から電波のチェックまで行う",
+                "固定IPかどうかは要確認（公式のよくある質問の文が食い違っている）。固定IPが要るお店は申込の前に確かめる",
               ],
-              sourceIds: ["us-spot"],
+              sourceIds: ["us-spot", "us-faq-ip"],
             },
           ],
           right: [
@@ -261,12 +265,12 @@ export const USPOT_BIZ_DECK: TrainingDeck = {
           title: "準備すること",
           items: [
             "今の光回線の契約（回線の会社・タイプ・速度）",
-            "お店の広さ・フロア数・席の配置（子機が要るかの目安）",
+            "お店の広さ・フロア数・席の配置（公式は親機1台で直径20mを推奨。それを超える広さなら子機を申し込む）",
             "機器を置ける場所と、近くの電源・LAN の口",
             "業務用につなぐ機器（レジ・注文の端末・パソコン・カメラなど）の数",
             "支払い方法（クレジットカードか掛け払い）と、多店舗なら請求書の送り先",
           ],
-          sourceIds: ["us-spot"],
+          sourceIds: ["us-spot", "us-faq-area"],
         },
         {
           type: "note",

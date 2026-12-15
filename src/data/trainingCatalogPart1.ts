@@ -775,7 +775,7 @@ export const TRAINING_CATALOG_PART1: ProductTrainingMaterial[] = [
       { platform: "TikTok", title: "TikTok：店舗 Free Wi-Fi", summary: "店舗設備・集客ノウハウ動画を確認", url: "https://www.tiktok.com/search?q=%E5%BA%97%E8%88%97%20Wi-Fi" },
     ],
     checkedDate: "2026-11-29",
-    needsConfirmation: ["子機の上限台数・申込から設置までの日数（公式に記載なし）"],
+    needsConfirmation: ["子機の上限台数・申込から設置までの日数（公式に記載なし）。親機1台の広さの目安は、公式のよくある質問で「直径20mを推奨、超える広さは子機」と確かめた（2026-12-15）", "固定IPか動的IPか（公式のよくある質問は「いいえ。動的IPです。」のあとに「動的IPはご利用いただけません」と続き、文が食い違っている。固定IPが要るお店は申込の前に USEN NETWORKS に確かめる）"],
   },
   {
     productId: "prod-3-4",
