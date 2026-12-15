@@ -7,7 +7,7 @@ const D = "2026-12-15";
 export const MODEL: SimModel = {
   productId: "prod-7-4",
   currentLabel: "今の月の動力の電気代",
-  currentDefault: 25000,
+  currentDefault: 28000,
   currentHelp: "今の検針票の動力（三相200V・業務用エアコンや冷蔵庫）の請求額（税込）から、燃料費調整額を引いた額を入れる。国の値引き（電気・ガス料金支援）があった月は、値引きの前の額にする。電灯の契約は入れない",
   planLabel: "エリア",
   plans: [
