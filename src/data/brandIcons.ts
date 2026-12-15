@@ -32,8 +32,6 @@ export const SERVICE_ITEM_DOMAINS: Record<string, string> = {
   airregi: "airregi.jp",
   smaregi: "smaregi.jp",
   ubiregi: "ubiregi.jp",
-  wolt: "wolt.com",
-  "menu-delivery": "menu.inc",
   safie: "safie.jp",
   "hikari-denwa-ntt": "flets.com",
   "docomo-business-mobile": "docomo.ne.jp",

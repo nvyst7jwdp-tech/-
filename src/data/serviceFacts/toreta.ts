@@ -42,6 +42,8 @@ export const FACTS: ServiceFacts = {
         { label: "ネット予約 3.0", value: "お店専用の予約ページを全面的に新しくした「トレタ ネット予約 3.0」を2026年10月26日の発表で提供開始", sourceIds: ["top"] },
         { label: "ブラウザでの設定", value: "2026年12月11日のお知らせで、お店の設定を Web ブラウザから変えられるようになった", sourceIds: ["top"] },
         { label: "同じ会社のサービス", value: "モバイルオーダー「トレタO/X」、スタンプカード「トレタスタンプ」", sourceIds: ["top"] },
+        { label: "LINEヤフーとの関係", value: "2026年1月30日、LINEヤフーがトレタの経営株主とトレタの株式を取得することで合意したと発表。LINE公式アカウントとトレタ予約台帳をつなぎ、LINE上で予約を受けて管理できるようにするとしている", sourceIds: ["ly-kabu"] },
+        { label: "LINE AI予約", value: "LINEヤフーが2026年10月22日に正式提供を始めた、AI が電話の予約を受けるサービス。使うにはトレタ予約台帳との連携が必要で、空席の確認・予約の確定・変更・キャンセル・別の時間の提案までを自動で行う", sourceIds: ["ly-ai"] },
       ],
     },
   ],
@@ -49,10 +51,13 @@ export const FACTS: ServiceFacts = {
     "基本料金・オプションの金額・契約期間・解約の決まり：公式の料金ページは「問い合わせ」の形で、金額の記載なし。見積と契約書で確かめる。",
     "お店が使っているグルメサイト・POS がつながるか：公式に「対象かどうかは問い合わせ」と書かれている。",
     "iPad の用意（買う・借りる）の費用：公式に記載なし。",
+    "LINE AI予約の料金と条件：LINEヤフーのサービスなので、トレタの料金とは別に LINEヤフーのサービスサイトで確かめる。",
   ],
   sources: [
     { id: "price", label: "トレタ予約台帳 料金（トレタ公式）", url: "https://toreta.in/jp/price/", checkedDate: "2026-12-15" },
     { id: "renkei", label: "グルメサイト・POS連携（トレタ公式）", url: "https://toreta.in/toreta-daicho/feature/system-renkei/", checkedDate: "2026-12-15" },
     { id: "top", label: "トレタ 公式サイト トップ", url: "https://toreta.in/jp/", checkedDate: "2026-12-15" },
+    { id: "ly-kabu", label: "飲食店向け予約管理サービスを提供する株式会社トレタの株式取得に関するお知らせ（LINEヤフー 公式）", url: "https://www.lycorp.co.jp/ja/news/release/020056/", checkedDate: "2026-12-15" },
+    { id: "ly-ai", label: "「LINE AI予約」を正式提供開始（LINEヤフー 公式）", url: "https://www.lycorp.co.jp/ja/news/release/020924/", checkedDate: "2026-12-15" },
   ],
 };

@@ -93,7 +93,7 @@
  {
   "id": "svc-delivery-apps-q08",
   "aspect": "しくみ",
-  "question": "フードデリバリーの代表的なサービスとして、材料に出てくるものは？",
+  "question": "いまお店が使えるフードデリバリーの代表的なサービスとして、材料に出てくるものは？",
   "choices": [
    "出前館",
    "フレッツ光",
@@ -101,20 +101,20 @@
    "Indeed"
   ],
   "answerIndex": 0,
-  "explanation": "出前館・Uber Eats・Wolt・menu・Rocket Now などが挙がっています。"
+  "explanation": "出前館・Uber Eats・Rocket Now などが挙がっています。Wolt（日本では2026年3月）と menu（2026年9月）はサービスを終了しました。"
  },
  {
   "id": "svc-delivery-apps-q09",
   "aspect": "しくみ",
-  "question": "フードデリバリーのアプリとして、材料に出てこないものは？",
+  "question": "いまお店が使えるフードデリバリーのアプリとして、材料に出てこないものは？",
   "choices": [
    "食べログ",
    "Uber Eats",
-   "Wolt",
-   "menu"
+   "出前館",
+   "Rocket Now"
   ],
   "answerIndex": 0,
-  "explanation": "材料に挙がっているのは出前館・Uber Eats・Wolt・menu・Rocket Now です。"
+  "explanation": "材料に挙がっているのは出前館・Uber Eats・Rocket Now です。食べログはグルメサイトです。"
  },
  {
   "id": "svc-delivery-apps-q10",
@@ -1081,28 +1081,28 @@
  {
   "id": "svc-delivery-apps-q84",
   "aspect": "総まとめ",
-  "question": "フィンランド発のフードデリバリーアプリは？",
+  "question": "日本でのサービスを2026年3月に終了したフードデリバリーアプリは？",
   "choices": [
-   "menu",
+   "Uber Eats",
    "出前館",
    "Wolt",
    "Rocket Now"
   ],
   "answerIndex": 2,
-  "explanation": "Wolt はフィンランド発のフードデリバリーアプリです。"
+  "explanation": "Wolt はフィンランド発のフードデリバリーアプリで、日本でのサービスは2026年3月4日に終了しました（公式の発表）。"
  },
  {
   "id": "svc-delivery-apps-q85",
   "aspect": "総まとめ",
-  "question": "menu について、材料にある説明は？",
+  "question": "前に Wolt や menu を使っていたお店に話すとよいことは？",
   "choices": [
-   "フィンランド発の、配達だけを行うアプリ",
-   "光回線のサービス",
-   "カード決済の端末",
-   "デリバリーとテイクアウトの注文アプリ"
+   "Wolt や menu を新しく申しこむこと",
+   "光回線の工事の日程",
+   "カード決済の端末の色",
+   "ほかのデリバリーアプリへの乗りかえ"
   ],
   "answerIndex": 3,
-  "explanation": "menu はデリバリーとテイクアウトの注文アプリです。"
+  "explanation": "Wolt（日本では2026年3月）と menu（2026年9月）はサービスを終了したので、出前館・Uber Eats などへの乗りかえを考えます。"
  },
  {
   "id": "svc-delivery-apps-q86",
