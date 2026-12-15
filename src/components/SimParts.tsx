@@ -26,10 +26,12 @@ function InfoToggle({ label, open, onToggle }: { label: string; open: boolean; o
 
 export function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  // 長い項目名は、スマホでは入れる欄を下の行に出す（項目名が細く折れないように）
+  const long = label.length > 11;
   return (
     <div className="min-w-0 py-2">
-      <div className="flex min-h-11 items-center gap-2">
-        <span className="flex min-w-0 flex-1 items-center text-[14px] text-ink">
+      <div className={`flex min-h-11 items-center gap-x-2 ${long ? "flex-wrap justify-end gap-y-1 lg:flex-nowrap" : ""}`}>
+        <span className={`flex min-w-0 flex-1 items-center text-[14px] text-ink ${long ? "basis-full lg:basis-auto" : ""}`}>
           <span className="min-w-0">{label}</span>
           {help && <InfoToggle label={label} open={open} onToggle={() => setOpen((v) => !v)} />}
         </span>
@@ -131,7 +133,12 @@ export function SelectField({
       <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-sub" aria-hidden="true" />
     </span>
   );
-  if (!wide) return <Field label={label} help={help}>{select}</Field>;
+  if (!wide)
+    return (
+      <Field label={label} help={help}>
+        {select}
+      </Field>
+    );
   return (
     <div className="py-2">
       <Field label={label} help={help}>
@@ -221,7 +228,7 @@ export function CompareCard({ c }: { c: CardData }) {
     <article
       ref={ref}
       aria-label={c.name}
-      className={`flex min-w-0 flex-col rounded-card bg-surface shadow-card ${c.focus ? "ring-2 ring-main" : ""} ${c.isCurrent ? "bg-surface-2/50" : ""}`}
+      className={`flex min-w-0 flex-col rounded-card bg-surface shadow-card ${c.focus ? "ring-2 ring-main" : ""} ${c.isCurrent ? "!bg-surface-2" : ""}`}
     >
       <button
         type="button"
@@ -252,8 +259,8 @@ export function CompareCard({ c }: { c: CardData }) {
             <span className="mt-2 block min-h-[30px]">
               {c.diff === null ? <span className="text-[13px] text-sub">比べるもと</span> : <DiffBadge diff={c.diff} />}
             </span>
-            <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[12px]">
-              {c.diff !== null && (
+            {c.diff !== null && (
+              <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[12px]">
                 <>
                   <span className="text-sub">年の目安</span>
                   <span className="text-right text-ink">
@@ -265,8 +272,8 @@ export function CompareCard({ c }: { c: CardData }) {
                   <span className="text-sub">回収</span>
                   <span className="text-right text-ink">{c.payback ? `約${c.payback}か月` : c.initial ? "回収できない差" : "なし（初期費用0円）"}</span>
                 </>
-              )}
-            </span>
+              </span>
+            )}
           </>
         )}
         {(c.warnings?.length ?? 0) > 0 && (

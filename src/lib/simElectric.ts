@@ -120,9 +120,9 @@ function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: Elec
     if (fuel) {
       rows.push({
         group: "調整額",
-        label: `${fuel.label}（${fuel.month}）`,
+        label: fuel.label,
         yen: kwh * fuel.yen,
-        detail: `${num(fuel.yen)}円×${num(kwh)}kWh`,
+        detail: `${fuel.month}・${num(fuel.yen)}円×${num(kwh)}kWh`,
         sourceIds: fuel.sourceIds,
       });
     } else if (kwh > 0) {
@@ -139,9 +139,9 @@ function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: Elec
   if (c.national && cfg.national) {
     rows.push({
       group: "国の値引き",
-      label: `国の値引き（${cfg.national.month}）`,
+      label: "国の値引き",
       yen: -kwh * cfg.national.yen,
-      detail: `${num(cfg.national.yen)}円×${num(kwh)}kWh`,
+      detail: `${cfg.national.month}・${num(cfg.national.yen)}円×${num(kwh)}kWh`,
       sourceIds: cfg.national.sourceIds,
     });
   }

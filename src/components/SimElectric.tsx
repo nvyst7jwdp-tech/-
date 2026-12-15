@@ -33,7 +33,7 @@ export interface ElecState {
 }
 
 export const ELEC_DEFAULT: ElecState = {
-  area: "tokyo",
+  area: "kyushu",
   lightKwh: 400,
   lightKva: 4,
   powerKw: 8,
@@ -268,7 +268,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
             onChange={(v) => set("national", v === "in")}
           />
           <NumberStepper
-            label={manual ? "今の請求額（これで比べる）" : "今の請求額（検算）"}
+            label={manual ? "今の請求額" : "請求額（検算）"}
             unit="円"
             value={state.bill}
             min={0}
@@ -314,11 +314,26 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
             "商材の電灯は、入れた契約の大きさで使えるプランのうち、この条件で安いほうで計算しています",
             "商材に電灯（動力）がないときは、その部分を今の契約のまま足して、同じ条件で比べています",
             "動力の基本料金は力率85%のときの額です",
+            "燃料費調整の単価は、会社ごとに公式に出ている一番新しい月の分です（会社で月が違うことがあります。月は内訳に出ます）",
             `再エネ賦課金は国が決める単価（1kWhあたり${cfg.levy.yen}円・${cfg.levy.period}）で、今の契約も商材も同じです`,
             "電気代は円未満を切り捨てています。最低料金や月ごとの細かい端数の扱いは会社で少し違います",
           ]}
         />
-        <Notes title="その他調整額などの中身" items={[...extrasNotes, ...cfg.offerings.filter((o) => o.utility).flatMap((o) => o.notes.map((n) => `${o.name}：${n}`))]} />
+        <Notes
+          title="その他調整額などの中身"
+          items={[
+            ...extrasNotes,
+            "今の契約（大手電力の規制料金）の約款・料金表には、容量拠出金にあたる別の項目はありません（料金は基本料金・電力量料金・燃料費調整・再エネ賦課金）。ドコモでんき・アルカナおうち電気も同じです",
+          ]}
+        />
+        <Notes
+          title="このエリアの大手電力の注意"
+          items={
+            cfg.offerings.some((o) => o.utility && o.areas[state.area])
+              ? cfg.offerings.filter((o) => o.utility && o.areas[state.area]).flatMap((o) => o.notes.map((n) => `${o.name}：${n}`))
+              : ["このエリアの大手電力の料金表は、公式ページを開いて確かめられていないので入っていません。今の請求額で比べてください"]
+          }
+        />
         <Notes title="商材ごとの注意" items={products.flatMap((o) => o.notes.map((n) => `${o.name}：${n}`))} />
         <Notes title="試算に入れていないもの" items={[...new Set(cfg.offerings.flatMap((o) => o.excluded.map((n) => `${o.name}：${n}`)))]} />
         <h3 className="mt-3 mb-1 text-[13px] text-sub">出典</h3>
