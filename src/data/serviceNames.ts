@@ -67,8 +67,6 @@ export const SERVICE_NAMES: ServiceName[] = [
   { id: "airregi", name: "Airレジ", category: "お金・決済", kind: "item" },
   { id: "smaregi", name: "スマレジ", category: "お金・決済", kind: "item" },
   { id: "ubiregi", name: "ユビレジ", category: "お金・決済", kind: "item" },
-  { id: "wolt", name: "Wolt", category: "デリバリー", kind: "item" },
-  { id: "menu-delivery", name: "menu", category: "デリバリー", kind: "item" },
   { id: "safie", name: "Safie（セーフィー）", category: "お店の設備", kind: "item" },
   { id: "hikari-denwa-ntt", name: "ひかり電話（NTT東日本・西日本）", category: "電話・携帯", kind: "item" },
   { id: "docomo-business-mobile", name: "ドコモの法人携帯", category: "電話・携帯", kind: "item" },
