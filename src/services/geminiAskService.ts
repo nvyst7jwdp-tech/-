@@ -4,7 +4,8 @@ import {
   isQuotaOrRateLimit,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { buildAskPrompt, tidyAnswer, type AskMessage } from "../lib/askAi";
+import { buildAskPrompt, buildWebAskPrompt, tidyAnswer, type AskMessage } from "../lib/askAi";
+import { GEMINI_GROUNDED_MODEL_POOL } from "../../api/_lib/geminiModels.js";
 
 /* AIタブ「AIに聞く」：Gemini の無料枠（文章だけ）。届いた分から画面に出す（ストリーミング）。
    混んでいるモデルは1時間休ませる（営業情報と同じ仕組み）。キーは今までの VITE_GEMINI_API_KEY のまま。 */
@@ -139,5 +140,75 @@ export async function askAi(params: {
     busy
       ? "いま AI が混み合っています。少し待ってから、もう一度送ってください。"
       : "AI の返事を作れませんでした。もう一度送ってください。"
+  );
+}
+
+interface GroundedResp {
+  candidates?: {
+    content?: { parts?: { text?: string }[] };
+    groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] };
+  }[];
+  error?: { message?: string };
+}
+
+/**
+ * 資料にないことを、Google 検索つきで調べて答える（「ネットで調べる」）。
+ * 無料枠で Google 検索が使えるのは gemini-2.5-flash-lite だけ（1日の回数に上限あり）。
+ * 出典（検索で見たページ）も返す。
+ */
+export async function askWeb(params: {
+  question: string;
+  history: AskMessage[];
+  subject?: string;
+  geminiApiKey: string;
+}): Promise<{ text: string; links: { title: string; url: string }[] }> {
+  const key = params.geminiApiKey.trim();
+  if (!key) throw new Error("Gemini APIキー（VITE_GEMINI_API_KEY）が未設定です。");
+  const prompt = buildWebAskPrompt(params);
+  let busy = false;
+  for (const model of GEMINI_GROUNDED_MODEL_POOL) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30_000);
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          signal: ctrl.signal,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }],
+            generationConfig: { ...buildModelGenerationConfig(model, { temperature: 0.3 }), maxOutputTokens: 800 },
+          }),
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as GroundedResp;
+      if (!res.ok) {
+        if (isQuotaOrRateLimit(res.status, data.error?.message)) {
+          markModelQuotaExhausted(model);
+          busy = true;
+        } else if (res.status >= 500) busy = true;
+        continue;
+      }
+      const cand = data.candidates?.[0];
+      const text = tidyAnswer((cand?.content?.parts ?? []).map((p) => p.text ?? "").join(""));
+      if (!text) continue;
+      const seen = new Set<string>();
+      const links = (cand?.groundingMetadata?.groundingChunks ?? [])
+        .map((c) => ({ title: String(c.web?.title ?? "").trim(), url: String(c.web?.uri ?? "") }))
+        .filter((l) => /^https:\/\//.test(l.url) && !seen.has(l.url) && seen.add(l.url))
+        .slice(0, 5);
+      return { text, links };
+    } catch {
+      busy = true;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error(
+    busy
+      ? "いまネットで調べる機能が混み合っているか、今日の回数の上限です。少し待ってから、もう一度押してください。"
+      : "ネットで調べられませんでした。もう一度押してください。"
   );
 }
