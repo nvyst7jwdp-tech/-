@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Check, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { PRODUCT_GENRES, PRODUCT_MASTER } from "../data/productMaster";
-import { getAskContext } from "../data/askAiMaterial";
+import { loadAskContext } from "../data/askAiMaterial";
 import { questionChips, type AskMessage } from "../lib/askAi";
 import { askAi } from "../services/geminiAskService";
 import { ModalPortal } from "./ModalPortal";
@@ -61,6 +61,11 @@ export default function AskAiScreen({
       endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, partial]);
 
+  // 商材を選んだら、くわしい資料を先に読み込んでおく（送ったときに待たせない）
+  useEffect(() => {
+    if (productId) void loadAskContext(productId).catch(() => undefined);
+  }, [productId]);
+
   const send = async (raw: string) => {
     const question = raw.trim();
     if (!question || busy) return;
@@ -72,10 +77,11 @@ export default function AskAiScreen({
     setBusy(true);
     setPartial("");
     try {
+      const context = productId ? await loadAskContext(productId) : undefined;
       const answer = await askAi({
         question,
         history,
-        context: productId ? getAskContext(productId) : undefined,
+        context,
         geminiApiKey: apiKey,
         onPartial: setPartial,
       });
