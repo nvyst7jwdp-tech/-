@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarCheck, ChevronDown, ChevronLeft, ChevronUp, Sparkles } from "lucide-react";
+import { BookOpen, Calculator, CalendarCheck, ChevronDown, ChevronLeft, ChevronUp } from "lucide-react";
 import { formatCheckedDate, getFieldSheet, pushRecent } from "../data/trainingField";
 import { ModalPortal } from "./ModalPortal";
-import { requestAsk } from "../lib/askRequest";
+import { requestSim } from "../lib/simRequest";
+import { hasSim } from "../data/simModels";
 
 /**
  * 1枚カンペ（現場用）。スマホ1画面に収まるよう、要点だけを出す。演出は付けない。
- * 下に「AIに聞く」「詳しく学ぶ」を固定（片手で押せる位置）。
+ * 下に「試算する」（試算できる商材だけ）「詳しく学ぶ」を固定（片手で押せる位置）。
  * body 直下に出す（下部ナビや画面切替の動きの影響を受けないように）。
  */
 export function TrainingCheatSheet({
@@ -22,6 +23,7 @@ export function TrainingCheatSheet({
   /** 「詳しく学ぶ」：その商材の10章を開く。無ければボタンを出さない */
   onLearnMore?: () => void;
 }) {
+  const canSim = hasSim(productId);
   const sheet = useMemo(() => getFieldSheet(productId), [productId]);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -139,20 +141,22 @@ export function TrainingCheatSheet({
 
         {/* 下：主なボタン（親指が届く位置に固定） */}
         <div className="shrink-0 border-t border-line bg-surface px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)]">
-          <div className={`mx-auto grid w-full max-w-md ${onLearnMore ? "grid-cols-2" : "grid-cols-1"} gap-2`}>
+          <div className={`mx-auto grid w-full max-w-md ${onLearnMore && canSim ? "grid-cols-2" : "grid-cols-1"} gap-2`}>
+            {canSim ? (
             <button
               type="button"
               onClick={() => {
-                // AIタブを開き、この商材を選んで、その商材の質問の札を先に出す
+                // シミュレーションタブを開き、この商材の試算を開く
                 const id = productId;
                 onClose();
-                requestAsk(id);
+                requestSim(id);
               }}
               className="flex min-h-[56px] [@media(max-height:700px)]:min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-control bg-surface px-1 text-[13px] font-bold text-ink shadow-card transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-              AIに聞く
+              <Calculator className="h-5 w-5" aria-hidden="true" />
+              試算する
             </button>
+            ) : null}
             {onLearnMore ? (
               <button
                 type="button"

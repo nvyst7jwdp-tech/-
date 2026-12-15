@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Home, Users, Store, CalendarDays, Mic, BookOpen, Sparkles, Menu } from "lucide-react";
+import { Home, Users, Store, CalendarDays, Mic, BookOpen, Calculator, Menu } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
   confirmResumeInterview,
@@ -16,7 +16,7 @@ const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ classN
   { id: "visit", label: "予定", icon: CalendarDays },
   { id: "recording", label: "取材", icon: Mic },
   { id: "training", label: "研修", icon: BookOpen },
-  { id: "ai", label: "AI", icon: Sparkles },
+  { id: "sim", label: "試算", icon: Calculator },
   { id: "menu", label: "メニュー", icon: Menu },
 ];
 
