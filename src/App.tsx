@@ -17,13 +17,13 @@ import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
-import { ASK_REQUEST_EVENT } from "./lib/askRequest";
+import { SIM_REQUEST_EVENT } from "./lib/simRequest";
 
 // 使用頻度が低く重い画面（研修データ・公開プレビュー）は必要になったときだけ読み込む。
 const trainingScreenLazy = createRetryableLazy(() =>
   import("./components/TrainingScreen").then((m) => ({ default: m.TrainingScreen }))
 );
-const askAiScreenLazy = createRetryableLazy(() => import("./components/AskAiScreen"));
+const simScreenLazy = createRetryableLazy(() => import("./components/SimScreen"));
 const PublicPreviewShell = lazy(() =>
   import("./components/PublicPreviewShell").then((m) => ({ default: m.PublicPreviewShell }))
 );
@@ -38,13 +38,13 @@ function ScreenFallback() {
   );
 }
 
-const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "ai", "menu"];
+const APP_TABS: AppTab[] = ["today", "customers", "stores", "visit", "recording", "training", "sim", "menu"];
 
 function readTabFromHash(): AppTab {
   if (typeof window === "undefined") return "today";
   const raw = window.location.hash.replace(/^#/, "");
-  // 前のロープレタブ（#roleplay）を開いたままの端末は、その場所に置いた AIタブにする（真っ白にしない）
-  const h = (raw === "roleplay" ? "ai" : raw) as AppTab;
+  // 前のロープレタブ（#roleplay）・AIタブ（#ai）を開いたままの端末は、その場所に置いたシミュレーションタブにする（真っ白にしない）
+  const h = (raw === "roleplay" || raw === "ai" ? "sim" : raw) as AppTab;
   return APP_TABS.includes(h) ? h : "today";
 }
 
@@ -78,18 +78,18 @@ export default function App() {
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
   const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number } | null>(null);
-  // 研修カンペの「AIに聞く」：AIタブを開き、その商材を選んだ状態へ（trainingRequest と同じ作り）
-  const [askRequest, setAskRequest] = useState<{ id: string; n: number } | null>(null);
+  // 研修カンペの「試算する」：シミュレーションタブを開き、その商材の試算を開く（trainingRequest と同じ作り）
+  const [simRequest, setSimRequest] = useState<{ id: string; n: number } | null>(null);
 
   useEffect(() => {
     const onRequest = (e: Event) => {
       const id = (e as CustomEvent<{ productId?: string }>).detail?.productId;
       if (!id) return;
-      setAskRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
-      setActiveTab("ai");
+      setSimRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+      setActiveTab("sim");
     };
-    window.addEventListener(ASK_REQUEST_EVENT, onRequest);
-    return () => window.removeEventListener(ASK_REQUEST_EVENT, onRequest);
+    window.addEventListener(SIM_REQUEST_EVENT, onRequest);
+    return () => window.removeEventListener(SIM_REQUEST_EVENT, onRequest);
   }, []);
 
   const reloadProfile = async (uid: string) => {
@@ -178,8 +178,8 @@ export default function App() {
   // 研修画面の読み込みに失敗していたら、別タブにいる間に作り直して、戻ったときに再取得する
   if (activeTab !== "training") trainingScreenLazy.resetIfFailed();
   const TrainingScreen = trainingScreenLazy.get();
-  if (activeTab !== "ai") askAiScreenLazy.resetIfFailed();
-  const AskAiScreen = askAiScreenLazy.get();
+  if (activeTab !== "sim") simScreenLazy.resetIfFailed();
+  const SimScreen = simScreenLazy.get();
 
   // 店舗詳細のカンペ「詳しく学ぶ」：研修タブを開き、その商材の10章へ
   const openTraining = (productId: string) => {
@@ -250,9 +250,9 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
           <TrainingScreen key={profile.uid} uid={profile.uid} openRequest={trainingRequest} />
         </Suspense>
-      ) : activeTab === "ai" ? (
+      ) : activeTab === "sim" ? (
         <Suspense fallback={<ScreenFallback />}>
-          <AskAiScreen key={profile.uid} openRequest={askRequest} />
+          <SimScreen key={profile.uid} openRequest={simRequest} />
         </Suspense>
       ) : activeTab === "menu" ? (
         <MenuScreen

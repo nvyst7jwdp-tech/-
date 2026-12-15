@@ -1,0 +1,46 @@
+/** シミュレーションタブの料金データを、商材を開いたときだけ読み込む */
+import { useEffect, useState } from "react";
+import type { SimModel } from "./simTypes";
+
+const LOADERS = import.meta.glob<SimModel>("./simModels/*.ts", { import: "MODEL" });
+const BY_ID: Record<string, () => Promise<SimModel>> = Object.fromEntries(
+  Object.entries(LOADERS).map(([p, l]) => [p.replace(/^.*\//, "").replace(/\.ts$/, ""), l]),
+);
+const cache = new Map<string, SimModel>();
+
+/** 試算できる商材の id */
+export const SIM_PRODUCT_IDS: string[] = Object.keys(BY_ID);
+
+export function hasSim(id: string): boolean {
+  return id in BY_ID;
+}
+
+/** 読み込み中は null、無ければ undefined */
+export function useSimModel(id: string | null): SimModel | null | undefined {
+  const [model, setModel] = useState<SimModel | null | undefined>(() => (id && hasSim(id) ? (cache.get(id) ?? null) : undefined));
+  useEffect(() => {
+    if (!id || !hasSim(id)) {
+      setModel(undefined);
+      return;
+    }
+    const hit = cache.get(id);
+    if (hit) {
+      setModel(hit);
+      return;
+    }
+    setModel(null);
+    let active = true;
+    BY_ID[id]()
+      .then((m) => {
+        cache.set(id, m);
+        if (active) setModel(m);
+      })
+      .catch(() => {
+        if (active) setModel(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  return model;
+}

@@ -1,6 +1,6 @@
 export type UserRole = "member" | "manager" | "admin";
 
-export type AppTab = "today" | "customers" | "stores" | "visit" | "recording" | "training" | "ai" | "menu";
+export type AppTab = "today" | "customers" | "stores" | "visit" | "recording" | "training" | "sim" | "menu";
 
 export interface UserProfile {
   uid: string;
