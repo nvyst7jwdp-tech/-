@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Award, BookOpen, ChevronDown, ChevronRight, Dices, Layers, Lightbulb, Search, Shuffle, Sparkles } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
-import {
-  PRODUCT_GENRES,
-  type ProductGenre,
-} from "../data/productMaster";
+import { STUDY_FIELDS } from "../data/studyFields";
 import {
   TRAINING_MATERIALS,
   TRAINING_MATERIALS_BY_ID,
@@ -24,19 +21,6 @@ import { SERVICE_TOPICS, loadPassedServices, type ServiceCategory } from "../dat
 const WORD_COUNT: Record<string, number> = {};
 for (const w of WORDS) for (const p of w.products ?? []) WORD_COUNT[p] = (WORD_COUNT[p] ?? 0) + 1;
 
-/** 勉強のジャンル → その他サービスの分野（「まず基礎」を勉強側にも出すため） */
-const GENRE_BASICS: Record<ProductGenre, ServiceCategory[]> = {
-  デリバリー: ["デリバリー"],
-  ぐるポ: ["集客・予約"],
-  USEN関連: ["回線・ネット", "お金・決済", "お店の設備"],
-  "光回線・インターネット": ["回線・ネット"],
-  エアコン: ["お店の設備"],
-  クレジットカード: ["お金・決済"],
-  電気: ["電気・ガス"],
-  "不動産・売却関連": ["人・運営"],
-  法人携帯: ["電話・携帯"],
-  その他: ["人・運営", "集客・予約"],
-};
 import { TrainingWords } from "./TrainingWords";
 import { WORDS } from "../data/trainingWords";
 import { loadTrainingMode, saveTrainingMode, type TrainingMode } from "../data/trainingField";
@@ -62,7 +46,7 @@ function TrainingStudy({
   /** 研修タブの「クイズ」で、その商材のクイズを開く */
   onOpenQuiz: (productId: string) => void;
 }) {
-  const [selectedGenre, setSelectedGenre] = useState<ProductGenre | "すべて">("すべて");
+  const [selectedGenre, setSelectedGenre] = useState<ServiceCategory | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
   // null のときは一覧（項目の選択）。選ぶとレッスン画面になり、「＜ 研修一覧」で戻る
   const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(null);
@@ -120,11 +104,11 @@ function TrainingStudy({
         mat.overview.toLowerCase().includes(q)
       );
     }).sort((a, b) => {
-      if (a.genre === b.genre) {
-        if (a.isGenreOverview && !b.isGenreOverview) return -1;
-        if (!a.isGenreOverview && b.isGenreOverview) return 1;
-      }
-      return 0;
+      // 分野の順（その他サービスと同じ）に並べ、同じ分野ではジャンルまとめを先に
+      const fa = STUDY_FIELDS.indexOf(a.genre as ServiceCategory);
+      const fb = STUDY_FIELDS.indexOf(b.genre as ServiceCategory);
+      if (fa !== fb) return (fa < 0 ? 99 : fa) - (fb < 0 ? 99 : fb);
+      return Number(!!b.isGenreOverview) - Number(!!a.isGenreOverview);
     });
   }, [selectedGenre, searchQuery]);
 
@@ -316,7 +300,7 @@ function TrainingStudy({
           />
         </div>
         <div className="flex gap-1.5 overflow-x-auto gurupo-hscroll pb-1">
-          {(["すべて", ...PRODUCT_GENRES] as const).map((genre) => {
+          {(["すべて", ...STUDY_FIELDS] as const).map((genre) => {
             const items = genre === "すべて" ? TRAINING_MATERIALS : TRAINING_MATERIALS.filter((p) => p.genre === genre);
             const done = items.filter(isPassedMaterial).length;
             const on = selectedGenre === genre;
@@ -399,10 +383,10 @@ function TrainingStudy({
 }
 
 /** 勉強タブの「まず基礎」。ジャンルを選んでいるときは開いた状態、「すべて」のときはたたんだ状態で出す */
-function StudyBasics({ uid, genre, onOpen }: { uid: string; genre: ProductGenre | "すべて"; onOpen: (id: string) => void }) {
+function StudyBasics({ uid, genre, onOpen }: { uid: string; genre: ServiceCategory | "すべて"; onOpen: (id: string) => void }) {
   const [open, setOpen] = useState(genre !== "すべて");
   const passed = useMemo(() => loadPassedServices(uid), [uid]);
-  const cats = genre === "すべて" ? null : GENRE_BASICS[genre];
+  const cats = genre === "すべて" ? null : [genre];
   const topics = cats ? SERVICE_TOPICS.filter((t) => cats.includes(t.category)) : SERVICE_TOPICS;
   if (topics.length === 0) return null;
   const done = topics.filter((t) => passed.includes(t.id)).length;
@@ -429,7 +413,7 @@ function StudyBasics({ uid, genre, onOpen }: { uid: string; genre: ProductGenre 
 
 /** ジャンルのアイコンを丸に入れたもの */
 function GenreBubble({ genre }: { genre: string }) {
-  const Icon = GENRE_ICON[genre as ProductGenre] ?? Sparkles;
+  const Icon = GENRE_ICON[genre as keyof typeof GENRE_ICON] ?? Sparkles;
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main/10 text-main" aria-hidden="true">
       <Icon className="h-5 w-5" strokeWidth={1.9} />

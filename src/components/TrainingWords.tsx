@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
-import { PRODUCT_GENRES } from "../data/productMaster";
+import { STUDY_FIELDS } from "../data/studyFields";
 import { loadStreakBest, loadWeak } from "./WordQuizRun";
 import { TRAINING_MATERIALS } from "../data/trainingMaterials";
 
@@ -242,7 +242,7 @@ export function TrainingWords({
             aria-label="商材でしぼる"
           >
             <option value="">すべての商材</option>
-            {PRODUCT_GENRES.map((g) => {
+            {STUDY_FIELDS.map((g) => {
               const items = TRAINING_MATERIALS.filter((m) => m.genre === g && !m.isGenreOverview);
               if (items.length === 0) return null;
               return (

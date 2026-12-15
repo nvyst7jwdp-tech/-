@@ -11,18 +11,21 @@ import {
   Music,
   Smartphone,
   Sparkles,
+  Users,
   Utensils,
   Wifi,
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ProductGenre } from "../data/productMaster";
+import type { ServiceCategory } from "../data/trainingServices";
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-export const GENRE_ICON: Record<ProductGenre, LucideIcon> = {
+/** ジャンル（お客さま側）と研修の分野（その他サービスと同じ8分野）の絵 */
+export const GENRE_ICON: Record<ProductGenre | ServiceCategory, LucideIcon> = {
   デリバリー: Bike,
   ぐるポ: Utensils,
   USEN関連: Music,
@@ -33,6 +36,13 @@ export const GENRE_ICON: Record<ProductGenre, LucideIcon> = {
   "不動産・売却関連": Building2,
   法人携帯: Smartphone,
   その他: Sparkles,
+  "回線・ネット": Wifi,
+  "電気・ガス": Zap,
+  "お金・決済": CreditCard,
+  "集客・予約": Utensils,
+  "お店の設備": AirVent,
+  "電話・携帯": Smartphone,
+  "人・運営": Users,
 };
 
 /** 済んだ項目の数で決まる称号。total に届いたら「殿堂入り」 */
