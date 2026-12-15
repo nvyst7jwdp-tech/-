@@ -708,15 +708,15 @@
     "id": "prod-4-6-q48",
     "chapterKind": "bundle_discount",
     "aspect": "セット割",
-    "question": "セット割のうち、BBIQが対象か公式で確認が必要なものはどれですか。",
+    "question": "UQ mobile 自宅セット割とBBIQについて、正しいのはどれですか。",
     "choices": [
-      "UQ mobile 自宅セット割",
-      "auスマートバリュー",
-      "BBIQ×QTモバイル セット割",
-      "九電グループまとめてあんしん割"
+      "BBIQも対象で、トクトクプラン2などは1,100円/月（BBIQ光電話も必要）",
+      "BBIQは対象外",
+      "BBIQ×QTモバイル セット割と同じ220円/月",
+      "九電グループまとめてあんしん割に含まれる"
     ],
     "answerIndex": 0,
-    "explanation": "UQ mobile 自宅セット割は、BBIQが対象かUQ公式で確認です。",
+    "explanation": "UQ mobile 自宅セット割もBBIQが対象で、トクトクプラン2などは1,100円/月の割引です。BBIQ光電話の契約も必要です（UQ公式・2026/12/15確認、税込）。",
     "level": 2
   },
   {
