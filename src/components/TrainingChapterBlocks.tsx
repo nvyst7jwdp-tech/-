@@ -2,7 +2,7 @@ import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Info, MessageCircle } f
 import { Fragment } from "react";
 import { KeyPointBox, renderEmphasis } from "./TrainingEmphasis";
 import { ExpandableList } from "./TrainingExpandable";
-import { pickIcon } from "./salesDeckIllust";
+import { pickIcon } from "./trainingIcons";
 import type { ProductTrainingMaterial } from "../data/trainingMaterials";
 import type {
   Block,

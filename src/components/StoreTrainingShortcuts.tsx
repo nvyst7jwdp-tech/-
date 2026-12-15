@@ -1,13 +1,12 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { ClipboardList, Presentation } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { PRODUCT_MASTER, normalizeProductName } from "../data/productMaster";
 import { fetchLatestProposedProducts } from "../services/storeProposals";
 
-// カンペと商談モードは押したときに読み込む（店舗タブの表示を重くしない）
+// カンペは押したときに読み込む（店舗タブの表示を重くしない）
 const TrainingCheatSheet = lazy(() =>
   import("./TrainingCheatSheet").then((m) => ({ default: m.TrainingCheatSheet }))
 );
-const StoreDeckOverlay = lazy(() => import("./StoreDeckOverlay").then((m) => ({ default: m.StoreDeckOverlay })));
 
 /** 商材名 → 商材ID（商材マスタにあるものだけ） */
 function idsFromNames(names: string[]): { id: string; name: string }[] {
@@ -22,7 +21,7 @@ function idsFromNames(names: string[]): { id: string; name: string }[] {
 
 /**
  * 店舗詳細に出す「提案中の商材」。最新の取材で選ばれた提案商材と、契約商材のそれぞれに
- * 「カンペ」「商談モード」のボタンを付ける。押すとその場に重ねて開く（タブは移動しない）。
+ * 「カンペ」のボタンを付ける。押すとその場に重ねて開く（タブは移動しない）。
  */
 export function StoreTrainingShortcuts({
   storeId,
@@ -37,8 +36,7 @@ export function StoreTrainingShortcuts({
   onLearnMore?: (productId: string) => void;
 }) {
   const [proposed, setProposed] = useState<string[] | null>(null);
-  const [deckIds, setDeckIds] = useState<Set<string> | null>(null);
-  const [open, setOpen] = useState<{ id: string; kind: "sheet" | "deck" } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -54,18 +52,6 @@ export function StoreTrainingShortcuts({
       active = false;
     };
   }, [storeId, uid]);
-
-  // 商談資料がある商材か（資料データは別に読み込む）
-  useEffect(() => {
-    let active = true;
-    void import("../data/salesDecks").then((m) => {
-      if (!active) return;
-      setDeckIds(new Set(PRODUCT_MASTER.filter((p) => m.getSalesDeck(p.id)).map((p) => p.id)));
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const proposedItems = idsFromNames(proposed ?? []);
   const contractItems = idsFromNames(contractProducts ?? []).filter((c) => !proposedItems.some((p) => p.id === c.id));
@@ -97,45 +83,31 @@ export function StoreTrainingShortcuts({
             </span>
             <button
               type="button"
-              onClick={() => setOpen({ id: r.id, kind: "sheet" })}
+              onClick={() => setOpen(r.id)}
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control border border-accent bg-surface px-2.5 text-[12px] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <ClipboardList className="h-4 w-4" aria-hidden="true" />
               カンペ
             </button>
-            {deckIds?.has(r.id) && (
-              <button
-                type="button"
-                onClick={() => setOpen({ id: r.id, kind: "deck" })}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control bg-main px-2.5 text-[12px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                <Presentation className="h-4 w-4" aria-hidden="true" />
-                商談モード
-              </button>
-            )}
           </li>
         ))}
       </ul>
       {open && (
         <Suspense fallback={null}>
-          {open.kind === "sheet" ? (
-            <TrainingCheatSheet
-              productId={open.id}
-              uid={uid}
-              onClose={() => setOpen(null)}
-              onLearnMore={
-                onLearnMore
-                  ? () => {
-                      const id = open.id;
-                      setOpen(null);
-                      onLearnMore(id);
-                    }
-                  : undefined
-              }
-            />
-          ) : (
-            <StoreDeckOverlay productId={open.id} onClose={() => setOpen(null)} />
-          )}
+          <TrainingCheatSheet
+            productId={open}
+            uid={uid}
+            onClose={() => setOpen(null)}
+            onLearnMore={
+              onLearnMore
+                ? () => {
+                    const id = open;
+                    setOpen(null);
+                    onLearnMore(id);
+                  }
+                : undefined
+            }
+          />
         </Suspense>
       )}
     </div>

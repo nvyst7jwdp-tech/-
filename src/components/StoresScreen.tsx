@@ -1232,7 +1232,7 @@ export function StoresScreen({
                             className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-accent bg-surface px-3 text-[12px] font-bold text-accent"
                           >
                             <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                            {trainingStoreId === activeCustomer.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}
+                            {trainingStoreId === activeCustomer.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ）"}
                           </button>
                           {trainingStoreId === activeCustomer.id && (
                             <StoreTrainingShortcuts
@@ -1366,7 +1366,7 @@ export function StoresScreen({
                                 className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-accent bg-surface px-3 text-[12px] font-bold text-accent"
                               >
                                 <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                                {trainingStoreId === store.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ・商談モード）"}
+                                {trainingStoreId === store.id ? "提案中の商材を閉じる" : "提案中の商材（カンペ）"}
                               </button>
                               {trainingStoreId === store.id && (
                                 <StoreTrainingShortcuts
