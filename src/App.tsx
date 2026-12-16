@@ -16,7 +16,14 @@ import { TodayScreen } from "./components/TodayScreen";
 import { StoresScreen } from "./components/StoresScreen";
 import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
-import { flushInterviewOutbox, refreshInterviewOutboxCount } from "./services/interviewSessionStore";
+import {
+  beginInterviewSessionState,
+  flushInterviewOutbox,
+  goToInterviewStep,
+  hasUnfinishedInterview,
+  refreshInterviewOutboxCount,
+} from "./services/interviewSessionStore";
+import type { StoreRecord } from "./services/storesService";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
 import { SIM_REQUEST_EVENT, requestSim } from "./lib/simRequest";
@@ -80,6 +87,10 @@ export default function App() {
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
   // ホームの「取材の取り込みが残っています」から来たら、取材タブの一覧を開く（取材タブから離れたら消す）
   const [recordingOpenList, setRecordingOpenList] = useState(false);
+  // ホームの「結果が入っていないアポ」で押した店（顧客タブで結果を入れる画面を開く）
+  const [customerStatusStoreId, setCustomerStatusStoreId] = useState<string | undefined>();
+  // ホームの「取り込みが残っています」で押した記録（取材タブでその記録を開く）
+  const [recordingOpenRecordId, setRecordingOpenRecordId] = useState<string | undefined>();
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
   const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number; chapterId?: string } | null>(null);
   // 研修カンペの「試算する」：シミュレーションタブを開き、その商材の試算を開く（trainingRequest と同じ作り）
@@ -144,8 +155,28 @@ export default function App() {
       setRecordingPresetStoreId(undefined);
       setRecordingStoreFilter(null);
       setRecordingOpenList(false);
+      setRecordingOpenRecordId(undefined);
     }
   }, [activeTab]);
+
+  // 顧客タブの「アポのあとの結果」で「実施」を選んだら、取材タブでこの店の取材の結果（ステップ5）を開く
+  const openApptDone = (store: StoreRecord) => {
+    if (!hasUnfinishedInterview()) {
+      const started = beginInterviewSessionState({
+        id: store.id,
+        name: store.name,
+        address: store.address,
+        appointmentDate: store.appointmentDate ?? "",
+        appointmentTime: store.appointmentTime ?? "",
+        interviewerUid: store.interviewerUid ?? "",
+        interviewerName: store.interviewerName || store.ownerName,
+        ownerUid: store.ownerUid,
+      });
+      if (started) goToInterviewStep(5);
+    }
+    // 進行中・途中の取材があるときは何も消さずに取材タブを開く（取材タブに案内が出る）
+    setActiveTab("recording");
+  };
 
   // 電波がない間に送信待ちにした取材を、アプリを開いたときと電波が戻ったときに送る
   useEffect(() => {
@@ -230,9 +261,19 @@ export default function App() {
         <TodayScreen
           profile={profile}
           onNavigateTab={setActiveTab}
+          onOpenStoreStatus={(storeId) => {
+            setCustomerStatusStoreId(storeId);
+            setActiveTab("customers");
+          }}
           onOpenImportList={() => {
             setRecordingStoreFilter(null);
             setRecordingOpenList(true);
+            setActiveTab("recording");
+          }}
+          onOpenImportRecord={(recordId) => {
+            setRecordingStoreFilter(null);
+            setRecordingOpenList(true);
+            setRecordingOpenRecordId(recordId);
             setActiveTab("recording");
           }}
           animateCards={shouldAnimateToday}
@@ -256,6 +297,9 @@ export default function App() {
           fixedSection="customers"
           onOpenStoreRecords={openStoreRecords}
           onOpenTraining={openTraining}
+          onApptDone={openApptDone}
+          openStatusStoreId={customerStatusStoreId}
+          onStatusOpened={() => setCustomerStatusStoreId(undefined)}
         />
       ) : activeTab === "stores" ? (
         <StoresScreen
@@ -274,6 +318,7 @@ export default function App() {
           storeFilter={recordingStoreFilter}
           onClearStoreFilter={() => setRecordingStoreFilter(null)}
           openList={recordingOpenList}
+          openRecordId={recordingOpenRecordId}
           startNotice={recordingStartNotice}
           onStartNoticeShown={() => setRecordingStartNotice("")}
         />

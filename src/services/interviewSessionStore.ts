@@ -1,6 +1,8 @@
 import type { UserProfile } from "../types/gurupo";
 import { normalizeProductNameList } from "../data/productMaster";
 import { isOffline, OfflineError } from "../lib/network";
+import { finishBlockReason } from "../lib/interviewFinish";
+export { finishBlockReason } from "../lib/interviewFinish";
 import {
   addOutboxJob,
   outboxJobsFor,
@@ -29,7 +31,8 @@ export interface ResumableInterviewDraft {
   sessionStore: ScheduledInterviewStore | null;
   checkedPhotos: Record<number, boolean>;
   checkedQuestions: Record<number, boolean>;
-  outcome: InterviewOutcome;
+  /** 取材の結果。最初は選んでいない（空）。選ばないと保存できない */
+  outcome: InterviewOutcome | "";
   followUpDate: string;
   followUpTime: string;
   proposedProducts: string[];
@@ -57,7 +60,8 @@ export interface InterviewSessionState {
   sessionStore: ScheduledInterviewStore | null;
   checkedPhotos: Record<number, boolean>;
   checkedQuestions: Record<number, boolean>;
-  outcome: InterviewOutcome;
+  /** 取材の結果。最初は選んでいない（空）。選ばないと保存できない */
+  outcome: InterviewOutcome | "";
   followUpDate: string;
   followUpTime: string;
   proposedProducts: string[];
@@ -95,7 +99,7 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
       sessionStore: parsed.sessionStore ?? null,
       checkedPhotos: parsed.checkedPhotos ?? {},
       checkedQuestions: parsed.checkedQuestions ?? {},
-      outcome: parsed.outcome ?? "掲載のみ",
+      outcome: parsed.outcome ?? "",
       proposedProducts: Array.isArray(parsed.proposedProducts)
         ? normalizeProductNameList(parsed.proposedProducts.map(String))
         : [],
@@ -123,7 +127,7 @@ let state: InterviewSessionState = {
   sessionStore: initialDraft?.sessionStore ?? null,
   checkedPhotos: initialDraft?.checkedPhotos ?? {},
   checkedQuestions: initialDraft?.checkedQuestions ?? {},
-  outcome: initialDraft?.outcome ?? "掲載のみ",
+  outcome: initialDraft?.outcome ?? "",
   followUpDate: initialDraft?.followUpDate ?? getLocalTodayYmd(),
   followUpTime: initialDraft?.followUpTime ?? "",
   proposedProducts: initialDraft?.proposedProducts ?? [],
@@ -269,7 +273,7 @@ export function beginInterviewSessionState(store: ScheduledInterviewStore | null
     sessionStore: store,
     checkedPhotos: {},
     checkedQuestions: {},
-    outcome: "掲載のみ",
+    outcome: "",
     followUpDate: getLocalTodayYmd(),
     followUpTime: "",
     proposedProducts: [],
@@ -396,7 +400,13 @@ export async function flushInterviewOutbox(profile: UserProfile): Promise<number
 export function finishInterviewNonBlocking(profile: UserProfile): boolean {
   if (finishInProgress || !state.isSessionActive) return false;
   const st = state.sessionStore;
-  const chosenOutcome = state.outcome;
+  // 店と結果を選んでいないときは保存しない（初期値の「掲載のみ」で保存されてしまうのを防ぐ）
+  const missing = finishBlockReason(state);
+  if (missing) {
+    setState({ errorMsg: missing });
+    return false;
+  }
+  const chosenOutcome = state.outcome as InterviewOutcome;
   const chosenProposed = state.proposedProducts;
   const chosenContract = state.contractProducts;
   const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;

@@ -98,6 +98,13 @@ check("Meet の状態を持たない", !("recordingMode" in store.getInterviewSe
 check("進行中は別の開始を止める", store.beginInterviewSessionState(null) === false);
 check("マイクを使わない", gumCalls.n === 0);
 
+// 店と結果を選ばないと保存しない
+store.updateSessionFields({ outcome: "" });
+check("結果を選ばないと保存しない", store.finishInterviewNonBlocking(profile) === false);
+await sleep(50);
+check("選ばないうちは記録ができない", recs().length === 0);
+store.updateSessionFields({ outcome: "掲載のみ", errorMsg: "" });
+
 // 二重完了
 const r1 = store.finishInterviewNonBlocking(profile);
 const r2 = store.finishInterviewNonBlocking(profile);

@@ -21,7 +21,59 @@ export function isImportPending(rec: ImportPendingLike): boolean {
   return (rec.summaryPoints ?? []).filter((s) => s.trim()).length === 0;
 }
 
+export interface ImportPendingItem {
+  id: string;
+  storeName: string;
+  /** 取材の日（YYYY-MM-DD）。なければ記録の時刻の日付 */
+  date: string;
+}
+
+/** 自分の記録のうち、取り込み前のものを新しい順に（ホームで店名を並べる用） */
+export function listImportPending(
+  records: (ImportPendingLike & { id: string; storeName?: string; interviewDate?: string; recordedAt?: string })[],
+  uid: string
+): ImportPendingItem[] {
+  return records
+    .filter((r) => r.ownerUid === uid && isImportPending(r))
+    .map((r) => ({
+      id: r.id,
+      storeName: (r.storeName ?? "").trim(),
+      date: r.interviewDate || (r.recordedAt ?? "").slice(0, 10),
+      sortKey: r.recordedAt || r.interviewDate || "",
+    }))
+    .sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
+    .map(({ id, storeName, date }) => ({ id, storeName, date }));
+}
+
 /** 自分の記録のうち、取り込み前の件数 */
 export function countImportPending(records: ImportPendingLike[], uid: string): number {
   return records.filter((r) => r.ownerUid === uid && isImportPending(r)).length;
+}
+
+export interface ImportTargetLike extends ImportPendingLike {
+  id: string;
+  storeId?: string;
+  storeName?: string;
+  recordedAt?: string;
+}
+
+/** 取り込み先の記録が、選んだ店のものか（店の id があれば id で、なければ店名で見る） */
+export function isRecordOfStore(rec: ImportTargetLike, store: { id: string; name: string }): boolean {
+  return store.id ? rec.storeId === store.id : (rec.storeName ?? "") === store.name;
+}
+
+/**
+ * 取り込み先の初期値。その店の自分の記録のうち、取り込み前でいちばん新しいもの。
+ * なければ null（新しい記録）。同じ取材の記録が2件にならないようにするため。
+ */
+export function defaultImportTargetId(
+  records: ImportTargetLike[],
+  uid: string,
+  store: { id: string; name: string } | null
+): string | null {
+  if (!store || (!store.id && !store.name)) return null;
+  const hit = records
+    .filter((r) => r.ownerUid === uid && r.status !== "uploading" && isRecordOfStore(r, store) && isImportPending(r))
+    .sort((a, b) => (b.recordedAt ?? "").localeCompare(a.recordedAt ?? ""))[0];
+  return hit ? hit.id : null;
 }
