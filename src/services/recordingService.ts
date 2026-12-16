@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   query,
@@ -405,11 +406,13 @@ export async function syncStoreOutcome(params: {
   followUpDate?: string;
   followUpTime?: string;
   contractProducts?: string[];
+  /** 取材の日（送信待ちから送るとき、取材した日を使う） */
+  interviewDate?: string;
 }): Promise<void> {
   ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, storeId, outcome, followUpDate, followUpTime, contractProducts } = params;
-  const todayYmd = getLocalTodayYmd();
+  const todayYmd = params.interviewDate || getLocalTodayYmd();
 
   if (outcome === "掲載のみ") {
     await updateDoc(doc(db, "stores", storeId), {
@@ -464,11 +467,15 @@ export async function completeInterviewOutcome(params: {
   followUpTime?: string;
   selectedProducts?: string[];
   contractProducts?: string[];
+  /** 新しく作る記録の id を先に決めておく（送り直しても同じ記録に書く。すでにあれば作り直さない） */
+  newRecordId?: string;
+  /** 取材の日（送信待ちから送るとき、取材した日を使う） */
+  interviewDate?: string;
 }): Promise<string | null> {
   ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
-  const { profile, recordingId, storeId, storeName, outcome, followUpDate, followUpTime, selectedProducts, contractProducts } = params;
-  const todayYmd = getLocalTodayYmd();
+  const { profile, recordingId, storeId, storeName, outcome, followUpDate, followUpTime, selectedProducts, contractProducts, newRecordId } = params;
+  const todayYmd = params.interviewDate || getLocalTodayYmd();
   let savedId: string | null = recordingId;
 
   if (recordingId) {
@@ -481,7 +488,7 @@ export async function completeInterviewOutcome(params: {
       ...(contractProducts ? { contractProducts } : {}),
     });
   } else {
-    const ref = await addDoc(collection(db, "recordings"), {
+    const fields = {
       title: storeName ? `${storeName} 取材` : `取材記録 ${todayYmd}`,
       ownerUid: profile.uid,
       ownerName: profile.name,
@@ -507,8 +514,17 @@ export async function completeInterviewOutcome(params: {
       outPoints: [],
       feedback: null,
       analysisError: "",
-    });
-    savedId = ref.id;
+    };
+    if (newRecordId) {
+      // 前の保存が届いていれば作り直さない（あとから取り込んだ解析を上書きしないため）
+      const ref = doc(db, "recordings", newRecordId);
+      const existing = await getDoc(ref);
+      if (!existing.exists()) await setDoc(ref, fields);
+      savedId = newRecordId;
+    } else {
+      const ref = await addDoc(collection(db, "recordings"), fields);
+      savedId = ref.id;
+    }
   }
 
   if (storeId) {
@@ -519,6 +535,7 @@ export async function completeInterviewOutcome(params: {
       followUpDate,
       followUpTime,
       contractProducts,
+      interviewDate: todayYmd,
     });
   }
   return savedId;

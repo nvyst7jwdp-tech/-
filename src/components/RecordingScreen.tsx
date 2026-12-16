@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { isTestStoreRecord } from "../lib/testStore";
 
 /** 店名でテスト店を見分ける（取材の記録には店名がある） */
@@ -108,7 +109,9 @@ import {
   confirmResumeInterview,
   discardResumeInterview,
   finishInterviewNonBlocking,
+  flushInterviewOutbox,
   getInterviewSessionState,
+  refreshInterviewOutboxCount,
   goToInterviewStep,
   hasUnfinishedInterview,
   showAppToast,
@@ -123,6 +126,7 @@ import {
   openGurupoStopShortcut,
 } from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
+import { notifyOffline, useOnline } from "../lib/network";
 import { GenreTile } from "./GenreTile";
 import {
   SOURCE_SECTION_LABEL,
@@ -201,12 +205,9 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
  * 保存を終えてから出す。保存の途中でショートカットへ移ると、端末の都合で保存が止まるおそれがあるため。
  * ショートカット「ぐるポ取材停止」でボイスメモを開く。録音は利用者がボイスメモで止め、文字起こしをコピーして戻る。
  */
-function VoiceMemoStopPrompt({ onDone, autoCalled = false }: { onDone: () => void; autoCalled?: boolean }) {
-  // 「取材を完了して保存」を押したときにショートカットを自動で呼んでいれば、最初から確かめる案内を出す
-  const [asked, setAsked] = useState(autoCalled);
-  useEffect(() => {
-    if (autoCalled) setAsked(true);
-  }, [autoCalled]);
+function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
+  // 取材を保存したあとに出す。ボイスメモは自動では開かず、このボタンで開く
+  const [asked, setAsked] = useState(false);
   return (
     <section
       data-gurupo-voicememo-stop="gurupo-voicememo-stop"
@@ -426,8 +427,13 @@ export function RecordingScreen({
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
-  // 「取材を完了して保存」でショートカット「ぐるポ取材停止」を自動で呼んだか（iPhone / iPad のみ true）
-  const [stopAutoCalled, setStopAutoCalled] = useState(false);
+  const online = useOnline();
+  // 送信待ちの件数を数え直す（送るのは App が、開いたときと電波が戻ったときに行う）
+  useEffect(() => {
+    refreshInterviewOutboxCount(profile.uid);
+  }, [profile.uid]);
+  // 「中断して戻る」「破棄する」の確認（取り消せないので、押す前に確かめる）
+  const [confirmKind, setConfirmKind] = useState<"cancel" | "discard" | null>(null);
   const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
   const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
   /** Claude の取り込み画面を開く（店舗と取り込み先の記録が分かっていれば選択済みにする） */
@@ -583,7 +589,13 @@ export function RecordingScreen({
   useEffect(() => {
     if (!finishedRecord) return;
     clearFinishedRecord();
+    // 保存できた（または送信待ちにした）あとで、次の店の提案と予定の読み直しをする
+    if (finishedRecord.storeId) proposeNextAfter(finishedRecord.storeId);
+    void reloadAppts();
+    // ボイスメモは自動では開かず、案内のボタンで開く
     if (isAppleMobileDevice()) setStopPromptOpen(true);
+    // 送信待ち（まだ保存されていない）や店のない記録は、取り込みを開かない
+    if (finishedRecord.queued || !finishedRecord.storeName) return;
     setSelectedDetailId(null);
     setManusImportStore({ id: finishedRecord.storeId, name: finishedRecord.storeName });
     setManusImportRecordId(finishedRecord.recordId);
@@ -849,11 +861,7 @@ export function RecordingScreen({
 
   const stopPrompt = stopPromptOpen ? (
     <VoiceMemoStopPrompt
-      autoCalled={stopAutoCalled}
-      onDone={() => {
-        setStopPromptOpen(false);
-        setStopAutoCalled(false);
-      }}
+      onDone={() => setStopPromptOpen(false)}
     />
   ) : null;
 
@@ -915,6 +923,45 @@ export function RecordingScreen({
     </div>
   ) : null;
 
+  const resumeDraft = session.pendingResume;
+  const confirmDialog =
+    confirmKind === "cancel" ? (
+      <ConfirmDialog
+        title="取材を中断しますか？"
+        cancelLabel="取材を続ける"
+        confirmLabel="中断する"
+        danger
+        onCancel={() => setConfirmKind(null)}
+        onConfirm={() => {
+          setConfirmKind(null);
+          cancelInterviewSessionState();
+        }}
+      >
+        <p>
+          {session.sessionStore ? `「${session.sessionStore.name}」の` : ""}
+          取材を保存せずに終わります。ここまでのチェックと選んだ結果は残りません。
+        </p>
+        <p>ボイスメモの録音は止まりません。録音を止めるときはボイスメモで止めてください。</p>
+      </ConfirmDialog>
+    ) : confirmKind === "discard" ? (
+      <ConfirmDialog
+        title="途中の取材を破棄しますか？"
+        cancelLabel="残す"
+        confirmLabel="破棄する"
+        danger
+        onCancel={() => setConfirmKind(null)}
+        onConfirm={() => {
+          setConfirmKind(null);
+          discardResumeInterview();
+        }}
+      >
+        <p>
+          {resumeDraft?.sessionStore ? `「${resumeDraft.sessionStore.name}」の` : ""}
+          途中の取材（ステップ{resumeDraft?.activeStep ?? 1}まで）を消します。元に戻せません。
+        </p>
+      </ConfirmDialog>
+    ) : null;
+
   // 1. 取材進行画面（固定5ステップ：取材一覧へ切り替えても状態保持）
   if (session.isSessionActive && sessionViewMode === "flow") {
     const st = session.sessionStore;
@@ -926,6 +973,7 @@ export function RecordingScreen({
 
     return (
       <div className="space-y-4">
+        {confirmDialog}
         {/* 取材中のバー（白地）：脈動する赤い点・店名・経過時間（録音そのものはボイスメモで行う） */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-ink shadow-card">
@@ -949,7 +997,7 @@ export function RecordingScreen({
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => cancelInterviewSessionState()}
+              onClick={() => setConfirmKind("cancel")}
               data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
               className="min-h-[44px] rounded-control border border-line bg-surface px-3 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
             >
@@ -1403,6 +1451,16 @@ export function RecordingScreen({
             </div>
             )}
 
+            {session.saveFailed && session.errorMsg && (
+              <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-xs font-medium text-error-text">
+                {session.errorMsg}
+              </p>
+            )}
+            {session.finishInProgress && (
+              <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-xs font-medium text-sub">
+                保存しています。終わるまでこの画面のままお待ちください。
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1415,18 +1473,19 @@ export function RecordingScreen({
                 type="button"
                 disabled={session.finishInProgress}
                 onClick={() => {
-                  const finishedId = session.sessionStore?.id || startedStoreId;
-                  // 二重タップの2回目は無視する（録音が2件できるのを防ぐ。gurupo-inapprec2）
-                  if (!finishInterviewNonBlocking(profile)) return;
-                  if (finishedId) proposeNextAfter(finishedId);
-                  void reloadAppts();
-                  // ボイスメモを開くショートカットを、押した流れの中で同期に呼ぶ（録音は利用者がボイスメモで止める）
-                  //（await や setTimeout の後では iOS が開かないことがある）。iPhone・iPad 以外は何も開かず false
-                  setStopAutoCalled(openGurupoStopShortcut());
+                  // 二重タップの2回目は無視する（記録が2件できるのを防ぐ。gurupo-inapprec2）
+                  // 保存できたかは finishedRecord で受ける（ボイスメモはそのあとの案内のボタンで開く）
+                  finishInterviewNonBlocking(profile);
                 }}
-                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
+                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] disabled:opacity-60"
               >
-                <span>取材を完了して保存</span>
+                <span>
+                  {session.finishInProgress
+                    ? "保存しています…"
+                    : session.saveFailed
+                      ? "もう一度保存"
+                      : "取材を完了して保存"}
+                </span>
               </button>
             </div>
           </section>
@@ -1707,8 +1766,19 @@ export function RecordingScreen({
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
+              {/* 取り込み前で採点のない記録は、仮の点数を出さずに「未解析」とだけ出す */}
+              {selectedDetail.scoreCard == null && isImportPending(selectedDetail) && (
+                <section className={`${Q_CARD} p-4`} aria-label="取材パフォーマンス採点">
+                  <p className={qPill("accent")}>取材パフォーマンス採点</p>
+                  <p className="mt-2 flex items-center gap-2">
+                    <span className="shrink-0 whitespace-nowrap rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-sub">未解析</span>
+                    <span className="text-xs font-medium text-sub">文字起こしを Claude で解析して取り込むと、採点が出ます。</span>
+                  </p>
+                </section>
+              )}
               {/* 取材採点カード（Claude で取り込んだ記録は、Claude が採点したときだけ出す） */}
-              {(selectedDetail.analysisSource !== "manus" || selectedDetail.scoreCard) && (
+              {(selectedDetail.analysisSource !== "manus" || selectedDetail.scoreCard) &&
+                !(selectedDetail.scoreCard == null && isImportPending(selectedDetail)) && (
               <section className={`${Q_CARD} p-4`}>
                 <QDecor tone="accent" icon={ListChecks} />
                 <div className="flex items-center justify-between gap-3">
@@ -2474,6 +2544,7 @@ export function RecordingScreen({
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       {sessionTopBanner}
         {storeFilter && (
           <div className="sticky -top-2 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
@@ -2515,8 +2586,8 @@ export function RecordingScreen({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => discardResumeInterview()}
-              className="min-h-[40px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
+              onClick={() => setConfirmKind("discard")}
+              className="min-h-[52px] rounded-control border border-line bg-surface text-sm font-semibold text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
             >
               破棄する
             </button>
@@ -2527,7 +2598,7 @@ export function RecordingScreen({
                 if (id) rememberStartedInterview(id, getLocalTodayYmd(), profile.uid);
                 confirmResumeInterview();
               }}
-              className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+              className="min-h-[52px] rounded-control bg-main text-sm font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               再開する
             </button>
@@ -2544,6 +2615,26 @@ export function RecordingScreen({
         </p>
       )}
       {stopPrompt}
+      {session.outboxCount > 0 && (
+        <div role="status" className="flex items-center gap-2 rounded-card bg-warning-soft px-3.5 py-2 text-warning-text">
+          <p className="min-w-0 flex-1 text-xs font-medium">
+            送信待ちの取材が{session.outboxCount}件あります。電波が戻ると自動で保存します。
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (!online) {
+                notifyOffline();
+                return;
+              }
+              void flushInterviewOutbox(profile);
+            }}
+            className="min-h-[44px] shrink-0 rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+          >
+            今送る
+          </button>
+        </div>
+      )}
       {displayStatus && (
         <p className="rounded-card border border-success/40 bg-success-soft px-3.5 py-2.5 text-xs font-semibold text-success-text">
           {displayStatus}
