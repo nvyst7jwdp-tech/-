@@ -1,7 +1,8 @@
 // 顧客の詳しい画面の「訪問の結果を残す」：会えた・不在・また来て・断られた（理由）を押し、次の連絡の日を決めて残す。
 // 次の連絡はホームのタスクに出る。記録は足すだけで、あとから書き換えない。
 import { useEffect, useState } from "react";
-import { CalendarClock, DoorClosed, History, UserCheck, XCircle, type LucideIcon } from "lucide-react";
+import { CalendarClock, DoorClosed, History, Send, UserCheck, XCircle, type LucideIcon } from "lucide-react";
+import { VisitMessageSheet } from "./VisitMessageSheet";
 import {
   DECLINE_REASONS,
   NEXT_OPTIONS,
@@ -39,6 +40,9 @@ export function VisitLogCard({
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  // 残したばかりの結果（「お店への連絡文を作る」に使う）と、連絡文を開いている結果
+  const [justSaved, setJustSaved] = useState<VisitLog | null>(null);
+  const [messageFor, setMessageFor] = useState<VisitLog | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -57,6 +61,7 @@ export function VisitLogCard({
     setReason("");
     setMsg("");
     setErr("");
+    setJustSaved(null);
   };
 
   const save = async () => {
@@ -70,6 +75,7 @@ export function VisitLogCard({
     try {
       const log = await addVisitLog(profile, { storeId, storeName, storePhone, result, reason: result === "断られた" ? reason : undefined, memo, nextDays });
       setLogs((prev) => [log, ...(prev ?? [])]);
+      setJustSaved(log);
       setMsg(log.nextDate ? `残しました。次の連絡は ${monthDay(log.nextDate)}（ホームのタスクに出ます）` : "残しました");
       setResult(null);
       setMemo("");
@@ -192,6 +198,17 @@ export function VisitLogCard({
           {msg}
         </p>
       )}
+      {justSaved && (
+        <button
+          type="button"
+          onClick={() => setMessageFor(justSaved)}
+          className={`mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-[14px] text-main-text active:bg-surface-2 ${TAP}`}
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          お店への連絡文を作る
+        </button>
+      )}
+      {messageFor && <VisitMessageSheet log={messageFor} accountName={profile.name} onClose={() => setMessageFor(null)} />}
 
       {logs && logs.length > 0 && (
         <div className="mt-3 border-t border-line pt-2">
@@ -201,15 +218,28 @@ export function VisitLogCard({
           </p>
           <ul className="mt-1 divide-y divide-line">
             {logs.slice(0, 4).map((l) => (
-              <li key={l.id} className="py-1.5 text-[12px] leading-snug">
-                <span className="text-ink">
-                  {monthDay(l.date)} {l.result}
-                  {l.reason ? `（${l.reason}）` : ""}
+              <li key={l.id} className="flex items-center gap-2 py-1.5 text-[12px] leading-snug">
+                <span className="min-w-0 flex-1">
+                  <span className="text-ink">
+                    {monthDay(l.date)} {l.result}
+                    {l.reason ? `（${l.reason}）` : ""}
+                  </span>
+                  <span className="text-sub">
+                    {l.nextDate ? `・次 ${monthDay(l.nextDate)}` : ""}・{l.ownerName}
+                  </span>
+                  {l.memo && <span className="block text-sub">{l.memo}</span>}
                 </span>
-                <span className="text-sub">
-                  {l.nextDate ? `・次 ${monthDay(l.nextDate)}` : ""}・{l.ownerName}
-                </span>
-                {l.memo && <span className="block text-sub">{l.memo}</span>}
+                {l.ownerUid === profile.uid && (
+                  <button
+                    type="button"
+                    onClick={() => setMessageFor(l)}
+                    aria-label={`${monthDay(l.date)}の訪問の連絡文を作る`}
+                    className={`flex min-h-11 shrink-0 items-center gap-1 rounded-control px-2 text-[12px] text-main-text active:bg-surface-2 ${TAP}`}
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    連絡文
+                  </button>
+                )}
               </li>
             ))}
           </ul>
