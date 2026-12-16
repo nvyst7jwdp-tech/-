@@ -19,6 +19,7 @@ import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { normalizeProductNameList } from "../data/productMaster";
 import { canCopyForStatus, isHandlingActive } from "../lib/contactHandling";
 import { MEMO_MAX_COUNT, MEMO_MAX_LENGTH, newMemoId, normalizeMemos, type StoreMemo } from "../lib/storeMemo";
+import { ensureOnline } from "../lib/network";
 
 export interface StoreRecord {
   id: string;
@@ -225,6 +226,7 @@ export async function createStore(
   },
   mapsApiKey: string
 ): Promise<StoreRecord> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   let lat = input.lat ?? null;
   let lng = input.lng ?? null;
@@ -347,6 +349,7 @@ export async function updateStoreStatus(
     contractProducts?: string[];
   }
 ): Promise<void> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   await updateDoc(doc(db, "stores", storeId), {
     status: patch.status,
@@ -415,6 +418,7 @@ export async function appendStoreMemo(
   rawText: string,
   currentCount: number
 ): Promise<StoreMemo> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const text = rawText.trim();
   if (!text) throw new Error("メモが空です。");
@@ -433,11 +437,13 @@ export async function appendStoreMemo(
 
 /** メモを1件消す。保存されている通りの内容を渡す（arrayRemove は内容の完全一致で消す）。 */
 export async function deleteStoreMemo(storeId: string, memo: StoreMemo): Promise<void> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   await updateDoc(doc(db, "stores", storeId), { memos: arrayRemove(memo) });
 }
 
 export async function deleteStore(storeId: string): Promise<void> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   await deleteDoc(doc(db, "stores", storeId));
 }

@@ -12,6 +12,7 @@ import { db } from "../lib/firebase";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
+import { ensureOnline } from "../lib/network";
 
 export { normalizeEventDate };
 
@@ -136,6 +137,7 @@ export async function createManualVisitSchedule(
   profile: UserProfile,
   input: { storeName: string; purpose: string; date: string; time: string }
 ): Promise<CalendarVisitEvent> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const payload = {
     storeName: input.storeName.trim(),
@@ -163,6 +165,7 @@ export async function createManualVisitSchedule(
 }
 
 export async function deleteManualVisitSchedule(eventId: string): Promise<void> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const docId = eventId.replace(/^sch-/, "");
   await deleteDoc(doc(db, "schedules", docId));
@@ -172,6 +175,7 @@ export async function updateVisitScheduleEvent(
   event: CalendarVisitEvent,
   updates: { date: string; time: string; purpose?: string }
 ): Promise<void> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   if (event.source === "store_appt" && event.storeId) {
     await updateDoc(doc(db, "stores", event.storeId), {

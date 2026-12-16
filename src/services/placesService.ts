@@ -1,6 +1,7 @@
 import { loadGoogleMapsScript, type PlaceCandidatePin } from "../components/CustomerMap";
 import type { PlaceSalesDetails } from "./geminiSalesService";
 import { cellQuery, initialCells, rectAround, searchAdaptive, type Rect } from "../lib/placeGrid";
+import { isOffline, notifyOffline } from "../lib/network";
 
 export const RESTAURANT_GENRES = [
   "すべて",
@@ -702,6 +703,10 @@ export async function searchMultiSourceStoreCandidates(
   queryText: string,
   mapsApiKey?: string
 ): Promise<ExternalStoreCandidate[]> {
+  if (isOffline()) {
+    notifyOffline();
+    return [];
+  }
   const q = queryText.trim();
   if (!q) return [];
 

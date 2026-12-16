@@ -22,6 +22,7 @@ import {
 import { auth, db, googleProvider } from "../lib/firebase";
 import type { InviteRecord, UserProfile } from "../types/gurupo";
 import { forgetUserNames } from "./userNameDirectory";
+import { ensureOnline } from "../lib/network";
 
 function requireClients() {
   if (!auth || !db) {
@@ -192,12 +193,14 @@ export async function updateMemberAccess(
   targetUid: string,
   patch: Partial<Pick<UserProfile, "approved" | "active" | "role">>
 ): Promise<void> {
+  ensureOnline();
   const { db } = requireClients();
   await updateDoc(doc(db, "users", targetUid), patch);
 }
 
 /** メンバーの名前を変える（管理者が使う。予定などの表示は今の名前に置き換わる。記録は書き換えない） */
 export async function updateMemberName(targetUid: string, name: string): Promise<void> {
+  ensureOnline();
   const { db } = requireClients();
   const clean = name.replace(/\s+/g, " ").trim().slice(0, 40);
   if (!clean) throw new Error("名前を入れてください");
@@ -217,6 +220,7 @@ export async function createInvite(
   expiresInDays = 14,
   maxUses: number | null = 20
 ): Promise<InviteRecord> {
+  ensureOnline();
   const { db } = requireClients();
   const code = generateRandomCode(8);
   const record: InviteRecord = {
@@ -234,6 +238,7 @@ export async function createInvite(
 }
 
 export async function revokeInvite(code: string): Promise<void> {
+  ensureOnline();
   const { db } = requireClients();
   await updateDoc(doc(db, "invites", code), { revoked: true });
 }

@@ -6,6 +6,7 @@ import {
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
 import { limitSentences, tidyAngle, tidyHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { ensureOnline } from "../lib/network";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
 
@@ -87,6 +88,7 @@ export async function generateSalesInsight(params: {
   geminiApiKey: string;
   material?: SalesMaterial;
 }): Promise<SalesInsightResult> {
+  ensureOnline();
   const { details, geminiApiKey, material = {} } = params;
   const key = geminiApiKey.trim();
   if (!key) {

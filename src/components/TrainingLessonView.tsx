@@ -799,7 +799,7 @@ function LessonBody({
           type="button"
           onClick={goNext}
           aria-label={chapters[activeIdx + 1] ? `次の章へ、${activeIdx + 2} ${chapters[activeIdx + 1].shortLabel}` : "次へ進む"}
-          className="group fixed right-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px)] z-30 flex h-12 w-11 items-center justify-end bg-transparent active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+          className="group fixed right-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px+var(--gurupo-update-h,0px))] z-30 flex h-12 w-11 items-center justify-end bg-transparent active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
         >
           <span className="flex h-12 w-[26px] items-center justify-center rounded-l-[12px] bg-main text-on-main shadow-[-2px_2px_8px_rgba(16,24,40,0.22)] group-hover:bg-main-text">
             <ChevronDown className="h-6 w-6 shrink-0" strokeWidth={2.4} />
@@ -815,7 +815,7 @@ function LessonBody({
           onClick={() => setPracticeOpen(true)}
           aria-expanded={false}
           aria-label={`実践チェックを開く、${checkTotal}件中${checkDone}件済み`}
-          className="fixed top-[38%] right-0 z-30 flex w-12 flex-col items-end bg-transparent active:opacity-80"
+          className="fixed top-[min(38%,calc(100%-60px-max(env(safe-area-inset-bottom),8px)-var(--gurupo-update-h,0px)-130px))] right-0 z-30 flex w-12 flex-col items-end bg-transparent active:opacity-80"
         >
           <span className="flex w-[26px] flex-col items-center gap-1.5 rounded-l-[12px] bg-ink py-2.5 text-white shadow-[-2px_2px_8px_rgba(42,31,23,0.25)]">
             <Clipboard className="h-4 w-4 shrink-0" />
