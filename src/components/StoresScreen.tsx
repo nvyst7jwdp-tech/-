@@ -151,6 +151,8 @@ export function StoresScreen({
   fixedSection,
   onOpenStoreRecords,
   onOpenTraining,
+  openStatusStoreId,
+  onStatusOpened,
 }: {
   profile: UserProfile;
   onNavigateTab: (tab: AppTab) => void;
@@ -159,6 +161,10 @@ export function StoresScreen({
   fixedSection?: "customers" | "prospects";
   /** 「訪問記録」：その店舗の取材記録を開く（取材タブを店舗で絞り込んで表示） */
   onOpenStoreRecords?: (store: { id: string; name: string }) => void;
+  /** ホームの「結果が入っていないアポ」から来たとき、この店を選んで結果（ステータス）を入れる画面を開く */
+  openStatusStoreId?: string;
+  /** 上の画面を開いたら呼ぶ（同じ店で二度開かない） */
+  onStatusOpened?: () => void;
 }) {
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "";
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY ?? "";
@@ -1039,6 +1045,17 @@ export function StoresScreen({
       />
     );
   };
+
+  // ホームの「結果が入っていないアポ」から来たら、読み込み後にその店を選んで結果を入れる画面を開く
+  useEffect(() => {
+    if (!openStatusStoreId || loading) return;
+    const target = stores.find((s) => s.id === openStatusStoreId);
+    onStatusOpened?.();
+    if (!target) return;
+    setSelectedListStoreId(target.id);
+    openEditor(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openStatusStoreId, loading, stores]);
 
   const openEditor = (store: StoreRecord) => {
     if (!canChangeStatus(store)) return;

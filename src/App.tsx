@@ -80,6 +80,8 @@ export default function App() {
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
   // ホームの「取材の取り込みが残っています」から来たら、取材タブの一覧を開く（取材タブから離れたら消す）
   const [recordingOpenList, setRecordingOpenList] = useState(false);
+  // ホームの「結果が入っていないアポ」で押した店（顧客タブで結果を入れる画面を開く）
+  const [customerStatusStoreId, setCustomerStatusStoreId] = useState<string | undefined>();
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
   const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number; chapterId?: string } | null>(null);
   // 研修カンペの「試算する」：シミュレーションタブを開き、その商材の試算を開く（trainingRequest と同じ作り）
@@ -230,6 +232,10 @@ export default function App() {
         <TodayScreen
           profile={profile}
           onNavigateTab={setActiveTab}
+          onOpenStoreStatus={(storeId) => {
+            setCustomerStatusStoreId(storeId);
+            setActiveTab("customers");
+          }}
           onOpenImportList={() => {
             setRecordingStoreFilter(null);
             setRecordingOpenList(true);
@@ -256,6 +262,8 @@ export default function App() {
           fixedSection="customers"
           onOpenStoreRecords={openStoreRecords}
           onOpenTraining={openTraining}
+          openStatusStoreId={customerStatusStoreId}
+          onStatusOpened={() => setCustomerStatusStoreId(undefined)}
         />
       ) : activeTab === "stores" ? (
         <StoresScreen
