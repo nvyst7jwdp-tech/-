@@ -16,6 +16,7 @@ import { TodayScreen } from "./components/TodayScreen";
 import { StoresScreen } from "./components/StoresScreen";
 import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
+import { flushInterviewOutbox, refreshInterviewOutboxCount } from "./services/interviewSessionStore";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
 import { SIM_REQUEST_EVENT, requestSim } from "./lib/simRequest";
@@ -145,6 +146,17 @@ export default function App() {
       setRecordingOpenList(false);
     }
   }, [activeTab]);
+
+  // 電波がない間に送信待ちにした取材を、アプリを開いたときと電波が戻ったときに送る
+  useEffect(() => {
+    if (!profile?.approved || !profile.active) return;
+    const me = profile;
+    refreshInterviewOutboxCount(me.uid);
+    const send = () => void flushInterviewOutbox(me);
+    send();
+    window.addEventListener("online", send);
+    return () => window.removeEventListener("online", send);
+  }, [profile]);
 
   useEffect(() => {
     const onHashChange = () => setActiveTab(readTabFromHash());
