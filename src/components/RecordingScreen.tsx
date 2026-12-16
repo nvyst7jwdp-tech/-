@@ -46,6 +46,8 @@ import {
   MapPin,
 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { isFollowUpOverdue, to100 } from "../lib/score100";
+import { canFixRecordStore, isStoreMissing } from "../lib/recordStore";
 import type { UserProfile } from "../types/gurupo";
 import {
   computeFallbackScoreCard,
@@ -53,6 +55,7 @@ import {
   fetchScheduledInterviews,
   getLocalTodayYmd,
   getLocalNowHm,
+  setRecordingStore,
   subscribeRecordings,
   updateRecordingTasks,
   type InterviewOutcome,
@@ -100,6 +103,7 @@ import {
   searchMultiSourceStoreCandidates,
   type ExternalStoreCandidate,
 } from "../services/placesService";
+import { timeLabel } from "../lib/scheduleMerge";
 import {
   beginInterviewSessionState,
   BLOCKED_START_ACTIVE_MESSAGE,
@@ -123,6 +127,9 @@ import {
 import {
   GURUPO_STOP_SHORTCUT_NAME,
   isAppleMobileDevice,
+  isRecordShortcutSetupDone,
+  isShortcutGuideForcedOpen,
+  subscribeShortcutGuide,
   openGurupoRecordShortcut,
   openGurupoStopShortcut,
 } from "../lib/externalRecorder";
@@ -166,37 +173,62 @@ function startVoiceMemoRecording(): void {
   );
 }
 
-/** 取材中の録音の案内。録音はボイスメモだけで行う（gurupo-voicememo） */
+/**
+ * 取材中の録音の案内。録音はボイスメモだけで行う（gurupo-voicememo）。
+ * 台本（トークスクリプト）が最初の画面に入るよう、いつもは1行にたたみ、「くわしく」で開く。
+ * ショートカットを開けなかったとき（案内を強く出すとき）だけ自分で開く。
+ */
 function VoiceMemoGuide({ step }: { step: InterviewStep }) {
   const apple = isAppleMobileDevice();
-  // 最初のステップだけ少し詳しく出す
   const first = step === 1;
+  const [open, setOpen] = useState(() => isShortcutGuideForcedOpen());
+  useEffect(() => {
+    return subscribeShortcutGuide(() => {
+      if (isShortcutGuideForcedOpen()) setOpen(true);
+    });
+  }, []);
+  const needsSetup = apple && !isRecordShortcutSetupDone();
   return (
     <section
       data-gurupo-voicememo="gurupo-voicememo"
-      className={`${Q_CARD} space-y-2 p-3.5`}
+      className="rounded-card bg-surface shadow-card"
     >
-      <QDecor tone="main" icon={Mic} />
-      <p className={qPill("main")}>
-        <Mic className="h-3.5 w-3.5" />
-        <span>録音はボイスメモで</span>
-      </p>
-      <p className="text-xs font-medium text-sub">
-        {first
-          ? "取材の開始と同時にボイスメモの録音を始めています。ステップ5（今後について）が終わるまで止めないでください。録音が始まっていなければ、下のボタンで始めてください。"
-          : "ボイスメモの録音は、ステップ5（今後について）が終わるまで続けてください。"}
-      </p>
-      {apple ? (
-        <button
-          type="button"
-          onClick={startVoiceMemoRecording}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-main-soft"
-        >
-          <Mic className="h-4 w-4 text-main-text" />
-          <span>録音が始まっていないときはこちら</span>
-        </button>
-      ) : null}
-      {apple && first ? <ShortcutSetupGuide variant="session" /> : null}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-[44px] w-full items-center gap-2 px-3.5 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+      >
+        <Mic className="h-4 w-4 shrink-0 text-main-text" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-xs font-medium text-ink">
+          録音はボイスメモで。ステップ5まで止めない
+          {needsSetup && <span className="ml-1.5 rounded-badge bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-text">ショートカット未設定</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-sub">
+          {open ? "たたむ" : "くわしく"}
+          <ChevronDown className={`h-3.5 w-3.5 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        </span>
+      </button>
+      {open && (
+        <div className="space-y-2 border-t border-line px-3.5 pb-3.5 pt-2.5">
+          <p className="text-xs font-medium text-sub">
+            {first
+              ? "取材の開始と同時にボイスメモの録音を始めています。ステップ5（今後について）が終わるまで止めないでください。録音が始まっていなければ、下のボタンで始めてください。"
+              : "ボイスメモの録音は、ステップ5（今後について）が終わるまで続けてください。"}
+          </p>
+          {apple ? (
+            <button
+              type="button"
+              onClick={startVoiceMemoRecording}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-main-soft"
+            >
+              <Mic className="h-4 w-4 text-main-text" />
+              <span>録音が始まっていないときはこちら</span>
+            </button>
+          ) : null}
+          {apple ? <ShortcutSetupGuide variant="session" /> : null}
+        </div>
+      )}
     </section>
   );
 }
@@ -415,11 +447,20 @@ function ScoreRing({ score, max, size = 48 }: { score: number; max: number; size
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-sm font-semibold tabular-nums text-ink">{score}</span>
-        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/{max}</span>
+        <span className="text-sm font-semibold tabular-nums text-ink">{to100(score, max)}</span>
+        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/100</span>
       </span>
     </span>
   );
+}
+
+/** 取材一覧のカードの種類・出どころの1行（「インタビュー・文字起こし・Claudeで取り込み済み」など） */
+function recordKindLine(rec: Pick<RecordingRecord, "recordingType" | "source" | "analysisSource">): string {
+  const parts = [rec.recordingType === "interview" ? "インタビュー" : "全体"];
+  if (rec.source === "transcript") parts.push("文字起こし");
+  if (rec.source === "bot") parts.push("以前のMeet録音");
+  if (rec.analysisSource === "manus") parts.push("Claudeで取り込み済み");
+  return parts.join("・");
 }
 
 function StoreNameLine({ name, className = "" }: { name: string; className?: string }) {
@@ -433,7 +474,7 @@ function StoreNameLine({ name, className = "" }: { name: string; className?: str
       </p>
     );
   }
-  return <p className={`text-sm font-semibold text-ink ${className}`}>{name}</p>;
+  return <p className={`break-words text-sm font-semibold text-ink ${className}`}>{name}</p>;
 }
 
 export function RecordingScreen({
@@ -464,6 +505,9 @@ export function RecordingScreen({
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(openRecordId ?? null);
+  // 店舗未設定の記録で選び直す店（詳しい画面だけで使う）
+  const [fixStoreId, setFixStoreId] = useState("");
+  const [fixingStore, setFixingStore] = useState(false);
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
@@ -704,6 +748,11 @@ export function RecordingScreen({
       dedupedStoreList.items.filter((s) => scheduledIdSet.has(s.id) && matchesStoreSearch(s)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dedupedStoreList, scheduledIdSet, searchLower]
+  );
+  // 「予定◯件」と「取材予定」のタブは同じ数（重なりをまとめた取材予定の件数。検索ではしぼらない）
+  const scheduledCount = useMemo(
+    () => dedupedStoreList.items.filter((s) => scheduledIdSet.has(s.id)).length,
+    [dedupedStoreList, scheduledIdSet]
   );
   const filteredOtherCustomers = useMemo(
     () =>
@@ -1045,7 +1094,7 @@ export function RecordingScreen({
                 <span aria-hidden="true" className="gurupo-rec-pulse h-2 w-2 rounded-full bg-red-500" />
                 <span>取材中（ボイスメモで録音）</span>
               </p>
-              <h1 className="truncate text-base font-semibold">
+              <h1 className="line-clamp-2 break-words text-base font-semibold leading-snug">
                 {st ? st.name : "取材セッション"}
               </h1>
             </div>
@@ -1733,6 +1782,68 @@ export function RecordingScreen({
             )}
           </div>
 
+          {isStoreMissing(selectedDetail) && (
+            <div className="mt-3 space-y-2 rounded-control bg-error-soft p-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-error-text">
+                <Store className="h-4 w-4" />
+                店舗未設定
+              </p>
+              {canFixRecordStore(selectedDetail, profile) ? (
+                <>
+                  <p className="text-xs font-medium text-error-text">
+                    この記録には店が入っていません。取材した店を選ぶと、この記録に店を付けます（まとめや文字起こしは変えません）。
+                  </p>
+                  <label htmlFor="fix-record-store" className="sr-only">取材した店舗</label>
+                  <select
+                    id="fix-record-store"
+                    value={fixStoreId}
+                    onChange={(e) => setFixStoreId(e.target.value)}
+                    className="min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="">店舗を選んでください</option>
+                    {scheduledStores.length > 0 && (
+                      <optgroup label="取材の予定">
+                        {scheduledStores.map((st) => (
+                          <option key={st.id} value={st.id}>{st.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {otherCustomerStores.length > 0 && (
+                      <optgroup label="ほかの顧客">
+                        {otherCustomerStores.map((st) => (
+                          <option key={st.id} value={st.id}>{st.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!fixStoreId || fixingStore}
+                    onClick={async () => {
+                      const picked = [...scheduledStores, ...otherCustomerStores].find((st) => st.id === fixStoreId);
+                      if (!picked) return;
+                      setFixingStore(true);
+                      try {
+                        await setRecordingStore({ id: selectedDetail.id, title: selectedDetail.title }, { id: picked.id, name: picked.name });
+                        setFixStoreId("");
+                        showAppToast(`この記録を「${picked.name}」の取材にしました`);
+                      } catch (err) {
+                        setLocalError(err instanceof Error ? err.message : "店を付けられませんでした。");
+                      } finally {
+                        setFixingStore(false);
+                      }
+                    }}
+                    className="min-h-[44px] w-full rounded-control bg-main text-sm font-semibold text-white disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                  >
+                    {fixingStore ? "保存しています…" : "この店の取材にする"}
+                  </button>
+                </>
+              ) : (
+                <p className="text-xs font-medium text-error-text">記録した人かリーダーが、店を選び直せます。</p>
+              )}
+            </div>
+          )}
+
           {selectedDetail.analysisSource !== "manus" && selectedDetail.ownerUid === profile.uid && selectedDetail.storeName ? (
             <button
               type="button"
@@ -1749,9 +1860,16 @@ export function RecordingScreen({
           ) : null}
 
           {selectedDetail.outcome === "再対応" && selectedDetail.followUpDate && (
-            <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
-              再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
-            </p>
+            isFollowUpOverdue(selectedDetail, getLocalTodayYmd()) ? (
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 rounded-control bg-error-soft px-3 py-1.5 text-xs font-semibold text-error-text">
+                <span className="rounded-badge bg-surface px-1.5 py-0.5 text-[12px]">期限切れ</span>
+                再対応の日を過ぎています：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
+              </p>
+            ) : (
+              <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
+                再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
+              </p>
+            )
           )}
 
           {(selectedDetail.audioUrl || localAudioUrl) && (
@@ -1896,8 +2014,8 @@ export function RecordingScreen({
                       </p>
                     )}
                     <p className="mt-1 flex items-baseline gap-1 tabular-nums text-ink">
-                      <span className="text-4xl font-bold leading-none">{score.totalScore}</span>
-                      <span className="text-sm font-medium text-sub">/ {score.maxScore}点</span>
+                      <span className="text-4xl font-bold leading-none">{to100(score.totalScore, score.maxScore)}</span>
+                      <span className="text-sm font-medium text-sub">/ 100点</span>
                     </p>
                     <div className="mt-2 h-2 w-40 max-w-full overflow-hidden rounded-full bg-surface-2">
                       <div
@@ -1905,7 +2023,11 @@ export function RecordingScreen({
                         style={{ width: `${scorePercent(score)}%` }}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">達成率 {scorePercent(score)}%</p>
+                    {score.maxScore !== 100 && (
+                      <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">
+                        100点満点に直した点（採点の元の点 {score.totalScore}/{score.maxScore}）
+                      </p>
+                    )}
                   </div>
                   <span
                     className={`flex h-12 w-12 items-center justify-center rounded-card border text-lg font-bold ${
@@ -2625,7 +2747,7 @@ export function RecordingScreen({
                 </span>
               )}
               <span className="text-xs font-medium tabular-nums text-ink">
-                {st.appointmentDate || "日付未定"} {st.appointmentTime || ""}
+                {st.appointmentDate || "日付未定"} {timeLabel(st.appointmentTime)}
               </span>
             </div>
             {st.interviewerName && (
@@ -2671,7 +2793,7 @@ export function RecordingScreen({
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-ink">取材</h1>
         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-sub">
-          予定 {scheduledStores.length}件
+          予定 {scheduledCount}件
         </span>
       </div>
 
@@ -2911,7 +3033,7 @@ export function RecordingScreen({
                 }`}
               />
               {([
-                { id: "scheduled", label: "取材予定", count: null },
+                { id: "scheduled", label: "取材予定", count: scheduledCount },
                 { id: "records", label: "取材一覧", count: filteredRecordings.length },
               ] as const).map((t) => (
                 <button
@@ -3038,7 +3160,7 @@ export function RecordingScreen({
                           <MiniDate date={st.appointmentDate} />
                           <GenreTile genre={genreByStoreId.get(st.id)} name={st.name} size="sm" />
                           <span className="min-w-0 flex-1">
-                            <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                            <StoreNameLine name={st.name} className="min-w-0 line-clamp-2 break-words" />
                             <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-sub">
                               {st.appointmentTime || "時刻未定"}
                               {st.interviewerName ? `・${st.interviewerName}` : ""}
@@ -3081,7 +3203,7 @@ export function RecordingScreen({
                               <GenreIcon className="h-6 w-6" strokeWidth={1.75} />
                             </span>
                             <span className="min-w-0 flex-1">
-                              <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                              <StoreNameLine name={st.name} className="min-w-0 line-clamp-2 break-words" />
                               <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
                                 {interviewedStoreIdSet.has(st.id) && (
                                   <span className="gurupo-nowrap shrink-0 rounded-full bg-contract-soft px-2 py-0.5 text-[11px] font-semibold text-contract-text">
@@ -3201,7 +3323,7 @@ export function RecordingScreen({
         <div className="grid grid-cols-3 gap-2.5">
           {[
             { label: "取材件数", value: loadingList ? "—" : `${kpiRecordings.length}`, unit: loadingList ? "" : "件", Icon: Mic, tone: "bg-appo-soft text-appo-text" },
-            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
+            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "/100", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
             { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件", Icon: ListChecks, tone: "bg-warning-soft text-warning-text" },
           ].map((k, ki) => (
             <div
@@ -3279,6 +3401,7 @@ export function RecordingScreen({
               const doneCount = listTasks.filter((t) => t.done).length;
               const isUploadingTemp = rec.status === "uploading";
               const listScore = rec.scoreCard ?? null;
+              const todayYmdForList = getLocalTodayYmd();
               const look = rec.outcome ? OUTCOME_LOOK[rec.outcome] : null;
               const StatusIcon = look ? look.Icon : Mic;
               return (
@@ -3303,49 +3426,41 @@ export function RecordingScreen({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{rec.title}</p>
+                      {isStoreMissing(rec) && (
+                        <span className="mt-1 inline-flex rounded-badge bg-error-soft px-1.5 py-0.5 text-[12px] font-semibold text-error-text">店舗未設定</span>
+                      )}
                       <p className="mt-0.5 text-xs font-medium text-sub">
                         {formatDateTimeJa(rec.recordedAt)}・{rec.ownerName}
                       </p>
-                      {rec.outcome && (
-                        <span className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${OUTCOME_BADGE_STYLES[rec.outcome]}`}>
-                          {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
-                        </span>
-                      )}
                     </div>
                     {listScore && (
-                      <span aria-label={`${listScore.totalScore}/${listScore.maxScore}点`}>
+                      <span aria-label={`${to100(listScore.totalScore, listScore.maxScore)}/100点`}>
                         <ScoreRing score={listScore.totalScore} max={listScore.maxScore} />
                       </span>
                     )}
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        rec.recordingType === "interview" ? "bg-appo-soft text-appo-text" : "bg-surface-2 text-ink"
-                      }`}
-                    >
-                      {rec.recordingType === "interview" ? "インタビュー" : "全体"}
-                    </span>
-                    {rec.source === "transcript" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">文字起こし</span>
-                    )}
-                    {rec.source === "bot" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                        以前のMeet録音
-                      </span>
-                    )}
-                    {rec.analysisSource === "manus" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">外部解析</span>
-                    )}
-                    {isImportPending(rec) && (
-                      <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
-                    )}
-                    {rec.outcome === "再対応" && rec.followUpDate && (
-                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
-                        再対応：{rec.followUpDate}
-                      </span>
-                    )}
-                  </div>
+                  {/* 札は結果（再対応は日付つき）と取り込み前だけを1行に並べ、種類・出どころは薄い1行にまとめる */}
+                  {(rec.outcome || isImportPending(rec)) && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {rec.outcome && (
+                        <span className={`inline-flex rounded-badge px-2 py-0.5 text-[12px] font-semibold ${OUTCOME_BADGE_STYLES[rec.outcome]}`}>
+                          {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
+                          {rec.outcome === "再対応" && rec.followUpDate && !isFollowUpOverdue(rec, todayYmdForList) ? `：${rec.followUpDate}` : ""}
+                        </span>
+                      )}
+                      {rec.outcome === "再対応" && rec.followUpDate && isFollowUpOverdue(rec, todayYmdForList) && (
+                        <span className="rounded-badge bg-error-soft px-2 py-0.5 text-[12px] font-semibold tabular-nums text-error-text">
+                          期限切れ：{rec.followUpDate}
+                        </span>
+                      )}
+                      {isImportPending(rec) && (
+                        <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
+                      )}
+                    </div>
+                  )}
+                  <p className="mt-2 text-[12px] font-medium text-sub">
+                    {recordKindLine(rec)}
+                  </p>
                   {listTasks.length > 0 && (
                     <div className="mt-2.5 flex items-center gap-2">
                       <span className="text-[11px] font-semibold tabular-nums text-sub">

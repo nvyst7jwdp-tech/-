@@ -22,6 +22,7 @@ import { canCopyForStatus, isHandlingActive } from "../lib/contactHandling";
 import { MEMO_MAX_COUNT, MEMO_MAX_LENGTH, newMemoId, normalizeMemos, type StoreMemo } from "../lib/storeMemo";
 import { ensureOnline } from "../lib/network";
 import { TEST_CUSTOMER_MARKER, TEST_CUSTOMER_NAME } from "../lib/testStore";
+import { buildStatusHistoryEntry, normalizeStatusHistory, type StatusHistoryEntry, type StatusSnapshot } from "../lib/statusHistory";
 
 export interface StoreRecord {
   id: string;
@@ -49,6 +50,8 @@ export interface StoreRecord {
   contractProducts?: string[];
   /** 更新・縛りの終わり（うちの契約・よその契約。月で残す） */
   contractTerms?: ContractTerm[];
+  /** ステータス・アポの日時・担当の変更履歴（新しい順。足すだけ） */
+  statusHistory?: StatusHistoryEntry[];
   /** 利用者が書いたメモ（追記式・新しい順）。situation はシステムの自動文用。 */
   memos: StoreMemo[];
   /** 取材タブの動作確認用のテスト顧客なら true */
@@ -194,6 +197,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
           ? normalizeProductNameList(data.contractProducts.map(String))
           : [],
         contractTerms: normalizeTerms(data.contractTerms),
+        statusHistory: normalizeStatusHistory(data.statusHistory),
         memos: normalizeMemos(data.memos),
         isTest: data.isTest === true,
         handlingUid: typeof data.handlingUid === "string" ? data.handlingUid : undefined,
@@ -351,11 +355,29 @@ export async function updateStoreStatus(
     interviewerName?: string;
     contractDate?: string;
     contractProducts?: string[];
-  }
-): Promise<void> {
+  },
+  /** 変更履歴に残す（変える前・変えた人・理由）。変わった所があるときだけ、同じ書き込みで1件足す */
+  history?: { before: Partial<StatusSnapshot>; by: { uid: string; name: string }; reason?: string }
+): Promise<StatusHistoryEntry | null> {
   ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
+  const appt = patch.status === "アポ獲得";
+  const entry = history
+    ? buildStatusHistoryEntry({
+        before: history.before,
+        after: {
+          status: patch.status,
+          appointmentDate: appt ? patch.appointmentDate ?? "" : "",
+          appointmentTime: appt ? patch.appointmentTime ?? "" : "",
+          interviewerName: appt ? patch.interviewerName ?? "" : "",
+        },
+        by: history.by,
+        reason: history.reason,
+        at: new Date().toISOString(),
+      })
+    : null;
   await updateDoc(doc(db, "stores", storeId), {
+    ...(entry ? { statusHistory: arrayUnion(entry) } : {}),
     status: patch.status,
     appointmentDate:
       patch.status === "アポ獲得" ? patch.appointmentDate ?? "" : "",
@@ -369,6 +391,7 @@ export async function updateStoreStatus(
       patch.status === "契約済み" ? patch.contractDate ?? "" : "",
     ...(patch.contractProducts !== undefined ? { contractProducts: patch.contractProducts } : {}),
   });
+  return entry;
 }
 
 /**
