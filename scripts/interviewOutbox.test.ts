@@ -64,6 +64,32 @@ check(readOutbox(storage).length === 0, "読めない中身は空");
 mem.set(INTERVIEW_OUTBOX_KEY, JSON.stringify([{ recordId: "x" }, job("r9", "u1", "t"), 3]));
 check(readOutbox(storage).length === 1, "形のおかしいものは捨てる");
 
+// 端末に書けないときは ok=false（取材を閉じず下書きを残すために呼び出し元へ伝える）
+const brokenStorage = {
+  getItem: () => null,
+  setItem: () => {
+    throw new Error("QuotaExceededError");
+  },
+  removeItem: () => {},
+};
+check(addOutboxJob(brokenStorage, job("rx", "u1", "t")).ok === false, "書き込み失敗は ok=false");
+check(addOutboxJob(null, job("rx", "u1", "t")).ok === false, "保存場所がないときは ok=false");
+check(addOutboxJob(storage, job("ry", "u1", "t")).ok === true, "書けたときは ok=true");
+removeOutboxJob(storage, "ry");
+
+// 送信待ちに書けなかったとき取材を閉じない・保存中は中断しない・再保存は結果だけ上書き（ソースの確かめ）
+const { readFileSync } = await import("node:fs");
+const sessionSrc = readFileSync("src/services/interviewSessionStore.ts", "utf8");
+check(/if \(!queued\.ok\)/.test(sessionSrc) && sessionSrc.includes("端末に保存できませんでした。電波のある所で保存してください"), "送信待ちに書けなければ閉じずに知らせる");
+check(/export function cancelInterviewSessionState\(\): void \{\s*\/\/[^\n]*\n\s*if \(finishInProgress/.test(sessionSrc), "保存中は中断しない（保険）");
+const recSrc = readFileSync("src/services/recordingService.ts", "utf8");
+const resave = recSrc.slice(recSrc.indexOf("前の保存が届いている"), recSrc.indexOf("savedId = newRecordId"));
+check(resave.includes("updateDoc(ref"), "再保存は updateDoc で上書き");
+check(["outcome", "followUpDate", "followUpTime", "selectedProducts", "contractProducts", "interviewDate"].every((k) => resave.includes(k)), "結果に関わる項目を上書き");
+check(!/transcript|summaryPoints|feedback|tasks|productProposals/.test(resave.replace(/\/\/[^\n]*/g, "")), "解析は上書きしない");
+const screenSrc = readFileSync("src/components/RecordingScreen.tsx", "utf8");
+check(screenSrc.includes("disabled={session.finishInProgress}") && screenSrc.includes("if (!session.finishInProgress) cancelInterviewSessionState()"), "保存中は中断ボタンが押せない");
+
 // 時間切れ
 const slow = new Promise<number>((r) => setTimeout(() => r(1), 50));
 let timedOut = "";

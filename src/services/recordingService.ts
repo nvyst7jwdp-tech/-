@@ -551,10 +551,24 @@ export async function completeInterviewOutcome(params: {
       analysisError: "",
     };
     if (newRecordId) {
-      // 前の保存が届いていれば作り直さない（あとから取り込んだ解析を上書きしないため）
       const ref = doc(db, "recordings", newRecordId);
       const existing = await getDoc(ref);
-      if (!existing.exists()) await setDoc(ref, fields);
+      if (!existing.exists()) {
+        await setDoc(ref, fields);
+      } else {
+        // 前の保存が届いている。作り直さず、結果に関わる項目だけを選び直した内容で上書きする
+        // （あとから取り込んだ解析 transcript・summaryPoints・採点などは触らない）。
+        // 更新できない（書いた本人・リーダー以外）ときは例外のまま上がり、保存失敗として扱われる。
+        await updateDoc(ref, {
+          outcome: fields.outcome,
+          followUpDate: fields.followUpDate,
+          followUpTime: fields.followUpTime,
+          selectedProducts: fields.selectedProducts,
+          contractProducts: fields.contractProducts,
+          interviewDate: fields.interviewDate,
+          ...(storeId ? { storeId, storeName: storeName ?? "" } : {}),
+        });
+      }
       savedId = newRecordId;
     } else {
       const ref = await addDoc(collection(db, "recordings"), fields);

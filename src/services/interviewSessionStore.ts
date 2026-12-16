@@ -302,6 +302,8 @@ export function clearFinishedRecord(): void {
 }
 
 export function cancelInterviewSessionState(): void {
+  // 保存中は中断しない（保険。画面側でも押せなくしている）
+  if (finishInProgress || state.finishInProgress) return;
   setState({
     isSessionActive: false,
     pendingResume: null,
@@ -443,7 +445,7 @@ export function finishInterviewNonBlocking(profile: UserProfile): boolean {
 
   // 電波がないときは、端末に送信待ちとして残す（取材の入力は失わない）
   if (isOffline()) {
-    addOutboxJob(outboxStorage(), {
+    const queued = addOutboxJob(outboxStorage(), {
       recordId,
       ownerUid: profile.uid,
       ownerName: profile.name,
@@ -458,6 +460,15 @@ export function finishInterviewNonBlocking(profile: UserProfile): boolean {
       queuedAt: new Date().toISOString(),
     });
     finishInProgress = false;
+    if (!queued.ok) {
+      // 端末に書けなかった。取材は閉じず、入力を残す
+      setState({
+        saveFailed: true,
+        saveRecordId: recordId,
+        errorMsg: "端末に保存できませんでした。電波のある所で保存してください",
+      });
+      return false;
+    }
     closeSession({
       statusMsg: `電波がないため「${storeLabel}」の取材を送信待ちにしました。電波が戻ると自動で保存します。`,
       finishedRecord: { recordId, storeId: st?.id ?? "", storeName: st?.name ?? "", queued: true },
