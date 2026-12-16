@@ -9,6 +9,8 @@ import {
   currentOptions,
   defaultCurrent,
   groupTotals,
+  needLight,
+  needPower,
   paybackMonths,
   type CurrentSel,
   type ElecCond,
@@ -300,7 +302,21 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
         </p>
       </section>
 
-      <CompareCards current={currentCard} items={items} />
+      <CompareCards
+        current={currentCard}
+        items={items}
+        share={{
+          kind: "電気",
+          currentName: manual ? undefined : currentCard.name,
+          conditions: [
+            `エリア：${AREAS.find((a) => a.id === state.area)?.label ?? ""}`,
+            ...(needLight(cond) ? [`電灯 月${state.lightKwh.toLocaleString("ja-JP")}kWh・${state.lightKva}kVA`] : []),
+            ...(needPower(cond) ? [`動力 ${state.powerKw}kW・月${state.powerKwh.toLocaleString("ja-JP")}kWh（${state.season === "summer" ? "夏季" : "その他季"}）`] : []),
+            state.fuel ? "燃料費調整を含む" : "燃料費調整を含まない",
+            ...(cond.national ? ["国の値引きを含む"] : []),
+          ],
+        }}
+      />
 
       <details className="rounded-card bg-surface px-4 py-3 shadow-card">
         <summary className="flex min-h-11 cursor-pointer items-center text-[13px] text-sub">試算の前提・中身・出典</summary>
