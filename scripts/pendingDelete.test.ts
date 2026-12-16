@@ -81,5 +81,34 @@ q.schedule(job("f"));
 await new Promise((r) => setTimeout(r, 0));
 check(log.join() === "削除:f" && q.has("f"), "同じものを待たせ直すと先のものはすぐ削除");
 
+
+// 続けて削除したものは、最後の削除から6秒待ち、全部まとめて戻せる
+{
+  const g: string[] = [];
+  const q2 = createDeleteQueue(timers);
+  const gj = (key: string) => ({ key, group: "store", payload: key, run: async () => void g.push(`削除:${key}`) });
+  const offA = q2.registerRestorer("store", (p) => g.push(`戻すA:${String(p)}`));
+  q2.schedule(gj("x"));
+  await advance(4000);
+  q2.schedule(gj("y"));
+  await advance(4000);
+  check(g.length === 0 && q2.groupSize("store") === 2, "続けて削除すると前のものも待ち直す");
+  check(q2.undoGroup("store") === 2 && g.join() === "戻すA:x,戻すA:y", "元に戻すで全部戻る");
+  // タブを切り替えて画面を開き直しても、新しい画面の戻し方で戻る
+  q2.schedule(gj("z"));
+  offA();
+  const offB = q2.registerRestorer("store", (p) => g.push(`戻すB:${String(p)}`));
+  await advance(5000);
+  q2.extendGroup("store");
+  await advance(5000);
+  check(q2.has("z"), "開き直して待ちを延ばすと、まだ削除しない");
+  q2.undoGroup("store");
+  check(g.at(-1) === "戻すB:z", "開き直した画面で戻せる");
+  offB();
+  q2.schedule(gj("w"));
+  await advance(6000);
+  check(g.at(-1) === "削除:w" && q2.groupSize("store") === 0, "画面がなくても6秒で削除する");
+}
+
 console.log(`削除の取り消し: OK ${ok} / NG ${ng}`);
 if (ng > 0) process.exit(1);

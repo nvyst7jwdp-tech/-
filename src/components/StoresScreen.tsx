@@ -79,6 +79,7 @@ import { resolveStoreGenre } from "../lib/genreMark";
 import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast, useUndoToast } from "./Toast";
 import { deleteQueue } from "../lib/pendingDelete";
+import { showAppToast } from "../services/interviewSessionStore";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { VisitLogCard } from "./VisitLogCard";
 import { NextProductsCard } from "./NextProductsCard";
@@ -195,7 +196,31 @@ export function StoresScreen({
   const [toast, showToast] = useToast(2400);
   // 削除の取り消し：画面からはすぐ消し、6秒たってから本当に削除する。タブを離れるときはすぐ削除する
   const undoToast = useUndoToast();
-  useEffect(() => () => void deleteQueue.flushAll(), []);
+  // 削除を待っている顧客を戻す（タブを切り替えて開き直しても戻せるよう、画面が開くたびに登録する）
+  useEffect(() => {
+    const off = deleteQueue.registerRestorer("store", (payload) => {
+      const { store, index } = payload as { store: StoreRecord; index: number };
+      setStores((prev) => {
+        if (prev.some((s) => s.id === store.id)) return prev;
+        const next = [...prev];
+        next.splice(Math.max(0, Math.min(index, next.length)), 0, store);
+        return next;
+      });
+    });
+    // 削除を待っている間にタブを切り替えて戻ってきたら、「元に戻す」をもう一度出す
+    if (deleteQueue.groupSize("store") > 0) {
+      deleteQueue.extendGroup("store");
+      showStoreUndo();
+    }
+    return off;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function showStoreUndo() {
+    const n = deleteQueue.groupSize("store");
+    undoToast.show(n > 1 ? `${n}件削除しました` : "削除しました", () => {
+      deleteQueue.undoGroup("store");
+    });
+  }
 
   // 顧客セクション状態
   const [scopeFilter, setScopeFilter] = useState<"mine" | "team">(
@@ -970,23 +995,17 @@ export function StoresScreen({
     setStores((prev) => prev.filter((s) => s.id !== target.id));
     if (wasSelected) setSelectedListStoreId(null);
     setDeletingStore(null);
-    const restore = () =>
-      setStores((prev) => {
-        if (prev.some((s) => s.id === target.id)) return prev;
-        const next = [...prev];
-        next.splice(Math.max(0, Math.min(index, next.length)), 0, target);
-        return next;
-      });
     deleteQueue.schedule({
       key: `store:${target.id}`,
+      group: "store",
+      payload: { store: target, index },
       run: () => deleteStore(target.id),
-      restore,
       onError: (err) => {
         undoToast.hide();
-        showToast(err instanceof Error ? err.message : "削除に失敗しました");
+        showAppToast(err instanceof Error ? `削除できませんでした（${err.message}）` : "削除できませんでした");
       },
     });
-    undoToast.show("削除しました", () => deleteQueue.undo(`store:${target.id}`));
+    showStoreUndo();
   };
 
   const handleAddMemo = async (storeId: string, text: string) => {

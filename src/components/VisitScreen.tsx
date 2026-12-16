@@ -39,6 +39,7 @@ import {
 } from "../services/googleCalendarService";
 import { Toast, useToast, useUndoToast } from "./Toast";
 import { deleteQueue } from "../lib/pendingDelete";
+import { showAppToast } from "../services/interviewSessionStore";
 import { isOffline, notifyOffline } from "../lib/network";
 import { useNowTick } from "../lib/useNowTick";
 import { staggerDelay } from "./StoreCardParts";
@@ -115,7 +116,26 @@ export function VisitScreen({
   const [deleteError, setDeleteError] = useState("");
   // 削除の取り消し：画面からはすぐ消し、6秒たってから本当に削除する。タブを離れるときはすぐ削除する
   const undoToast = useUndoToast();
-  useEffect(() => () => void deleteQueue.flushAll(), []);
+  // 削除を待っている予定を戻す（タブを切り替えて開き直しても戻せるよう、画面が開くたびに登録する）
+  useEffect(() => {
+    const off = deleteQueue.registerRestorer("schedule", (payload) => {
+      const ev = payload as CalendarVisitEvent;
+      setEvents((prev) => (prev.some((x) => x.id === ev.id) ? prev : [...prev, ev]));
+    });
+    // 削除を待っている間にタブを切り替えて戻ってきたら、「元に戻す」をもう一度出す
+    if (deleteQueue.groupSize("schedule") > 0) {
+      deleteQueue.extendGroup("schedule");
+      showScheduleUndo();
+    }
+    return off;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function showScheduleUndo() {
+    const n = deleteQueue.groupSize("schedule");
+    undoToast.show(n > 1 ? `予定を${n}件削除しました` : "削除しました", () => {
+      deleteQueue.undoGroup("schedule");
+    });
+  }
 
   // Google カレンダー連携状態
   const [gcalEnabled, setGcalEnabled] = useState<boolean>(() =>
@@ -327,17 +347,17 @@ export function VisitScreen({
     // 画面からはすぐ消す。本当の削除は6秒後（その間は「元に戻す」で戻せる）
     setEvents((prev) => prev.filter((x) => x.id !== ev.id));
     setDeletingEvent(null);
-    const key = `schedule:${ev.id}`;
     deleteQueue.schedule({
-      key,
+      key: `schedule:${ev.id}`,
+      group: "schedule",
+      payload: ev,
       run: () => deleteManualVisitSchedule(ev.id),
-      restore: () => setEvents((prev) => (prev.some((x) => x.id === ev.id) ? prev : [...prev, ev])),
       onError: () => {
         undoToast.hide();
-        showToast("削除できませんでした。通信状況を確認して、もう一度お試しください。");
+        showAppToast("削除できませんでした。通信状況を確認して、もう一度お試しください。");
       },
     });
-    undoToast.show("削除しました", () => deleteQueue.undo(key));
+    showScheduleUndo();
   };
 
   // 次の予定（今日を選んでいるときだけ。いまより後でいちばん早いもの）
