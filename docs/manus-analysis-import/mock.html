@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Manus解析結果の取り込み｜390px画面モック</title>
+  <style>
+    :root {
+      --main: #B0431D;
+      --accent: #5B3A29;
+      --canvas: #FAF4EA;
+      --surface: #FFFCF6;
+      --text: #2A1F17;
+      --sub: #66574A;
+      --soft: #F2E8D8;
+      --line: #E3D5C0;
+      --radius-card: 16px;
+      --radius-control: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; }
+    button, input, textarea, summary { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .preview { width: min(100%, 414px); margin: 0 auto; padding: 12px; }
+    .preview-title { margin: 0 0 4px; font-size: 17px; font-weight: 600; line-height: 1.45; }
+    .preview-note { margin: 0 0 12px; color: var(--sub); font-size: 12px; line-height: 1.6; }
+    .preview-switches { display: flex; gap: 7px; overflow-x: auto; margin-bottom: 10px; }
+    .preview-switch { flex: 0 0 auto; min-height: 48px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; }
+    .preview-switch[aria-pressed="true"] { border-color: var(--main); color: var(--main); }
+    .device { border: 1px solid var(--line); border-radius: 22px; background: var(--canvas); }
+    .app-header { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface); border-radius: 21px 21px 0 0; }
+    .app-title { font-size: 14px; font-weight: 600; }
+    .app-context { color: var(--sub); font-size: 12px; }
+    .view { display: none; min-height: 610px; padding: 15px 16px 0; }
+    .view.active { display: flex; flex-direction: column; }
+    .progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 17px; }
+    .progress-item { min-height: 30px; display: flex; align-items: center; justify-content: center; padding: 4px 5px; border-radius: 9px; background: var(--soft); color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .progress-item.done { background: var(--accent); color: var(--surface); }
+    .progress-item.current { background: var(--main); color: var(--surface); }
+    .step-eyebrow { margin: 0 0 4px; color: var(--main); font-size: 12px; font-weight: 600; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    h1 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.35; }
+    h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45; }
+    h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.45; }
+    .lead { margin: 7px 0 15px; color: var(--sub); font-size: 13px; line-height: 1.6; }
+    .section-title { margin: 15px 0 7px; font-size: 14px; font-weight: 600; }
+    .field-label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+    .field, textarea { width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .field::placeholder, textarea::placeholder { color: var(--sub); opacity: 1; }
+    textarea { min-height: 190px; resize: vertical; font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; }
+    .field:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .card { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+    .store-card, .radio-card { display: flex; width: 100%; min-height: 58px; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); text-align: left; }
+    .store-card[aria-pressed="true"], .radio-card[aria-pressed="true"] { border: 2px solid var(--main); }
+    .store-stack, .choice-stack { display: grid; gap: 7px; }
+    .store-card strong, .radio-card strong { display: block; font-size: 13px; font-weight: 600; }
+    .store-card small, .radio-card small { display: block; margin-top: 3px; color: var(--sub); font-size: 12px; line-height: 1.45; }
+    .selection-mark { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 1.5px solid var(--sub); border-radius: 50%; color: transparent; font-size: 12px; font-weight: 600; }
+    [aria-pressed="true"] .selection-mark { border-color: var(--main); color: var(--main); }
+    .target-area { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+    .target-caption, .section-note { margin: 5px 0 9px; color: var(--sub); font-size: 12px; line-height: 1.55; }
+    .search-last { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+    .detail-skip-note { margin: 13px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--text); font-size: 12px; line-height: 1.55; }
+    .draft-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin: 0 0 13px; padding: 11px; border: 1px solid var(--main); border-radius: var(--radius-card); background: var(--surface); }
+    .draft-banner[hidden] { display: none; }
+    .draft-title { flex: 1 1 100%; margin: 0; color: var(--main); font-size: 13px; font-weight: 600; }
+    .draft-action { min-height: 48px; flex: 1 1 110px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--canvas); color: var(--text); font-size: 13px; font-weight: 600; }
+    .draft-action.primary { border-color: var(--main); color: var(--main); }
+    .inline-note { margin: 9px 0; color: var(--sub); font-size: 12px; line-height: 1.6; }
+    .error-message { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--main); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.6; }
+    .error-message[hidden], [hidden] { display: none; }
+    details { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
+    summary { min-height: 48px; padding: 12px; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .error-examples { padding: 0 12px 12px; }
+    .error-examples p { margin: 7px 0 0; color: var(--text); font-size: 12px; line-height: 1.55; }
+    .diff-list { display: grid; gap: 9px; padding-bottom: 12px; }
+    .diff-card { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+    .diff-card h2 { margin-bottom: 8px; }
+    .diff-side { padding: 7px 0; }
+    .diff-side + .diff-side { border-top: 1px solid var(--line); }
+    .diff-label { display: block; margin-bottom: 4px; color: var(--sub); font-size: 12px; font-weight: 600; }
+    .current-value { margin: 0; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+    .new-value { min-height: 64px; font-family: inherit; font-size: 13px; }
+    .save-target { margin: 0 0 12px; padding: 11px 12px; border: 1.5px solid var(--main); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.6; }
+    .save-target strong { color: var(--main); }
+    .action-bar { position: sticky; bottom: 60px; z-index: 1; display: grid; grid-template-columns: 1fr 1.55fr; gap: 8px; margin: auto -16px 0; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+    .button { min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.4; }
+    .button.primary { border-color: var(--main); background: var(--main); color: var(--surface); }
+    .button.secondary { color: var(--accent); }
+    .cancel-link { min-height: 48px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .cancel-confirm { margin: 10px 0 14px; padding: 12px; border: 1px solid var(--main); border-radius: var(--radius-card); background: var(--surface); }
+    .cancel-confirm[hidden] { display: none; }
+    .cancel-confirm p { margin: 0 0 9px; font-size: 13px; font-weight: 600; line-height: 1.5; }
+    .cancel-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+    .confirm-exit { min-height: 48px; border: 1px solid var(--main); border-radius: var(--radius-control); background: var(--main); color: var(--surface); font-size: 13px; font-weight: 600; }
+    .result-card { margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+    .result-tag { display: inline-flex; min-height: 30px; align-items: center; padding: 4px 9px; border: 1px solid var(--main); border-radius: 99px; color: var(--main); font-size: 12px; font-weight: 600; }
+    .result-card h2 { margin: 11px 0 6px; }
+    .result-card p { margin: 6px 0; font-size: 13px; line-height: 1.55; }
+    .result-actions { display: grid; gap: 8px; margin-top: 18px; }
+    .bottom-nav { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 60px; padding: 4px 2px max(4px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 21px 21px; }
+    .nav-item { min-width: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; padding: 4px 1px; border: 0; border-radius: 10px; background: transparent; color: var(--sub); font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .nav-item[aria-current="page"] { color: var(--main); font-weight: 600; box-shadow: inset 0 3px 0 var(--main); }
+    .view-note { margin: 7px 0 13px; color: var(--sub); font-size: 12px; line-height: 1.55; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main class="preview">
+    <h1 class="preview-title">Manus解析結果の取り込み</h1>
+    <p class="preview-note">390px想定の画面案です。保存処理は行わず、画面遷移と端末下書きの見え方だけをモック内で示します。</p>
+    <nav class="preview-switches" aria-label="確認する画面">
+      <button class="preview-switch" data-view="1" aria-pressed="true">① 店舗・記録</button>
+      <button class="preview-switch" data-view="2" aria-pressed="false">② 貼り付け</button>
+      <button class="preview-switch" data-view="3" aria-pressed="false">③ 確認・修正</button>
+      <button class="preview-switch" data-view="result" aria-pressed="false">完了結果</button>
+    </nav>
+    <div class="device">
+      <header class="app-header"><span class="app-title">ぐるポ　取材</span><span class="app-context">解析結果の取り込み</span></header>
+
+      <section class="view active" data-screen="1" aria-labelledby="screen-one-title">
+        <div class="progress" aria-label="進捗 1 店舗、2 貼り付け、3 確認"><span class="progress-item current">1 店舗</span><span class="progress-item">2 貼付</span><span class="progress-item">3 確認</span></div>
+        <p class="step-eyebrow">ステップ 1 / 3</p>
+        <h1 id="screen-one-title">店舗と取り込み先</h1>
+        <p class="lead">解析結果を入れる店舗を選んでください。</p>
+
+        <h2 class="section-title">今日の予定</h2>
+        <div class="store-stack">
+          <button class="store-card" data-store="today" data-has-own="true" aria-pressed="true">
+            <span class="selection-mark">✓</span><span><strong>サンプル店（例）</strong><small>本日の取材予定</small></span>
+          </button>
+        </div>
+
+        <h2 class="section-title">最近の店</h2>
+        <div class="store-stack">
+          <button class="store-card" data-store="recent" data-has-own="true" aria-pressed="false">
+            <span class="selection-mark"></span><span><strong>別の店舗（例）</strong><small>最近の取材店舗</small></span>
+          </button>
+        </div>
+
+        <div class="search-last">
+          <label class="field-label" for="store-search">店舗を検索</label>
+          <input class="field" id="store-search" type="search" placeholder="店舗名・住所を入力">
+        </div>
+
+        <p class="target-caption" id="new-only-note" hidden>この店舗に自分の記録はありません。新しい記録として進みます。</p>
+        <section class="target-area" id="target-area" aria-labelledby="target-heading">
+          <h2 id="target-heading">取り込み先</h2>
+          <p class="target-caption" id="target-caption">この店舗に自分の記録があります。</p>
+          <div class="choice-stack" id="target-choices">
+            <button class="radio-card target-choice" data-kind="new" aria-pressed="true"><span class="selection-mark">✓</span><span><strong>新しい記録</strong><small>新しい取材記録として保存</small></span></button>
+            <button class="radio-card target-choice" data-kind="existing" aria-pressed="false"><span class="selection-mark"></span><span><strong>既存の自分の記録</strong><small>対象の記録名・日時を確認</small></span></button>
+          </div>
+          <div id="existing-record-picker" hidden>
+            <label class="field-label" for="record-select" style="margin-top:10px">取り込む記録</label>
+            <select class="field" id="record-select"><option>サンプル店 取材記録（11/29・例）</option><option>サンプル店 再訪記録（11/20・例）</option></select>
+          </div>
+        </section>
+        <div class="detail-skip-note">店舗の詳細から始めた場合は、この画面を飛ばして②へ進みます。店舗・記録名は選択済みで表示します。</div>
+
+        <div class="cancel-confirm" id="cancel-confirm" role="alertdialog" aria-live="polite" hidden>
+          <p>入力中の内容を破棄して、取材一覧へ戻りますか？</p>
+          <div class="cancel-actions"><button class="button" id="keep-working">続ける</button><button class="confirm-exit" id="confirm-cancel">破棄して一覧へ戻る</button></div>
+        </div>
+        <div class="action-bar"><button class="button secondary" id="cancel-start">中止</button><button class="button primary" data-next="2" id="next-to-paste">次へ</button></div>
+      </section>
+
+      <section class="view" data-screen="2" aria-labelledby="screen-two-title" aria-hidden="true">
+        <div class="progress" aria-label="進捗 1 店舗、2 貼り付け、3 確認"><span class="progress-item done">1 店舗</span><span class="progress-item current">2 貼付</span><span class="progress-item">3 確認</span></div>
+        <p class="step-eyebrow">ステップ 2 / 3</p>
+        <h1 id="screen-two-title">解析結果を貼り付け</h1>
+        <p class="lead" id="selected-context">サンプル店（例）／新しい記録</p>
+
+        <div class="draft-banner" id="draft-banner" hidden>
+          <p class="draft-title">前回の下書きがあります</p>
+          <button class="draft-action primary" id="restore-draft">戻す</button>
+          <button class="draft-action" id="discard-draft">捨てる</button>
+        </div>
+        <label class="field-label" for="json-input">Manusの解析結果（JSON）</label>
+        <textarea id="json-input" spellcheck="false" placeholder='{"summaryPoints":[],"productProposals":[],"outPoints":[],"feedback":{"goodPoints":[],"improvements":[],"nextAdvice":""},"tasks":[]}'></textarea>
+        <p class="inline-note">入力内容は端末に下書き保存します（上限250KB）。保存が成功すると下書きを削除します。</p>
+        <button class="cancel-link" type="button" id="cancel-paste">中止する</button>
+        <div class="error-message" id="json-error" role="alert" hidden></div>
+        <details>
+          <summary>エラー表示の例</summary>
+          <div class="error-examples">
+            <p><strong>JSON形式：</strong>JSONとして読み取れません。括弧やカンマを確認してください。</p>
+            <p><strong>形式違い：</strong>Manus用の形式ではありません。5項目を確認してください。</p>
+            <p><strong>必須項目：</strong>不足している項目があります。項目名を確認してください。</p>
+            <p><strong>サイズ：</strong>貼り付け内容が上限を超えています。長い説明や重複を整理してください。</p>
+            <p><strong>通信：</strong>通信できません。下書きは端末に保存しました。接続後にもう一度お試しください。</p>
+          </div>
+        </details>
+        <div class="cancel-confirm" id="cancel-confirm-paste" role="alertdialog" aria-live="polite" hidden>
+          <p>入力中の内容を破棄して、取材一覧へ戻りますか？</p>
+          <div class="cancel-actions"><button class="button" id="keep-paste">続ける</button><button class="confirm-exit" id="confirm-cancel-paste">破棄して一覧へ戻る</button></div>
+        </div>
+        <div class="action-bar"><button class="button" data-next="1">戻る</button><button class="button primary" id="review-json">内容を確認する</button></div>
+      </section>
+
+      <section class="view" data-screen="3" aria-labelledby="screen-three-title" aria-hidden="true">
+        <div class="progress" aria-label="進捗 1 店舗、2 貼り付け、3 確認"><span class="progress-item done">1 店舗</span><span class="progress-item done">2 貼付</span><span class="progress-item current">3 確認</span></div>
+        <p class="step-eyebrow">ステップ 3 / 3</p>
+        <h1 id="screen-three-title">確認・修正</h1>
+        <p class="lead">現在の内容と新しい内容を比べ、必要なら修正してください。</p>
+        <p class="view-note">項目内容は画面構成を示すモック例です。実画面では貼り付けた5項目が表示されます。</p>
+        <p class="save-target" id="save-target"><strong id="save-target-summary">サンプル店（例）／新しい記録に保存。</strong><br><span id="save-target-warning">保存後は取り消せません。</span></p>
+        <div class="error-message" id="review-error" role="alert" hidden></div>
+
+        <div class="diff-list">
+          <article class="diff-card"><h2>要点</h2><div class="diff-side current-side" hidden><span class="diff-label">現在の内容</span><p class="current-value">（既存の内容）</p></div><div class="diff-side"><label class="diff-label" for="new-summary">新しい内容</label><textarea class="new-value" id="new-summary">自家焙煎コーヒーが強み
+午後の来店を増やしたい</textarea></div></article>
+          <article class="diff-card"><h2>商材提案</h2><div class="diff-side current-side" hidden><span class="diff-label">現在の内容</span><p class="current-value">（既存の内容）</p></div><div class="diff-side"><label class="diff-label" for="new-products">新しい内容</label><textarea class="new-value" id="new-products">[{"productName":"出前館","evidence":"テイクアウト注文が増加","storeBenefit":"販路拡大","missingInfo":"配達範囲"}]</textarea></div></article>
+          <article class="diff-card"><h2>アウト</h2><div class="diff-side current-side" hidden><span class="diff-label">現在の内容</span><p class="current-value">（既存の内容）</p></div><div class="diff-side"><label class="diff-label" for="new-outpoints">新しい内容</label><textarea class="new-value" id="new-outpoints">費用対効果を確認したい</textarea></div></article>
+          <article class="diff-card"><h2>フィードバック</h2><div class="diff-side current-side" hidden><span class="diff-label">現在の内容</span><p class="current-value">（既存の内容）</p></div><div class="diff-side"><label class="diff-label" for="new-feedback">新しい内容</label><textarea class="new-value" id="new-feedback">{"goodPoints":["質問が丁寧"],"improvements":["注文数を深掘り"],"nextAdvice":"公式条件を準備"}</textarea></div></article>
+          <article class="diff-card"><h2>タスク</h2><div class="diff-side current-side" hidden><span class="diff-label">現在の内容</span><p class="current-value">（既存の内容）</p></div><div class="diff-side"><label class="diff-label" for="new-tasks">新しい内容</label><textarea class="new-value" id="new-tasks">次回日程を確定する</textarea></div></article>
+        </div>
+        <button class="cancel-link" type="button" id="cancel-review">中止する</button>
+        <div class="cancel-confirm" id="cancel-confirm-review" role="alertdialog" aria-live="polite" hidden>
+          <p>入力中の内容を破棄して、取材一覧へ戻りますか？</p>
+          <div class="cancel-actions"><button class="button" id="keep-review">続ける</button><button class="confirm-exit" id="confirm-cancel-review">破棄して一覧へ戻る</button></div>
+        </div>
+        <div class="action-bar"><button class="button" data-next="2">戻る</button><button class="button primary" id="save-result">この内容で保存する</button></div>
+      </section>
+
+      <section class="view" data-screen="result" aria-labelledby="result-title" aria-hidden="true">
+        <p class="step-eyebrow">取り込み完了</p>
+        <h1 id="result-title">取材記録に保存しました</h1>
+        <p class="view-note">進捗表示の外にある完了結果です。以下は表示イメージです。</p>
+        <div class="result-card">
+          <span class="result-tag">Manus作成</span>
+          <h2>サンプル店（例）</h2>
+          <p>新しい取材記録</p>
+          <p>解析作成元＝Manus</p>
+          <p>5項目を保存しました。端末の下書きは削除しました。</p>
+        </div>
+        <div class="result-actions">
+          <button class="button primary" data-next="1">取材一覧へ戻る</button>
+        </div>
+        <p class="view-note">点数カード・仮の点数・再解析ボタンは表示しません。</p>
+      </section>
+
+      <section class="view" data-screen="cancelled" aria-labelledby="cancelled-title" aria-hidden="true">
+        <p class="step-eyebrow">取り込みを中止</p>
+        <h1 id="cancelled-title">取材一覧へ戻りました</h1>
+        <p class="view-note">入力内容は破棄され、取材記録は作成・変更されていません。</p>
+        <div class="result-actions"><button class="button primary" data-next="1">画面案をもう一度見る</button></div>
+      </section>
+
+      <nav class="bottom-nav" aria-label="下部ナビゲーション">
+        <button class="nav-item">ホーム</button><button class="nav-item">顧客</button><button class="nav-item">店舗</button><button class="nav-item">予定</button><button class="nav-item" aria-current="page">取材</button><button class="nav-item">研修</button><button class="nav-item">メニュー</button>
+      </nav>
+    </div>
+  </main>
+  <script>
+    const draftKey = 'gurupo-manus-import-draft-mock';
+    const views = Array.from(document.querySelectorAll('.view'));
+    const viewButtons = Array.from(document.querySelectorAll('.preview-switch'));
+    let hasOwnRecords = true;
+    let targetKind = 'new';
+
+    function showView(name) {
+      views.forEach((view) => {
+        const active = view.dataset.screen === String(name);
+        view.classList.toggle('active', active);
+        view.setAttribute('aria-hidden', String(!active));
+      });
+      viewButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === String(name))));
+    }
+    document.querySelectorAll('[data-next]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const next = button.dataset.next;
+        if (button.id === 'next-to-paste') {
+          const storeName = document.querySelector('.store-card[aria-pressed="true"] strong')?.textContent || '選択した店舗';
+          const recordName = targetKind === 'existing' ? document.getElementById('record-select').value : '新しい記録';
+          document.getElementById('selected-context').textContent = storeName + '／' + recordName;
+        }
+        showView(next);
+      });
+    });
+    viewButtons.forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
+
+    function updateStoreSelection(button) {
+      document.querySelectorAll('.store-card').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      hasOwnRecords = button.dataset.hasOwn === 'true';
+      const targetArea = document.getElementById('target-area');
+      const newOnlyNote = document.getElementById('new-only-note');
+      const picker = document.getElementById('existing-record-picker');
+      targetArea.hidden = !hasOwnRecords;
+      newOnlyNote.hidden = hasOwnRecords;
+      picker.hidden = true;
+      targetKind = 'new';
+      document.querySelectorAll('.target-choice').forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.kind === 'new')));
+    }
+    document.querySelectorAll('.store-card').forEach((button) => button.addEventListener('click', () => updateStoreSelection(button)));
+    document.querySelectorAll('.target-choice').forEach((button) => {
+      button.addEventListener('click', () => {
+        targetKind = button.dataset.kind;
+        document.querySelectorAll('.target-choice').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        document.getElementById('existing-record-picker').hidden = targetKind !== 'existing';
+      });
+    });
+    document.querySelectorAll('.preview-switch').forEach((button) => button.addEventListener('click', () => {
+      const id = button.dataset.view;
+      if (id === '2') {
+        hasOwnRecords = true;
+        targetKind = 'existing';
+        document.getElementById('selected-context').textContent = 'サンプル店（例）／サンプル店 取材記録（例）';
+      }
+      if (id === '1') {
+        targetKind = 'new';
+        document.querySelectorAll('.target-choice').forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.kind === 'new')));
+        document.getElementById('selected-context').textContent = 'サンプル店（例）／新しい記録';
+      }
+    }));
+
+    const jsonInput = document.getElementById('json-input');
+    const draftBanner = document.getElementById('draft-banner');
+    const savedDraft = () => {
+      try { return localStorage.getItem(draftKey); } catch { return null; }
+    };
+    const saveDraft = (value) => {
+      try { localStorage.setItem(draftKey, value); } catch { /* モックでは保存可否を画面に出さない */ }
+    };
+    const clearDraft = () => {
+      try { localStorage.removeItem(draftKey); } catch { /* モック */ }
+      draftBanner.hidden = true;
+    };
+    if (savedDraft()) draftBanner.hidden = false;
+    jsonInput.addEventListener('input', () => {
+      if (jsonInput.value.trim()) {
+        saveDraft(jsonInput.value);
+      } else {
+        clearDraft();
+      }
+    });
+    document.getElementById('restore-draft').addEventListener('click', () => {
+      const value = savedDraft();
+      if (value !== null) jsonInput.value = value;
+      document.getElementById('json-error').hidden = true;
+      draftBanner.hidden = true;
+    });
+    document.getElementById('discard-draft').addEventListener('click', () => {
+      if (window.confirm('端末に保存した下書きを捨てますか？')) {
+        clearDraft();
+        jsonInput.value = '';
+      }
+    });
+
+    document.getElementById('review-json').addEventListener('click', () => {
+      const error = document.getElementById('json-error');
+      const value = jsonInput.value.trim();
+        if (!value) {
+          error.textContent = '解析結果を貼り付けてください。入力内容は消していません。';
+          error.hidden = false;
+          return;
+        }
+        if (new TextEncoder().encode(value).length > 250000) {
+          error.textContent = '貼り付け内容が上限（250KB）を超えています。内容は残っています。';
+          error.hidden = false;
+          return;
+        }
+      try {
+        const parsed = JSON.parse(value);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Manus用の形式ではありません。JSONの全体を5項目のオブジェクトにしてください。入力内容は残っています。');
+        }
+        const required = ['summaryPoints', 'productProposals', 'outPoints', 'feedback', 'tasks'];
+        const missing = required.filter((key) => !(key in parsed));
+        if (missing.length) throw new Error('不足している項目があります：' + missing.join('、'));
+        const fb = parsed.feedback;
+        if (!Array.isArray(parsed.summaryPoints) || !Array.isArray(parsed.productProposals) || !Array.isArray(parsed.outPoints) || !fb || typeof fb !== 'object' || Array.isArray(fb) || !Array.isArray(parsed.tasks) || !Array.isArray(fb.goodPoints) || !Array.isArray(fb.improvements) || (fb.nextAdvice !== undefined && typeof fb.nextAdvice !== 'string') || (fb.nextAdvices !== undefined && !Array.isArray(fb.nextAdvices))) {
+          throw new Error('Manus用の形式ではありません。5項目の形を確認してください。入力内容は残っています。');
+        }
+        error.hidden = true;
+        const currentExamples = [
+          '店舗の現状と前回の要望（例）',
+          '前回提案した商材と確認事項（例）',
+          '前回記録された懸念（例）',
+          '前回の良かった点・改善点（例）',
+          '前回の次回対応（例）'
+        ];
+        document.querySelectorAll('.current-value').forEach((node, index) => {
+          node.textContent = targetKind === 'existing' ? currentExamples[index] : '既存記録はありません';
+        });
+        document.querySelectorAll('.current-side').forEach((node) => { node.hidden = targetKind !== 'existing'; });
+        const contextParts = document.getElementById('selected-context').textContent.split('／');
+        const storeName = contextParts[0] || '選択した店舗';
+        const recordName = targetKind === 'existing' ? (contextParts[1] || '選択した記録') : '新しい記録';
+        document.getElementById('save-target-summary').textContent = storeName + '／' + recordName + 'に保存。';
+        document.getElementById('save-target-warning').textContent = targetKind === 'existing'
+          ? '5項目を置き換えます。保存後は取り消せません。'
+          : '保存後は取り消せません。';
+        showView('3');
+      } catch (err) {
+        error.textContent = err instanceof SyntaxError
+          ? 'JSONとして読み取れません。括弧やカンマを確認してください。貼り付けた内容は残っています。'
+          : String(err.message || err);
+        error.hidden = false;
+      }
+    });
+
+    const cancelDialogIds = [
+      ['cancel-start', 'cancel-confirm', 'keep-working', 'confirm-cancel'],
+      ['cancel-paste', 'cancel-confirm-paste', 'keep-paste', 'confirm-cancel-paste'],
+      ['cancel-review', 'cancel-confirm-review', 'keep-review', 'confirm-cancel-review'],
+    ];
+    cancelDialogIds.forEach(([openId, dialogId, keepId, exitId]) => {
+      document.getElementById(openId).addEventListener('click', () => { document.getElementById(dialogId).hidden = false; });
+      document.getElementById(keepId).addEventListener('click', () => { document.getElementById(dialogId).hidden = true; });
+      document.getElementById(exitId).addEventListener('click', () => {
+        clearDraft();
+        jsonInput.value = '';
+        showView('cancelled');
+      });
+    });
+
+    document.getElementById('save-result').addEventListener('click', () => {
+      clearDraft();
+      showView('result');
+    });
+    document.querySelectorAll('.nav-item').forEach((button) => button.addEventListener('click', () => {
+      if (button.textContent.trim() === '取材') showView('1');
+    }));
+  </script>
+</body>
+</html>

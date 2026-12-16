@@ -1,0 +1,226 @@
+/** 試算タブの電気：計算と、単価の設定ファイル（src/data/simElectricTariffs.ts）の決まり、種類の分け方を確かめる */
+import { readdirSync } from "node:fs";
+import { PRODUCT_MASTER } from "../src/data/productMaster.ts";
+import { SIM_CATEGORIES } from "../src/data/simCategories.ts";
+import { ELEC_CONFIG } from "../src/data/simElectricTariffs.ts";
+import { AREAS, type ElecConfig, type ElecOffering } from "../src/data/simElectricTypes.ts";
+import {
+  calcCurrent,
+  calcOffering,
+  computedCurrent,
+  currentOptions,
+  daysSince,
+  defaultCurrent,
+  groupTotals,
+  lightCost,
+  paybackMonths,
+  powerCost,
+  tierYen,
+  type ElecCond,
+} from "../src/lib/simElectric.ts";
+
+let passed = 0;
+let failed = 0;
+function ok(cond: boolean, label: string) {
+  if (cond) passed++;
+  else {
+    failed++;
+    console.error("NG:", label);
+  }
+}
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+
+// ── 計算（作りものの単価で） ──
+{
+  ok(near(tierYen([{ upTo: 120, yen: 30 }, { upTo: 300, yen: 36 }, { upTo: null, yen: 40 }], 400), 120 * 30 + 180 * 36 + 100 * 40), "段ごとの単価");
+  ok(near(tierYen([{ upTo: 120, yen: 20 }, { upTo: null, yen: 25 }], 100, 15), 85 * 20), "最低料金のあとから段を当てる");
+  ok(near(tierYen([{ upTo: 120, yen: 20 }, { upTo: null, yen: 25 }], 10, 15), 0), "最低料金の量より少ないときは0");
+
+  const util: ElecOffering = {
+    id: "u",
+    name: "大手",
+    utility: true,
+    productIds: [],
+    areas: {
+      tokyo: {
+        light: [
+          { id: "b", name: "従量電灯B", kva: { max: 6 }, basePerKva: 300, tiers: [{ upTo: 120, yen: 30 }, { upTo: null, yen: 40 }], fuel: { label: "燃料費調整額", month: "1月分", yen: -2, sourceIds: ["s"] }, sourceIds: ["s"] },
+          { id: "c", name: "従量電灯C", kva: { min: 6 }, basePerKva: 310, tiers: [{ upTo: null, yen: 35 }], fuel: null, sourceIds: ["s"] },
+        ],
+        power: { id: "p", name: "低圧電力", basePerKw: 1000, summer: 20, other: 18, summerMonths: "7月〜9月", fuel: { label: "燃料費調整額", month: "1月分", yen: -2, sourceIds: ["s"] }, sourceIds: ["s"] },
+      },
+    },
+    notes: [],
+    excluded: [],
+  };
+  const prod: ElecOffering = {
+    id: "x",
+    name: "商材",
+    productIds: ["prod-x"],
+    areas: {
+      tokyo: {
+        light: [
+          { id: "s1", name: "高いほう", basePerKva: 400, tiers: [{ upTo: null, yen: 40 }], fuel: null, sourceIds: ["s"] },
+          { id: "s2", name: "安いほう", basePerKva: 0, tiers: [{ upTo: null, yen: 30 }], extras: [{ label: "その他調整額", per: "kwh", yen: 1, group: "調整額", note: "容量拠出金相当額", sourceIds: ["s"] }], fuel: { label: "燃料費調整額", month: "1月分", yen: 5, sourceIds: ["s"] }, sourceIds: ["s"] },
+        ],
+      },
+    },
+    initial: [{ label: "事務手数料", yen: 3000, sourceIds: ["s"] }],
+    notes: [],
+    excluded: [],
+  };
+  const cfg: ElecConfig = {
+    levy: { yen: 4, period: "x", sourceIds: ["s"] },
+    national: { month: "1月分", yen: 1, note: "", sourceIds: ["s"] },
+    sources: [{ id: "s", label: "s", url: "https://example.jp/", checkedDate: "2026-12-15" }],
+    offerings: [util, prod],
+  };
+  const c: ElecCond = { area: "tokyo", lightKwh: 200, lightKva: 4, powerKw: 5, powerKwh: 100, season: "other", fuel: true, national: false };
+  const sel = defaultCurrent(cfg, "tokyo", 4);
+  ok(sel.kind === "plan" && sel.planId === "b", "4kVAなら従量電灯B");
+  ok(defaultCurrent(cfg, "tokyo", 8).kind === "plan" && (defaultCurrent(cfg, "tokyo", 8) as { planId: string }).planId === "c", "8kVAなら従量電灯C");
+  const lightB = 300 * 4 + 120 * 30 + 80 * 40 - 2 * 200 + 4 * 200;
+  ok(near(lightCost(cfg, util.areas.tokyo!.light![0], c).total, lightB), "電灯の料金（基本＋段＋燃調＋賦課金）");
+  const powerOther = 1000 * 5 + 18 * 100 - 2 * 100 + 4 * 100;
+  ok(near(powerCost(cfg, util.areas.tokyo!.power!, c).total, powerOther), "動力の料金（その他季）");
+  ok(near(powerCost(cfg, util.areas.tokyo!.power!, { ...c, season: "summer" }).total, powerOther + 2 * 100), "動力の夏季の単価");
+  ok(near(lightCost(cfg, util.areas.tokyo!.light![0], { ...c, fuel: false }).total, lightB + 2 * 200), "燃料費調整を含めずに比べる");
+  const cur = calcCurrent(cfg, sel, c, 0);
+  ok(cur.monthly === Math.floor(lightB + powerOther), "今の契約＝電灯＋動力");
+  const off = calcOffering(cfg, prod, sel, c);
+  const prodLight = 30 * 200 + 1 * 200 + 5 * 200 + 4 * 200;
+  ok(off.available && off.parts[0].plan === "安いほう", "商材は使えるプランのうち安いほう");
+  ok(off.parts[1]?.kept === true && off.parts[1].part === "動力", "商材にない動力は今のまま");
+  ok(off.monthly === Math.floor(prodLight + powerOther), "商材の合計＝商材の電灯＋今の動力");
+  ok(off.initialTotal === 3000, "初期費用");
+  const curN = calcCurrent(cfg, sel, { ...c, national: true }, 0);
+  const offN = calcOffering(cfg, prod, sel, { ...c, national: true });
+  ok(cur.monthly - curN.monthly === 300 && off.monthly - offN.monthly === 300, "国の値引きは両方に同じく当てる");
+  ok(groupTotals(off).find((g) => g.group === "調整額")!.yen === Math.floor(200 + 5 * 200 - 2 * 100), "内訳の調整額");
+  ok(calcCurrent(cfg, { kind: "manual" }, c, 12345).monthly === 12345, "請求額で比べる");
+  ok(computedCurrent(cfg, { kind: "manual" }, c) === cur.monthly, "請求額のときの参考は大手電力の料金表");
+  ok(!calcOffering(cfg, prod, sel, { ...c, area: "kyushu" }).available, "エリアにない商材は使えない");
+  ok(!calcOffering(cfg, prod, sel, { ...c, lightKwh: 0, lightKva: 0 }).available, "動力だけの条件で電灯だけの商材は使えない");
+  ok(paybackMonths(3000, 700) === 5 && paybackMonths(3000, 0) === null && paybackMonths(0, 500) === null, "回収の月数");
+  ok(daysSince("2026-10-16", new Date("2026-12-15T12:00:00+09:00")) === 60, "確認日からの日数");
+}
+
+// ── 単価の設定ファイルの決まり ──
+{
+  const cfg = ELEC_CONFIG;
+  const ids = cfg.sources.map((s) => s.id);
+  ok(new Set(ids).size === ids.length, "出典の id が重ならない");
+  for (const s of cfg.sources) {
+    ok(/^https:\/\//.test(s.url), `出典は https：${s.id}`);
+    ok(!/google\.|yahoo\.co\.jp\/search|bing\.com|duckduckgo/.test(s.url), `出典は検索ページではない：${s.id}`);
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(s.checkedDate), `確認日の形：${s.id}`);
+  }
+  const used = new Set<string>();
+  const use = (list: string[], where: string) => {
+    ok(list.length > 0, `出典がある：${where}`);
+    for (const id of list) {
+      used.add(id);
+      ok(ids.includes(id), `出典の id がある：${where}（${id}）`);
+    }
+  };
+  use(cfg.levy.sourceIds, "再エネ賦課金");
+  ok(cfg.levy.yen > 0 && cfg.levy.yen < 10, "再エネ賦課金の単価");
+  if (cfg.national) {
+    use(cfg.national.sourceIds, "国の値引き");
+    ok(cfg.national.yen > 0 && cfg.national.yen < 10 && !!cfg.national.month, "国の値引きの単価と月");
+  }
+  const banned = /準備中|一番安い|業界最|圧倒的|必ず安く|No\.1/;
+  const offIds = cfg.offerings.map((o) => o.id);
+  ok(new Set(offIds).size === offIds.length, "会社の id が重ならない");
+  for (const o of cfg.offerings) {
+    for (const t of [...o.notes, ...o.excluded]) ok(!banned.test(t), `言ってはいけない言葉がない：${o.id}`);
+    for (const pid of o.productIds) ok(PRODUCT_MASTER.some((p) => p.id === pid), `商材の id がある：${o.id} ${pid}`);
+    ok(o.utility ? o.productIds.length === 0 : o.productIds.length > 0, `大手電力は商材なし・商材は id あり：${o.id}`);
+    for (const x of o.initial ?? []) use(x.sourceIds, `${o.id} の初期費用`);
+    for (const [area, t] of Object.entries(o.areas)) {
+      ok(AREAS.some((a) => a.id === area), `エリアの id：${o.id} ${area}`);
+      for (const x of t?.initial ?? []) use(x.sourceIds, `${o.id} ${area} の初期費用`);
+      for (const p of t?.light ?? []) {
+        const w = `${o.id} ${area} ${p.id}`;
+        use(p.sourceIds, w);
+        ok(p.tiers.length > 0 && p.tiers.at(-1)!.upTo === null, `段の最後は上限なし：${w}`);
+        ok(p.tiers.every((x, i) => i === 0 || (p.tiers[i - 1].upTo ?? Infinity) < (x.upTo ?? Infinity)), `段は小さい順：${w}`);
+        ok(p.tiers.every((x) => x.yen > 0 && x.yen < 100), `電力量料金の単価：${w}`);
+        ok(p.basePerKva === undefined || (p.basePerKva >= 0 && p.basePerKva < 2000), `基本料金：${w}`);
+        ok(!p.minimum || (p.minimum.yen > 0 && p.minimum.kwh > 0), `最低料金：${w}`);
+        ok(p.basePerKva !== undefined || !!p.minimum || p.tiers.length > 0, `基本の形：${w}`);
+        for (const x of p.extras ?? []) {
+          use(x.sourceIds, `${w} ${x.label}`);
+          ok(x.note.length >= 6, `中身の説明がある：${w} ${x.label}`);
+        }
+        if (p.fuel) {
+          use(p.fuel.sourceIds, `${w} 燃料費調整`);
+          ok(!!p.fuel.month && Math.abs(p.fuel.yen) < 40, `燃料費調整の月と単価：${w}`);
+        }
+      }
+      const pw = t?.power;
+      if (pw) {
+        const w = `${o.id} ${area} 動力`;
+        use(pw.sourceIds, w);
+        ok(pw.basePerKw > 0 && pw.basePerKw < 3000, `動力の基本料金：${w}`);
+        ok(pw.summer > 0 && pw.other > 0 && pw.summer < 100 && pw.other < 100, `動力の単価：${w}`);
+        ok(!!pw.summerMonths, `夏季の月：${w}`);
+        for (const x of pw.extras ?? []) {
+          use(x.sourceIds, `${w} ${x.label}`);
+          ok(x.note.length >= 6, `中身の説明がある：${w} ${x.label}`);
+        }
+        if (pw.fuel) {
+          use(pw.fuel.sourceIds, `${w} 燃料費調整`);
+          ok(!!pw.fuel.month && Math.abs(pw.fuel.yen) < 40, `燃料費調整の月と単価：${w}`);
+        }
+      }
+    }
+  }
+  for (const id of ids) ok(used.has(id), `使っていない出典がない：${id}`);
+
+  // 9エリアに大手電力の電灯（小さい契約と大きい契約）と動力がある
+  // 公式ページが開けず、大手電力の料金表をまだ入れられていないエリア（請求額で比べる）
+  const NO_UTILITY = ["tokyo", "kansai"];
+  for (const a of AREAS) {
+    const u = cfg.offerings.find((o) => o.utility && o.areas[a.id]);
+    if (NO_UTILITY.includes(a.id)) {
+      ok(!u && defaultCurrent(cfg, a.id, 4).kind === "manual", `料金表のないエリアは請求額で比べる：${a.label}`);
+      continue;
+    }
+    ok(!!u, `大手電力がある：${a.label}`);
+    const t = u?.areas[a.id];
+    ok(!!t?.light?.some((p) => (p.kva?.max ?? 99) <= 6) && !!t?.light?.some((p) => (p.kva?.min ?? 0) >= 6), `電灯の小さい契約と大きい契約：${a.label}`);
+    ok(!!t?.power, `動力：${a.label}`);
+    // どのエリアでも、ふつうの条件で計算できる
+    for (const kva of [4, 10]) {
+      const c: ElecCond = { area: a.id, lightKwh: 400, lightKva: kva, powerKw: 8, powerKwh: 500, season: "other", fuel: true, national: true };
+      const sel = defaultCurrent(cfg, a.id, kva);
+      const cur = calcCurrent(cfg, sel, c, 0);
+      ok(cur.monthly > 3000 && cur.monthly < 200000 && cur.parts.length === 2, `今の契約を計算できる：${a.label} ${kva}kVA（${cur.monthly}円）`);
+      for (const o of cfg.offerings.filter((x) => !x.utility)) {
+        const r = calcOffering(cfg, o, sel, c);
+        ok(!r.available || (Number.isFinite(r.monthly) && r.monthly > 0), `商材を計算できる：${a.label} ${o.id}`);
+      }
+    }
+    ok(currentOptions(cfg, a.id).at(-1)?.value === "manual", `今の契約の選択肢：${a.label}`);
+  }
+}
+
+// ── 種類の分け方 ──
+{
+  const all = SIM_CATEGORIES.flatMap((c) => c.productIds);
+  ok(new Set(all).size === all.length, "商材は1つの種類にだけ入る");
+  for (const id of all) ok(PRODUCT_MASTER.some((p) => p.id === id), `種類の商材の id がある：${id}`);
+  const files = readdirSync(new URL("../src/data/simModels/", import.meta.url)).filter((f) => f.endsWith(".ts")).map((f) => f.replace(/\.ts$/, ""));
+  const generic = SIM_CATEGORIES.filter((c) => c.kind === "generic").flatMap((c) => c.productIds);
+  for (const f of files) ok(generic.includes(f), `料金データはどれかの種類に入る：${f}`);
+  for (const id of generic) ok(files.includes(id), `種類の商材に料金データがある：${id}`);
+  const elec = SIM_CATEGORIES.filter((c) => c.kind === "electric").flatMap((c) => c.productIds);
+  for (const id of elec) {
+    ok(!files.includes(id), `電気の商材は設定ファイルだけ：${id}`);
+    ok(ELEC_CONFIG.offerings.some((o) => o.productIds.includes(id)), `電気の商材に単価がある：${id}`);
+  }
+}
+
+console.log(`simElectric: ${passed} OK、${failed} NG`);
+if (failed > 0) process.exit(1);

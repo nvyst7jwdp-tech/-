@@ -1,0 +1,372 @@
+/**
+ * 店舗タブの営業文（DM／メール／テレアポ）のひな形。
+ *
+ * 導入（2段落目）は、お店を知ったきっかけに合わせて営業担当が A〜C から1つ選ぶ（嘘を書かないため）。
+ *   A：SNS（メールでは SNS かホームページ）を見つけた
+ *   B：人から口コミで聞いた（知人／地元の方）
+ *   C：ネット・マップの評判（口コミ）を見た
+ * どのきっかけでも「このお店を選んだ理由」（このお店ならではの具体的なこと）を入れ、わざわざこのお店を選んだと分かるようにする。
+ * AI が書くのは、その理由の案・テレアポの「いいところ」・担当者名だけ。ほかはひな形のとおりに出す。
+ * DM は「取材のお願い」の形（利用者が実際に送った文を手本にした）。固定の文（名乗り・地域密着で無料の取材・撮影・
+ * 写真や動画の提供と個人のグルメSNS・まだ成長途中・詳しい取材内容を送ってよいかの確認）と、お店ごとに書く2段落目からなる。
+ * 2段落目は DM でいちばん長くする。AI が書くのは、お店のこだわりを紹介する自然な文（情報源の名前は1つにつき1回）と取材したいこと：
+ * きっかけの1行 → こだわりの文 →「どれも{店名}様ならではのこだわりが感じられ、とても印象的でした。」→「{取材したいこと}を取材したく、ご連絡いたしました。」
+ * （利用者の依頼で、こだわりを1行ずつ並べる形から、自然な文に変えた。前の形の保存は、文に組み直して使う）
+ * メール・テレアポは、今までの掲載のご案内のまま（費用の説明は入れない）。
+ * 名乗りは「ぐるポ」編集部の{ログイン中の営業担当の名前}。
+ */
+
+export type IntroChoice = "sns" | "word" | "review";
+
+export interface IntroOptions {
+  /** きっかけ。null はまだ選んでいない（コピーできない） */
+  choice: IntroChoice | null;
+  /** A（メール）で見たもの */
+  snsKind: "sns" | "website";
+  /** B で話を聞いた相手 */
+  wordFrom: "知人" | "地元の方" | "フォロワーさん";
+  /** このお店を選んだ理由（AI の案を営業担当が直したもの。空なら AI の案） */
+  highlight: string;
+  /** DM の「〇〇を取材したく」の〇〇（AI の案を営業担当が直したもの。空なら AI の案。どちらも空なら「ぜひ取材させていただきたく」） */
+  angle: string;
+  /**
+   * DM の2段落目に入る、お店のこだわりの文。AI の案を営業担当が直したもの。
+   * 空なら AI の案。どちらも空なら、このお店を選んだ理由1つだけで文を作る。
+   * 前の形（1行に1つ「情報源：こだわり」）で書かれていても、自然な文に組み直して使う。
+   */
+  points: string;
+}
+
+/** お店のこだわり1つ分。source は書かれていた所（公式サイト・Googleの口コミ・食べログ など） */
+export interface DmPoint {
+  source: string;
+  text: string;
+}
+
+/** AI が書く部分 */
+export interface ScriptSlots {
+  /** このお店を選んだ理由。このお店ならではの具体的なこと（名詞で終わる短い言い方） */
+  highlight: string;
+  /** DM の「〇〇を取材したく」の〇〇。取材で掘り下げたいこと（名詞で終わる短い言い方）。古い保存には無い */
+  angle?: string;
+  /** 前の形の、お店のこだわり（情報源の名前つき・1つずつ）。新しい文が無いときに文に組み直して使う */
+  points?: DmPoint[];
+  /** DM の2段落目に入る、お店のこだわりを紹介する自然な文（です・ます調、2〜4文）。古い保存には無い */
+  pointsText?: string;
+  /** テレアポの「いいところ」（2文まで） */
+  goodPoints: string;
+  /** 口コミなどに名前が出ているお店の人。無ければ空 */
+  contactName: string;
+}
+
+export interface SalesScripts {
+  dm: string;
+  emailSubject: string;
+  emailBody: string;
+  teleapo: string;
+}
+
+export const INTRO_CHOICES: { id: IntroChoice; label: string; hint: string }[] = [
+  { id: "sns", label: "A SNSで見つけた", hint: "お店のアカウントやホームページを見た" },
+  { id: "word", label: "B 人から聞いた", hint: "知人・地元の方・フォロワーさんから聞いた" },
+  { id: "review", label: "C ネットの評判", hint: "Googleマップなどの口コミを見た" },
+];
+
+/** メールの署名に出す URL と連絡先（メニュータブで端末に登録する。空なら署名に出さない） */
+export interface MailSignature {
+  url: string;
+  contact: string;
+  /** 営業文で名乗る名前（空ならアカウントの名前） */
+  name?: string;
+}
+
+const NOT_CHOSEN = "【きっかけを A〜C から選んでください】";
+const NO_REASON = "【このお店を選んだ理由を入れてください】";
+
+/** 住所から「〇〇エリア」に使う地名（例：福岡県福岡市城南区堤2丁目 → 福岡市城南区、春日市春日公園 → 春日市） */
+export function areaFromAddress(address?: string): string {
+  const clean = (address || "")
+    .replace(/^日本[、,\s]*/, "")
+    .replace(/^〒?\d{3}-?\d{4}[\s、,]*/, "")
+    .replace(/^日本[、,\s]*/, "")
+    .trim();
+  const pref = clean.match(/^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)/)?.[1] ?? "";
+  const rest = pref ? clean.slice(pref.length).trim() : clean;
+  const m = rest.match(/^([^\s\d丁目番地号]+?(?:市[^\s\d丁目番地号]+?区|郡[^\s\d丁目番地号]+?[町村]|[市区町村]))/);
+  const city = m?.[1] ?? "";
+  // 郡の中の町村は町村だけにする（〇〇郡〇〇町 → 〇〇町）
+  const gun = city.match(/郡(.+[町村])$/);
+  return gun ? gun[1] : city;
+}
+
+/** 「いいところ」を2文までにする（3文目以降は捨てる） */
+export function limitSentences(text: string, max = 2): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const sentences = t.match(/[^。！？!?]+[。！？!?]?/g) ?? [t];
+  return sentences
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, max)
+    .join("");
+}
+
+/** 魅力に感じたところを、文の途中に入る短い言い方にする（終わりの「。」「です」などを外す） */
+export function tidyHighlight(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[「」『』]/g, "")
+    .replace(/[。、！!]+$/u, "")
+    .replace(/(です|でした)$/u, "")
+    .replace(/が(とても)?魅力(的)?$/u, "")
+    .trim()
+    .slice(0, 60);
+}
+
+/** どのお店にも言えてしまう言葉。「このお店を選んだ理由」に入っていたら、具体的なことに直すよう知らせる */
+const VAGUE_WORDS = [
+  "美味しい",
+  "おいしい",
+  "絶品",
+  "本格的",
+  "こだわりの",
+  "種類豊富",
+  "品数が多い",
+  "満足感",
+  "ボリューム",
+  "コスパ",
+  "素敵な雰囲気",
+  "おしゃれ",
+  "居心地",
+  "丁寧な接客",
+  "並み",
+  "顔負け",
+  "に負けない",
+];
+
+/** 文の中にある、どのお店にも言えてしまう言葉（重ならないように、出てきた順） */
+export function vagueWordsIn(text: string): string[] {
+  const t = text.replace(/\s+/g, "");
+  return VAGUE_WORDS.filter((w) => t.includes(w));
+}
+
+/** 取材したいことを、「を取材したく」の前に入る短い言い方にする */
+export function tidyAngle(text: string): string {
+  return tidyHighlight(text)
+    .replace(/(を)?取材(したい|したく|させてください|させていただきたい)?$/u, "")
+    .trim()
+    .slice(0, 60);
+}
+
+/** こだわり1つ分を整える（情報源は短く、こだわりは名詞で終わる短い言い方に） */
+function tidyPoint(source: string, text: string): DmPoint | null {
+  const s = source.replace(/\s+/g, "").replace(/[「」『』：:]/g, "").replace(/では$/u, "").slice(0, 16);
+  const t = tidyHighlight(text).replace(/(と評判|が評判|と紹介されて(いる|います))$/u, "").trim().slice(0, 50);
+  return s && t ? { source: s, text: t } : null;
+}
+
+/** DM に入れるこだわりの数：最低3個（AI にはそう書かせる）、最大5個 */
+export const POINTS_MIN = 3;
+export const POINTS_MAX = 5;
+
+/** AI が返した配列を、こだわりの一覧にする（最大5個） */
+export function tidyPoints(raw: unknown): DmPoint[] {
+  if (!Array.isArray(raw)) return [];
+  const out: DmPoint[] = [];
+  for (const r of raw) {
+    const o = (r && typeof r === "object" ? r : {}) as { source?: unknown; text?: unknown };
+    const p = tidyPoint(String(o.source ?? ""), String(o.text ?? ""));
+    if (p && !out.some((x) => x.source === p.source && x.text === p.text)) out.push(p);
+  }
+  return out.slice(0, POINTS_MAX);
+}
+
+/** 入力欄に出す形（1行に1つ「情報源：こだわり」） */
+export function formatPoints(points: DmPoint[] | undefined): string {
+  return (points ?? []).map((p) => `${p.source}：${p.text}`).join("\n");
+}
+
+/** 入力欄の文字（1行に1つ「情報源：こだわり」）を、こだわりの一覧に戻す。「：」が無い行は無視する */
+export function parsePoints(text: string | undefined): DmPoint[] {
+  const out: DmPoint[] = [];
+  for (const line of (text ?? "").split("\n")) {
+    const m = line.match(/^\s*([^：:]+)[：:](.+)$/u);
+    if (!m) continue;
+    const p = tidyPoint(m[1], m[2]);
+    if (p) out.push(p);
+  }
+  return out.slice(0, POINTS_MAX);
+}
+
+/** 前の形のこだわり（1つずつ）を、情報源ごとにまとめた自然な文にする。情報源の名前は1つにつき1回だけ */
+export function pointsToProse(points: DmPoint[] | undefined): string {
+  const groups: { source: string; texts: string[] }[] = [];
+  for (const p of points ?? []) {
+    const g = groups.find((x) => x.source === p.source);
+    if (g) g.texts.push(p.text);
+    else groups.push({ source: p.source, texts: [p.text] });
+  }
+  const list = (texts: string[]) =>
+    texts.length === 1 ? texts[0] : `${texts.slice(0, -1).join("、")}、そして${texts[texts.length - 1]}`;
+  return groups
+    .map((g, i) => (i === 0 ? `${g.source}では、${list(g.texts)}を拝見しました。` : `${i === 1 ? "また" : "さらに"}、${g.source}でも、${list(g.texts)}が紹介されていました。`))
+    .join("");
+}
+
+/** こだわりの文を整える（改行・箇条書きの印をなくして1つの段落に。締めの「印象的でした」はアプリが足すので外す） */
+export function tidyPointsText(text: string): string {
+  return text
+    .split("\n")
+    .map((l) => l.replace(/^\s*([・\-*●○◯■□]|\d+[.)．）])\s*/u, "").trim())
+    .filter(Boolean)
+    .map((l) => (/[。！？!?]$/u.test(l) ? l : `${l}。`))
+    .join("")
+    .replace(/\s+/g, " ")
+    .replace(/[^。！？]*印象的でした[。！]?$/u, "")
+    .trim()
+    .slice(0, 400);
+}
+
+/** 入力欄の文字から、DM に入れるこだわりの文を作る。前の形（どの行も「情報源：こだわり」）なら文に組み直す */
+export function pointsProseOf(text: string | undefined): string {
+  const lines = (text ?? "").split("\n").filter((l) => l.trim());
+  if (lines.length === 0) return "";
+  if (lines.every((l) => /^\s*[^：:。、]{1,16}[：:].+$/u.test(l))) return pointsToProse(parsePoints(text));
+  return tidyPointsText(lines.join("\n"));
+}
+
+/** AI の案から、入力欄に最初に入れるこだわりの文（新しい文が無ければ、前の形を文に組み直す） */
+export function aiPointsText(slots: Pick<ScriptSlots, "points" | "pointsText"> | undefined): string {
+  return tidyPointsText(slots?.pointsText ?? "") || pointsToProse(slots?.points);
+}
+
+/** こだわりの文がこれより短いと、知らせる */
+export const POINTS_TEXT_MIN = 60;
+
+function tidyContact(text: string): string {
+  const t = text.replace(/\s+/g, " ").trim().replace(/(様|さま|さん)$/u, "").trim();
+  return t || "ご担当者";
+}
+
+function seen(o: IntroOptions): string {
+  return o.snsKind === "website" ? "ホームページ" : "SNS";
+}
+
+/**
+ * DM の2段落目（いちばん長くする）。お店ごとに変わるのは、こだわりの文と取材したいことだけ。
+ *   きっかけの1行 → こだわりの文 →「どれも{店名}様ならではのこだわりが感じられ、とても印象的でした。」 → 「{取材したいこと}を取材したく、ご連絡いたしました。」
+ * きっかけは、嘘を書かないよう書き分ける（A：アカウントを拝見／B：人から教えてもらった／C：口コミで評判を拝見）。
+ * こだわりが空のときは、このお店を選んだ理由1つだけで同じ形の文にする。
+ */
+function dmIntro(o: IntroOptions, store: string, reason: string, prose: string, angle: string): string {
+  if (!o.choice) return NOT_CHOSEN;
+  if (!reason) return NO_REASON;
+  const impression = prose
+    ? `${prose}\nどれも${store}様ならではのこだわりが感じられ、とても印象的でした。`
+    : `${reason}を拝見し、${store}様のこだわりがとても印象的でした。`;
+  const ask = angle ? `${angle}を取材したく、ご連絡いたしました。` : "ぜひ取材させていただきたく、ご連絡いたしました。";
+  switch (o.choice) {
+    case "sns":
+      return `貴店のアカウントを拝見し、ご連絡しました！\n${impression}\n${ask}`;
+    case "word": {
+      const from = o.wordFrom === "フォロワーさん" ? "私のフォロワーさん" : o.wordFrom;
+      return `${from}からお店のことを教えていただき、ご連絡しました！\n${impression}\n${ask}`;
+    }
+    case "review":
+      return `口コミでお店の評判を拝見し、ご連絡しました！\n${impression}\n${ask}`;
+  }
+}
+
+function emailIntro(o: IntroOptions, reason: string): string {
+  if (!o.choice) return NOT_CHOSEN;
+  if (!reason) return NO_REASON;
+  switch (o.choice) {
+    case "sns":
+      return `貴店の${seen(o)}で${reason}を拝見し、ぜひ当サービスでご紹介させていただきたくご連絡いたしました。`;
+    case "word":
+      return `${o.wordFrom}から貴店の${reason}が素晴らしいと伺い、ぜひ当サービスでご紹介させていただきたくご連絡いたしました。`;
+    case "review":
+      return `口コミで貴店の${reason}が高く評価されているのを拝見し、ぜひ当サービスでご紹介させていただきたくご連絡いたしました。`;
+  }
+}
+
+function teleapoIntro(o: IntroOptions, store: string, reason: string): string {
+  if (!o.choice) return NOT_CHOSEN;
+  if (!reason) return NO_REASON;
+  switch (o.choice) {
+    case "sns":
+      return `${seen(o)}で${store}さんの${reason}を拝見して、お電話しました。`;
+    case "word":
+      return `${o.wordFrom}から${store}さんの${reason}がとても良いとお聞きして、お電話しました。`;
+    case "review":
+      return `口コミで${store}さんの${reason}が評判なのを拝見して、お電話しました。`;
+  }
+}
+
+/** ひな形に、きっかけ（A〜C）・AI が書いた部分・名乗り・店名・エリアを入れて、DM／メール／テレアポの文を作る */
+export function buildSalesScripts(params: {
+  slots: ScriptSlots;
+  intro: IntroOptions;
+  salesRepName: string;
+  storeName: string;
+  address?: string;
+  signature?: MailSignature;
+}): SalesScripts {
+  const { slots, intro } = params;
+  const rep = params.salesRepName.trim() || "営業担当";
+  const store = params.storeName.trim();
+  const area = areaFromAddress(params.address);
+  const reason = tidyHighlight(intro.highlight || slots.highlight);
+  const angle = tidyAngle(intro.angle || slots.angle || "");
+  const prose = pointsProseOf(intro.points) || aiPointsText(slots);
+  const goodPoints = limitSentences(slots.goodPoints) || "お店のこだわりを、ぜひ多くの方にご紹介したいと思っています。";
+
+  const dm = [
+    `はじめまして！突然のご連絡失礼いたします。\nグルメ専用SNS「ぐるポ」編集部の${rep}と申します！`,
+    dmIntro(intro, store, reason, prose, angle),
+    "現在、地域に根ざした飲食店様の魅力を発掘し、より多くの方に届けることを目指す地域密着型のグルメサービスとして、無料取材・撮影活動を行っております。",
+    "また、撮影した写真・動画素材は店舗様にもご提供しており、個人のグルメSNSでのご紹介も可能です。",
+    "「ぐるポ」はまだ成長途中のサービスですが、飲食店様と一緒に、より良いグルメサービスを作っていきたいと考えています！",
+    "もしよろしければ、詳しい取材内容をお送りしてもよろしいでしょうか？",
+  ].join("\n\n");
+
+  const sigUrl = params.signature?.url.trim() ?? "";
+  const sigContact = params.signature?.contact.trim() ?? "";
+  const signature = [
+    "――――――――――――――",
+    "グルメSNS「ぐるポ」編集部",
+    `担当：${rep}`,
+    ...(sigUrl ? [`URL：${sigUrl}`] : []),
+    ...(sigContact ? [`連絡先：${sigContact}`] : []),
+    "――――――――――――――",
+  ].join("\n");
+
+  const emailBody = [
+    `${store}\n店長様・ご担当者様`,
+    `突然のご連絡失礼いたします。\nグルメSNS「ぐるポ」編集部の${rep}と申します。`,
+    emailIntro(intro, reason),
+    `「ぐるポ」は、新しくスタートしたグルメSNSです。大手サイトのように広告費で順位が決まる仕組みではなく、「口コミで評判の本当に良いお店」や「これからファンを増やしていきたい個人店様」を中心に応援しており、${area ? `${area}エリアの` : ""}注目店としてぜひ${store}様を掲載させていただきたくお声がけいたしました。`,
+    "■ ぐるポ掲載のメリット\n・値引きクーポンに頼らず、お店のファンになる新規顧客を集客\n・SNS感覚で手軽に最新情報やおすすめメニューを発信可能",
+    "まずはサービスの概要資料をお送りできればと存じますが、ご興味をお持ちいただけますでしょうか。\nご多忙の折とは存じますが、ご検討のほどよろしくお願いいたします。",
+    signature,
+  ].join("\n\n");
+
+  const emailSubject = `【${area ? `${area}エリアの` : ""}飲食店様へ】新規グルメSNS「ぐるポ」掲載のご案内`;
+
+  const teleapo = [
+    `① 名乗り\nお忙しいところすみません。グルメSNS「ぐるポ」編集部の${rep}と申します。${tidyContact(slots.contactName)}様はいらっしゃいますか？`,
+    `② きっかけ\n${teleapoIntro(intro, store, reason)}`,
+    `③ いいところ\n${goodPoints}`,
+    `④ ご提案\n「ぐるポ」は広告費ではなく、口コミで評判の良いお店を中心に応援しているグルメSNSでして、ぜひ${store}さんを掲載させていただけないかと思っています。`,
+    "⑤ お願い\nよろしければ、詳しいご案内をお送りしてもよろしいでしょうか？",
+  ].join("\n\n");
+
+  return { dm, emailSubject, emailBody, teleapo };
+}
+
+/** コピーしてよいか（きっかけを選び、このお店を選んだ理由が入っている） */
+export function isIntroChosen(intro: IntroOptions, slots?: ScriptSlots): boolean {
+  if (intro.choice === null) return false;
+  return Boolean(tidyHighlight(intro.highlight || slots?.highlight || ""));
+}
