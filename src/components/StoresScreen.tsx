@@ -77,7 +77,8 @@ import { HandlingBadge } from "./HandlingBadge";
 import { GenreTile } from "./GenreTile";
 import { resolveStoreGenre } from "../lib/genreMark";
 import { classifyStoreGenres } from "../services/storeGenreAi";
-import { Toast, useToast } from "./Toast";
+import { Toast, useToast, useUndoToast } from "./Toast";
+import { deleteQueue } from "../lib/pendingDelete";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { VisitLogCard } from "./VisitLogCard";
 import { NextProductsCard } from "./NextProductsCard";
@@ -192,6 +193,9 @@ export function StoresScreen({
   );
   const [loading, setLoading] = useState(true);
   const [toast, showToast] = useToast(2400);
+  // 削除の取り消し：画面からはすぐ消し、6秒たってから本当に削除する。タブを離れるときはすぐ削除する
+  const undoToast = useUndoToast();
+  useEffect(() => () => void deleteQueue.flushAll(), []);
 
   // 顧客セクション状態
   const [scopeFilter, setScopeFilter] = useState<"mine" | "team">(
@@ -292,7 +296,6 @@ export function StoresScreen({
   const [deletingStore, setDeletingStore] = useState<{ id: string; name: string } | null>(
     null
   );
-  const [deletingBusy, setDeletingBusy] = useState(false);
 
   // ステータス編集モーダル（契約金額は削除・アポ獲得時は日時必須）
   const [editingStore, setEditingStore] = useState<StoreRecord | null>(null);
@@ -312,7 +315,7 @@ export function StoresScreen({
     Promise.all([fetchStores(profile), fetchTeamMembers(profile)])
       .then(([list, members]) => {
         if (!active) return;
-        setStores(list);
+        setStores(list.filter((s) => !deleteQueue.has(`store:${s.id}`)));
         setTeamMembers(members);
       })
       .finally(() => {
@@ -950,20 +953,40 @@ export function StoresScreen({
     }
   };
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = () => {
     if (!deletingStore) return;
-    setDeletingBusy(true);
-    try {
-      await deleteStore(deletingStore.id);
-      setStores((prev) => prev.filter((s) => s.id !== deletingStore.id));
-      if (selectedListStoreId === deletingStore.id) setSelectedListStoreId(null);
-      showToast(`「${deletingStore.name}」を削除しました`);
+    const target = stores.find((s) => s.id === deletingStore.id);
+    if (!target) {
       setDeletingStore(null);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "削除に失敗しました");
-    } finally {
-      setDeletingBusy(false);
+      return;
     }
+    const index = stores.findIndex((s) => s.id === target.id);
+    const wasSelected = selectedListStoreId === target.id;
+    if (isOffline()) {
+      notifyOffline();
+      return;
+    }
+    // 画面からはすぐ消す。本当の削除は6秒後（その間は「元に戻す」で戻せる）
+    setStores((prev) => prev.filter((s) => s.id !== target.id));
+    if (wasSelected) setSelectedListStoreId(null);
+    setDeletingStore(null);
+    const restore = () =>
+      setStores((prev) => {
+        if (prev.some((s) => s.id === target.id)) return prev;
+        const next = [...prev];
+        next.splice(Math.max(0, Math.min(index, next.length)), 0, target);
+        return next;
+      });
+    deleteQueue.schedule({
+      key: `store:${target.id}`,
+      run: () => deleteStore(target.id),
+      restore,
+      onError: (err) => {
+        undoToast.hide();
+        showToast(err instanceof Error ? err.message : "削除に失敗しました");
+      },
+    });
+    undoToast.show("削除しました", () => deleteQueue.undo(`store:${target.id}`));
   };
 
   const handleAddMemo = async (storeId: string, text: string) => {
@@ -1102,6 +1125,7 @@ export function StoresScreen({
       )}
 
       <Toast message={toast} />
+      {undoToast.toast}
 
       {/* ==================== 顧客（登録済み）セクション ==================== */}
       {sectionTab === "customers" && (
@@ -2467,12 +2491,11 @@ export function StoresScreen({
           <div className="gurupo-toast-pop w-full max-w-sm space-y-4 rounded-sheet border border-line bg-surface p-5 shadow-raised">
             <h2 className="text-base font-semibold text-ink">顧客を削除しますか？</h2>
             <p className="text-xs font-medium leading-relaxed text-sub">
-              「<span className="font-semibold text-ink">{deletingStore.name}</span>」を登録リストから削除します。この操作は取り消せません。
+              「<span className="font-semibold text-ink">{deletingStore.name}</span>」を登録リストから削除します。削除したあと6秒の間は「元に戻す」で戻せます。
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={deletingBusy}
                 onClick={() => setDeletingStore(null)}
                 className="min-h-[44px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-ink"
               >
@@ -2480,11 +2503,10 @@ export function StoresScreen({
               </button>
               <button
                 type="button"
-                disabled={deletingBusy}
-                onClick={() => void handleConfirmDelete()}
+                onClick={handleConfirmDelete}
                 className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
-                {deletingBusy ? "削除中..." : "削除する"}
+                削除する
               </button>
             </div>
           </div>
