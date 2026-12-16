@@ -59,6 +59,7 @@ import {
   type RestaurantGenre,
 } from "../services/placesService";
 import { SalesInsightPanel } from "./SalesInsightPanel";
+import { isOffline, notifyOffline } from "../lib/network";
 import { PRODUCT_MASTER, normalizeProductNameList } from "../data/productMaster";
 import { checkAppointmentBuffer, type AppointmentConflictWarning } from "../lib/appointmentScheduleCheck";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
@@ -751,6 +752,10 @@ export function StoresScreen({
     wasLastNearbySearchIncomplete() ? "。お店が多い場所なので、地図を拡大して「このエリアで検索」を押すと、さらに見つかります" : "";
 
   const handleSearchCurrentLocation = () => {
+    if (isOffline()) {
+      notifyOffline();
+      return;
+    }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setPlaceError("お使いの端末では現在地を取得できません。場所名で検索してください。");
       return;
@@ -799,6 +804,10 @@ export function StoresScreen({
     bounds?: MapAreaBounds,
     forceRefresh = false
   ) => {
+    if (isOffline()) {
+      notifyOffline();
+      return;
+    }
     setPlaceError("");
     setSearchingPlaces(true);
     setMapCenter(center);
@@ -824,6 +833,10 @@ export function StoresScreen({
 
   const handleSearchPlaceText = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOffline()) {
+      notifyOffline();
+      return;
+    }
     if (!placeQuery.trim()) return;
     setPlaceError("");
     setSearchingPlaces(true);
@@ -1161,7 +1174,7 @@ export function StoresScreen({
               <section
                 aria-label="顧客一覧シート"
                 style={customerSheet.style}
-                className={`fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-sheet border border-line px-3 pt-2 pb-1 shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl ${
+                className={`fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+var(--gurupo-update-h,0px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-sheet border border-line px-3 pt-2 pb-1 shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl ${
                 activeCandidate ? "bg-canvas" : "bg-surface"
               }`}
               >
@@ -1572,7 +1585,7 @@ export function StoresScreen({
                     ? "none"
                     : "height 300ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-sheet border border-line bg-surface px-3 pt-2 pb-1 shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
+              className="fixed inset-x-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+var(--gurupo-update-h,0px))] z-30 mx-auto flex max-w-md flex-col overflow-hidden rounded-t-sheet border border-line bg-surface px-3 pt-2 pb-1 shadow-raised md:max-w-3xl lg:max-w-5xl xl:max-w-6xl"
             >
               <div
                 onTouchStart={(e) => {

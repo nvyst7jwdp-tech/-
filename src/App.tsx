@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, isFirebaseConfigured } from "./lib/firebase";
 import { fetchUserProfile, logoutUser } from "./services/authService";
+import { isOffline, loadCachedProfile, saveCachedProfile } from "./lib/network";
 import type { AppTab, UserProfile } from "./types/gurupo";
 import { LoginScreen } from "./components/LoginScreen";
 import {
@@ -93,8 +94,17 @@ export default function App() {
   }, []);
 
   const reloadProfile = async (uid: string) => {
-    const p = await fetchUserProfile(uid);
-    setProfile(p);
+    try {
+      const p = await fetchUserProfile(uid);
+      saveCachedProfile(uid, p);
+      setProfile(p);
+    } catch (e) {
+      // 電波がなくて読めないときは、この端末で前に読んだ自分の情報で中へ入る（カンペと試算を開けるように）。
+      // 書き込みはどれも電波がないと止めるので、古い情報で何かが保存されることはない。
+      const cached = isOffline() ? loadCachedProfile<UserProfile>(uid) : null;
+      if (!cached) throw e;
+      setProfile(cached);
+    }
   };
 
   useEffect(() => {

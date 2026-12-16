@@ -16,6 +16,7 @@ import type { TrendPoint } from "../components/KpiTrendChart";
 import { isCopyFollowUpDue } from "../lib/contactHandling";
 import { aggregateTeamResults, type TeamMemberResult, type TeamStoreRow } from "../lib/teamResults";
 import { dateQueryVariants, normalizeEventDate, normalizeEventTime, timeSortKey } from "../lib/dateNormalize";
+import { ensureOnline, isOffline } from "../lib/network";
 
 export type HomeSchedule = {
   id: string;
@@ -555,7 +556,7 @@ export async function fetchHomeData(
 }
 
 export async function markAnnouncementRead(uid: string, announcementId: string): Promise<void> {
-  if (!db) return;
+  if (!db || isOffline()) return;
   await setDoc(doc(db, "announcements", announcementId, "reads", uid), {
     readAt: new Date().toISOString(),
   });
@@ -565,6 +566,7 @@ export async function createAnnouncement(
   profile: UserProfile,
   payload: { title: string; body: string; important: boolean }
 ): Promise<HomeAnnouncement> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const date = getTodayDateString();
   const docRef = await addDoc(collection(db, "announcements"), {

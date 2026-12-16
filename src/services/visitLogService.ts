@@ -1,6 +1,7 @@
 // 訪問の結果の記録（visits）。足すことと読むことだけ（書き換え・削除はしない）。
 import { addDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { ensureOnline } from "../lib/network";
 import { addDays, type VisitLog, type VisitResult } from "../lib/visitLog";
 import { getTodayDateString } from "./homeDataService";
 import type { UserProfile } from "../types/gurupo";
@@ -27,6 +28,7 @@ export async function addVisitLog(
   profile: UserProfile,
   input: { storeId: string; storeName: string; storePhone?: string; result: VisitResult; reason?: string; memo?: string; nextDays: number },
 ): Promise<VisitLog> {
+  ensureOnline();
   if (!db) throw new Error("データベースにつながっていません");
   const date = getTodayDateString();
   const data: Record<string, unknown> = {

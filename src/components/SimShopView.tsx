@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Send, X } from "lucide-react";
 import { yen } from "./SimParts";
+import { isOffline, notifyOffline } from "../lib/network";
 
 export interface ShopShare {
   /** 種類の名前（例：電気・光回線） */
@@ -69,6 +70,10 @@ export function SimShopView({ data, onClose }: { data: ShopData; onClose: () => 
   }, [onClose]);
 
   const send = async () => {
+    if (isOffline()) {
+      notifyOffline();
+      return;
+    }
     setBusy(true);
     setMsg("");
     try {

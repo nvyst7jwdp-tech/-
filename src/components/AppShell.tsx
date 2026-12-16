@@ -7,7 +7,8 @@ import {
   getInterviewSessionState,
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
-import { Toast } from "./Toast";
+import { Toast, useToast } from "./Toast";
+import { OfflineBanner, UpdateBar, useOfflineBlockedToast } from "./NetworkBars";
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: "today", label: "ホーム", icon: Home },
@@ -34,6 +35,9 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
+  // 電波がなくて止めた操作は、画面の上に短い知らせを出す
+  const [offlineToast, notifyOffline] = useToast(2600);
+  useOfflineBlockedToast(notifyOffline);
 
   useEffect(() => {
     return subscribeInterviewSession(() => {
@@ -106,7 +110,7 @@ export function AppShell({
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-canvas text-ink">
-      <Toast message={session.toastMsg} />
+      <Toast message={offlineToast || session.toastMsg} />
 
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-hidden bg-canvas md:max-w-none 2xl:max-w-[1600px] 2xl:shadow-raised">
         {/* iPad 以上は画面の幅いっぱい（とても広い画面だけ 1600px まで） */}
@@ -127,6 +131,8 @@ export function AppShell({
           </button>
         </header>
         )}
+
+        <OfflineBanner />
 
         <main className="gurupo-app-scroll gurupo-dots relative min-h-0 flex-1 px-3 pb-4 pt-2">
           {session.pendingResume && !session.isSessionActive && (
@@ -169,6 +175,8 @@ export function AppShell({
         </main>
 
       </div>
+
+        <UpdateBar />
 
         <nav
           aria-label="下部ナビゲーション"

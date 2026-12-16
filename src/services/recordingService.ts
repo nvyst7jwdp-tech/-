@@ -21,6 +21,7 @@ import { sanitizeScoreCard } from "../lib/analysisQuality";
 import { RUBRIC_SCHEME, readRubricCard } from "../lib/interviewRubric";
 import type { UserProfile } from "../types/gurupo";
 import { readSourceRefs, type SourceRef } from "../lib/transcriptLink";
+import { ensureOnline } from "../lib/network";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
@@ -405,6 +406,7 @@ export async function syncStoreOutcome(params: {
   followUpTime?: string;
   contractProducts?: string[];
 }): Promise<void> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, storeId, outcome, followUpDate, followUpTime, contractProducts } = params;
   const todayYmd = getLocalTodayYmd();
@@ -463,6 +465,7 @@ export async function completeInterviewOutcome(params: {
   selectedProducts?: string[];
   contractProducts?: string[];
 }): Promise<string | null> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, recordingId, storeId, storeName, outcome, followUpDate, followUpTime, selectedProducts, contractProducts } = params;
   const todayYmd = getLocalTodayYmd();
@@ -549,6 +552,7 @@ export async function updateRecordingProducts(
   recordingId: string,
   selectedProducts: string[]
 ): Promise<void> {
+  ensureOnline();
   if (!db) return;
   await updateDoc(doc(db, "recordings", recordingId), { selectedProducts });
 }
@@ -557,6 +561,7 @@ export async function updateRecordingTasks(
   recordingId: string,
   tasks: RecordingTaskItem[]
 ): Promise<void> {
+  ensureOnline();
   if (!db) return;
   await updateDoc(doc(db, "recordings", recordingId), { tasks });
 }
@@ -603,6 +608,7 @@ export async function saveManusAnalysisImport(params: {
   /** Claude が付けた厳しめの採点（interviewRubric）。無ければ採点なしで保存する。 */
   scoreCard?: (InterviewScoreCard & { scheme: string }) | null;
 }): Promise<{ id: string }> {
+  ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, store, existingRecordId, newRecordId, analysis } = params;
   const transcript = (params.transcript ?? "").trim();
@@ -670,6 +676,7 @@ export async function saveManusAnalysisImport(params: {
 }
 
 export async function deleteRecordingRecord(recordingId: string): Promise<void> {
+  ensureOnline();
   if (!db) return;
   await deleteDoc(doc(db, "recordings", recordingId));
   void deleteLocalAudio(recordingId);
