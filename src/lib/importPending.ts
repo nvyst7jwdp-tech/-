@@ -21,6 +21,30 @@ export function isImportPending(rec: ImportPendingLike): boolean {
   return (rec.summaryPoints ?? []).filter((s) => s.trim()).length === 0;
 }
 
+export interface ImportPendingItem {
+  id: string;
+  storeName: string;
+  /** 取材の日（YYYY-MM-DD）。なければ記録の時刻の日付 */
+  date: string;
+}
+
+/** 自分の記録のうち、取り込み前のものを新しい順に（ホームで店名を並べる用） */
+export function listImportPending(
+  records: (ImportPendingLike & { id: string; storeName?: string; interviewDate?: string; recordedAt?: string })[],
+  uid: string
+): ImportPendingItem[] {
+  return records
+    .filter((r) => r.ownerUid === uid && isImportPending(r))
+    .map((r) => ({
+      id: r.id,
+      storeName: (r.storeName ?? "").trim(),
+      date: r.interviewDate || (r.recordedAt ?? "").slice(0, 10),
+      sortKey: r.recordedAt || r.interviewDate || "",
+    }))
+    .sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0))
+    .map(({ id, storeName, date }) => ({ id, storeName, date }));
+}
+
 /** 自分の記録のうち、取り込み前の件数 */
 export function countImportPending(records: ImportPendingLike[], uid: string): number {
   return records.filter((r) => r.ownerUid === uid && isImportPending(r)).length;

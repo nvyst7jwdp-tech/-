@@ -96,6 +96,7 @@ export function TodayScreen({
   profile,
   onNavigateTab,
   onOpenImportList,
+  onOpenImportRecord,
   animateCards = true,
   onStartInterview,
 }: {
@@ -103,6 +104,8 @@ export function TodayScreen({
   onNavigateTab: (tab: AppTab) => void;
   /** 「取材の取り込みが残っています」：取材タブの一覧を開く */
   onOpenImportList?: () => void;
+  /** 「取り込みが残っています」の店を押したとき、その記録を取材タブで開く */
+  onOpenImportRecord?: (recordId: string) => void;
   animateCards?: boolean;
   /** 「取材を始める」：取材タブへ移動し、その店舗を選択済みにする（開始前の確認モーダルは取材タブ側で出る） */
   onStartInterview?: (storeId?: string, ambiguousName?: boolean) => void;
@@ -495,7 +498,11 @@ export function TodayScreen({
       right={<span className="text-xs font-medium text-sub">{isTodaySelected ? `残り${interviewTasks.openCount}` : "今日の状態"}</span>}
     >
       {interviewTasks.error && <p className="mt-2 text-xs font-medium text-error-text">{interviewTasks.error}</p>}
-      <ImportPendingRow count={interviewTasks.importPendingCount} onOpen={() => (onOpenImportList ? onOpenImportList() : onNavigateTab("recording"))} />
+      <ImportPendingRow
+        items={interviewTasks.importPendingItems}
+        onOpen={() => (onOpenImportList ? onOpenImportList() : onNavigateTab("recording"))}
+        onOpenRecord={onOpenImportRecord}
+      />
       {groups.length === 0 ? (
         <p className="mt-3 flex items-center gap-2 text-xs font-medium text-sub">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
