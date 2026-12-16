@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { isFollowUpOverdue, to100 } from "../lib/score100";
+import { canFixRecordStore, isStoreMissing } from "../lib/recordStore";
 import type { UserProfile } from "../types/gurupo";
 import {
   computeFallbackScoreCard,
@@ -54,6 +55,7 @@ import {
   fetchScheduledInterviews,
   getLocalTodayYmd,
   getLocalNowHm,
+  setRecordingStore,
   subscribeRecordings,
   updateRecordingTasks,
   type InterviewOutcome,
@@ -465,6 +467,9 @@ export function RecordingScreen({
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(openRecordId ?? null);
+  // 店舗未設定の記録で選び直す店（詳しい画面だけで使う）
+  const [fixStoreId, setFixStoreId] = useState("");
+  const [fixingStore, setFixingStore] = useState(false);
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
@@ -1733,6 +1738,68 @@ export function RecordingScreen({
               </span>
             )}
           </div>
+
+          {isStoreMissing(selectedDetail) && (
+            <div className="mt-3 space-y-2 rounded-control bg-error-soft p-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-error-text">
+                <Store className="h-4 w-4" />
+                店舗未設定
+              </p>
+              {canFixRecordStore(selectedDetail, profile) ? (
+                <>
+                  <p className="text-xs font-medium text-error-text">
+                    この記録には店が入っていません。取材した店を選ぶと、この記録に店を付けます（まとめや文字起こしは変えません）。
+                  </p>
+                  <label htmlFor="fix-record-store" className="sr-only">取材した店舗</label>
+                  <select
+                    id="fix-record-store"
+                    value={fixStoreId}
+                    onChange={(e) => setFixStoreId(e.target.value)}
+                    className="min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="">店舗を選んでください</option>
+                    {scheduledStores.length > 0 && (
+                      <optgroup label="取材の予定">
+                        {scheduledStores.map((st) => (
+                          <option key={st.id} value={st.id}>{st.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {otherCustomerStores.length > 0 && (
+                      <optgroup label="ほかの顧客">
+                        {otherCustomerStores.map((st) => (
+                          <option key={st.id} value={st.id}>{st.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!fixStoreId || fixingStore}
+                    onClick={async () => {
+                      const picked = [...scheduledStores, ...otherCustomerStores].find((st) => st.id === fixStoreId);
+                      if (!picked) return;
+                      setFixingStore(true);
+                      try {
+                        await setRecordingStore({ id: selectedDetail.id, title: selectedDetail.title }, { id: picked.id, name: picked.name });
+                        setFixStoreId("");
+                        showAppToast(`この記録を「${picked.name}」の取材にしました`);
+                      } catch (err) {
+                        setLocalError(err instanceof Error ? err.message : "店を付けられませんでした。");
+                      } finally {
+                        setFixingStore(false);
+                      }
+                    }}
+                    className="min-h-[44px] w-full rounded-control bg-main text-sm font-semibold text-white disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                  >
+                    {fixingStore ? "保存しています…" : "この店の取材にする"}
+                  </button>
+                </>
+              ) : (
+                <p className="text-xs font-medium text-error-text">記録した人かリーダーが、店を選び直せます。</p>
+              )}
+            </div>
+          )}
 
           {selectedDetail.analysisSource !== "manus" && selectedDetail.ownerUid === profile.uid && selectedDetail.storeName ? (
             <button
@@ -3316,6 +3383,9 @@ export function RecordingScreen({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{rec.title}</p>
+                      {isStoreMissing(rec) && (
+                        <span className="mt-1 inline-flex rounded-badge bg-error-soft px-1.5 py-0.5 text-[12px] font-semibold text-error-text">店舗未設定</span>
+                      )}
                       <p className="mt-0.5 text-xs font-medium text-sub">
                         {formatDateTimeJa(rec.recordedAt)}・{rec.ownerName}
                       </p>
