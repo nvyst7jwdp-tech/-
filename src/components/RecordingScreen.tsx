@@ -46,6 +46,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { isFollowUpOverdue, to100 } from "../lib/score100";
 import type { UserProfile } from "../types/gurupo";
 import {
   computeFallbackScoreCard,
@@ -415,8 +416,8 @@ function ScoreRing({ score, max, size = 48 }: { score: number; max: number; size
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-sm font-semibold tabular-nums text-ink">{score}</span>
-        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/{max}</span>
+        <span className="text-sm font-semibold tabular-nums text-ink">{to100(score, max)}</span>
+        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/100</span>
       </span>
     </span>
   );
@@ -1749,9 +1750,16 @@ export function RecordingScreen({
           ) : null}
 
           {selectedDetail.outcome === "再対応" && selectedDetail.followUpDate && (
-            <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
-              再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
-            </p>
+            isFollowUpOverdue(selectedDetail, getLocalTodayYmd()) ? (
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 rounded-control bg-error-soft px-3 py-1.5 text-xs font-semibold text-error-text">
+                <span className="rounded-badge bg-surface px-1.5 py-0.5 text-[12px]">期限切れ</span>
+                再対応の日を過ぎています：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
+              </p>
+            ) : (
+              <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
+                再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
+              </p>
+            )
           )}
 
           {(selectedDetail.audioUrl || localAudioUrl) && (
@@ -1896,8 +1904,8 @@ export function RecordingScreen({
                       </p>
                     )}
                     <p className="mt-1 flex items-baseline gap-1 tabular-nums text-ink">
-                      <span className="text-4xl font-bold leading-none">{score.totalScore}</span>
-                      <span className="text-sm font-medium text-sub">/ {score.maxScore}点</span>
+                      <span className="text-4xl font-bold leading-none">{to100(score.totalScore, score.maxScore)}</span>
+                      <span className="text-sm font-medium text-sub">/ 100点</span>
                     </p>
                     <div className="mt-2 h-2 w-40 max-w-full overflow-hidden rounded-full bg-surface-2">
                       <div
@@ -1905,7 +1913,11 @@ export function RecordingScreen({
                         style={{ width: `${scorePercent(score)}%` }}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">達成率 {scorePercent(score)}%</p>
+                    {score.maxScore !== 100 && (
+                      <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">
+                        100点満点に直した点（採点の元の点 {score.totalScore}/{score.maxScore}）
+                      </p>
+                    )}
                   </div>
                   <span
                     className={`flex h-12 w-12 items-center justify-center rounded-card border text-lg font-bold ${
@@ -3201,7 +3213,7 @@ export function RecordingScreen({
         <div className="grid grid-cols-3 gap-2.5">
           {[
             { label: "取材件数", value: loadingList ? "—" : `${kpiRecordings.length}`, unit: loadingList ? "" : "件", Icon: Mic, tone: "bg-appo-soft text-appo-text" },
-            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
+            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "/100", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
             { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件", Icon: ListChecks, tone: "bg-warning-soft text-warning-text" },
           ].map((k, ki) => (
             <div
@@ -3279,6 +3291,7 @@ export function RecordingScreen({
               const doneCount = listTasks.filter((t) => t.done).length;
               const isUploadingTemp = rec.status === "uploading";
               const listScore = rec.scoreCard ?? null;
+              const todayYmdForList = getLocalTodayYmd();
               const look = rec.outcome ? OUTCOME_LOOK[rec.outcome] : null;
               const StatusIcon = look ? look.Icon : Mic;
               return (
@@ -3313,7 +3326,7 @@ export function RecordingScreen({
                       )}
                     </div>
                     {listScore && (
-                      <span aria-label={`${listScore.totalScore}/${listScore.maxScore}点`}>
+                      <span aria-label={`${to100(listScore.totalScore, listScore.maxScore)}/100点`}>
                         <ScoreRing score={listScore.totalScore} max={listScore.maxScore} />
                       </span>
                     )}
@@ -3341,9 +3354,15 @@ export function RecordingScreen({
                       <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
                     )}
                     {rec.outcome === "再対応" && rec.followUpDate && (
-                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
-                        再対応：{rec.followUpDate}
-                      </span>
+                      isFollowUpOverdue(rec, todayYmdForList) ? (
+                        <span className="rounded-badge bg-error-soft px-2 py-0.5 text-[12px] font-semibold text-error-text">
+                          期限切れ：{rec.followUpDate}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
+                          再対応：{rec.followUpDate}
+                        </span>
+                      )
                     )}
                   </div>
                   {listTasks.length > 0 && (
