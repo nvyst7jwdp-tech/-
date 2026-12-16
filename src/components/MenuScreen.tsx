@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FlaskConical, LogOut, Mail, RefreshCw, Settings, Store, UserCircle2 } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, FlaskConical, LogOut, Mail, RefreshCw, Settings, Store, UserCircle2 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import type { UserProfile, UserRole } from "../types/gurupo";
 import {
@@ -13,6 +13,7 @@ import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
 import { DeviceSetupGuide } from "./DeviceSetupGuide";
 import { loadMailSignature, saveMailSignature } from "../services/mailSignatureStore";
 import { Toast, useToast } from "./Toast";
+import { DataExportSheet } from "./DataExportSheet";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   member: "メンバー",
@@ -133,6 +134,9 @@ export function MenuScreen({
 }) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [creatingTest, setCreatingTest] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  // 書き出しはリーダー・管理者だけ
+  const canExport = profile.role === "manager" || profile.role === "admin";
   const [toast, notify] = useToast(2200);
 
   const handleCreateTestCustomer = async () => {
@@ -155,6 +159,16 @@ export function MenuScreen({
   return (
     <div className="space-y-4">
       <Toast message={toast} />
+      {exportOpen && canExport && (
+        <DataExportSheet
+          profile={profile}
+          onClose={() => setExportOpen(false)}
+          onDone={(msg) => {
+            setExportOpen(false);
+            notify(msg);
+          }}
+        />
+      )}
       <section className={`${Q_CARD} p-4`}>
         <QDecor tone="accent" icon={UserCircle2} />
         <div className="flex items-center gap-3">
@@ -190,6 +204,17 @@ export function MenuScreen({
         <QDecor tone="appo" icon={Settings} />
         <h2 className={`mb-2 ${qPill("appo")}`}>設定</h2>
         <div className="space-y-2">
+          {canExport && (
+            <button
+              type="button"
+              onClick={() => setExportOpen(true)}
+              className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-sub" />
+              <span className="flex-1">データを書き出す</span>
+              <ChevronRight className="h-4 w-4 text-sub" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => window.location.reload()}
