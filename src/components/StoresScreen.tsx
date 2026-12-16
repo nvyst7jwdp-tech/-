@@ -78,6 +78,7 @@ import { resolveStoreGenre } from "../lib/genreMark";
 import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
+import { VisitLogCard } from "./VisitLogCard";
 import { NextProductsCard } from "./NextProductsCard";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerListCard } from "./CustomerListCard";
@@ -1227,6 +1228,12 @@ export function StoresScreen({
                       info={
                         <>
                           <NextProductsCard uid={profile.uid} contractProducts={activeCustomer.contractProducts} onLearnMore={onOpenTraining} />
+                          <VisitLogCard
+                            profile={profile}
+                            storeId={activeCustomer.id}
+                            storeName={activeCustomer.name.trim() || "店名未設定の店舗"}
+                            storePhone={activeCustomer.phone || undefined}
+                          />
                           <button
                             type="button"
                             aria-expanded={trainingStoreId === activeCustomer.id}
