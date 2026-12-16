@@ -228,7 +228,14 @@ function GenericBody({
           {category.hint ? `${category.hint}` : ""}プランはカードの中で選べます。年の目安は「この月×12」です。金額は確認日時点の公式の料金（税込）です。商談前に公式ページで最新を確認してください。
         </p>
       </section>
-      <CompareCards current={currentCard} items={items} />
+      <CompareCards
+        current={currentCard}
+        items={items}
+        share={{
+          kind: category.label,
+          conditions: inputs.map((i) => `${i.label}：${values[i.id].toLocaleString("ja-JP")}${i.unit}`),
+        }}
+      />
     </>
   );
 }

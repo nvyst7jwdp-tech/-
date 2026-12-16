@@ -79,6 +79,7 @@ import { classifyStoreGenres } from "../services/storeGenreAi";
 import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { VisitLogCard } from "./VisitLogCard";
+import { NextProductsCard } from "./NextProductsCard";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerListCard } from "./CustomerListCard";
 import { ProspectListCard } from "./ProspectListCard";
@@ -1226,6 +1227,7 @@ export function StoresScreen({
                       }}
                       info={
                         <>
+                          <NextProductsCard uid={profile.uid} contractProducts={activeCustomer.contractProducts} onLearnMore={onOpenTraining} />
                           <VisitLogCard
                             profile={profile}
                             storeId={activeCustomer.id}
