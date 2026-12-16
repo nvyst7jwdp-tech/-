@@ -37,7 +37,9 @@ import {
   requestGoogleCalendarAccessToken,
   setGoogleCalendarSyncEnabled,
 } from "../services/googleCalendarService";
-import { Toast, useToast } from "./Toast";
+import { Toast, useToast, useUndoToast } from "./Toast";
+import { deleteQueue } from "../lib/pendingDelete";
+import { isOffline, notifyOffline } from "../lib/network";
 import { useNowTick } from "../lib/useNowTick";
 import { staggerDelay } from "./StoreCardParts";
 
@@ -110,8 +112,10 @@ export function VisitScreen({
   const [monthDir, setMonthDir] = useState<"next" | "prev" | null>(null);
   const [toast, showToast] = useToast(2600);
   const [deletingEvent, setDeletingEvent] = useState<CalendarVisitEvent | null>(null);
-  const [deletingBusy, setDeletingBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  // 削除の取り消し：画面からはすぐ消し、6秒たってから本当に削除する。タブを離れるときはすぐ削除する
+  const undoToast = useUndoToast();
+  useEffect(() => () => void deleteQueue.flushAll(), []);
 
   // Google カレンダー連携状態
   const [gcalEnabled, setGcalEnabled] = useState<boolean>(() =>
@@ -137,7 +141,7 @@ export function VisitScreen({
     setLoading(true);
     Promise.all([fetchVisitCalendarEvents(profile), fetchStores(profile)])
       .then(([list, stores]) => {
-        setEvents(list);
+        setEvents(list.filter((e) => !deleteQueue.has(`schedule:${e.id}`)));
         const map: Record<string, StoreRecord> = {};
         stores.forEach((s) => {
           map[s.id] = s;
@@ -312,21 +316,28 @@ export function VisitScreen({
   const canDeleteSchedule = (ev: CalendarVisitEvent) =>
     ev.source === "schedule" && (isLeader || ev.ownerUid === profile.uid);
 
-  const handleConfirmDeleteSchedule = async () => {
+  const handleConfirmDeleteSchedule = () => {
     const ev = deletingEvent;
     if (!ev || ev.source !== "schedule" || !canDeleteSchedule(ev)) return;
-    setDeletingBusy(true);
-    setDeleteError("");
-    try {
-      await deleteManualVisitSchedule(ev.id);
-      setEvents((prev) => prev.filter((x) => x.id !== ev.id));
-      setDeletingEvent(null);
-      showToast("予定を削除しました");
-    } catch {
-      setDeleteError("削除できませんでした。通信状況を確認して、もう一度お試しください。");
-    } finally {
-      setDeletingBusy(false);
+    if (isOffline()) {
+      notifyOffline();
+      return;
     }
+    setDeleteError("");
+    // 画面からはすぐ消す。本当の削除は6秒後（その間は「元に戻す」で戻せる）
+    setEvents((prev) => prev.filter((x) => x.id !== ev.id));
+    setDeletingEvent(null);
+    const key = `schedule:${ev.id}`;
+    deleteQueue.schedule({
+      key,
+      run: () => deleteManualVisitSchedule(ev.id),
+      restore: () => setEvents((prev) => (prev.some((x) => x.id === ev.id) ? prev : [...prev, ev])),
+      onError: () => {
+        undoToast.hide();
+        showToast("削除できませんでした。通信状況を確認して、もう一度お試しください。");
+      },
+    });
+    undoToast.show("削除しました", () => deleteQueue.undo(key));
   };
 
   // 次の予定（今日を選んでいるときだけ。いまより後でいちばん早いもの）
@@ -480,6 +491,7 @@ export function VisitScreen({
       </div>
 
       <Toast message={toast} />
+      {undoToast.toast}
 
       {/* 翌日の予定リマインド */}
       {!reminderDismissed && tomorrowEvents.length > 0 && (
@@ -922,7 +934,7 @@ export function VisitScreen({
             <h2 className="text-base font-semibold text-ink">予定を削除しますか？</h2>
             <p className="text-xs font-medium leading-relaxed text-sub">
               「<span className="font-semibold text-ink">{deletingEvent.storeName}</span>」（
-              {deletingEvent.date} {deletingEvent.time}）の予定を削除します。この操作は取り消せません。
+              {deletingEvent.date} {deletingEvent.time}）の予定を削除します。削除したあと6秒の間は「元に戻す」で戻せます。
             </p>
             {deleteError && (
               <p role="alert" className="rounded-control border border-error/40 bg-error-soft px-3 py-2 text-xs font-semibold text-error-text">
@@ -933,7 +945,6 @@ export function VisitScreen({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={deletingBusy}
                 onClick={() => {
                   setDeletingEvent(null);
                   setDeleteError("");
@@ -944,11 +955,10 @@ export function VisitScreen({
               </button>
               <button
                 type="button"
-                disabled={deletingBusy}
-                onClick={() => void handleConfirmDeleteSchedule()}
+                onClick={handleConfirmDeleteSchedule}
                 className="min-h-[44px] rounded-control bg-error text-xs font-semibold text-white disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
-                {deletingBusy ? "削除中..." : "削除する"}
+                削除する
               </button>
             </div>
           </div>
