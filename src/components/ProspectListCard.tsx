@@ -2,7 +2,7 @@ import { ChevronRight, LocateFixed, MapPin, Navigation, Phone, Star } from "luci
 import type { PlaceCandidatePin } from "./CustomerMap";
 import { resolveStoreGenre } from "../lib/genreMark";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
-import { stageOf } from "../lib/customerNextStep";
+import { isLostStatus, stageOf } from "../lib/customerNextStep";
 import { CARD_ICON_BTN, CARD_ICON_OFF, CardPhotoBand, RingBox, StageTrack, staggerDelay } from "./StoreCardParts";
 
 /* =====================================================================
@@ -91,7 +91,11 @@ export function ProspectListCard({
                 登録済み（担当：{registered.ownerName || "担当者"}）
               </p>
             )}
-            <StageTrack index={index} stage={registered ? stageOf(registered.status) : null} />
+            <StageTrack
+              index={index}
+              stage={registered ? stageOf(registered.status) : null}
+              lost={registered ? isLostStatus(registered.status) : false}
+            />
           </div>
 
           <RingBox

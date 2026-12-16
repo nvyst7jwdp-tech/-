@@ -1,4 +1,4 @@
-import { nextStepOf, stageOf, daysBetween, lastActivityDate } from "../src/lib/customerNextStep.ts";
+import { isLostStatus, nextStepOf, stageOf, daysBetween, lastActivityDate } from "../src/lib/customerNextStep.ts";
 
 let passed = 0;
 let failed = 0;
@@ -17,6 +17,9 @@ eq(stageOf("対応中"), 0, "対応中は0段");
 eq(stageOf("アポ獲得"), 1, "アポは1段");
 eq(stageOf("掲載のみ"), 2, "掲載は2段");
 eq(stageOf("契約済み"), 3, "契約は3段");
+eq(isLostStatus("失注"), true, "失注は見送り");
+eq(isLostStatus("再訪問"), false, "再訪問は見送りではない");
+eq(isLostStatus("キック"), false, "キックは見送りではない");
 eq(daysBetween("2026-12-12", "2026-12-15"), 3, "日数");
 eq(daysBetween("2026-12-31", "2027-01-01"), 1, "年をまたぐ日数");
 eq(daysBetween("", "2026-12-15"), null, "空の日付");

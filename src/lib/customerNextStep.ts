@@ -34,6 +34,11 @@ export function stageOf(status: string): 0 | 1 | 2 | 3 {
   return 0;
 }
 
+/** 失注は道のりの外（見送り）。道のりの代わりに「失注（見送り）」と出す */
+export function isLostStatus(status: string): boolean {
+  return status === "失注";
+}
+
 const ymd = (s?: string): string => {
   const m = String(s ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]}-${m[2]}-${m[3]}` : "";

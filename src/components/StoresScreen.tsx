@@ -91,7 +91,7 @@ import { ProspectListCard } from "./ProspectListCard";
 import { DetailPhotoHero, ReviewPeek, ReviewSourceLinks, StoreLinkPills, TalkHookCard } from "./ProspectDetailParts";
 import { StageTrack } from "./StoreCardParts";
 import { Q_CARD, QDecor, qPill } from "./QDecor";
-import { stageOf } from "../lib/customerNextStep";
+import { isLostStatus, stageOf } from "../lib/customerNextStep";
 import { getLocalTodayYmd } from "../services/recordingService";
 import { CustomerFilterBar } from "./CustomerFilterBar";
 import { RouteSheet } from "./RouteSheet";
@@ -2141,6 +2141,7 @@ export function StoresScreen({
                                     stage={registerStage}
                                     large
                                     className="px-1 md:mt-4"
+                                    lost={registeredStore ? isLostStatus(registeredStore.status) : false}
                                   />
 
                                   {registeredStore ? (

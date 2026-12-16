@@ -62,13 +62,27 @@ export function StageTrack({
   stage,
   large = false,
   className = "mt-3",
+  lost = false,
 }: {
   index: number;
   stage: 0 | 1 | 2 | 3 | null;
   /** お店の詳しい画面の登録の欄で、大きく出すとき */
   large?: boolean;
   className?: string;
+  /** 失注の店：道のりを出さず「失注（見送り）」と出す */
+  lost?: boolean;
 }) {
+  if (lost) {
+    return (
+      <div className={className} aria-label="失注（見送り）">
+        <span
+          className={`inline-flex items-center rounded-full bg-error-soft px-2.5 py-1 font-bold text-error-text ${large ? "text-sm" : "text-[11px]"}`}
+        >
+          × 失注（見送り）
+        </span>
+      </div>
+    );
+  }
   const cur = stage ?? -1;
   const dot = large ? "h-5 w-5" : "h-3.5 w-3.5";
   return (
