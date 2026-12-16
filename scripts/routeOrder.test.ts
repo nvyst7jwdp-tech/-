@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { distanceMeters, estimateMove, googleMapsRouteUrls, orderRoute, routeLegs, routeTotals } from "../src/lib/routeOrder.ts";
+import { distanceMeters, estimateMove, estimateMoveByMode, googleMapsLegUrl, googleMapsRouteUrls, orderRoute, routeLegs, routeTotals } from "../src/lib/routeOrder.ts";
 
 let ok = 0;
 const t = (name: string, fn: () => void) => {
@@ -102,6 +102,39 @@ t("Google マップのリンク：出発点なし・1件", () => {
   assert.equal(u.searchParams.get("waypoints")?.split("|").length, 1);
   assert.equal(googleMapsRouteUrls(null, [at("a", 1)]).length, 1);
   assert.equal(googleMapsRouteUrls(base, []).length, 0);
+});
+
+t("手段ごと：徒歩・車・電車", () => {
+  assert.deepEqual(estimateMoveByMode(900, "walk"), { minutes: 12, walk: true, kind: "walk" });
+  assert.equal(estimateMoveByMode(900, "train").kind, "walk");
+  const tr = estimateMoveByMode(6000, "train");
+  assert.equal(tr.kind, "train");
+  assert.equal(tr.minutes, 15 + 14);
+  const car = estimateMoveByMode(6000, "car");
+  assert.equal(car.kind, "car");
+  assert.equal(car.minutes, 23 + 3);
+  assert.equal(estimateMoveByMode(6000, "auto").kind, "move");
+  for (const mode of ["walk", "car", "train", "auto"] as const) {
+    let prev = 0;
+    for (let m = 0; m <= 20000; m += 50) {
+      const v = estimateMoveByMode(m, mode).minutes;
+      assert.ok(v >= prev, `${mode} ${m}m`);
+      prev = v;
+    }
+  }
+  const legs = routeLegs(base, [at("a", 60)], "car");
+  assert.equal(legs[0].kind, "car");
+});
+
+t("手段ごとの Google マップのリンク", () => {
+  const stops = [at("a", 1), at("b", 2)];
+  assert.equal(googleMapsRouteUrls(base, stops, 9, "train").length, 0);
+  assert.equal(new URL(googleMapsRouteUrls(base, stops, 9, "walk")[0]).searchParams.get("travelmode"), "walking");
+  assert.equal(new URL(googleMapsRouteUrls(base, stops)[0]).searchParams.get("travelmode"), "driving");
+  const leg = new URL(googleMapsLegUrl(stops[0], stops[1], "train"));
+  assert.equal(leg.searchParams.get("travelmode"), "transit");
+  assert.ok(leg.searchParams.get("origin"));
+  assert.equal(new URL(googleMapsLegUrl(null, stops[1])).searchParams.get("origin"), null);
 });
 
 console.log(`routeOrder: ${ok} OK`);

@@ -1118,6 +1118,7 @@ export function StoresScreen({
               uid={profile.uid}
               stores={scopedStores}
               userLocation={userLocation}
+              mapsApiKey={mapsApiKey}
               onOpenStore={(st) => {
                 setRouteOpen(false);
                 setRouteCount(loadRouteToday(profile.uid).length);

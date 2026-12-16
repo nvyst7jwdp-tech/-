@@ -24,3 +24,24 @@ export function saveRouteToday(uid: string, ids: string[]): void {
     // 端末に残せなくても動きは変えない
   }
 }
+
+/** 回る順番の移動の手段（端末に覚える。gurupo_route_mode_v1） */
+const MODE_KEY = "gurupo_route_mode_v1";
+type Mode = "auto" | "walk" | "car" | "train";
+
+export function loadRouteMode(): Mode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return v === "walk" || v === "car" || v === "train" ? v : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+export function saveRouteMode(mode: Mode): void {
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // 端末に残せなくても動きは変えない
+  }
+}

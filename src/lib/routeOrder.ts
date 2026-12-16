@@ -11,6 +11,11 @@ export interface RoutePoint {
   lng: number;
 }
 
+/** 移動の手段。おまかせは「近いと徒歩、遠いと車・電車をならした目安」 */
+export type RouteMode = "auto" | "walk" | "car" | "train";
+/** 区間の実際の手段（電車を選んでも、歩いて15分までの所は歩く） */
+export type MoveKind = "walk" | "car" | "train" | "move";
+
 export interface RouteLeg<T extends RoutePoint> {
   stop: T;
   /** 前の場所（最初は出発点）からのまっすぐの距離（m） */
@@ -18,6 +23,7 @@ export interface RouteLeg<T extends RoutePoint> {
   /** 前の場所からの移動時間の目安（分）。出発点がないときの最初のお店は 0 */
   minutes: number;
   walk: boolean;
+  kind: MoveKind;
 }
 
 export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -37,6 +43,27 @@ export function estimateMove(meters: number): { minutes: number; walk: boolean }
   // 歩いて15分の所（約1.1km）より先は、時速20kmで足す（遠いほど長くなるように。近いのに短く見えないため）
   const walkLimitKm = (4.5 * 15) / 60;
   return { minutes: Math.round(15 + ((meters / 1000 - walkLimitKm) / 20) * 60), walk: false };
+}
+
+const WALK_LIMIT_M = ((4.5 * 15) / 60) * 1000;
+
+/**
+ * 手段ごとの移動時間の目安（分）。まっすぐの距離から出すので、道の曲がりを少し足している。
+ * - 徒歩：時速4.5km
+ * - 車：道のりをまっすぐの1.3倍とみて時速20km、とめる・信号で3分足す
+ * - 電車：歩いて15分までは歩く。その先は駅まで歩く・待つ・駅から歩くで15分、乗っている間は道のり1.2倍で時速30km
+ */
+export function estimateMoveByMode(meters: number, mode: RouteMode): { minutes: number; walk: boolean; kind: MoveKind } {
+  if (mode === "auto") {
+    const m = estimateMove(meters);
+    return { ...m, kind: m.walk ? "walk" : "move" };
+  }
+  if (meters <= 0) return { minutes: 0, walk: mode === "walk", kind: mode };
+  const walkMin = Math.max(1, Math.round((meters / 1000 / 4.5) * 60));
+  if (mode === "walk") return { minutes: walkMin, walk: true, kind: "walk" };
+  if (mode === "car") return { minutes: Math.round(((meters * 1.3) / 1000 / 20) * 60) + 3, walk: false, kind: "car" };
+  if (meters <= WALK_LIMIT_M) return { minutes: walkMin, walk: true, kind: "walk" };
+  return { minutes: 15 + Math.round(((meters * 1.2) / 1000 / 30) * 60), walk: false, kind: "train" };
 }
 
 function pathLength(start: { lat: number; lng: number } | null, order: RoutePoint[]): number {
@@ -97,25 +124,49 @@ export function orderRoute<T extends RoutePoint>(start: { lat: number; lng: numb
 }
 
 /** 順番に並べたお店ごとの、前の場所からの距離と移動時間 */
-export function routeLegs<T extends RoutePoint>(start: { lat: number; lng: number } | null, order: T[]): RouteLeg<T>[] {
+export function routeLegs<T extends RoutePoint>(
+  start: { lat: number; lng: number } | null,
+  order: T[],
+  mode: RouteMode = "auto"
+): RouteLeg<T>[] {
   let prev: { lat: number; lng: number } | null = start;
   return order.map((stop) => {
     const meters = prev ? distanceMeters(prev, stop) : 0;
     prev = stop;
-    const { minutes, walk } = estimateMove(meters);
-    return { stop, meters, minutes, walk };
+    const { minutes, walk, kind } = estimateMoveByMode(meters, mode);
+    return { stop, meters, minutes, walk, kind };
   });
 }
 
+const TRAVEL_MODE: Record<RouteMode, string> = { auto: "driving", walk: "walking", car: "driving", train: "transit" };
+
+/** 1区間を Google マップで開くリンク（出発点がなければ今いる所から） */
+export function googleMapsLegUrl(
+  from: { lat: number; lng: number } | null,
+  to: { lat: number; lng: number },
+  mode: RouteMode = "auto"
+): string {
+  const ll = (p: { lat: number; lng: number }) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+  const params = new URLSearchParams({ api: "1" });
+  if (from) params.set("origin", ll(from));
+  params.set("destination", ll(to));
+  if (mode !== "auto") params.set("travelmode", TRAVEL_MODE[mode]);
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
 /**
- * Google マップで順に回る道を開くリンク（API キーは使わない）。
+ * Google マップで順に回る道を開くリンク（API キーは使わない）。電車のときは作らない。
  * Google マップの経由地は1回9か所までなので、それを超えるときは何本かに分ける（前の最後のお店から続ける）。
  */
 export function googleMapsRouteUrls(
   start: { lat: number; lng: number } | null,
   order: RoutePoint[],
-  maxWaypoints = 9
+  maxWaypoints = 9,
+  mode: RouteMode = "auto"
 ): string[] {
+  // 電車の経路は Google マップが経由地を受けつけないので、まとめては開かない（1区間ずつ開く）
+  if (mode === "train") return [];
+  const travelmode = TRAVEL_MODE[mode];
   const ll = (p: { lat: number; lng: number }) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
   if (order.length === 0) return [];
   const urls: string[] = [];
@@ -132,7 +183,7 @@ export function googleMapsRouteUrls(
     const chunk = order.slice(i, i + maxWaypoints + 1);
     const dest = chunk[chunk.length - 1];
     const waypoints = chunk.slice(0, -1);
-    const params = new URLSearchParams({ api: "1", origin: ll(origin), destination: ll(dest), travelmode: "driving" });
+    const params = new URLSearchParams({ api: "1", origin: ll(origin), destination: ll(dest), travelmode });
     if (waypoints.length) params.set("waypoints", waypoints.map(ll).join("|"));
     urls.push(`https://www.google.com/maps/dir/?${params.toString()}`);
     origin = dest;
