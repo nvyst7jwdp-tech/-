@@ -199,6 +199,8 @@ type LessonViewProps = {
   onOpenQuiz?: () => void;
   /** 区切りの保存（実践チェックをすべて完了など）を知らせる */
   onNotify?: (message: string) => void;
+  /** 開いたらこの章へ（メニューの「金額の確認日」から） */
+  jumpTo?: { chapterId: string; n: number } | null;
 };
 
 /** 資料型の研修スライドがある商材は、その資料を読み込んでから開く（読み込み中は短い案内だけ出す） */
@@ -220,6 +222,7 @@ function LessonBody({
   onBack,
   onNotify,
   onOpenQuiz,
+  jumpTo,
   deck,
 }: LessonViewProps & { deck: TrainingDeck | undefined }) {
   const lesson = useMemo(() => buildTrainingLesson(material, deck), [material, deck]);
@@ -286,6 +289,19 @@ function LessonBody({
     },
     [chapters]
   );
+
+  // メニューの「金額の確認日」から来たとき、その表のある章へ（しぼりこみで隠れているときは「すべて」に戻す）
+  const jumpedRef = useRef(0);
+  useEffect(() => {
+    if (!jumpTo || jumpTo.n === jumpedRef.current) return;
+    const idx = chapters.findIndex((c) => c.id === jumpTo.chapterId);
+    if (idx < 0) {
+      if (audience !== "all" && lesson.chapters.some((c) => c.id === jumpTo.chapterId)) setAudience("all");
+      return;
+    }
+    jumpedRef.current = jumpTo.n;
+    window.setTimeout(() => goChapter(idx), 60);
+  }, [jumpTo, chapters, audience, lesson.chapters, goChapter]);
 
   // スクロール位置で「今見ている章」と「章の最後まで来たか」を判定する
   useEffect(() => {
