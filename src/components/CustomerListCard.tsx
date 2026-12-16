@@ -3,7 +3,7 @@ import { Calendar, ClipboardList, MapPin, NotebookPen, RefreshCw, Sparkles, Tras
 import type { StoreRecord } from "../services/storesService";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
 import { resolveStoreGenre } from "../lib/genreMark";
-import { nextStepOf, stageOf } from "../lib/customerNextStep";
+import { isLostStatus, nextStepOf, stageOf } from "../lib/customerNextStep";
 import { CARD_ICON_BTN, CARD_ICON_OFF, CARD_ICON_ON, CardPhotoBand, RingBox, StageTrack, staggerDelay } from "./StoreCardParts";
 import { HandlingBadge } from "./HandlingBadge";
 
@@ -139,7 +139,7 @@ export function CustomerListCard({
             )}
 
             {/* 道のり：キック → アポ → 掲載 → 契約 */}
-            <StageTrack index={index} stage={stage} />
+            <StageTrack index={index} stage={stage} lost={isLostStatus(store.status)} />
           </div>
 
           {/* 右：次にやること（輪と日数） */}
