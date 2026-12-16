@@ -438,7 +438,7 @@ export function TodayScreen({
                   className={`flex min-h-[44px] w-full items-center gap-3 border-t border-on-main/25 text-left text-sm ${row}`}
                 >
                   <span className="w-11 shrink-0 font-bold tabular-nums">{shortMd(s.appointmentDate)}</span>
-                  <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                  <span className="min-w-0 flex-1 line-clamp-2 break-words">{s.name}</span>
                   <span className="shrink-0 tabular-nums text-on-main/85">{timeLabel(s.appointmentTime)}</span>
                 </button>
               ))}
@@ -533,7 +533,7 @@ export function TodayScreen({
               <li key={g.rec.id} className="py-2.5">
                 <div className="flex items-center gap-2">
                   <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{name}</span>
+                  <span className="min-w-0 flex-1 line-clamp-2 break-words text-sm font-semibold text-ink">{name}</span>
                   <span className={`shrink-0 text-xs font-medium tabular-nums ${dl.cls}`}>{dl.text}</span>
                 </div>
                 <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
@@ -594,7 +594,7 @@ export function TodayScreen({
                 >
                   <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-accent" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-ink">{st.name}</span>
+                    <span className="line-clamp-2 break-words text-sm text-ink">{st.name}</span>
                     <span className="block text-xs text-sub">再対応の予定</span>
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-sub">

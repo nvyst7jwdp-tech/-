@@ -884,7 +884,7 @@ export function VisitScreen({
                           size="sm"
                         />
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-semibold text-ink">{ev.storeName}</h3>
+                          <h3 className="line-clamp-2 break-words text-sm font-semibold text-ink">{ev.storeName}</h3>
                           <p className="text-xs text-sub">取材担当：{ev.interviewerName}</p>
                         </div>
                       </div>
@@ -957,7 +957,7 @@ export function VisitScreen({
                       <span className={`h-2 w-2 shrink-0 rounded-full ${isInterviewEvent(ev) ? "bg-appo" : "bg-accent"}`} aria-hidden="true" />
                       <span className="w-[3em] shrink-0 text-xs font-semibold tabular-nums text-sub">{ev.time}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm text-ink">{ev.storeName}</span>
+                        <span className="line-clamp-2 break-words text-sm text-ink">{ev.storeName}</span>
                         <span className="block truncate text-[11px] text-sub">
                           {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}・{ev.interviewerName}
                         </span>

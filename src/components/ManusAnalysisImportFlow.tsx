@@ -758,7 +758,7 @@ export function ManusAnalysisImportFlow({
     return (
       <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[64px] w-full items-center gap-3 rounded-card p-3 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] ${selected ? "bg-main-soft ring-2 ring-main" : "bg-surface active:bg-surface-2"}`}>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">{store.name}</span>
+          <span className="line-clamp-2 break-words text-sm font-semibold text-ink">{store.name}</span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-sub">
             {/* 状態は小さな色の点で示す（本日の予定=オレンジ、それ以外=灰） */}
             <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${tag?.includes("本日") ? "bg-main" : "bg-line-strong"}`} />

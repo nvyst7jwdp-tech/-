@@ -609,7 +609,7 @@ export function RouteSheet({
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sub">
                         <Check className="h-4 w-4" />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-sub">{s.name}</span>
+                      <span className="min-w-0 flex-1 line-clamp-2 break-words text-sm text-sub">{s.name}</span>
                       <button
                         type="button"
                         onClick={() => setDone((prev) => prev.filter((x) => x !== s.id))}

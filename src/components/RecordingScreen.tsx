@@ -426,6 +426,15 @@ function ScoreRing({ score, max, size = 48 }: { score: number; max: number; size
   );
 }
 
+/** 取材一覧のカードの種類・出どころの1行（「インタビュー・文字起こし・Claudeで取り込み済み」など） */
+function recordKindLine(rec: Pick<RecordingRecord, "recordingType" | "source" | "analysisSource">): string {
+  const parts = [rec.recordingType === "interview" ? "インタビュー" : "全体"];
+  if (rec.source === "transcript") parts.push("文字起こし");
+  if (rec.source === "bot") parts.push("以前のMeet録音");
+  if (rec.analysisSource === "manus") parts.push("Claudeで取り込み済み");
+  return parts.join("・");
+}
+
 function StoreNameLine({ name, className = "" }: { name: string; className?: string }) {
   if (isUnnamedStore(name)) {
     return (
@@ -437,7 +446,7 @@ function StoreNameLine({ name, className = "" }: { name: string; className?: str
       </p>
     );
   }
-  return <p className={`text-sm font-semibold text-ink ${className}`}>{name}</p>;
+  return <p className={`break-words text-sm font-semibold text-ink ${className}`}>{name}</p>;
 }
 
 export function RecordingScreen({
@@ -1057,7 +1066,7 @@ export function RecordingScreen({
                 <span aria-hidden="true" className="gurupo-rec-pulse h-2 w-2 rounded-full bg-red-500" />
                 <span>取材中（ボイスメモで録音）</span>
               </p>
-              <h1 className="truncate text-base font-semibold">
+              <h1 className="line-clamp-2 break-words text-base font-semibold leading-snug">
                 {st ? st.name : "取材セッション"}
               </h1>
             </div>
@@ -3123,7 +3132,7 @@ export function RecordingScreen({
                           <MiniDate date={st.appointmentDate} />
                           <GenreTile genre={genreByStoreId.get(st.id)} name={st.name} size="sm" />
                           <span className="min-w-0 flex-1">
-                            <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                            <StoreNameLine name={st.name} className="min-w-0 line-clamp-2 break-words" />
                             <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-sub">
                               {st.appointmentTime || "時刻未定"}
                               {st.interviewerName ? `・${st.interviewerName}` : ""}
@@ -3166,7 +3175,7 @@ export function RecordingScreen({
                               <GenreIcon className="h-6 w-6" strokeWidth={1.75} />
                             </span>
                             <span className="min-w-0 flex-1">
-                              <StoreNameLine name={st.name} className="min-w-0 truncate" />
+                              <StoreNameLine name={st.name} className="min-w-0 line-clamp-2 break-words" />
                               <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
                                 {interviewedStoreIdSet.has(st.id) && (
                                   <span className="gurupo-nowrap shrink-0 rounded-full bg-contract-soft px-2 py-0.5 text-[11px] font-semibold text-contract-text">
@@ -3395,11 +3404,6 @@ export function RecordingScreen({
                       <p className="mt-0.5 text-xs font-medium text-sub">
                         {formatDateTimeJa(rec.recordedAt)}・{rec.ownerName}
                       </p>
-                      {rec.outcome && (
-                        <span className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${OUTCOME_BADGE_STYLES[rec.outcome]}`}>
-                          {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
-                        </span>
-                      )}
                     </div>
                     {listScore && (
                       <span aria-label={`${to100(listScore.totalScore, listScore.maxScore)}/100点`}>
@@ -3407,40 +3411,28 @@ export function RecordingScreen({
                       </span>
                     )}
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        rec.recordingType === "interview" ? "bg-appo-soft text-appo-text" : "bg-surface-2 text-ink"
-                      }`}
-                    >
-                      {rec.recordingType === "interview" ? "インタビュー" : "全体"}
-                    </span>
-                    {rec.source === "transcript" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">文字起こし</span>
-                    )}
-                    {rec.source === "bot" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                        以前のMeet録音
-                      </span>
-                    )}
-                    {rec.analysisSource === "manus" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">外部解析</span>
-                    )}
-                    {isImportPending(rec) && (
-                      <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
-                    )}
-                    {rec.outcome === "再対応" && rec.followUpDate && (
-                      isFollowUpOverdue(rec, todayYmdForList) ? (
-                        <span className="rounded-badge bg-error-soft px-2 py-0.5 text-[12px] font-semibold text-error-text">
+                  {/* 札は結果（再対応は日付つき）と取り込み前だけを1行に並べ、種類・出どころは薄い1行にまとめる */}
+                  {(rec.outcome || isImportPending(rec)) && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {rec.outcome && (
+                        <span className={`inline-flex rounded-badge px-2 py-0.5 text-[12px] font-semibold ${OUTCOME_BADGE_STYLES[rec.outcome]}`}>
+                          {OUTCOME_SYMBOL[rec.outcome]} {rec.outcome}
+                          {rec.outcome === "再対応" && rec.followUpDate && !isFollowUpOverdue(rec, todayYmdForList) ? `：${rec.followUpDate}` : ""}
+                        </span>
+                      )}
+                      {rec.outcome === "再対応" && rec.followUpDate && isFollowUpOverdue(rec, todayYmdForList) && (
+                        <span className="rounded-badge bg-error-soft px-2 py-0.5 text-[12px] font-semibold tabular-nums text-error-text">
                           期限切れ：{rec.followUpDate}
                         </span>
-                      ) : (
-                        <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
-                          再対応：{rec.followUpDate}
-                        </span>
-                      )
-                    )}
-                  </div>
+                      )}
+                      {isImportPending(rec) && (
+                        <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
+                      )}
+                    </div>
+                  )}
+                  <p className="mt-2 text-[12px] font-medium text-sub">
+                    {recordKindLine(rec)}
+                  </p>
                   {listTasks.length > 0 && (
                     <div className="mt-2.5 flex items-center gap-2">
                       <span className="text-[11px] font-semibold tabular-nums text-sub">

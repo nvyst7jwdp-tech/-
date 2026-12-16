@@ -1492,7 +1492,7 @@ export function StoresScreen({
                             </span>
                             <HandlingBadge store={st} now={nowTick} />
                           </div>
-                          <p className="mt-1 truncate text-xs font-semibold text-ink">{st.name}</p>
+                          <p className="mt-1 line-clamp-2 break-words text-xs font-semibold text-ink">{st.name}</p>
                           <p className="truncate text-xs text-sub">{st.address}</p>
                         </div>
                         <span className="shrink-0 text-xs font-medium text-main-text">詳しく</span>
@@ -2402,7 +2402,7 @@ export function StoresScreen({
                   {curTok.symbol}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-base font-bold text-ink">{editingStore.name}</h2>
+                  <h2 className="line-clamp-2 break-words text-base font-bold text-ink">{editingStore.name}</h2>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-sub">
                     いま
                     <span className={`rounded-full px-2 py-0.5 font-semibold ${curTok.badgeClass}`}>{statusWithSymbol(current)}</span>
