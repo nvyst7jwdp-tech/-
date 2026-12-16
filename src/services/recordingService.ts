@@ -1,5 +1,6 @@
 import {
   addDoc,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -23,6 +24,7 @@ import { RUBRIC_SCHEME, readRubricCard } from "../lib/interviewRubric";
 import type { UserProfile } from "../types/gurupo";
 import { readSourceRefs, type SourceRef } from "../lib/transcriptLink";
 import { ensureOnline } from "../lib/network";
+import { buildStatusHistoryEntry, type StatusSnapshot } from "../lib/statusHistory";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
@@ -413,9 +415,39 @@ export async function syncStoreOutcome(params: {
   if (!db) throw new Error("データベースに接続できません。");
   const { profile, storeId, outcome, followUpDate, followUpTime, contractProducts } = params;
   const todayYmd = params.interviewDate || getLocalTodayYmd();
+  const storeRef = doc(db, "stores", storeId);
+
+  // 変更履歴（変える前を読んで、変わった所があれば同じ書き込みで1件足す。読めなくても結果は保存する）
+  let before: Partial<StatusSnapshot> | null = null;
+  try {
+    const cur = await getDoc(storeRef);
+    if (cur.exists()) {
+      const d = cur.data() as Record<string, unknown>;
+      before = {
+        status: String(d.status ?? ""),
+        appointmentDate: String(d.appointmentDate ?? ""),
+        appointmentTime: String(d.appointmentTime ?? ""),
+        interviewerName: String(d.interviewerName ?? ""),
+      };
+    }
+  } catch {
+    before = null;
+  }
+  const historyFor = (after: StatusSnapshot): Record<string, unknown> => {
+    if (!before) return {};
+    const entry = buildStatusHistoryEntry({
+      before,
+      after,
+      by: { uid: profile.uid, name: profile.name },
+      reason: `取材の結果：${outcome}`,
+      at: new Date().toISOString(),
+    });
+    return entry ? { statusHistory: arrayUnion(entry) } : {};
+  };
 
   if (outcome === "掲載のみ") {
-    await updateDoc(doc(db, "stores", storeId), {
+    await updateDoc(storeRef, {
+      ...historyFor({ status: "掲載のみ", appointmentDate: "", appointmentTime: "", interviewerName: before?.interviewerName ?? "" }),
       status: "掲載のみ",
       appointmentDate: "",
       appointmentTime: "",
@@ -427,7 +459,8 @@ export async function syncStoreOutcome(params: {
       situation: `取材完了（${todayYmd}）：掲載のみ`,
     });
   } else if (outcome === "契約済み") {
-    await updateDoc(doc(db, "stores", storeId), {
+    await updateDoc(storeRef, {
+      ...historyFor({ status: "契約済み", appointmentDate: "", appointmentTime: "", interviewerName: before?.interviewerName ?? "" }),
       status: "契約済み",
       appointmentDate: "",
       appointmentTime: "",
@@ -441,7 +474,8 @@ export async function syncStoreOutcome(params: {
   } else {
     const nextDate = followUpDate || todayYmd;
     const nextTime = followUpTime || "";
-    await updateDoc(doc(db, "stores", storeId), {
+    await updateDoc(storeRef, {
+      ...historyFor({ status: "アポ獲得", appointmentDate: nextDate, appointmentTime: nextTime, interviewerName: profile.name }),
       status: "アポ獲得",
       appointmentDate: nextDate,
       appointmentTime: nextTime,
