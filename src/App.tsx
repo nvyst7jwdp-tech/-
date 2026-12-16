@@ -18,7 +18,7 @@ import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
-import { SIM_REQUEST_EVENT } from "./lib/simRequest";
+import { SIM_REQUEST_EVENT, requestSim } from "./lib/simRequest";
 
 // 使用頻度が低く重い画面（研修データ・公開プレビュー）は必要になったときだけ読み込む。
 const trainingScreenLazy = createRetryableLazy(() =>
@@ -77,8 +77,10 @@ export default function App() {
   const [recordingPresetStoreId, setRecordingPresetStoreId] = useState<string | undefined>(undefined);
   const [recordingStartNotice, setRecordingStartNotice] = useState("");
   const [recordingStoreFilter, setRecordingStoreFilter] = useState<{ id: string; name: string } | null>(null);
+  // ホームの「取材の取り込みが残っています」から来たら、取材タブの一覧を開く（取材タブから離れたら消す）
+  const [recordingOpenList, setRecordingOpenList] = useState(false);
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
-  const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number } | null>(null);
+  const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number; chapterId?: string } | null>(null);
   // 研修カンペの「試算する」：シミュレーションタブを開き、その商材の試算を開く（trainingRequest と同じ作り）
   const [simRequest, setSimRequest] = useState<{ id: string; n: number } | null>(null);
 
@@ -140,6 +142,7 @@ export default function App() {
     if (activeTab !== "recording") {
       setRecordingPresetStoreId(undefined);
       setRecordingStoreFilter(null);
+      setRecordingOpenList(false);
     }
   }, [activeTab]);
 
@@ -215,6 +218,11 @@ export default function App() {
         <TodayScreen
           profile={profile}
           onNavigateTab={setActiveTab}
+          onOpenImportList={() => {
+            setRecordingStoreFilter(null);
+            setRecordingOpenList(true);
+            setActiveTab("recording");
+          }}
           animateCards={shouldAnimateToday}
           onStartInterview={(storeId, ambiguousName) => {
             setRecordingStoreFilter(null);
@@ -253,6 +261,7 @@ export default function App() {
           presetStoreId={recordingPresetStoreId}
           storeFilter={recordingStoreFilter}
           onClearStoreFilter={() => setRecordingStoreFilter(null)}
+          openList={recordingOpenList}
           startNotice={recordingStartNotice}
           onStartNoticeShown={() => setRecordingStartNotice("")}
         />
@@ -268,6 +277,14 @@ export default function App() {
         <MenuScreen
           profile={profile}
           onProfileChange={setProfile}
+          onOpenPriceRow={(row) => {
+            // 試算はシミュレーションタブのその商材、研修はその表のある章を開く
+            if (row.kind === "sim") requestSim(row.productId);
+            else {
+              setTrainingRequest((prev) => ({ id: row.productId, n: (prev?.n ?? 0) + 1, chapterId: row.chapterId }));
+              setActiveTab("training");
+            }
+          }}
           onLogout={() => {
             setActiveTab("today");
             void logoutUser();

@@ -16,7 +16,7 @@ import {
   type ElecCond,
   type ElecResult,
 } from "../lib/simElectric";
-import { CompareCards, Notes, NumberStepper, Segmented, SelectField, SourceList, STALE_DAYS, staleDays, yen, type CardData } from "./SimParts";
+import { CompareCards, Notes, NumberStepper, Segmented, SelectField, SourceList, hasStaleDate, yen, type CardData } from "./SimParts";
 import { CurrentBubble, ProductMark } from "./SimMark";
 
 export interface ElecState {
@@ -99,8 +99,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
   const usedSources = order.map((id) => srcById.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
   const staleOf = (r: ElecResult) => {
     const dates = r.parts.flatMap((p) => p.rows.flatMap((x) => x.sourceIds.map((id) => srcById.get(id)?.checkedDate ?? "")).filter(Boolean));
-    const d = staleDays(dates);
-    return d >= STALE_DAYS ? [`確認から${d}日たった単価があります。公式で最新を確かめてください`] : [];
+    return hasStaleDate(dates);
   };
 
   const partWarnings = (r: ElecResult, isCurrent: boolean) => {
@@ -169,7 +168,8 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
     isCurrent: true,
     monthly: current.monthly,
     diff: null,
-    warnings: manual ? (state.bill > 0 ? [] : ["条件カードに今の請求額を入れてください"]) : [...partWarnings(current, true), ...staleOf(current)],
+    warnings: manual ? (state.bill > 0 ? [] : ["条件カードに今の請求額を入れてください"]) : partWarnings(current, true),
+    stale: !manual && staleOf(current),
     details: manual ? undefined : details(current),
   };
 
@@ -187,7 +187,8 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
       best: best !== null && r.available && r.monthly === best,
       focus: !!focusId && o.productIds.includes(focusId),
       unavailable: r.available ? undefined : r.reason,
-      warnings: r.available ? [...partWarnings(r, false), ...staleOf(r)] : [],
+      warnings: r.available ? partWarnings(r, false) : [],
+      stale: r.available && staleOf(r),
       details: r.available ? details(r) : undefined,
     };
   });

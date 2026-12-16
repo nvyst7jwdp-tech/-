@@ -80,6 +80,7 @@ import {
   getScoreScheme,
   scorePercent,
 } from "../lib/analysisQuality";
+import { isImportPending } from "../lib/importPending";
 import {
   PRODUCT_GENRES,
   PRODUCT_MASTER,
@@ -400,6 +401,7 @@ export function RecordingScreen({
   onClearStoreFilter,
   startNotice,
   onStartNoticeShown,
+  openList,
 }: {
   profile: UserProfile;
   /** ホームの「取材を始める」から来たとき、この店舗を選択済みにする（開始前の確認モーダルは従来どおり出る） */
@@ -410,6 +412,8 @@ export function RecordingScreen({
   /** ホームの「取材を始める」で店舗を特定できなかったときの案内（ここで表示して消す） */
   startNotice?: string;
   onStartNoticeShown?: () => void;
+  /** ホームの「取材の取り込みが残っています」から来たとき、取材一覧を開く */
+  openList?: boolean;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
@@ -460,7 +464,7 @@ export function RecordingScreen({
   const [productGenreFilter, setProductGenreFilter] = useState<"すべて" | ProductGenre>("すべて");
   /** 取材タブの切り替え：取材予定（次の1件）／取材一覧 */
   const [storeSourceTab, setStoreSourceTab] = useState<"scheduled" | "records">(
-    storeFilter ? "records" : "scheduled"
+    storeFilter || openList ? "records" : "scheduled"
   );
   const [openQuestionCats, setOpenQuestionCats] = useState<Record<string, boolean>>({
     history: true,
@@ -3125,14 +3129,14 @@ export function RecordingScreen({
                     )}
                     {rec.source === "bot" && (
                       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
-                        {rec.transcriptPending ? "未解析" : "以前のMeet録音"}
+                        以前のMeet録音
                       </span>
                     )}
                     {rec.analysisSource === "manus" && (
                       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">外部解析</span>
                     )}
-                    {(rec.status === "processing" || rec.status === "error") && (
-                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-sub">未解析</span>
+                    {isImportPending(rec) && (
+                      <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
                     )}
                     {rec.outcome === "再対応" && rec.followUpDate && (
                       <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
