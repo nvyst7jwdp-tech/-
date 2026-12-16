@@ -335,6 +335,8 @@ export function StoresScreen({
   const [editingStore, setEditingStore] = useState<StoreRecord | null>(null);
   // アポ獲得の店の「アポのあとの結果」（実施・再調整・失注）。ほかのステータスを下の一覧から選んだら使わない
   const [apptResult, setApptResult] = useState<"" | "done" | "reschedule" | "lost">("");
+  // 変更履歴に残す「変えた理由」（任意）
+  const [editReason, setEditReason] = useState("");
   const [apptManualPick, setApptManualPick] = useState(false);
   const [editStatus, setEditStatus] = useState<CustomerStatus>("キック");
   const [editApptDate, setEditApptDate] = useState("");
@@ -1075,6 +1077,7 @@ export function StoresScreen({
     setEditContractDate(store.contractDate || new Date().toISOString().slice(0, 10));
     setEditContractProducts(normalizeProductNameList(store.contractProducts ?? []));
     setEditError("");
+    setEditReason("");
   };
 
   const handleSaveStatus = async (e: React.FormEvent) => {
@@ -1107,15 +1110,32 @@ export function StoresScreen({
     const interviewerUid = editInterviewerUid || profile.uid;
     const interviewerName = userNameMap.get(interviewerUid) || profile.name;
     try {
-      await updateStoreStatus(editingStore.id, {
-        status: editStatus,
-        appointmentDate: editApptDate,
-        appointmentTime: editApptTime,
-        interviewerUid,
-        interviewerName,
-        contractDate: editContractDate,
-        contractProducts: editStatus === "契約済み" ? editContractProducts : [],
-      });
+      const apptChoice = editingStore.status === "アポ獲得" && !apptManualPick;
+      const defaultReason =
+        apptChoice && apptResult === "reschedule" ? "再調整（日時を変える）" : apptChoice && apptResult === "lost" ? "失注（断られた）" : "";
+      const reasonText = [defaultReason, editReason.trim()].filter(Boolean).join("：");
+      const historyEntry = await updateStoreStatus(
+        editingStore.id,
+        {
+          status: editStatus,
+          appointmentDate: editApptDate,
+          appointmentTime: editApptTime,
+          interviewerUid,
+          interviewerName,
+          contractDate: editContractDate,
+          contractProducts: editStatus === "契約済み" ? editContractProducts : [],
+        },
+        {
+          before: {
+            status: editingStore.status,
+            appointmentDate: editingStore.appointmentDate,
+            appointmentTime: editingStore.appointmentTime,
+            interviewerName: editingStore.interviewerName,
+          },
+          by: { uid: profile.uid, name: profile.name },
+          reason: reasonText,
+        }
+      );
       setStores((prev) =>
         prev.map((s) =>
           s.id === editingStore.id
@@ -1128,6 +1148,7 @@ export function StoresScreen({
                 interviewerName: editStatus === "アポ獲得" ? interviewerName : "",
                 contractDate: editStatus === "契約済み" ? editContractDate : "",
                 contractProducts: editStatus === "契約済み" ? editContractProducts : [],
+                statusHistory: historyEntry ? [historyEntry, ...(s.statusHistory ?? [])] : s.statusHistory,
               }
             : s
         )
@@ -2592,6 +2613,20 @@ export function StoresScreen({
                       );
                     })}
                   </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="status-change-reason" className="text-xs font-medium text-sub">
+                    変えた理由（任意。変更履歴に残ります）
+                  </label>
+                  <input
+                    id="status-change-reason"
+                    value={editReason}
+                    maxLength={200}
+                    onChange={(e) => setEditReason(e.target.value)}
+                    placeholder="例：店長の都合で来週に"
+                    className="min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-sm text-ink placeholder:text-sub"
+                  />
                 </div>
 
                 {editError && (

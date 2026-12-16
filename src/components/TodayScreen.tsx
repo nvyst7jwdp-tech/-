@@ -61,6 +61,7 @@ import {
   type ResultPeriod,
   type SlotTone,
 } from "./HomeWidgets";
+import { timeLabel } from "../lib/scheduleMerge";
 
 /** gurupo-next-pick3: ホームの「次は」も取材タブと同じ全日付の未完了一覧を使う */
 const GURUPO_NEXT_PICK3 = "gurupo-next-pick3";
@@ -413,7 +414,7 @@ export function TodayScreen({
           >
             <span className={`block font-bold leading-tight ${big ? "text-[22px]" : "line-clamp-2 text-lg"}`}>{nextInterview.name}</span>
             <span className="mt-1 block text-xs font-medium tabular-nums text-on-main/90">
-              {shortMd(nextInterview.date)} {nextInterview.time}・{whenLabel(nextInterview.date)}
+              {shortMd(nextInterview.date)} {timeLabel(nextInterview.time)}・{whenLabel(nextInterview.date)}
             </span>
           </button>
           {isTodaySelected && onStartInterview && nextInterview.date === todayStr && (
@@ -438,7 +439,7 @@ export function TodayScreen({
                 >
                   <span className="w-11 shrink-0 font-bold tabular-nums">{shortMd(s.appointmentDate)}</span>
                   <span className="min-w-0 flex-1 line-clamp-2 break-words">{s.name}</span>
-                  <span className="shrink-0 tabular-nums text-on-main/85">{s.appointmentTime}</span>
+                  <span className="shrink-0 tabular-nums text-on-main/85">{timeLabel(s.appointmentTime)}</span>
                 </button>
               ))}
             </div>
@@ -597,7 +598,7 @@ export function TodayScreen({
                     <span className="block text-xs text-sub">再対応の予定</span>
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-sub">
-                    {shortMd(st.appointmentDate)} {st.appointmentTime}
+                    {shortMd(st.appointmentDate)} {timeLabel(st.appointmentTime)}
                   </span>
                 </button>
               </li>
@@ -666,7 +667,7 @@ export function TodayScreen({
             >
               <span aria-hidden="true" className={`absolute top-[15px] -left-[19px] h-2.5 w-2.5 rounded-full ring-[3px] ring-surface ${SLOT_TONE[s.tone].dot}`} />
               <button type="button" onClick={s.onClick} className={`flex min-h-[44px] w-full items-start gap-2.5 rounded-control py-1.5 text-left ${row} active:bg-surface-2`}>
-                <span className="w-11 shrink-0 pt-0.5 text-[13px] font-semibold tabular-nums text-sub">{s.time || "—"}</span>
+                <span className="w-11 shrink-0 pt-0.5 text-[13px] font-semibold tabular-nums text-sub">{timeLabel(s.time)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{s.title}</span>
                   {s.sub && <span className="block truncate text-xs text-sub">{s.sub}</span>}
