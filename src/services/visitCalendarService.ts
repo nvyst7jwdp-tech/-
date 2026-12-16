@@ -11,7 +11,7 @@ import {
 import { db } from "../lib/firebase";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
-import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
+import { dateQueryVariants, normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
 import { ensureOnline } from "../lib/network";
 
 export { normalizeEventDate };
@@ -31,6 +31,29 @@ export interface CalendarVisitEvent {
   interviewerUid: string;
   interviewerName: string;
   isFollowUp?: boolean;
+}
+
+/**
+ * 自分のある日の予定（予定タブで足した schedules）だけを読む。回る順番で今日のお店を見つけるのに使う。
+ * 読むだけ。"2026-12-3" のようにゼロ埋めされていない日付も拾う。
+ */
+export async function fetchMySchedulesOn(
+  uid: string,
+  date: string
+): Promise<{ storeName: string; date: string; time: string; purpose: string }[]> {
+  if (!db || !uid) return [];
+  const snap = await getDocs(
+    query(collection(db, "schedules"), where("date", "in", dateQueryVariants(date)), where("ownerUid", "==", uid))
+  );
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      storeName: String(data.storeName ?? ""),
+      date: normalizeEventDate(data.date),
+      time: normalizeEventTime(data.time, ""),
+      purpose: String(data.purpose ?? ""),
+    };
+  });
 }
 
 export async function fetchVisitCalendarEvents(

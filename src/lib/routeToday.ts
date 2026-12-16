@@ -45,3 +45,42 @@ export function saveRouteMode(mode: Mode): void {
     // 端末に残せなくても動きは変えない
   }
 }
+
+/** 今日の回る順番の、回り終えた（済）お店と1軒にいる時間（その日のうちだけ端末に覚える） */
+const extraKey = (uid: string) => `gurupo_route_today_extra_v1:${uid}`;
+
+export function loadRouteExtra(uid: string): { done: string[]; stay: number; touched: boolean } {
+  try {
+    const raw = localStorage.getItem(extraKey(uid));
+    const v = raw ? (JSON.parse(raw) as { date?: string; done?: unknown; stay?: unknown }) : null;
+    const stay = typeof v?.stay === "number" && v.stay > 0 ? v.stay : 30;
+    if (!v || v.date !== todayKey()) return { done: [], stay, touched: false };
+    const done = Array.isArray(v.done) ? v.done.filter((x): x is string => typeof x === "string") : [];
+    return { done, stay, touched: true };
+  } catch {
+    return { done: [], stay: 30, touched: false };
+  }
+}
+
+export function saveRouteExtra(uid: string, done: string[], stay: number): void {
+  try {
+    localStorage.setItem(extraKey(uid), JSON.stringify({ date: todayKey(), done, stay }));
+  } catch {
+    // 端末に残せなくても動きは変えない
+  }
+}
+
+/** 今日すでに選んだことがあるか（予定のお店を最初から選んでおくのは、まだ一度も選んでいない日だけ） */
+export function hasRouteToday(uid: string): boolean {
+  try {
+    const raw = localStorage.getItem(`gurupo_route_today_v1:${uid}`);
+    if (!raw) return false;
+    return (JSON.parse(raw) as { date?: string }).date === todayKey();
+  } catch {
+    return false;
+  }
+}
+
+export function todayDateKey(): string {
+  return todayKey();
+}
