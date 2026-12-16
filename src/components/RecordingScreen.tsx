@@ -1703,8 +1703,19 @@ export function RecordingScreen({
 
           return (
             <div id="analysis-result-anchor" className="scroll-mt-24 space-y-4">
+              {/* 取り込み前で採点のない記録は、仮の点数を出さずに「未解析」とだけ出す */}
+              {selectedDetail.scoreCard == null && isImportPending(selectedDetail) && (
+                <section className={`${Q_CARD} p-4`} aria-label="取材パフォーマンス採点">
+                  <p className={qPill("accent")}>取材パフォーマンス採点</p>
+                  <p className="mt-2 flex items-center gap-2">
+                    <span className="shrink-0 whitespace-nowrap rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-sub">未解析</span>
+                    <span className="text-xs font-medium text-sub">文字起こしを Claude で解析して取り込むと、採点が出ます。</span>
+                  </p>
+                </section>
+              )}
               {/* 取材採点カード（Claude で取り込んだ記録は、Claude が採点したときだけ出す） */}
-              {(selectedDetail.analysisSource !== "manus" || selectedDetail.scoreCard) && (
+              {(selectedDetail.analysisSource !== "manus" || selectedDetail.scoreCard) &&
+                !(selectedDetail.scoreCard == null && isImportPending(selectedDetail)) && (
               <section className={`${Q_CARD} p-4`}>
                 <QDecor tone="accent" icon={ListChecks} />
                 <div className="flex items-center justify-between gap-3">
