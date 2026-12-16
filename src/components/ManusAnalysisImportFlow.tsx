@@ -22,6 +22,7 @@ import type { StoreRecord } from "../services/storesService";
 import { buildClaudeAnalysisPrompt, extractJsonText } from "../lib/claudeAnalysisPrompt";
 import { parseSourceLinkData, type SourceRef, type SourceSection } from "../lib/transcriptLink";
 import { parseRubricScore } from "../lib/interviewRubric";
+import { defaultImportTargetId, isImportPending } from "../lib/importPending";
 
 type Step = "store" | "paste" | "review" | "done";
 type EditableFields = {
@@ -402,7 +403,10 @@ export function ManusAnalysisImportFlow({
     };
   }
   const [selectedStore, setSelectedStore] = useState<StoreOption | null>(initialStoreOption);
-  const [targetId, setTargetId] = useState<string | null>(initialRecordId ?? null);
+  // 取り込み先の初期値は、その店の取り込み前の自分の記録（なければ新しい記録）。同じ取材の記録が2件にならないように
+  const [targetId, setTargetId] = useState<string | null>(
+    () => initialRecordId ?? defaultImportTargetId(recordings, profile.uid, initialStore ?? null)
+  );
   const [queryText, setQueryText] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [transcriptText, setTranscriptText] = useState("");
@@ -425,7 +429,11 @@ export function ManusAnalysisImportFlow({
   const storeRecords = (store: StoreOption) => ownRecords.filter((record) =>
     store.id ? record.storeId === store.id : record.storeName === store.name
   );
-  const matchingOwnRecords = selectedStore ? storeRecords(selectedStore) : [];
+  // 取り込み前の記録を先に、同じなら新しい順
+  const matchingOwnRecords = selectedStore
+    ? storeRecords(selectedStore).sort((a, b) =>
+        Number(isImportPending(b)) - Number(isImportPending(a)) || (b.recordedAt ?? "").localeCompare(a.recordedAt ?? ""))
+    : [];
   const selectedRecord = matchingOwnRecords.find((record) => record.id === targetId) ?? null;
   // 取り込み先の記録に、アプリで作った文字起こしがすでにあるか
   const recordTranscript = (selectedRecord?.transcript ?? "").trim();
@@ -548,10 +556,11 @@ export function ManusAnalysisImportFlow({
   };
 
   const chooseStore = (store: StoreOption) => {
+    const nextTarget = defaultImportTargetId(ownRecords, profile.uid, store);
     setSelectedStore(store);
-    setTargetId(null);
+    setTargetId(nextTarget);
     setError("");
-    persistDraft({ storeId: store.id, storeName: store.name, targetId: null });
+    persistDraft({ storeId: store.id, storeName: store.name, targetId: nextTarget });
   };
 
   const beginPaste = () => {
@@ -916,15 +925,15 @@ export function ManusAnalysisImportFlow({
             matchingOwnRecords.length ? (
               <section className="space-y-2 rounded-card bg-canvas p-3.5">
                 <h2 className="text-sm font-semibold text-ink">取り込み先</h2>
+                <p className="text-xs font-medium text-sub">{matchingOwnRecords.some((record) => isImportPending(record)) ? "取り込み前の記録を選んでいます。同じ取材を2件にしないため、ふつうはこのまま進んでください。" : "既存の自分の記録に取り込む場合は、下から1件選んでください。"}</p>
+                {matchingOwnRecords.map((record) => (
+                  <button key={record.id} type="button" aria-pressed={targetId === record.id} onClick={() => { setTargetId(record.id); persistDraft({ targetId: record.id }); }} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${targetId === record.id ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line text-main">{targetId === record.id ? <Check className="h-3.5 w-3.5" /> : null}</span><span><strong className="block text-sm font-semibold text-ink">{record.title}</strong><span className="text-xs text-sub">{record.recordedAt ? new Date(record.recordedAt).toLocaleDateString("ja-JP") : "日付未設定"} ・自分の記録</span>{isImportPending(record) ? <span className="mt-1 block w-fit rounded-badge bg-warning-soft px-1.5 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span> : null}</span>
+                  </button>
+                ))}
                 <button type="button" aria-pressed={!targetId} onClick={() => { setTargetId(null); persistDraft({ targetId: null }); }} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${!targetId ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border border-main text-main">{!targetId ? <Check className="h-3.5 w-3.5" /> : null}</span><span><strong className="block text-sm font-semibold text-ink">新しい記録</strong><span className="text-xs text-sub">新しい取材記録として保存</span></span>
                 </button>
-                <p className="text-xs font-medium text-sub">既存の自分の記録に取り込む場合は、下から1件選んでください。</p>
-                {matchingOwnRecords.map((record) => (
-                  <button key={record.id} type="button" aria-pressed={targetId === record.id} onClick={() => { setTargetId(record.id); persistDraft({ targetId: record.id }); }} className={`flex min-h-[58px] w-full items-center gap-3 rounded-card border-2 p-3 text-left ${targetId === record.id ? "border-main bg-main-soft" : "border-line bg-surface"}`}>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line text-main">{targetId === record.id ? <Check className="h-3.5 w-3.5" /> : null}</span><span><strong className="block text-sm font-semibold text-ink">{record.title}</strong><span className="text-xs text-sub">{record.recordedAt ? new Date(record.recordedAt).toLocaleDateString("ja-JP") : "日付未設定"} ・自分の記録</span></span>
-                  </button>
-                ))}
               </section>
             ) : (
               <p className="rounded-card bg-canvas p-3.5 text-xs font-medium text-sub">この店舗に自分の記録はありません。<strong className="font-semibold text-ink">新しい記録</strong>として進みます。</p>

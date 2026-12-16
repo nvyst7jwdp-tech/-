@@ -49,3 +49,31 @@ export function listImportPending(
 export function countImportPending(records: ImportPendingLike[], uid: string): number {
   return records.filter((r) => r.ownerUid === uid && isImportPending(r)).length;
 }
+
+export interface ImportTargetLike extends ImportPendingLike {
+  id: string;
+  storeId?: string;
+  storeName?: string;
+  recordedAt?: string;
+}
+
+/** 取り込み先の記録が、選んだ店のものか（店の id があれば id で、なければ店名で見る） */
+export function isRecordOfStore(rec: ImportTargetLike, store: { id: string; name: string }): boolean {
+  return store.id ? rec.storeId === store.id : (rec.storeName ?? "") === store.name;
+}
+
+/**
+ * 取り込み先の初期値。その店の自分の記録のうち、取り込み前でいちばん新しいもの。
+ * なければ null（新しい記録）。同じ取材の記録が2件にならないようにするため。
+ */
+export function defaultImportTargetId(
+  records: ImportTargetLike[],
+  uid: string,
+  store: { id: string; name: string } | null
+): string | null {
+  if (!store || (!store.id && !store.name)) return null;
+  const hit = records
+    .filter((r) => r.ownerUid === uid && r.status !== "uploading" && isRecordOfStore(r, store) && isImportPending(r))
+    .sort((a, b) => (b.recordedAt ?? "").localeCompare(a.recordedAt ?? ""))[0];
+  return hit ? hit.id : null;
+}
