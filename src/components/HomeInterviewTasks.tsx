@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, FileClock, Square } from "lucide-react";
-import { countImportPending } from "../lib/importPending";
+import { listImportPending, type ImportPendingItem } from "../lib/importPending";
 import {
   subscribeMyRecordings,
   updateRecordingTasks,
@@ -79,7 +79,8 @@ export function useHomeInterviewTasks(uid: string) {
 
   const openCount = groups.reduce((n, g) => n + g.tasks.filter((t) => !t.done).length, 0);
   // 取材を終えたが、文字起こしを Claude で解析して取り込んでいない記録の数
-  const importPendingCount = useMemo(() => countImportPending(records, uid), [records, uid]);
+  const importPendingItems = useMemo(() => listImportPending(records, uid), [records, uid]);
+  const importPendingCount = importPendingItems.length;
 
   const toggle = async (rec: RecordingRecord, taskId: string) => {
     const key = `${rec.id}:${taskId}`;
@@ -94,22 +95,76 @@ export function useHomeInterviewTasks(uid: string) {
     }
   };
 
-  return { groups, openCount, importPendingCount, toggle, error };
+  return { groups, openCount, importPendingCount, importPendingItems, toggle, error };
 }
 
-/** ホームのタスクに出す「取材の取り込みが残っています（◯件）」。1件以上のときだけ出す。押すと取材タブの一覧へ */
-export function ImportPendingRow({ count, onOpen }: { count: number; onOpen: () => void }) {
-  if (count <= 0) return null;
+/** 一度に並べる店の数（残りは「ほか◯件」で取材一覧へ） */
+const IMPORT_ROWS = 5;
+
+function ymdShort(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  return m ? `${Number(m[2])}/${Number(m[3])}` : "";
+}
+
+/**
+ * ホームのタスクに出す「取材の取り込みが残っています（◯件）」と店名の一覧。1件以上のときだけ出す。
+ * 店を押すとその記録の詳しい画面を、見出しや「ほか◯件」を押すと取材タブの一覧を開く。
+ */
+export function ImportPendingRow({
+  items,
+  onOpen,
+  onOpenRecord,
+}: {
+  items: ImportPendingItem[];
+  onOpen: () => void;
+  onOpenRecord?: (recordId: string) => void;
+}) {
+  if (items.length <= 0) return null;
+  const shown = items.slice(0, IMPORT_ROWS);
+  const rest = items.length - shown.length;
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="mt-2 flex min-h-[44px] w-full items-center gap-2 rounded-control bg-warning-soft px-3 py-2 text-left text-xs font-semibold text-warning-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-warning-soft/70"
-    >
-      <FileClock className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">取材の取り込みが残っています（{count}件）</span>
-      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-    </button>
+    <div className="mt-2 overflow-hidden rounded-control bg-warning-soft text-warning-text">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold transition-none [-webkit-tap-highlight-color:transparent] active:bg-warning-soft/70"
+      >
+        <FileClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">取材の取り込みが残っています（{items.length}件）</span>
+        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+      <ul className="divide-y divide-warning/20 border-t border-warning/20 bg-surface">
+        {shown.map((it) => (
+          <li key={it.id}>
+            <button
+              type="button"
+              onClick={() => (onOpenRecord ? onOpenRecord(it.id) : onOpen())}
+              className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            >
+              <span className={`min-w-0 flex-1 line-clamp-2 text-[13px] font-medium ${it.storeName ? "text-ink" : "text-error-text"}`}>
+                {it.storeName || "店舗未設定"}
+              </span>
+              {ymdShort(it.date) && (
+                <span className="shrink-0 text-[11px] font-medium tabular-nums text-sub">{ymdShort(it.date)}</span>
+              )}
+              <span className="shrink-0 text-[11px] font-semibold text-main-text">取り込む</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-sub" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+        {rest > 0 && (
+          <li>
+            <button
+              type="button"
+              onClick={onOpen}
+              className="flex min-h-[44px] w-full items-center justify-center px-3 text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+            >
+              ほか{rest}件を取材一覧で見る
+            </button>
+          </li>
+        )}
+      </ul>
+    </div>
   );
 }
 
