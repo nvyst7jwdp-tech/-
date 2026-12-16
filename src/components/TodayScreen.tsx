@@ -43,6 +43,7 @@ import { Toast, useToast } from "./Toast";
 import { CONTACT_WAIT_DAYS, deadlineOf, deadlineText } from "../lib/taskDeadline";
 import { useHomeInterviewTasks } from "./HomeInterviewTasks";
 import { MonthGoalCard } from "./MonthGoalCard";
+import { DeclineReasonsCard } from "./DeclineReasonsCard";
 import { FollowUpList, RenewalList, useRenewalAlerts, useVisitFollowUps } from "./HomeFollowUps";
 import {
   HomeCard,
@@ -749,6 +750,7 @@ export function TodayScreen({
               {goalCard()}
             </div>
             {teamCard(false)}
+            <DeclineReasonsCard uid={profile.uid} month={selectedDate.slice(0, 7)} onNavigateTab={onNavigateTab} />
           </div>
 
           {/* iPad横・PC（1024px〜）：カ-2（数字のタイル＋3段、時間割は1日の目盛り） */}
@@ -792,6 +794,7 @@ export function TodayScreen({
                 <TrendCard points={data.weeklyTrend} icon={TrendingUp} />
               </div>
             </div>
+            <DeclineReasonsCard uid={profile.uid} month={selectedDate.slice(0, 7)} onNavigateTab={onNavigateTab} />
           </div>
         </div>
       )}

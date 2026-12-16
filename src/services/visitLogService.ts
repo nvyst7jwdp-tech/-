@@ -71,3 +71,20 @@ export async function fetchMyRecentVisitLogs(uid: string): Promise<VisitLog[]> {
   const snap = await getDocs(query(collection(db, "visits"), where("ownerUid", "==", uid), where("month", "in", months)));
   return snap.docs.map((d) => toLog(d.id, d.data())).filter((l) => l.storeId || l.storeName);
 }
+
+/** その月（と前の月）の訪問の記録。チームの分も読む（承認済みメンバーは visits を読める） */
+export async function fetchVisitLogsOfMonths(months: string[], uid: string): Promise<{ logs: VisitLog[]; team: boolean }> {
+  if (!db || months.length === 0) return { logs: [], team: false };
+  const col = collection(db, "visits");
+  const ms = months.slice(0, 10);
+  try {
+    const snap = await getDocs(query(col, where("month", "in", ms)));
+    return { logs: snap.docs.map((d) => toLog(d.id, d.data())).filter((l) => l.result), team: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (!/permission|insufficient/i.test(msg)) throw err;
+    // チームの分が読めないときは自分の分だけ
+    const snap = await getDocs(query(col, where("ownerUid", "==", uid), where("month", "in", ms)));
+    return { logs: snap.docs.map((d) => toLog(d.id, d.data())).filter((l) => l.result), team: false };
+  }
+}
