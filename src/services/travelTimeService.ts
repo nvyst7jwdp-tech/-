@@ -110,3 +110,52 @@ export async function estimateTravelMinutes(
   travelCache.set(cacheKey, mins);
   return mins;
 }
+
+const legCache = new Map<string, number | null>();
+
+/**
+ * 回る順番の1区間を、Google の経路（Routes API）で調べた時間（分）。
+ * 電波がない・キーがない・経路が見つからないときは null（呼び出し側は目安を出す）。
+ * 同じ区間・手段は覚えておき、2回目からは問い合わせない。電車は今から出たときの時間。
+ */
+export async function fetchLegMinutes(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  mode: "walk" | "car" | "train",
+  apiKey: string
+): Promise<number | null> {
+  const key = apiKey.trim();
+  if (!key || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
+  const cacheKey = `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+  if (legCache.has(cacheKey)) return legCache.get(cacheKey) ?? null;
+  const travelMode = mode === "walk" ? "WALK" : mode === "car" ? "DRIVE" : "TRANSIT";
+  try {
+    const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": "routes.duration",
+      },
+      body: JSON.stringify({
+        origin: { location: { latLng: { latitude: from.lat, longitude: from.lng } } },
+        destination: { location: { latLng: { latitude: to.lat, longitude: to.lng } } },
+        travelMode,
+        languageCode: "ja",
+      }),
+    });
+    if (!res.ok) {
+      legCache.set(cacheKey, null);
+      return null;
+    }
+    const json = (await res.json()) as { routes?: { duration?: string }[] };
+    const dur = json.routes?.[0]?.duration;
+    const sec = dur ? Number(dur.replace("s", "")) : NaN;
+    const mins = Number.isFinite(sec) && sec > 0 ? Math.max(1, Math.round(sec / 60)) : null;
+    legCache.set(cacheKey, mins);
+    return mins;
+  } catch {
+    // 電波が切れた・混んでいる：覚えずに目安へ（あとでもう一度調べられるように）
+    return null;
+  }
+}
