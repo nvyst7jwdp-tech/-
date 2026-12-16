@@ -118,7 +118,8 @@ export function electricRows(cfg: {
         productId,
       };
     })
-    .filter((r) => r.productId && r.date);
+    // 確認日が1つもない会社も「要確認」として一覧に残す（日付は ""）
+    .filter((r) => r.productId);
 }
 
 type DeckLike = {
@@ -126,17 +127,18 @@ type DeckLike = {
   chapters: { id: string; blocks: { type: string; title?: string; checked?: { date: string }[] }[] }[];
 };
 
-/** 研修の資料の金額などの表（確認日つき）を1表1行で */
+/** 研修の資料の金額などの表を1表1行で（確認日のない表も出す） */
 export function deckTableRows(deck: DeckLike, productName: string): PriceDateRow[] {
   const rows: PriceDateRow[] = [];
   for (const ch of deck.chapters) {
     ch.blocks.forEach((b, i) => {
-      if (b.type !== "table" || !b.checked || b.checked.length === 0) return;
+      // 確認日が1つもない表も「要確認」として一覧に出す（日付は ""）
+      if (b.type !== "table") return;
       rows.push({
         key: `deck:${deck.productId}:${ch.id}:${i}`,
         name: `${productName}・${b.title ?? "表"}`,
         kind: "training",
-        date: oldestDate(b.checked.map((c) => c.date)),
+        date: oldestDate((b.checked ?? []).map((c) => c.date)),
         productId: deck.productId,
         chapterId: ch.id,
       });

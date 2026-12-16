@@ -69,10 +69,19 @@ const deck = deckTableRows(
   },
   "出前館",
 );
-check(deck.length === 1 && deck[0].chapterId === "c1" && deck[0].date === "2026-06-01" && deck[0].name === "出前館・手数料", "研修の表の行");
+check(deck.length === 2 && deck[0].chapterId === "c1" && deck[0].date === "2026-06-01" && deck[0].name === "出前館・手数料", "研修の表の行");
+check(deck[1].chapterId === "c2" && deck[1].date === "" && isPriceStale(deck[1].date, new Date(2026, 11, 16)), "確認日のない表も出し、要確認にする");
+const deckNoChecked = deckTableRows({ productId: "prod-1-2", chapters: [{ id: "c1", blocks: [{ type: "table", title: "料金" }] }] }, "X");
+check(deckNoChecked.length === 1 && deckNoChecked[0].date === "", "確認日の欄そのものがない表も出す");
+
+const elecNoDate = electricRows({
+  sources: [{ id: "s1", checkedDate: "" }],
+  offerings: [{ id: "z", name: "Z電力", productIds: ["prod-3-1"], areas: { kyushu: { sourceIds: ["s1"] } } } as never],
+});
+check(elecNoDate.length === 1 && elecNoDate[0].date === "" && isPriceStale(elecNoDate[0].date), "電気の確認日のない会社も出して要確認");
 
 const sorted = sortByOldest([sim, ...elec, ...deck, { ...sim, key: "x", date: "" }]);
-check(sorted[0].date === "" && sorted[1].date === "2026-06-01" && sorted[sorted.length - 1].date === "2026-12-01", "古い順（日付なしが先頭）");
+check(sorted[0].date === "" && sorted[1].date === "" && sorted[2].date === "2026-06-01" && sorted[sorted.length - 1].date === "2026-12-01", "古い順（日付なしが先頭）");
 
 console.log(`金額の確認日: OK ${ok} / NG ${ng}`);
 if (ng > 0) process.exit(1);

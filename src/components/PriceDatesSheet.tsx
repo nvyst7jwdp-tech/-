@@ -80,7 +80,7 @@ export function PriceDatesSheet({
           </button>
         </div>
         <p className="px-4 pb-2 text-[12px] leading-relaxed text-sub">
-          試算の料金と研修の資料の表を、確認日の古い順に並べています。確認日から{PRICE_STALE_DAYS}日より前のものに「要確認」を付けています
+          試算の料金と研修の資料の表を、確認日の古い順に並べています。確認日から{PRICE_STALE_DAYS}日より前のものと確認日のないもの（いちばん上）に「要確認」を付けています
           {rows ? `（${staleCount}件）` : ""}。押すとその試算・資料を開きます。
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto border-t border-line">
@@ -106,7 +106,7 @@ export function PriceDatesSheet({
                       <span className="min-w-0 flex-1">
                         <span className="block text-[14px] leading-snug text-ink">{r.name}</span>
                         <span className="mt-0.5 block text-[12px] text-sub">
-                          {r.kind === "sim" ? "試算" : "研修"}・確認日 {dateJa(r.date)}・{daysAgoText(r.date, today)}
+                          {r.kind === "sim" ? "試算" : "研修"}・{r.date ? `確認日 ${dateJa(r.date)}・${daysAgoText(r.date, today)}` : "確認日なし（公式で確かめてください）"}
                         </span>
                       </span>
                       {stale && <StaleBadge short />}
