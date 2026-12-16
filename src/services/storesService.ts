@@ -1,3 +1,4 @@
+import { normalizeTerms, type ContractTerm } from "../lib/contractTerms";
 import {
   addDoc,
   arrayRemove,
@@ -45,6 +46,8 @@ export interface StoreRecord {
   lastInterviewOutcome?: string;
   isFollowUp?: boolean;
   contractProducts?: string[];
+  /** 更新・縛りの終わり（うちの契約・よその契約。月で残す） */
+  contractTerms?: ContractTerm[];
   /** 利用者が書いたメモ（追記式・新しい順）。situation はシステムの自動文用。 */
   memos: StoreMemo[];
   /** 取材タブの動作確認用のテスト顧客なら true */
@@ -189,6 +192,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         contractProducts: Array.isArray(data.contractProducts)
           ? normalizeProductNameList(data.contractProducts.map(String))
           : [],
+        contractTerms: normalizeTerms(data.contractTerms),
         memos: normalizeMemos(data.memos),
         isTest: data.isTest === true,
         handlingUid: typeof data.handlingUid === "string" ? data.handlingUid : undefined,
@@ -364,6 +368,28 @@ export async function updateStoreStatus(
     contractDate:
       patch.status === "契約済み" ? patch.contractDate ?? "" : "",
     ...(patch.contractProducts !== undefined ? { contractProducts: patch.contractProducts } : {}),
+  });
+}
+
+/**
+ * 更新・縛りの終わりを保存する（お店の contractTerms だけを書く）。
+ * 書けるのは今のルールでお店を更新できる人（リーダー・登録した人・取材担当）。
+ */
+export async function saveStoreContractTerms(storeId: string, terms: ContractTerm[]): Promise<void> {
+  ensureOnline();
+  if (!db) throw new Error("データベースに接続できません。");
+  await updateDoc(doc(db, "stores", storeId), {
+    contractTerms: terms.map((t) => ({
+      id: t.id,
+      kind: t.kind,
+      product: t.product,
+      company: t.company ?? "",
+      endMonth: t.endMonth,
+      note: t.note ?? "",
+      byUid: t.byUid,
+      byName: t.byName,
+      createdAt: t.createdAt,
+    })),
   });
 }
 

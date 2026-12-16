@@ -82,6 +82,7 @@ import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { VisitLogCard } from "./VisitLogCard";
 import { NextProductsCard } from "./NextProductsCard";
 import { ContractChecklistCard } from "./ContractChecklistCard";
+import { ContractTermsCard } from "./ContractTermsCard";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerListCard } from "./CustomerListCard";
 import { ProspectListCard } from "./ProspectListCard";
@@ -1300,6 +1301,17 @@ export function StoresScreen({
                             uid={profile.uid}
                             storeId={activeCustomer.id}
                             contractProducts={activeCustomer.contractProducts}
+                          />
+                          <ContractTermsCard
+                            key={`terms-${activeCustomer.id}`}
+                            profile={{ uid: profile.uid, name: profile.name }}
+                            storeId={activeCustomer.id}
+                            contractProducts={activeCustomer.contractProducts}
+                            terms={activeCustomer.contractTerms ?? []}
+                            canEdit={canChangeStatus(activeCustomer)}
+                            onSaved={(terms) =>
+                              setStores((prev) => prev.map((s) => (s.id === activeCustomer.id ? { ...s, contractTerms: terms } : s)))
+                            }
                           />
                           <button
                             type="button"
