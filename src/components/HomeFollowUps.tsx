@@ -65,7 +65,7 @@ export function FollowUpList({
             <button type="button" onClick={onOpenCustomers} className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left ${tap} active:bg-surface-2`}>
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${daysLeft < 0 ? "bg-error" : daysLeft === 0 ? "bg-main" : "bg-accent"}`} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-ink">{log.storeName}</span>
+                <span className="line-clamp-2 break-words text-sm text-ink">{log.storeName}</span>
                 <span className="block truncate text-xs text-sub">
                   {monthDay(log.date)} {log.result}
                   {log.reason ? `（${log.reason}）` : ""}
@@ -131,7 +131,7 @@ export function RenewalList({
             <button type="button" onClick={onOpenCustomers} className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left ${tap} active:bg-surface-2`}>
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${term.kind === "ours" ? "bg-contract" : "bg-appo"}`} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-ink">{storeName}</span>
+                <span className="line-clamp-2 break-words text-sm text-ink">{storeName}</span>
                 <span className="block truncate text-xs text-sub">
                   {TERM_KIND_LABEL[term.kind]}・{termTitle(term)}・{monthLabel(term.endMonth)}
                 </span>

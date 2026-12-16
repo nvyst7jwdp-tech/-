@@ -108,7 +108,7 @@ export function CustomerListCard({
           {/* 左：名前・住所・メモ・道のり */}
           <div className="min-w-0 flex-1">
             <HandlingBadge store={store} now={nowTick} />
-            <h2 className="truncate text-base font-semibold text-ink">{name}</h2>
+            <h2 className="line-clamp-2 break-words text-base font-semibold text-ink">{name}</h2>
             <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-sub">
               <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="truncate">{[genreLabel, store.address].filter(Boolean).join("・") || "住所なし"}</span>
