@@ -81,6 +81,7 @@ import { Toast, useToast } from "./Toast";
 import { StoreTrainingShortcuts } from "./StoreTrainingShortcuts";
 import { VisitLogCard } from "./VisitLogCard";
 import { NextProductsCard } from "./NextProductsCard";
+import { ContractChecklistCard } from "./ContractChecklistCard";
 import { CustomerDetailBody, type CustomerDetailTab } from "./CustomerDetailBody";
 import { CustomerListCard } from "./CustomerListCard";
 import { ProspectListCard } from "./ProspectListCard";
@@ -1294,6 +1295,11 @@ export function StoresScreen({
                             storeId={activeCustomer.id}
                             storeName={activeCustomer.name.trim() || "店名未設定の店舗"}
                             storePhone={activeCustomer.phone || undefined}
+                          />
+                          <ContractChecklistCard
+                            uid={profile.uid}
+                            storeId={activeCustomer.id}
+                            contractProducts={activeCustomer.contractProducts}
                           />
                           <button
                             type="button"
