@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FlaskConical, LogOut, Mail, RefreshCw, Settings, Store, UserCircle2 } from "lucide-react";
+import { CalendarClock, ChevronRight, FlaskConical, LogOut, Mail, RefreshCw, Settings, Store, UserCircle2 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import type { UserProfile, UserRole } from "../types/gurupo";
 import {
@@ -13,6 +13,8 @@ import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
 import { DeviceSetupGuide } from "./DeviceSetupGuide";
 import { loadMailSignature, saveMailSignature } from "../services/mailSignatureStore";
 import { Toast, useToast } from "./Toast";
+import { PriceDatesSheet } from "./PriceDatesSheet";
+import type { PriceDateRow } from "../lib/priceStaleness";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   member: "メンバー",
@@ -125,14 +127,18 @@ export function MenuScreen({
   profile,
   onLogout,
   onProfileChange,
+  onOpenPriceRow,
 }: {
   profile: UserProfile;
   onLogout: () => void;
+  /** 「金額の確認日」の行を押したとき（試算または研修の章を開く） */
+  onOpenPriceRow?: (row: PriceDateRow) => void;
   /** 自分の名前を変えたときに呼ぶ */
   onProfileChange?: (next: UserProfile) => void;
 }) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [creatingTest, setCreatingTest] = useState(false);
+  const [priceDatesOpen, setPriceDatesOpen] = useState(false);
   const [toast, notify] = useToast(2200);
 
   const handleCreateTestCustomer = async () => {
@@ -155,6 +161,15 @@ export function MenuScreen({
   return (
     <div className="space-y-4">
       <Toast message={toast} />
+      {priceDatesOpen && (
+        <PriceDatesSheet
+          onClose={() => setPriceDatesOpen(false)}
+          onOpen={(row) => {
+            setPriceDatesOpen(false);
+            onOpenPriceRow?.(row);
+          }}
+        />
+      )}
       <section className={`${Q_CARD} p-4`}>
         <QDecor tone="accent" icon={UserCircle2} />
         <div className="flex items-center gap-3">
@@ -190,6 +205,15 @@ export function MenuScreen({
         <QDecor tone="appo" icon={Settings} />
         <h2 className={`mb-2 ${qPill("appo")}`}>設定</h2>
         <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setPriceDatesOpen(true)}
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+          >
+            <CalendarClock className="h-4 w-4 text-sub" />
+            <span className="flex-1">金額の確認日</span>
+            <ChevronRight className="h-4 w-4 text-sub" aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={() => window.location.reload()}
