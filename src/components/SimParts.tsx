@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ExternalLink, Info, Minus, Plus, Store, TriangleAlert } from "lucide-react";
 import { SimShopView, todayJa, type ShopShare } from "./SimShopView";
+import { StaleBadge } from "./StaleBadge";
+import { STALE_MESSAGE, daysSince, isPriceStale, oldestDate } from "../lib/priceStaleness";
 
 export const TAP =
   "transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 export const yen = (n: number) => `${Math.abs(Math.round(n)).toLocaleString("ja-JP")}円`;
 export const dateJa = (d: string) => d.replace(/-/g, "/");
-/** 確認日からこの日数がたったら、出典に注意を出す */
-export const STALE_DAYS = 60;
 
 /** 項目名の横のⓘ。押すと説明を下に出す */
 function InfoToggle({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
@@ -214,6 +214,8 @@ export interface CardData {
   focus?: boolean;
   unavailable?: string;
   warnings?: string[];
+  /** 確認日の古い料金（PRICE_STALE_DAYS より前）を使っている */
+  stale?: boolean;
   /** カードの中で選ぶもの（プランなど） */
   control?: ReactNode;
   details?: ReactNode;
@@ -262,6 +264,7 @@ export function CompareCard({ c, share, current }: { c: CardData; share?: ShopSh
             <span className="mt-2 block min-h-[30px]">
               {c.diff === null ? <span className="text-[13px] text-sub">比べるもと</span> : <DiffBadge diff={c.diff} />}
             </span>
+            {c.stale && <StaleBadge className="mt-2" />}
             {c.diff !== null && (
               <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[12px]">
                 <>
@@ -291,8 +294,11 @@ export function CompareCard({ c, share, current }: { c: CardData; share?: ShopSh
         )}
       </button>
       {c.control && <div className="border-t border-line px-4 py-1">{c.control}</div>}
+      {canShow && (c.stale || current.stale) && (
+        <p className="mt-auto border-t border-line px-4 py-2 text-[12px] leading-snug text-warning-text">{STALE_MESSAGE}</p>
+      )}
       {(canShow || (!c.unavailable && c.details)) && (
-        <div className="mt-auto flex border-t border-line">
+        <div className={`flex border-t border-line ${canShow && (c.stale || current.stale) ? "" : "mt-auto"}`}>
           {canShow && (
             <button
               type="button"
@@ -387,12 +393,12 @@ export interface SourceItem {
   checkedDate: string;
 }
 
-/** 出典の一覧（番号・確認日。60日以上前は注意を出す） */
+/** 出典の一覧（番号・確認日。PRICE_STALE_DAYS より前は注意を出す） */
 export function SourceList({ sources, today = new Date() }: { sources: SourceItem[]; today?: Date }) {
   return (
     <ol className="divide-y divide-line border-y border-line text-[13px]">
       {sources.map((s, i) => {
-        const days = Math.floor((today.getTime() - new Date(`${s.checkedDate}T00:00:00+09:00`).getTime()) / 86_400_000);
+        const days = daysSince(s.checkedDate, today);
         return (
           <li key={s.id}>
             <a href={s.url} target="_blank" rel="noopener noreferrer" className={`flex min-h-11 items-center gap-2 py-2 text-ink active:bg-surface-2 ${TAP}`}>
@@ -400,7 +406,7 @@ export function SourceList({ sources, today = new Date() }: { sources: SourceIte
               <span className="min-w-0 flex-1">
                 {s.label}
                 <span className="ml-1 text-[11px] text-sub">確認日 {dateJa(s.checkedDate)}</span>
-                {days >= STALE_DAYS && <span className="ml-1 text-[11px] text-warning-text">確認から{days}日たっています</span>}
+                {days !== null && isPriceStale(s.checkedDate, today) && <span className="ml-1 text-[11px] text-warning-text">確認から{days}日たっています</span>}
               </span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sub" aria-hidden="true" />
             </a>
@@ -411,10 +417,10 @@ export function SourceList({ sources, today = new Date() }: { sources: SourceIte
   );
 }
 
-export function staleDays(dates: string[], today = new Date()): number {
-  const oldest = [...dates].sort()[0];
-  if (!oldest) return 0;
-  return Math.floor((today.getTime() - new Date(`${oldest}T00:00:00+09:00`).getTime()) / 86_400_000);
+/** 料金の確認日のうちいちばん古いものが PRICE_STALE_DAYS より前か（確認日のないものは数えない） */
+export function hasStaleDate(dates: string[], today = new Date()): boolean {
+  const oldest = oldestDate(dates);
+  return !!oldest && isPriceStale(oldest, today);
 }
 
 export function Notes({ title, items }: { title: string; items: string[] }) {

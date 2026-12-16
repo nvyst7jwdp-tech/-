@@ -76,3 +76,17 @@ export function useSimModels(ids: string[]): Record<string, SimModel> | null {
   }, [key]);
   return models;
 }
+
+/** 試算のある商材の料金データを全部読み込む（メニューの「金額の確認日」用。開いたときだけ） */
+export async function loadAllSimModels(): Promise<SimModel[]> {
+  return Promise.all(
+    SIM_PRODUCT_IDS.map((id) => {
+      const hit = cache.get(id);
+      if (hit) return hit;
+      return BY_ID[id]().then((m) => {
+        cache.set(id, m);
+        return m;
+      });
+    }),
+  );
+}

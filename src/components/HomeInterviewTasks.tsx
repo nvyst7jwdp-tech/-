@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Square } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileClock, Square } from "lucide-react";
+import { countImportPending } from "../lib/importPending";
 import {
   subscribeMyRecordings,
   updateRecordingTasks,
@@ -72,6 +73,8 @@ export function useHomeInterviewTasks(uid: string) {
   );
 
   const openCount = groups.reduce((n, g) => n + g.tasks.filter((t) => !t.done).length, 0);
+  // 取材を終えたが、文字起こしを Claude で解析して取り込んでいない記録の数
+  const importPendingCount = useMemo(() => countImportPending(records, uid), [records, uid]);
 
   const toggle = async (rec: RecordingRecord, taskId: string) => {
     const key = `${rec.id}:${taskId}`;
@@ -86,7 +89,23 @@ export function useHomeInterviewTasks(uid: string) {
     }
   };
 
-  return { groups, openCount, toggle, error };
+  return { groups, openCount, importPendingCount, toggle, error };
+}
+
+/** ホームのタスクに出す「取材の取り込みが残っています（◯件）」。1件以上のときだけ出す。押すと取材タブの一覧へ */
+export function ImportPendingRow({ count, onOpen }: { count: number; onOpen: () => void }) {
+  if (count <= 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="mt-2 flex min-h-[44px] w-full items-center gap-2 rounded-control bg-warning-soft px-3 py-2 text-left text-xs font-semibold text-warning-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-warning-soft/70"
+    >
+      <FileClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">取材の取り込みが残っています（{count}件）</span>
+      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </button>
+  );
 }
 
 const COLLAPSED_COUNT = 2;

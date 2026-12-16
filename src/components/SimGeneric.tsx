@@ -5,7 +5,7 @@ import { useSimModels } from "../data/simModels";
 import type { SimCategory } from "../data/simCategories";
 import type { SimInput, SimLine, SimModel } from "../data/simTypes";
 import { simulate } from "../lib/simCalc";
-import { CompareCards, Notes, NumberStepper, SelectField, SourceList, STALE_DAYS, staleDays, TAP, yen, type CardData } from "./SimParts";
+import { CompareCards, Notes, NumberStepper, SelectField, SourceList, hasStaleDate, TAP, yen, type CardData } from "./SimParts";
 import { CurrentBubble, ProductMark } from "./SimMark";
 
 export interface GenState {
@@ -77,7 +77,7 @@ function GenericBody({
     const refs = (ids: string[]) => <span className="ml-1 text-[11px] text-sub">{ids.map((id) => `［${srcNo.get(id) ?? "?"}］`).join("")}</span>;
     const byLabel = new Map(plan.lines.map((l) => [l.label, l]));
     const options = plan.lines.filter((l): l is Extract<SimLine, { kind: "discount" }> => l.kind === "discount" && !!l.optional);
-    const stale = staleDays(m.sources.map((s) => s.checkedDate));
+    const stale = hasStaleDate(m.sources.map((s) => s.checkedDate));
     const diff = current > 0 ? r.diff : 0;
     return {
       key: m.productId,
@@ -90,7 +90,7 @@ function GenericBody({
       payback: r.paybackMonths,
       best: best !== null && r.monthly === best,
       focus: focusId === m.productId,
-      warnings: stale >= STALE_DAYS ? [`確認から${stale}日たった料金があります。公式で最新を確かめてください`] : [],
+      stale,
       control:
         m.plans.length > 1 ? (
           <SelectField
