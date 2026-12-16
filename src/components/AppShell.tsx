@@ -8,6 +8,7 @@ import {
   subscribeInterviewSession,
 } from "../services/interviewSessionStore";
 import { Toast, useToast } from "./Toast";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { OfflineBanner, UpdateBar, useOfflineBlockedToast } from "./NetworkBars";
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
@@ -48,6 +49,8 @@ export function AppShell({
   // スマホ・iPad で文字を入れている間（キーボードが出ている間）は下のタブを隠す。
   // 隠さないと、キーボードの上に下のタブが押し上げられて浮いて見える（利用者の指摘）。
   const [typing, setTyping] = useState(false);
+  // 上の帯の「破棄」の確認（元に戻せないので、押す前に確かめる）
+  const [discardOpen, setDiscardOpen] = useState(false);
   useEffect(() => {
     const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
     if (!touch) return;
@@ -137,21 +140,21 @@ export function AppShell({
         <main className="gurupo-app-scroll gurupo-dots relative min-h-0 flex-1 px-3 pb-4 pt-2">
           {session.pendingResume && !session.isSessionActive && (
             <header className="-mx-3 -mt-2 mb-2 border-b-2 border-line bg-surface px-4 py-2">
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-control border-2 border-main bg-main-soft px-3 py-2 text-xs">
-                <div className="min-w-0">
-                  <p className="font-semibold text-main-text">途中の取材を再開しますか？</p>
-                  <p className="truncate text-[11px] font-semibold text-ink">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-control bg-main-soft px-3 py-2 text-xs">
+                <div className="min-w-[12rem] flex-1">
+                  <p className="text-sm font-semibold text-main-text">途中の取材を再開しますか？</p>
+                  <p className="truncate text-xs font-medium text-ink">
                     ステップ{session.pendingResume.activeStep}
                     {session.pendingResume.sessionStore
                       ? `：${session.pendingResume.sessionStore.name}`
                       : ""}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
                   <button
                     type="button"
-                    onClick={() => discardResumeInterview()}
-                    className="rounded-badge border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-sub"
+                    onClick={() => setDiscardOpen(true)}
+                    className="min-h-[44px] rounded-control border border-line bg-surface px-4 text-sm font-semibold text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
                   >
                     破棄
                   </button>
@@ -161,12 +164,30 @@ export function AppShell({
                       confirmResumeInterview();
                       onTabChange("recording");
                     }}
-                    className="rounded-badge bg-main px-2.5 py-1 text-[11px] font-semibold text-white"
+                    className="min-h-[44px] rounded-control bg-main px-5 text-sm font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                   >
                     再開する
                   </button>
                 </div>
               </div>
+              {discardOpen && (
+                <ConfirmDialog
+                  title="途中の取材を破棄しますか？"
+                  cancelLabel="残す"
+                  confirmLabel="破棄する"
+                  danger
+                  onCancel={() => setDiscardOpen(false)}
+                  onConfirm={() => {
+                    setDiscardOpen(false);
+                    discardResumeInterview();
+                  }}
+                >
+                  <p>
+                    {session.pendingResume.sessionStore ? `「${session.pendingResume.sessionStore.name}」の` : ""}
+                    途中の取材（ステップ{session.pendingResume.activeStep}まで）を消します。元に戻せません。
+                  </p>
+                </ConfirmDialog>
+              )}
             </header>
           )}
           <div key={activeTab} className="gurupo-screen-enter">
