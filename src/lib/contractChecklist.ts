@@ -49,9 +49,20 @@ export function checklistFromDeck(deck: TrainingDeck | undefined): CheckGroup[] 
   return [...groups.filter((g) => g.bring), ...groups.filter((g) => !g.bring)];
 }
 
-/** 画面に出す一覧（資料の確認リスト＋どの商材でも確かめること） */
-export function contractChecklist(deck: TrainingDeck | undefined): CheckGroup[] {
-  return [...checklistFromDeck(deck), COMMON_GROUP];
+/** 資料型のない商材（光回線）の確認リストを、用意してもらうものを先にして並べる */
+export function checklistFromGroups(groups: { title: string; items: string[]; bring: boolean }[] | undefined): CheckGroup[] {
+  if (!groups) return [];
+  const list = groups.filter((g) => g.items.length > 0).map((g) => ({ title: g.title, items: [...g.items], bring: g.bring }));
+  return [...list.filter((g) => g.bring), ...list.filter((g) => !g.bring)];
+}
+
+/** 画面に出す一覧（資料の確認リスト、なければ光回線の確認リスト＋どの商材でも確かめること） */
+export function contractChecklist(
+  deck: TrainingDeck | undefined,
+  fallback?: { title: string; items: string[]; bring: boolean }[]
+): CheckGroup[] {
+  const own = deck ? checklistFromDeck(deck) : checklistFromGroups(fallback);
+  return [...own, COMMON_GROUP];
 }
 
 /** チェックの印（見出しと項目の組。資料の並びが変わっても残る） */
