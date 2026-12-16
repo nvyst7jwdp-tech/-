@@ -8,6 +8,10 @@ import { fetchVisitLogsOfMonths } from "../services/visitLogService";
 import type { AppTab } from "../types/gurupo";
 import { HomeCard } from "./HomeWidgets";
 
+import { isTestStoreRecord } from "../lib/testStore";
+
+/** 店の id ではなく店名でテスト店を見分ける（ここでは店の一覧を読まないため） */
+const NO_IDS: ReadonlySet<string> = new Set<string>();
 const TAP = "transition-none [-webkit-tap-highlight-color:transparent]";
 
 export function DeclineReasonsCard({
@@ -31,7 +35,8 @@ export function DeclineReasonsCard({
     let alive = true;
     setError(false);
     fetchVisitLogsOfMonths([month, prevMonth(month)], uid)
-      .then((r) => alive && setState({ month, ...r }))
+      // 動作確認用のテスト店の結果は数えない
+      .then((r) => alive && setState({ month, ...r, logs: r.logs.filter((l) => !isTestStoreRecord(l, NO_IDS)) }))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;

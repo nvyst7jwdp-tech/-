@@ -9,6 +9,7 @@ import {
   setDoc,
   where,
 } from "firebase/firestore";
+import { isTestStore, isTestStoreRecord } from "../lib/testStore";
 import { db } from "../lib/firebase";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
@@ -289,9 +290,15 @@ export async function fetchHomeData(
   const storeDocMap = new Map<string, (typeof ownStSnap.docs)[number]>();
   ownStSnap.docs.forEach((d) => storeDocMap.set(d.id, d));
   interviewerStSnap?.docs.forEach((d) => storeDocMap.set(d.id, d));
-  const storeDocs = Array.from(storeDocMap.values());
+  // 動作確認用のテスト店は集計に入れない
+  const storeDocs = Array.from(storeDocMap.values()).filter((d) => !isTestStore(d.data()));
+  const testIds = new Set(
+    Array.from(storeDocMap.values())
+      .filter((d) => isTestStore(d.data()))
+      .map((d) => d.id)
+  );
 
-  const rawSchedules: HomeSchedule[] = schSnap.docs.map((d) => {
+  const rawSchedules: HomeSchedule[] = schSnap.docs.filter((d) => !isTestStoreRecord(d.data(), testIds)).map((d) => {
     const data = d.data();
     return {
       id: d.id,
@@ -472,6 +479,7 @@ export async function fetchHomeData(
 
   for (const docSnap of visSnap.docs) {
     const v = docSnap.data();
+    if (isTestStoreRecord(v, testIds)) continue;
     const uid = String(v.ownerUid ?? "");
     const ownerName = nameFor(names, uid, String(v.ownerName ?? "メンバー"));
     const result = String(v.result ?? "");
@@ -607,7 +615,8 @@ export async function fetchTeamResults(targetDate = getTodayDateString()): Promi
   const empty: TeamResults = { day: [], week: [], month: [], weekRangeLabel: week.label, monthLabel: `${mm}月` };
   if (!db) return empty;
   const [snap, names] = await Promise.all([getDocs(collection(db, "stores")), loadUserNames()]);
-  const rows: TeamStoreRow[] = snap.docs.map((d) => {
+  // 動作確認用のテスト店はチーム成績に入れない
+  const rows: TeamStoreRow[] = snap.docs.filter((d) => !isTestStore(d.data())).map((d) => {
     const data = d.data();
     const status = String(data.status ?? "キック");
     const createdDate = toLocalDateString(data.createdAt);

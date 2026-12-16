@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarClock, ChevronRight, FileSpreadsheet, FlaskConical, LogOut, Mail, RefreshCw, Settings, Store, UserCircle2 } from "lucide-react";
+import { CalendarClock, ChevronRight, FileSpreadsheet, FlaskConical, LogOut, Mail, RefreshCw, Settings, UserCircle2 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
 import type { UserProfile, UserRole } from "../types/gurupo";
 import {
@@ -262,29 +262,27 @@ export function MenuScreen({
       </section>
 
       {profile.role === "admin" && (
-        <section
-          className={`${Q_CARD} p-4`}
+        <AdminPanel currentAdmin={profile} onSelfRenamed={(name) => onProfileChange?.({ ...profile, name })} />
+      )}
+      {/* 管理者だけ：取材タブの動作確認用のテスト店を作る（集計・ホーム・書き出しには入らない）。いちばん下に小さく置く */}
+      {profile.role === "admin" && (
+        <div
+          className="flex items-center justify-between gap-2 px-1 pt-2"
           data-gurupo-marker={TEST_CUSTOMER_MARKER}
         >
-          <QDecor tone="listing" icon={FlaskConical} />
-          <h2 className={`mb-2 ${qPill("listing")}`}>テスト用データ</h2>
-          <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
-            取材タブの動作確認用に、「{TEST_CUSTOMER_NAME}」を1件作ります。同じ名前があれば作りません。
+          <p className="min-w-0 text-[11px] font-medium leading-snug text-sub">
+            <FlaskConical aria-hidden="true" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+            管理者用：動作確認のテスト店「{TEST_CUSTOMER_NAME}」（集計・ホーム・書き出しには入りません）
           </p>
           <button
             type="button"
             disabled={creatingTest}
             onClick={() => void handleCreateTestCustomer()}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control bg-main px-3 text-xs font-semibold text-white disabled:opacity-60"
+            className="min-h-[44px] shrink-0 rounded-control px-2 text-[11px] font-semibold text-main-text underline underline-offset-2 transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 disabled:opacity-60"
           >
-            <Store className="h-4 w-4" />
-            <span>{creatingTest ? "作成中..." : "テスト顧客を作る"}</span>
+            {creatingTest ? "作成中..." : "テスト顧客を作る"}
           </button>
-        </section>
-      )}
-
-      {profile.role === "admin" && (
-        <AdminPanel currentAdmin={profile} onSelfRenamed={(name) => onProfileChange?.({ ...profile, name })} />
+        </div>
       )}
 
       {confirmLogout && (

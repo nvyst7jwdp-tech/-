@@ -72,7 +72,7 @@ export function DataExportSheet({ profile, onClose, onDone }: { profile: UserPro
       return;
     }
     const today = getTodayDateString();
-    const csv = kind === "customers" ? customerCsv(data.stores, data.logs, productName) : visitCsv(data.logs);
+    const csv = kind === "customers" ? customerCsv(data.stores, data.logs, productName) : visitCsv(data.logs, data.stores);
     const name = csvFileName(kind === "customers" ? "顧客" : "訪問の結果", today);
     setBusy(true);
     const r = await saveCsv(name, csv);

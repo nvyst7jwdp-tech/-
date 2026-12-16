@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
+import { isTestStoreRecord } from "../lib/testStore";
+
+/** 店名でテスト店を見分ける（取材の記録には店名がある） */
+const NO_TEST_IDS: ReadonlySet<string> = new Set<string>();
 import {
   INTERVIEW_TASK_DAYS,
   deadlineOf,
@@ -2379,8 +2383,9 @@ export function RecordingScreen({
     })
     .slice(0, 4);
 
-  // 取材一覧の上に出す数字（取材件数・平均スコア・残りタスク合計）
-  const kpiScored = filteredRecordings.filter((r) => r.scoreCard);
+  // 取材一覧の上に出す数字（取材件数・平均スコア・残りタスク合計）。動作確認用のテスト店の記録は数えない
+  const kpiRecordings = filteredRecordings.filter((r) => !isTestStoreRecord(r, NO_TEST_IDS));
+  const kpiScored = kpiRecordings.filter((r) => r.scoreCard);
   const kpiAverageScore =
     kpiScored.length > 0
       ? Math.round(
@@ -2390,7 +2395,7 @@ export function RecordingScreen({
           }, 0) / kpiScored.length
         )
       : null;
-  const kpiOpenTasks = filteredRecordings.reduce(
+  const kpiOpenTasks = kpiRecordings.reduce(
     (sum, r) => sum + r.tasks.filter((t) => !t.done && isEssentialTask(t.text)).length,
     0
   );
@@ -2998,7 +3003,7 @@ export function RecordingScreen({
         {/* まとめの数字：色の違う3つのタイル */}
         <div className="grid grid-cols-3 gap-2.5">
           {[
-            { label: "取材件数", value: loadingList ? "—" : `${filteredRecordings.length}`, unit: loadingList ? "" : "件", Icon: Mic, tone: "bg-appo-soft text-appo-text" },
+            { label: "取材件数", value: loadingList ? "—" : `${kpiRecordings.length}`, unit: loadingList ? "" : "件", Icon: Mic, tone: "bg-appo-soft text-appo-text" },
             { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
             { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件", Icon: ListChecks, tone: "bg-warning-soft text-warning-text" },
           ].map((k, ki) => (

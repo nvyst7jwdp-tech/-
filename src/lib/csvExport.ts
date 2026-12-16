@@ -1,6 +1,8 @@
 // データの書き出し（CSV）。Excel で文字化けしないよう UTF-8 の BOM を付け、改行は CRLF。
 // 式として動かないよう、= + - @ で始まるマスは先頭に ' を付ける。メモ・電話番号は書き出さない。
 
+import { isTestStore, isTestStoreRecord, testStoreIdsOf } from "./testStore.ts";
+
 export const CSV_BOM = "﻿";
 
 /** 1マス。式の頭を消し、カンマ・改行・" を含むときは " で囲む（" は "" にする） */
@@ -25,6 +27,9 @@ export interface StoreLike {
   ownerName: string;
   interviewerName?: string;
   contractProducts?: string[];
+  /** 動作確認用のテスト店（書き出さない） */
+  isTest?: boolean;
+  placeId?: string;
 }
 
 export interface VisitLike {
@@ -60,7 +65,9 @@ export const VISIT_HEADERS = ["日付", "店名", "担当", "結果", "理由", 
 
 export function customerCsv(stores: StoreLike[], logs: VisitLike[], productName: (id: string) => string): string {
   const next = nextContactByStore(logs);
-  const rows = [...stores]
+  // 動作確認用のテスト店は書き出さない
+  const rows = stores
+    .filter((s) => !isTestStore(s))
     .sort((a, b) => a.name.localeCompare(b.name, "ja"))
     .map((s) => [
       s.name,
@@ -74,8 +81,11 @@ export function customerCsv(stores: StoreLike[], logs: VisitLike[], productName:
   return toCsv(CUSTOMER_HEADERS, rows);
 }
 
-export function visitCsv(logs: VisitLike[]): string {
-  const rows = [...logs]
+export function visitCsv(logs: VisitLike[], stores: StoreLike[] = []): string {
+  // 動作確認用のテスト店の訪問の結果は書き出さない（店の id か店名で見分ける）
+  const testIds = testStoreIdsOf(stores);
+  const rows = logs
+    .filter((l) => !isTestStoreRecord(l, testIds))
     .sort((a, b) => (newer(a, b) ? -1 : newer(b, a) ? 1 : 0))
     .map((l) => [l.date, l.storeName, l.ownerName, l.result, l.reason ?? "", l.nextDate ?? ""]);
   return toCsv(VISIT_HEADERS, rows);

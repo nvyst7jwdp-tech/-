@@ -17,6 +17,10 @@ import {
   type Deadline,
 } from "../lib/taskDeadline";
 
+import { isTestStoreRecord } from "../lib/testStore";
+
+/** 店の id ではなく店名でテスト店を見分ける（ここでは店の一覧を読まないため） */
+const NO_IDS: ReadonlySet<string> = new Set<string>();
 export interface InterviewTaskGroup {
   rec: RecordingRecord;
   deadline: Deadline | null;
@@ -47,7 +51,8 @@ export function useHomeInterviewTasks(uid: string) {
     return subscribeMyRecordings(
       uid,
       (items) => {
-        setRecords(items);
+        // 動作確認用のテスト店の記録は、タスク・取り込み前の数に入れない
+        setRecords(items.filter((r) => !isTestStoreRecord(r, NO_IDS)));
         setError("");
       },
       () => setError("タスクを読み込めませんでした。")
