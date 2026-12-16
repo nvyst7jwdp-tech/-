@@ -205,8 +205,25 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
  * 保存を終えてから出す。保存の途中でショートカットへ移ると、端末の都合で保存が止まるおそれがあるため。
  * ショートカット「ぐるポ取材停止」でボイスメモを開く。録音は利用者がボイスメモで止め、文字起こしをコピーして戻る。
  */
-function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
-  // 取材を保存したあとに出す。ボイスメモは自動では開かず、このボタンで開く
+/** 停止の案内を出したわけ。saved 以外は、取り込みへすぐ進めないので案内を足す */
+type StopReason = "saved" | "failed" | "queued" | "nostore";
+
+const STOP_REASON_NOTE: Record<Exclude<StopReason, "saved">, string> = {
+  failed: "保存はまだできていません。入力はそのまま残っています。録音を止めてから、取材の画面の「もう一度保存」を押してください。保存できたら Claude の取り込みに進みます。",
+  queued: "電波がないため、取材は送信待ちにしました。電波が戻って保存できたら、取材一覧の「取り込み前」の記録から Claude の取り込みに進めます。",
+  nostore: "店舗を選ばずに保存したため、取り込みはまだ開いていません。録音を止めて文字起こしをコピーしたら、下の「Claudeで解析して取り込む」から店舗を選んで取り込んでください。",
+};
+
+function VoiceMemoStopPrompt({
+  onDone,
+  reason = "saved",
+  onImport,
+}: {
+  onDone: () => void;
+  reason?: StopReason;
+  onImport?: () => void;
+}) {
+  // 取材を保存したあと（保存に失敗したときも）に出す。ボイスメモは自動では開かず、このボタンで開く
   const [asked, setAsked] = useState(false);
   return (
     <section
@@ -223,6 +240,16 @@ function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
           ? "ボイスメモを開きました。赤い停止ボタンで録音を止めて、文字起こしをコピーしてから、ぐるポに戻って貼ってください。止めたら、下のボタンでこの案内を閉じます。"
           : "文字起こしを貼る前に、ボイスメモで録音を止めます。下のボタンでショートカット「" + GURUPO_STOP_SHORTCUT_NAME + "」が動き、ボイスメモが開きます。"}
       </p>
+      {reason !== "saved" ? (
+        <p
+          role="status"
+          className={`rounded-control px-3 py-2 text-xs font-medium ${
+            reason === "failed" ? "bg-error-soft text-error-text" : "bg-warning-soft text-warning-text"
+          }`}
+        >
+          {STOP_REASON_NOTE[reason]}
+        </p>
+      ) : null}
       <button
         type="button"
         onClick={() => {
@@ -241,6 +268,15 @@ function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
       >
         ボイスメモで録音を止めた
       </button>
+      {reason === "nostore" && onImport ? (
+        <button
+          type="button"
+          onClick={onImport}
+          className="min-h-[44px] w-full rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+        >
+          Claudeで解析して取り込む
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -427,6 +463,7 @@ export function RecordingScreen({
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
+  const [stopReason, setStopReason] = useState<StopReason>("saved");
   const online = useOnline();
   // 送信待ちの件数を数え直す（送るのは App が、開いたときと電波が戻ったときに行う）
   useEffect(() => {
@@ -592,8 +629,12 @@ export function RecordingScreen({
     // 保存できた（または送信待ちにした）あとで、次の店の提案と予定の読み直しをする
     if (finishedRecord.storeId) proposeNextAfter(finishedRecord.storeId);
     void reloadAppts();
-    // ボイスメモは自動では開かず、案内のボタンで開く
+    // ボイスメモは自動では開かず、案内のボタンで開く。送信待ち・店のない記録は、取り込みの案内も足す
+    const reason: StopReason = finishedRecord.queued ? "queued" : !finishedRecord.storeName ? "nostore" : "saved";
+    setStopReason(reason);
     if (isAppleMobileDevice()) setStopPromptOpen(true);
+    else if (reason === "queued") setLocalStatus("送信待ちにしました。保存できたら、取材一覧の「取り込み前」の記録から Claude の取り込みに進めます。");
+    else if (reason === "nostore") setLocalStatus("店舗を選ばずに保存しました。「Claudeで解析して取り込む」から店舗を選んで取り込んでください。");
     // 送信待ち（まだ保存されていない）や店のない記録は、取り込みを開かない
     if (finishedRecord.queued || !finishedRecord.storeName) return;
     setSelectedDetailId(null);
@@ -601,6 +642,14 @@ export function RecordingScreen({
     setManusImportRecordId(finishedRecord.recordId);
     setManusImportOpen(true);
   }, [finishedRecord]);
+
+  // 保存に失敗したときも、ボイスメモの録音を止める案内を出す（入力は残り、「もう一度保存」で続ける）
+  const saveFailedNow = session.saveFailed;
+  useEffect(() => {
+    if (!saveFailedNow || !isAppleMobileDevice()) return;
+    setStopReason("failed");
+    setStopPromptOpen(true);
+  }, [saveFailedNow]);
 
   const scheduledIdSet = useMemo(
     () => new Set(scheduledStores.map((s) => s.id)),
@@ -861,7 +910,17 @@ export function RecordingScreen({
 
   const stopPrompt = stopPromptOpen ? (
     <VoiceMemoStopPrompt
-      onDone={() => setStopPromptOpen(false)}
+      reason={stopReason}
+      onDone={() => {
+        setStopPromptOpen(false);
+        setStopReason("saved");
+      }}
+      onImport={() => {
+        setStopPromptOpen(false);
+        setStopReason("saved");
+        setSelectedDetailId(null);
+        openClaudeImport(null);
+      }}
     />
   ) : null;
 
@@ -1456,6 +1515,8 @@ export function RecordingScreen({
                 {session.errorMsg}
               </p>
             )}
+            {/* 保存に失敗しても、ボイスメモの録音を止める案内はここに出す（iPhone / iPad） */}
+            {stopPrompt}
             {session.finishInProgress && (
               <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-xs font-medium text-sub">
                 保存しています。終わるまでこの画面のままお待ちください。
