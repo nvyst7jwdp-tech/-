@@ -108,6 +108,7 @@ import {
   clearFinishedRecord,
   confirmResumeInterview,
   discardResumeInterview,
+  finishBlockReason,
   finishInterviewNonBlocking,
   flushInterviewOutbox,
   getInterviewSessionState,
@@ -443,6 +444,7 @@ export function RecordingScreen({
   startNotice,
   onStartNoticeShown,
   openList,
+  openRecordId,
 }: {
   profile: UserProfile;
   /** ホームの「取材を始める」から来たとき、この店舗を選択済みにする（開始前の確認モーダルは従来どおり出る） */
@@ -455,11 +457,13 @@ export function RecordingScreen({
   onStartNoticeShown?: () => void;
   /** ホームの「取材の取り込みが残っています」から来たとき、取材一覧を開く */
   openList?: boolean;
+  /** ホームの「取り込みが残っています」で店を押して来たとき、その記録の詳しい画面を開く */
+  openRecordId?: string;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
-  const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
+  const [selectedDetailId, setSelectedDetailId] = useState<string | null>(openRecordId ?? null);
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
@@ -1510,6 +1514,47 @@ export function RecordingScreen({
             </div>
             )}
 
+            {!session.sessionStore?.id && (
+              <label className="block space-y-1.5 rounded-card bg-error-soft p-3.5">
+                <span className="block text-xs font-semibold text-error-text">取材した店舗を選んでください（必須）</span>
+                <select
+                  aria-label="取材した店舗"
+                  value=""
+                  onChange={(e) => {
+                    const picked = [...scheduledStores, ...otherCustomerStores].find((x) => x.id === e.target.value);
+                    if (picked) updateSessionFields({ sessionStore: picked, errorMsg: "" });
+                  }}
+                  className="min-h-[46px] w-full rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink"
+                >
+                  <option value="" disabled>
+                    店舗を選ぶ
+                  </option>
+                  {scheduledStores.length > 0 && (
+                    <optgroup label="取材の予定">
+                      {scheduledStores.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {otherCustomerStores.length > 0 && (
+                    <optgroup label="ほかの顧客">
+                      {otherCustomerStores.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </label>
+            )}
+            {!session.saveFailed && !session.finishInProgress && finishBlockReason(session) && (
+              <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-xs font-medium text-sub">
+                {finishBlockReason(session)}
+              </p>
+            )}
             {session.saveFailed && session.errorMsg && (
               <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-xs font-medium text-error-text">
                 {session.errorMsg}
@@ -1532,7 +1577,7 @@ export function RecordingScreen({
               </button>
               <button
                 type="button"
-                disabled={session.finishInProgress}
+                disabled={session.finishInProgress || Boolean(finishBlockReason(session))}
                 onClick={() => {
                   // 二重タップの2回目は無視する（記録が2件できるのを防ぐ。gurupo-inapprec2）
                   // 保存できたかは finishedRecord で受ける（ボイスメモはそのあとの案内のボタンで開く）
