@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, HelpCircle, Layers, Play, RotateCcw, Shuffle, Sparkles, Trophy, X } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
-import { PRODUCT_GENRES, type ProductGenre } from "../data/productMaster";
+import { STUDY_FIELDS } from "../data/studyFields";
 import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID, type ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson, quizzesFor } from "../data/trainingLessons";
 import type { ChapterKind } from "../data/trainingLessonTypes";
@@ -77,7 +77,7 @@ const QUIZ_TOPICS = SERVICE_TOPICS.filter((t) => (SERVICE_DEEP[t.id]?.quizzes.le
 const SERVICE_QUIZ_TOTAL = QUIZ_TOPICS.length + SERVICE_ITEMS.length;
 
 function GenreBubble({ genre }: { genre: string }) {
-  const Icon = GENRE_ICON[genre as ProductGenre] ?? Sparkles;
+  const Icon = GENRE_ICON[genre as keyof typeof GENRE_ICON] ?? Sparkles;
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-main/10 text-main" aria-hidden="true">
       <Icon className="h-5 w-5" strokeWidth={1.9} />
@@ -452,8 +452,8 @@ function ProductList({
   progressMap: QuizProgressMap;
   onOpen: (id: string) => void;
 }) {
-  const [genre, setGenre] = useState<ProductGenre | "すべて">("すべて");
-  const genres = PRODUCT_GENRES.filter((g) => TRAINING_MATERIALS.some((m) => m.genre === g));
+  const [genre, setGenre] = useState<ServiceCategory | "すべて">("すべて");
+  const genres = STUDY_FIELDS.filter((g) => TRAINING_MATERIALS.some((m) => m.genre === g));
   const shown = genre === "すべて" ? genres : [genre];
   return (
     <div className="space-y-4">
@@ -867,7 +867,7 @@ function WordsSection({
             aria-label="商材でしぼる"
           >
             <option value="">すべての商材</option>
-            {PRODUCT_GENRES.map((g) => {
+            {STUDY_FIELDS.map((g) => {
               const items = TRAINING_MATERIALS.filter((m) => m.genre === g && !m.isGenreOverview);
               if (items.length === 0) return null;
               return (

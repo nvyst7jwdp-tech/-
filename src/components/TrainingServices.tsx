@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  BookOpen,
   ChevronRight,
   ClipboardCheck,
   CreditCard,
@@ -39,7 +40,9 @@ import {
 import { SERVICE_DEEP, searchLinksFor, type ServiceDeep, type ServiceQuiz } from "../data/trainingServiceDeep";
 import { WORDS_BY_ID } from "../data/trainingWords";
 import { SERVICE_ITEMS, SERVICE_ITEMS_BY_ID, type ServiceItem } from "../data/trainingServiceItems";
-import { TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
+import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
+import { isQuizPassed, loadQuizProgress } from "../lib/quizProgress";
+import { loadPassedIds, quizIdsFor } from "../lib/trainingPassed";
 import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import { BrandIcon } from "./BrandIcon";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
@@ -109,6 +112,14 @@ export function TrainingServices({
   const [passed, setPassed] = useState<string[]>(() => loadPassedServices(uid));
   const [pickId, setPickId] = useState<string | null>(null);
   useEffect(() => setPassed(loadPassedServices(uid)), [uid]);
+  // 勉強のジャンルまとめの「済」（勉強タブと同じ数え方。読むだけ）
+  const overviewPassed = useMemo(() => {
+    const ids = loadPassedIds(uid);
+    const progress = loadQuizProgress(uid);
+    return TRAINING_MATERIALS.filter((m) => m.isGenreOverview && isQuizPassed(ids, m.productId, quizIdsFor(m), progress[m.productId])).map(
+      (m) => m.productId,
+    );
+  }, [uid]);
   const handledRequest = useRef(0);
   useEffect(() => {
     if (!openRequest || openRequest.n === handledRequest.current) return;
@@ -348,6 +359,8 @@ export function TrainingServices({
                 category={c}
                 showHeading={category === "すべて"}
                 passed={passed}
+                overviewPassed={overviewPassed}
+                onOpenStudy={onOpenStudy}
                 onOpenTopic={(id) => open({ kind: "topic", id })}
                 onOpenItem={(id) => open({ kind: "item", id })}
               />
@@ -364,18 +377,24 @@ function CategoryBlock({
   category,
   showHeading,
   passed,
+  overviewPassed,
+  onOpenStudy,
   onOpenTopic,
   onOpenItem,
 }: {
   category: ServiceCategory;
   showHeading: boolean;
   passed: string[];
+  overviewPassed: string[];
+  onOpenStudy: (productId: string) => void;
   onOpenTopic: (id: string) => void;
   onOpenItem: (id: string) => void;
 }) {
   const catItems = SERVICE_ITEMS.filter((s) => s.category === category);
   const catTopics = SERVICE_TOPICS.filter((t) => t.category === category);
   const groups = [...new Set(catItems.map((s) => s.group))];
+  // 勉強タブのジャンルまとめ（この分野の商材をまとめた資料）。押すと勉強で開く
+  const overviews = TRAINING_MATERIALS.filter((m) => m.isGenreOverview && m.genre === category);
   const Icon = SERVICE_CATEGORY_STYLE[category].icon;
   return (
     <section className="space-y-4" aria-label={category}>
@@ -389,6 +408,32 @@ function CategoryBlock({
             {catItems.length + catTopics.length}件
           </span>
         </h3>
+      )}
+      {overviews.length > 0 && (
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-sub">
+            <BookOpen className="h-3.5 w-3.5" />
+            ジャンルまとめ（勉強で開きます）
+          </p>
+          <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
+            {overviews.map((m) => (
+              <li key={m.productId} className="min-w-0 md:border-b md:border-line md:odd:border-r">
+                <button
+                  type="button"
+                  onClick={() => onOpenStudy(m.productId)}
+                  className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                >
+                  <CategoryTile category={category} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold text-ink">{m.productName}</span>
+                    <span className="block truncate text-[11px] text-sub">{m.tagline}</span>
+                  </span>
+                  {overviewPassed.includes(m.productId) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {catTopics.length > 0 && (
         <div>

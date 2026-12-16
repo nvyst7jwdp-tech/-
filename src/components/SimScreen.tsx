@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calculator } from "lucide-react";
 import { PRODUCT_MASTER } from "../data/productMaster";
-import { categoryOf, SIM_CATEGORIES, SIM_CATEGORY_PRODUCT_IDS } from "../data/simCategories";
+import { categoryOf, SIM_CATEGORIES, SIM_CATEGORY_GROUPS, SIM_CATEGORY_PRODUCT_IDS } from "../data/simCategories";
 import SimElectric, { ELEC_DEFAULT, type ElecState } from "./SimElectric";
 import SimGeneric, { GEN_DEFAULT, type GenState } from "./SimGeneric";
 import { TAP } from "./SimParts";
@@ -16,7 +16,7 @@ interface Saved {
 }
 
 function load(): Saved {
-  const base: Saved = { cat: SIM_CATEGORIES[0].id, elec: ELEC_DEFAULT, gen: {} };
+  const base: Saved = { cat: "electric", elec: ELEC_DEFAULT, gen: {} };
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
     if (!raw) return base;
@@ -70,26 +70,33 @@ export default function SimScreen({ openRequest }: { openRequest?: { id: string;
       </header>
 
       <nav aria-label="商材の種類" className="-mx-3 overflow-x-auto px-3">
-        <div className="flex w-max gap-2 pb-0.5">
-          {SIM_CATEGORIES.map((c) => {
-            const on = c.id === cat.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  setSaved((s) => ({ ...s, cat: c.id }));
-                  setFocusId(undefined);
-                }}
-                className={`min-h-11 shrink-0 rounded-full border px-4 text-[14px] ${TAP} ${
-                  on ? "border-main bg-main-soft font-semibold text-main-text" : "border-line bg-surface text-ink active:bg-surface-2"
-                }`}
-              >
-                {c.label}
-              </button>
-            );
-          })}
+        <div className="flex w-max gap-4 pb-0.5">
+          {SIM_CATEGORY_GROUPS.map((g) => (
+            <div key={g.field} role="group" aria-label={g.field} className="shrink-0">
+              <p className="mb-1 px-1 text-[11px] text-sub">{g.field}</p>
+              <div className="flex gap-2">
+                {g.categories.map((c) => {
+                  const on = c.id === cat.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setSaved((s) => ({ ...s, cat: c.id }));
+                        setFocusId(undefined);
+                      }}
+                      className={`min-h-11 shrink-0 rounded-full border px-4 text-[14px] ${TAP} ${
+                        on ? "border-main bg-main-soft font-semibold text-main-text" : "border-line bg-surface text-ink active:bg-surface-2"
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </nav>
 
