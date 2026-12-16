@@ -88,3 +88,11 @@ export async function fetchVisitLogsOfMonths(months: string[], uid: string): Pro
     return { logs: snap.docs.map((d) => toLog(d.id, d.data())).filter((l) => l.result), team: false };
   }
 }
+
+/** 訪問の結果を全部読む（メニューの「データを書き出す」用。リーダー・管理者だけが使う。読むだけ） */
+export async function fetchAllVisitLogs(): Promise<VisitLog[]> {
+  ensureOnline();
+  if (!db) return [];
+  const snap = await getDocs(collection(db, "visits"));
+  return snap.docs.map((d) => toLog(d.id, d.data())).filter((l) => l.result);
+}
