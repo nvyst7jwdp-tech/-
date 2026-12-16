@@ -151,6 +151,7 @@ export function StoresScreen({
   fixedSection,
   onOpenStoreRecords,
   onOpenTraining,
+  onApptDone,
   openStatusStoreId,
   onStatusOpened,
 }: {
@@ -161,6 +162,8 @@ export function StoresScreen({
   fixedSection?: "customers" | "prospects";
   /** 「訪問記録」：その店舗の取材記録を開く（取材タブを店舗で絞り込んで表示） */
   onOpenStoreRecords?: (store: { id: string; name: string }) => void;
+  /** アポのあとの結果で「実施」を選んだとき、取材タブでこの店の取材の結果を入れる画面を開く */
+  onApptDone?: (store: StoreRecord) => void;
   /** ホームの「結果が入っていないアポ」から来たとき、この店を選んで結果（ステータス）を入れる画面を開く */
   openStatusStoreId?: string;
   /** 上の画面を開いたら呼ぶ（同じ店で二度開かない） */
@@ -330,6 +333,9 @@ export function StoresScreen({
 
   // ステータス編集モーダル（契約金額は削除・アポ獲得時は日時必須）
   const [editingStore, setEditingStore] = useState<StoreRecord | null>(null);
+  // アポ獲得の店の「アポのあとの結果」（実施・再調整・失注）。ほかのステータスを下の一覧から選んだら使わない
+  const [apptResult, setApptResult] = useState<"" | "done" | "reschedule" | "lost">("");
+  const [apptManualPick, setApptManualPick] = useState(false);
   const [editStatus, setEditStatus] = useState<CustomerStatus>("キック");
   const [editApptDate, setEditApptDate] = useState("");
   const [editApptTime, setEditApptTime] = useState("");
@@ -1060,6 +1066,8 @@ export function StoresScreen({
   const openEditor = (store: StoreRecord) => {
     if (!canChangeStatus(store)) return;
     setEditingStore(store);
+    setApptResult("");
+    setApptManualPick(false);
     setEditStatus(STATUS_NEXT_STEP[store.status] ?? store.status);
     setEditApptDate(store.appointmentDate || "");
     setEditApptTime(store.appointmentTime || "");
@@ -1072,6 +1080,21 @@ export function StoresScreen({
   const handleSaveStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStore) return;
+    // アポ獲得の店：アポのあとの結果を選ぶ（選ばないと保存しない）
+    if (editingStore.status === "アポ獲得" && !apptManualPick) {
+      if (!apptResult) {
+        setEditError("アポのあとの結果（実施・再調整・失注）を選んでください。");
+        return;
+      }
+      if (apptResult === "done") {
+        // 実施：取材タブで、この店の取材の結果を入れる画面を開く（ステータスは取材の結果で変わる）
+        const target = editingStore;
+        setEditingStore(null);
+        if (onApptDone) onApptDone(target);
+        else onNavigateTab("recording");
+        return;
+      }
+    }
     if (editStatus === "アポ獲得" && (!editApptDate || !editApptTime)) {
       setEditError("「アポ獲得」の場合は日付と時間の両方を入力してください。");
       return;
@@ -2297,8 +2320,27 @@ export function StoresScreen({
         const tok = getStatusToken(target);
         const tokText = tok.badgeClass.split(" ").find((c) => c.startsWith("text-")) ?? "text-ink";
         const curTok = getStatusToken(current);
-        const cardLabel = target === next ? "次の一歩" : target === current ? "いまのステータスを直す" : "変える先";
-        const saveLabel = savingEdit
+        // アポ獲得の店は、まず「アポのあとの結果」を選ぶ
+        const apptMode = current === "アポ獲得" && !apptManualPick;
+        const cardLabel =
+          apptMode && apptResult === "reschedule"
+            ? "日時を決め直す"
+            : target === next
+              ? "次の一歩"
+              : target === current
+                ? "いまのステータスを直す"
+                : "変える先";
+        const saveLabel = apptMode
+          ? savingEdit
+            ? "保存中..."
+            : apptResult === "done"
+              ? "取材の結果を入れる"
+              : apptResult === "reschedule"
+                ? "日時を直して保存"
+                : apptResult === "lost"
+                  ? "失注（再訪問）にする"
+                  : "結果を選んでください"
+          : savingEdit
           ? "保存中..."
           : target === current
             ? "保存する"
@@ -2308,7 +2350,19 @@ export function StoresScreen({
         const pick = (st: CustomerStatus) => {
           setEditStatus(st);
           setEditError("");
+          setApptManualPick(true);
+          setApptResult("");
         };
+        const pickResult = (r: "done" | "reschedule" | "lost") => {
+          setApptResult(r);
+          setEditError("");
+          setEditStatus(r === "lost" ? "再訪問" : "アポ獲得");
+        };
+        const APPT_RESULTS = [
+          { key: "done" as const, label: "実施", hint: "取材をした" },
+          { key: "reschedule" as const, label: "再調整", hint: "日時を変える" },
+          { key: "lost" as const, label: "失注", hint: "断られた" },
+        ];
         const field =
           "min-h-[46px] w-full rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink";
         return (
@@ -2344,7 +2398,49 @@ export function StoresScreen({
               </div>
 
               <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-1">
+                {/* アポ獲得の店：アポのあとの結果を選ぶ（実施・再調整・失注） */}
+                {apptMode && (
+                  <div className="rounded-card bg-main-soft/60 p-4">
+                    <p className="text-[11px] font-semibold text-main-text">アポのあとの結果を選んでください</p>
+                    {editingStore.appointmentDate && (
+                      <p className="mt-0.5 text-xs text-sub">
+                        アポ {editingStore.appointmentDate}
+                        {editingStore.appointmentTime ? ` ${editingStore.appointmentTime}` : ""}
+                      </p>
+                    )}
+                    <div className="mt-2.5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="アポのあとの結果">
+                      {APPT_RESULTS.map((r) => {
+                        const on = apptResult === r.key;
+                        return (
+                          <button
+                            key={r.key}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => pickResult(r.key)}
+                            className={`flex min-h-[60px] flex-col items-center justify-center rounded-control px-1 transition-none [-webkit-tap-highlight-color:transparent] ${
+                              on ? "bg-main text-white" : "border border-line bg-surface text-ink active:bg-surface-2"
+                            }`}
+                          >
+                            <span className="text-sm font-semibold">{r.label}</span>
+                            <span className={`text-[11px] ${on ? "text-white/90" : "text-sub"}`}>{r.hint}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {apptResult === "done" && (
+                      <p className="mt-2.5 text-xs text-ink">
+                        取材タブで、この店の取材の結果（掲載のみ・再対応・契約済み）を入れる画面を開きます。ステータスは取材の結果で変わります。
+                      </p>
+                    )}
+                    {apptResult === "lost" && (
+                      <p className="mt-2.5 text-xs text-ink">ステータスを「再訪問」（日をおいてもう一度）にし、アポの日時を消します。</p>
+                    )}
+                  </div>
+                )}
+
                 {/* 次の一歩（選んでいる変える先）を大きなカードで */}
+                {(!apptMode || apptResult === "reschedule") && (
                 <div className="relative overflow-hidden rounded-card bg-linear-to-br from-main-soft to-surface-2/40 p-4">
                   <span aria-hidden="true" className={`pointer-events-none absolute -right-3 -bottom-8 text-[96px] leading-none font-bold opacity-[0.08] ${tokText}`}>
                     {tok.symbol}
@@ -2440,7 +2536,7 @@ export function StoresScreen({
                     </div>
                   )}
 
-                  {next && target !== next && (
+                  {next && target !== next && !apptMode && (
                     <button
                       type="button"
                       onClick={() => pick(next)}
@@ -2450,6 +2546,7 @@ export function StoresScreen({
                     </button>
                   )}
                 </div>
+                )}
 
                 {target === "アポ獲得" && editBufferWarning && (
                   <div role="alert" className="space-y-1 rounded-control bg-warning-soft p-3 text-xs text-warning-text">
@@ -2463,11 +2560,12 @@ export function StoresScreen({
 
                 {/* ほかのステータスに変える・戻す */}
                 <div>
-                  <p className="mb-1.5 text-[11px] text-sub">{next ? "ほかのステータスに変える" : "ステータスを選ぶ"}</p>
+                  <p className="mb-1.5 text-[11px] text-sub">{next || apptMode ? "ほかのステータスに変える" : "ステータスを選ぶ"}</p>
                   <div className="overflow-hidden rounded-card bg-canvas">
-                    {STORE_STATUS_LIST.filter((st) => st !== next).map((st, i) => {
+                    {STORE_STATUS_LIST.filter((st) => st !== next || apptMode).map((st, i) => {
                       const t = getStatusToken(st);
-                      const on = st === target;
+                      // アポのあとの結果を選んでいる間は、下の一覧には印を付けない
+                      const on = !apptMode && st === target;
                       const isCur = st === current;
                       const backward = STATUS_ORDER[st] < STATUS_ORDER[current];
                       return (
@@ -2506,7 +2604,7 @@ export function StoresScreen({
 
               <button
                 type="submit"
-                disabled={savingEdit}
+                disabled={savingEdit || (apptMode && !apptResult)}
                 className="mt-3 min-h-[50px] w-full shrink-0 rounded-card bg-main-soft text-sm font-bold text-main-text disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 {saveLabel}
