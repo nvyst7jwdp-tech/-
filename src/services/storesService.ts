@@ -21,6 +21,7 @@ import { normalizeProductNameList } from "../data/productMaster";
 import { canCopyForStatus, isHandlingActive } from "../lib/contactHandling";
 import { MEMO_MAX_COUNT, MEMO_MAX_LENGTH, newMemoId, normalizeMemos, type StoreMemo } from "../lib/storeMemo";
 import { ensureOnline } from "../lib/network";
+import { TEST_CUSTOMER_MARKER, TEST_CUSTOMER_NAME } from "../lib/testStore";
 
 export interface StoreRecord {
   id: string;
@@ -275,8 +276,7 @@ export async function createStore(
 }
 
 /** 本番反映確認用の目印: gurupo-testcust */
-export const TEST_CUSTOMER_MARKER = "gurupo-testcust";
-export const TEST_CUSTOMER_NAME = "【テスト】ぐるポ試験店";
+export { TEST_CUSTOMER_MARKER, TEST_CUSTOMER_NAME } from "../lib/testStore";
 
 export type CreateTestCustomerResult =
   | { created: true; store: StoreRecord }

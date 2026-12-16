@@ -18,6 +18,10 @@ import {
   type RenewalAlert,
 } from "../lib/contractTerms";
 
+import { isTestStoreRecord } from "../lib/testStore";
+
+/** 店の id ではなく店名でテスト店を見分ける（ここでは店の一覧を読まないため） */
+const NO_IDS: ReadonlySet<string> = new Set<string>();
 export function useVisitFollowUps(uid: string) {
   const [items, setItems] = useState<FollowUp[]>([]);
   const [done, setDone] = useState<Set<string>>(() => loadFollowDone(uid));
@@ -25,7 +29,8 @@ export function useVisitFollowUps(uid: string) {
   useEffect(() => {
     let alive = true;
     fetchMyRecentVisitLogs(uid)
-      .then((l) => alive && setLogs(l))
+      // 動作確認用のテスト店は出さない
+      .then((l) => alive && setLogs(l.filter((x) => !isTestStoreRecord(x, NO_IDS))))
       .catch(() => alive && setLogs([]));
     return () => {
       alive = false;

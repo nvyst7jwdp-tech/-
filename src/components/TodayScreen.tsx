@@ -27,6 +27,7 @@ import {
 import { ModalPortal } from "./ModalPortal";
 import { ScheduleStoreDetailModal } from "./ScheduleStoreDetailModal";
 import { fetchStores, type StoreRecord } from "../services/storesService";
+import { withoutTestStores } from "../lib/testStore";
 import {
   GURUPO_NEXT_PICK,
   GURUPO_NEXT_PICK2,
@@ -153,9 +154,9 @@ export function TodayScreen({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    void fetchStores(profile).then((s) => { if (active) setStoresCache(s); }).catch(() => {});
+    void fetchStores(profile).then((s) => { if (active) setStoresCache(withoutTestStores(s)); }).catch(() => {});
     void fetchScheduledInterviews(profile)
-      .then((list) => { if (active) setScheduledInterviews(list); })
+      .then((list) => { if (active) setScheduledInterviews(withoutTestStores(list)); })
       .catch(() => { if (active) setScheduledInterviews([]); });
     fetchHomeData(profile, selectedDate)
       .then((res) => {
