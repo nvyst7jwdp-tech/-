@@ -42,6 +42,7 @@ import {
 import { Toast, useToast } from "./Toast";
 import { CONTACT_WAIT_DAYS, deadlineOf, deadlineText } from "../lib/taskDeadline";
 import { useHomeInterviewTasks } from "./HomeInterviewTasks";
+import { MonthGoalCard } from "./MonthGoalCard";
 import { FollowUpList, RenewalList, useRenewalAlerts, useVisitFollowUps } from "./HomeFollowUps";
 import {
   HomeCard,
@@ -702,6 +703,9 @@ export function TodayScreen({
   const myCard = (className = "") => (
     <MyResultsCard uid={profile.uid} data={team.data} period={period} icon={Star} className={className} />
   );
+  const goalCard = (className = "") => (
+    <MonthGoalCard uid={profile.uid} data={team.data} month={selectedDate.slice(0, 7)} today={todayStr} className={className} />
+  );
   const teamCard = (twoColumns: boolean, className = "") => (
     <TeamBarsCard
       uid={profile.uid}
@@ -740,7 +744,10 @@ export function TodayScreen({
               {tasksCard(true)}
               {timelineCard(false)}
             </div>
-            {myCard()}
+            <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+              {myCard()}
+              {goalCard()}
+            </div>
             {teamCard(false)}
           </div>
 
@@ -780,7 +787,10 @@ export function TodayScreen({
             </div>
             <div className="grid grid-cols-[2fr_1fr] items-stretch gap-4">
               {teamCard(true)}
-              <TrendCard points={data.weeklyTrend} icon={TrendingUp} />
+              <div className="flex flex-col gap-4">
+                {goalCard()}
+                <TrendCard points={data.weeklyTrend} icon={TrendingUp} />
+              </div>
             </div>
           </div>
         </div>
