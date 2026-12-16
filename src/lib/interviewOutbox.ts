@@ -73,22 +73,27 @@ export function readOutbox(storage: OutboxStorage | null): InterviewOutboxJob[] 
   }
 }
 
-function writeOutbox(storage: OutboxStorage | null, jobs: InterviewOutboxJob[]): void {
-  if (!storage) return;
+/** 端末に書けたら true。書けなかったら false */
+function writeOutbox(storage: OutboxStorage | null, jobs: InterviewOutboxJob[]): boolean {
+  if (!storage) return false;
   try {
     if (jobs.length === 0) storage.removeItem(INTERVIEW_OUTBOX_KEY);
     else storage.setItem(INTERVIEW_OUTBOX_KEY, JSON.stringify(jobs));
+    return true;
   } catch {
-    // 端末に残せないときは何もしない
+    return false;
   }
 }
 
-/** 送信待ちに足す（同じ id があれば置き換える） */
-export function addOutboxJob(storage: OutboxStorage | null, job: InterviewOutboxJob): InterviewOutboxJob[] {
+/** 送信待ちに足す（同じ id があれば置き換える）。ok は端末に書けたかどうか */
+export function addOutboxJob(
+  storage: OutboxStorage | null,
+  job: InterviewOutboxJob
+): { ok: boolean; jobs: InterviewOutboxJob[] } {
   const next = readOutbox(storage).filter((j) => j.recordId !== job.recordId);
   next.push(job);
-  writeOutbox(storage, next);
-  return next;
+  const ok = writeOutbox(storage, next);
+  return { ok, jobs: next };
 }
 
 /** 送れたものを消す */

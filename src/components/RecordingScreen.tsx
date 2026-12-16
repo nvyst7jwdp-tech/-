@@ -997,7 +997,8 @@ export function RecordingScreen({
         onCancel={() => setConfirmKind(null)}
         onConfirm={() => {
           setConfirmKind(null);
-          cancelInterviewSessionState();
+          // 保存中は中断しない（保存の id が消えて記録が2件になるのを防ぐ）
+          if (!session.finishInProgress) cancelInterviewSessionState();
         }}
       >
         <p>
@@ -1061,8 +1062,9 @@ export function RecordingScreen({
             <button
               type="button"
               onClick={() => setConfirmKind("cancel")}
+              disabled={session.finishInProgress}
               data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
-              className="min-h-[44px] rounded-control border border-line bg-surface px-3 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+              className="min-h-[44px] rounded-control border border-line bg-surface px-3 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:bg-surface"
             >
               中断して戻る
             </button>
