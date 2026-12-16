@@ -5,6 +5,7 @@ import { Check, ChevronRight, ClipboardCheck, FileText, Plus, X } from "lucide-r
 import { PRODUCT_MASTER } from "../data/productMaster";
 import { FIELD_PRODUCTS, STUDY_FIELDS } from "../data/studyFields";
 import { hasTrainingDeck, useTrainingDeck } from "../data/trainingDecks";
+import { FIBER_CONTRACT_CHECKLISTS } from "../data/fiberContractChecklists";
 import { productIdsFromNames } from "../lib/nextProducts";
 import { checkKey, contractChecklist, loadChecked, progressOf, saveChecked } from "../lib/contractChecklist";
 import { fetchLatestProposedProducts } from "../services/storeProposals";
@@ -178,7 +179,8 @@ function ChecklistSheet({
 }) {
   const deck = useTrainingDeck(productId);
   const loading = hasTrainingDeck(productId) && deck === null;
-  const groups = useMemo(() => contractChecklist(deck ?? undefined), [deck]);
+  const fiber = FIBER_CONTRACT_CHECKLISTS[productId];
+  const groups = useMemo(() => contractChecklist(deck ?? undefined, fiber?.groups), [deck, fiber]);
   const [checked, setChecked] = useState<string[]>(() => loadChecked(uid, storeId, productId));
   const { done, total } = progressOf(groups, checked);
   const fromDeck = groups.some((g) => !g.common);
@@ -194,7 +196,7 @@ function ChecklistSheet({
     setChecked([]);
     saveChecked(uid, storeId, productId, []);
   };
-  const latest = deck?.sources.map((s) => s.checkedDate).sort().at(-1);
+  const latest = (deck?.sources ?? fiber?.sources ?? []).map((s) => s.checkedDate).sort().at(-1);
 
   return (
     <SheetFrame label={`${nameOf(productId)}の確認リスト`} onClose={onClose}>
@@ -257,9 +259,25 @@ function ChecklistSheet({
           <p className="mt-3 flex items-start gap-1 border-t border-line pt-2 text-[11px] leading-snug text-sub">
             <ChevronRight className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
             {fromDeck
-              ? `研修の資料（勉強）の確認リストから${latest ? `（出典の確認日 ${latest} まで）` : ""}。商談前に公式ページで最新を確認してください。`
+              ? `${deck ? "研修の資料（勉強）の確認リスト" : "研修の光回線の資料にある公式の申込の流れ"}から${latest ? `（出典の確認日 ${latest} まで）` : ""}。商談前に公式ページで最新を確認してください。`
               : "商談前に公式ページで最新を確認してください。"}
           </p>
+        )}
+        {!loading && !deck && fiber && (
+          <ul className="mt-1 space-y-0.5 pb-1">
+            {fiber.sources.map((s) => (
+              <li key={s.url}>
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center text-[12px] text-main-text underline underline-offset-2"
+                >
+                  {s.label}（{s.checkedDate}）
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </SheetFrame>
