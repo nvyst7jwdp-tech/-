@@ -82,6 +82,8 @@ export default function App() {
   const [recordingOpenList, setRecordingOpenList] = useState(false);
   // ホームの「結果が入っていないアポ」で押した店（顧客タブで結果を入れる画面を開く）
   const [customerStatusStoreId, setCustomerStatusStoreId] = useState<string | undefined>();
+  // ホームの「取り込みが残っています」で押した記録（取材タブでその記録を開く）
+  const [recordingOpenRecordId, setRecordingOpenRecordId] = useState<string | undefined>();
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
   const [trainingRequest, setTrainingRequest] = useState<{ id: string; n: number; chapterId?: string } | null>(null);
   // 研修カンペの「試算する」：シミュレーションタブを開き、その商材の試算を開く（trainingRequest と同じ作り）
@@ -146,6 +148,7 @@ export default function App() {
       setRecordingPresetStoreId(undefined);
       setRecordingStoreFilter(null);
       setRecordingOpenList(false);
+      setRecordingOpenRecordId(undefined);
     }
   }, [activeTab]);
 
@@ -241,6 +244,12 @@ export default function App() {
             setRecordingOpenList(true);
             setActiveTab("recording");
           }}
+          onOpenImportRecord={(recordId) => {
+            setRecordingStoreFilter(null);
+            setRecordingOpenList(true);
+            setRecordingOpenRecordId(recordId);
+            setActiveTab("recording");
+          }}
           animateCards={shouldAnimateToday}
           onStartInterview={(storeId, ambiguousName) => {
             setRecordingStoreFilter(null);
@@ -282,6 +291,7 @@ export default function App() {
           storeFilter={recordingStoreFilter}
           onClearStoreFilter={() => setRecordingStoreFilter(null)}
           openList={recordingOpenList}
+          openRecordId={recordingOpenRecordId}
           startNotice={recordingStartNotice}
           onStartNoticeShown={() => setRecordingStartNotice("")}
         />

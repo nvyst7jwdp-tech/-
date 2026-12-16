@@ -99,6 +99,7 @@ export function TodayScreen({
   onNavigateTab,
   onOpenImportList,
   onOpenStoreStatus,
+  onOpenImportRecord,
   animateCards = true,
   onStartInterview,
 }: {
@@ -108,6 +109,8 @@ export function TodayScreen({
   onOpenImportList?: () => void;
   /** 「結果が入っていないアポ」の店を押したとき、顧客タブでその店の結果を入れる画面を開く */
   onOpenStoreStatus?: (storeId: string) => void;
+  /** 「取り込みが残っています」の店を押したとき、その記録を取材タブで開く */
+  onOpenImportRecord?: (recordId: string) => void;
   animateCards?: boolean;
   /** 「取材を始める」：取材タブへ移動し、その店舗を選択済みにする（開始前の確認モーダルは取材タブ側で出る） */
   onStartInterview?: (storeId?: string, ambiguousName?: boolean) => void;
@@ -509,7 +512,11 @@ export function TodayScreen({
         onToggleAll={() => setShowAllOverdue((v) => !v)}
         onOpen={(storeId) => (onOpenStoreStatus ? onOpenStoreStatus(storeId) : onNavigateTab("customers"))}
       />
-      <ImportPendingRow count={interviewTasks.importPendingCount} onOpen={() => (onOpenImportList ? onOpenImportList() : onNavigateTab("recording"))} />
+      <ImportPendingRow
+        items={interviewTasks.importPendingItems}
+        onOpen={() => (onOpenImportList ? onOpenImportList() : onNavigateTab("recording"))}
+        onOpenRecord={onOpenImportRecord}
+      />
       {groups.length === 0 ? (
         <p className="mt-3 flex items-center gap-2 text-xs font-medium text-sub">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
