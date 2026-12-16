@@ -25,6 +25,7 @@ export const STORE_STATUS_LIST = [
   "アポ獲得",
   "掲載のみ",
   "再訪問",
+  "失注",
   "契約済み",
 ] as const;
 

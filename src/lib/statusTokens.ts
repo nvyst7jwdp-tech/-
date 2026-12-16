@@ -1,6 +1,6 @@
 /**
  * 店舗ステータスの記号・色（B案）。状態は色だけで伝えず、必ず「記号＋ラベル」で表示する。
- * 色の意味: 契約＝緑 / アポ＝青 / 掲載＝紫 / キック＝灰 / 対応中＝青緑 / 再訪問＝からし（警告色）
+ * 色の意味: 契約＝緑 / アポ＝青 / 掲載＝紫 / キック＝灰 / 対応中＝青緑 / 再訪問＝からし（警告色） / 失注＝赤
  * クラス名は Tailwind が検出できるよう、完全な文字列で書く。
  */
 export const STATUS_TOKENS = {
@@ -38,6 +38,13 @@ export const STATUS_TOKENS = {
     badgeClass: "bg-warning-soft text-warning-text",
     outlineBadgeClass: "border-warning bg-warning-soft text-warning-text",
     dotClass: "bg-warning",
+  },
+  失注: {
+    symbol: "×",
+    pinColor: "#93352E",
+    badgeClass: "bg-error-soft text-error-text",
+    outlineBadgeClass: "border-error bg-error-soft text-error-text",
+    dotClass: "bg-error",
   },
   契約済み: {
     symbol: "✓",

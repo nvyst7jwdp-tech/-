@@ -73,6 +73,7 @@ export function normalizeStoreStatus(raw: unknown): CustomerStatus {
     s === "アポ獲得" ||
     s === "掲載のみ" ||
     s === "再訪問" ||
+    s === "失注" ||
     s === "契約済み"
   ) {
     return s;
