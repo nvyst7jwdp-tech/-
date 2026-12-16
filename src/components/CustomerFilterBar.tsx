@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Route, Search, X } from "lucide-react";
 import { STORE_STATUS_LIST, type CustomerStatus } from "./CustomerMap";
 import { GENRE_BUCKETS } from "../lib/genreMark";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
@@ -35,6 +35,10 @@ interface Props {
   genreCounts: Map<string, number>;
   viewMode: "map" | "list";
   onViewModeChange: (mode: "map" | "list") => void;
+  /** 「回る順番」を開く（なければボタンを出さない） */
+  onOpenRoute?: () => void;
+  /** 今日の回る順番に選んでいる軒数 */
+  routeCount?: number;
   loading: boolean;
 }
 
@@ -64,6 +68,8 @@ export function CustomerFilterBar({
   genreCounts,
   viewMode,
   onViewModeChange,
+  onOpenRoute,
+  routeCount = 0,
   loading,
 }: Props) {
   const [picker, setPicker] = useState<Picker | null>(null);
@@ -133,6 +139,13 @@ export function CustomerFilterBar({
 
       {/* 範囲・エリア・ジャンル・ステータスのボタン */}
       <div className="gurupo-hscroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1.5">
+        {onOpenRoute && (
+          <button type="button" onClick={onOpenRoute} className={`${chipBase} ${chipOff}`}>
+            <Route className="h-3.5 w-3.5 text-main-text" />
+            回る順番
+            {routeCount > 0 && <span className="rounded-full bg-main-soft px-1.5 text-[11px] text-main-text">{routeCount}</span>}
+          </button>
+        )}
         <button type="button" onClick={() => setPicker("scope")} className={`${chipBase} ${value.scope === "mine" ? chipOn : chipOff}`}>
           {value.scope === "mine" ? `自分の店舗（${mineCount}）` : `チーム全体（${teamCount}）`}
           <ChevronDown className="h-3.5 w-3.5 opacity-70" />

@@ -90,6 +90,8 @@ import { Q_CARD, QDecor, qPill } from "./QDecor";
 import { stageOf } from "../lib/customerNextStep";
 import { getLocalTodayYmd } from "../services/recordingService";
 import { CustomerFilterBar } from "./CustomerFilterBar";
+import { RouteSheet } from "./RouteSheet";
+import { loadRouteToday } from "../lib/routeToday";
 import { useSheetDrag } from "../lib/useSheetDrag";
 import type { SheetLevel } from "../lib/useSheetDrag";
 
@@ -224,6 +226,9 @@ export function StoresScreen({
   // 顧客タブ：地図や一覧で選んだお店（下からの画面に詳しく出す）
   const [activeCustomerId, setActiveCustomerId] = useState<string | null>(null);
   const [customerDetailTab, setCustomerDetailTab] = useState<CustomerDetailTab>("info");
+  // 今日の回る順番（選んだお店は端末に覚える）
+  const [routeOpen, setRouteOpen] = useState(false);
+  const [routeCount, setRouteCount] = useState(() => loadRouteToday(profile.uid).length);
   const [prospectFilterText, setProspectFilterText] = useState("");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     // 前に取れた場所があれば、開いた瞬間からその周りを地図に出す
@@ -1104,8 +1109,26 @@ export function StoresScreen({
             genreCounts={genreCounts}
             viewMode={customerViewMode}
             onViewModeChange={setCustomerViewMode}
+            onOpenRoute={() => setRouteOpen(true)}
+            routeCount={routeCount}
             loading={loading}
           />
+          {routeOpen && (
+            <RouteSheet
+              uid={profile.uid}
+              stores={scopedStores}
+              userLocation={userLocation}
+              onOpenStore={(st) => {
+                setRouteOpen(false);
+                setRouteCount(loadRouteToday(profile.uid).length);
+                openCustomerDetail(st);
+              }}
+              onClose={() => {
+                setRouteOpen(false);
+                setRouteCount(loadRouteToday(profile.uid).length);
+              }}
+            />
+          )}
 
           {!loading && effectiveScope === "mine" && mineStoreCount === 0 && (
             <div className="space-y-2.5 rounded-card border border-dashed border-line bg-surface p-4 text-center">
