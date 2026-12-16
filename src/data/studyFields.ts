@@ -16,7 +16,7 @@ export const STUDY_FIELDS: ServiceCategory[] = [
 
 const range = (g: number, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `prod-${g}-${from + i}`);
 
-const FIELD_PRODUCTS: Record<ServiceCategory, string[]> = {
+export const FIELD_PRODUCTS: Record<ServiceCategory, string[]> = {
   "回線・ネット": ["prod-3-2", "prod-3-3", ...range(4, 1, 19)],
   "電気・ガス": ["prod-3-1", ...range(7, 1, 6)],
   "お金・決済": ["prod-3-4", ...range(6, 1, 3), "prod-10-5"],
