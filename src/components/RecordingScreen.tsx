@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ModalPortal } from "./ModalPortal";
+import { ConfirmDialog } from "./ConfirmDialog";
 import {
   INTERVIEW_TASK_DAYS,
   deadlineOf,
@@ -427,6 +428,8 @@ export function RecordingScreen({
   useEffect(() => {
     refreshInterviewOutboxCount(profile.uid);
   }, [profile.uid]);
+  // 「中断して戻る」「破棄する」の確認（取り消せないので、押す前に確かめる）
+  const [confirmKind, setConfirmKind] = useState<"cancel" | "discard" | null>(null);
   const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
   const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
   /** Claude の取り込み画面を開く（店舗と取り込み先の記録が分かっていれば選択済みにする） */
@@ -916,6 +919,45 @@ export function RecordingScreen({
     </div>
   ) : null;
 
+  const resumeDraft = session.pendingResume;
+  const confirmDialog =
+    confirmKind === "cancel" ? (
+      <ConfirmDialog
+        title="取材を中断しますか？"
+        cancelLabel="取材を続ける"
+        confirmLabel="中断する"
+        danger
+        onCancel={() => setConfirmKind(null)}
+        onConfirm={() => {
+          setConfirmKind(null);
+          cancelInterviewSessionState();
+        }}
+      >
+        <p>
+          {session.sessionStore ? `「${session.sessionStore.name}」の` : ""}
+          取材を保存せずに終わります。ここまでのチェックと選んだ結果は残りません。
+        </p>
+        <p>ボイスメモの録音は止まりません。録音を止めるときはボイスメモで止めてください。</p>
+      </ConfirmDialog>
+    ) : confirmKind === "discard" ? (
+      <ConfirmDialog
+        title="途中の取材を破棄しますか？"
+        cancelLabel="残す"
+        confirmLabel="破棄する"
+        danger
+        onCancel={() => setConfirmKind(null)}
+        onConfirm={() => {
+          setConfirmKind(null);
+          discardResumeInterview();
+        }}
+      >
+        <p>
+          {resumeDraft?.sessionStore ? `「${resumeDraft.sessionStore.name}」の` : ""}
+          途中の取材（ステップ{resumeDraft?.activeStep ?? 1}まで）を消します。元に戻せません。
+        </p>
+      </ConfirmDialog>
+    ) : null;
+
   // 1. 取材進行画面（固定5ステップ：取材一覧へ切り替えても状態保持）
   if (session.isSessionActive && sessionViewMode === "flow") {
     const st = session.sessionStore;
@@ -927,6 +969,7 @@ export function RecordingScreen({
 
     return (
       <div className="space-y-4">
+        {confirmDialog}
         {/* 取材中のバー（白地）：脈動する赤い点・店名・経過時間（録音そのものはボイスメモで行う） */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-ink shadow-card">
@@ -950,7 +993,7 @@ export function RecordingScreen({
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => cancelInterviewSessionState()}
+              onClick={() => setConfirmKind("cancel")}
               data-gurupo-transcriptfix3={GURUPO_TRANSCRIPTFIX3}
               className="min-h-[44px] rounded-control border border-line bg-surface px-3 text-xs font-medium text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
             >
@@ -2496,6 +2539,7 @@ export function RecordingScreen({
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       {sessionTopBanner}
         {storeFilter && (
           <div className="sticky -top-2 z-20 flex items-center justify-between gap-2 rounded-control border-2 border-line-strong bg-surface px-3 py-2 shadow-card">
@@ -2537,8 +2581,8 @@ export function RecordingScreen({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => discardResumeInterview()}
-              className="min-h-[40px] rounded-control border-2 border-line bg-surface text-xs font-semibold text-sub"
+              onClick={() => setConfirmKind("discard")}
+              className="min-h-[52px] rounded-control border border-line bg-surface text-sm font-semibold text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
             >
               破棄する
             </button>
@@ -2549,7 +2593,7 @@ export function RecordingScreen({
                 if (id) rememberStartedInterview(id, getLocalTodayYmd(), profile.uid);
                 confirmResumeInterview();
               }}
-              className="min-h-[40px] rounded-control bg-main text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+              className="min-h-[52px] rounded-control bg-main text-sm font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
             >
               再開する
             </button>
