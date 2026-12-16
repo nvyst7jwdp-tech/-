@@ -104,7 +104,9 @@ import {
   confirmResumeInterview,
   discardResumeInterview,
   finishInterviewNonBlocking,
+  flushInterviewOutbox,
   getInterviewSessionState,
+  refreshInterviewOutboxCount,
   goToInterviewStep,
   hasUnfinishedInterview,
   showAppToast,
@@ -119,6 +121,7 @@ import {
   openGurupoStopShortcut,
 } from "../lib/externalRecorder";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
+import { notifyOffline, useOnline } from "../lib/network";
 import { GenreTile } from "./GenreTile";
 import {
   SOURCE_SECTION_LABEL,
@@ -197,12 +200,9 @@ function VoiceMemoGuide({ step }: { step: InterviewStep }) {
  * 保存を終えてから出す。保存の途中でショートカットへ移ると、端末の都合で保存が止まるおそれがあるため。
  * ショートカット「ぐるポ取材停止」でボイスメモを開く。録音は利用者がボイスメモで止め、文字起こしをコピーして戻る。
  */
-function VoiceMemoStopPrompt({ onDone, autoCalled = false }: { onDone: () => void; autoCalled?: boolean }) {
-  // 「取材を完了して保存」を押したときにショートカットを自動で呼んでいれば、最初から確かめる案内を出す
-  const [asked, setAsked] = useState(autoCalled);
-  useEffect(() => {
-    if (autoCalled) setAsked(true);
-  }, [autoCalled]);
+function VoiceMemoStopPrompt({ onDone }: { onDone: () => void }) {
+  // 取材を保存したあとに出す。ボイスメモは自動では開かず、このボタンで開く
+  const [asked, setAsked] = useState(false);
   return (
     <section
       data-gurupo-voicememo-stop="gurupo-voicememo-stop"
@@ -422,8 +422,11 @@ export function RecordingScreen({
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
-  // 「取材を完了して保存」でショートカット「ぐるポ取材停止」を自動で呼んだか（iPhone / iPad のみ true）
-  const [stopAutoCalled, setStopAutoCalled] = useState(false);
+  const online = useOnline();
+  // 送信待ちの件数を数え直す（送るのは App が、開いたときと電波が戻ったときに行う）
+  useEffect(() => {
+    refreshInterviewOutboxCount(profile.uid);
+  }, [profile.uid]);
   const [manusImportStore, setManusImportStore] = useState<{ id: string; name: string } | null>(null);
   const [manusImportRecordId, setManusImportRecordId] = useState<string | undefined>();
   /** Claude の取り込み画面を開く（店舗と取り込み先の記録が分かっていれば選択済みにする） */
@@ -579,7 +582,13 @@ export function RecordingScreen({
   useEffect(() => {
     if (!finishedRecord) return;
     clearFinishedRecord();
+    // 保存できた（または送信待ちにした）あとで、次の店の提案と予定の読み直しをする
+    if (finishedRecord.storeId) proposeNextAfter(finishedRecord.storeId);
+    void reloadAppts();
+    // ボイスメモは自動では開かず、案内のボタンで開く
     if (isAppleMobileDevice()) setStopPromptOpen(true);
+    // 送信待ち（まだ保存されていない）や店のない記録は、取り込みを開かない
+    if (finishedRecord.queued || !finishedRecord.storeName) return;
     setSelectedDetailId(null);
     setManusImportStore({ id: finishedRecord.storeId, name: finishedRecord.storeName });
     setManusImportRecordId(finishedRecord.recordId);
@@ -845,11 +854,7 @@ export function RecordingScreen({
 
   const stopPrompt = stopPromptOpen ? (
     <VoiceMemoStopPrompt
-      autoCalled={stopAutoCalled}
-      onDone={() => {
-        setStopPromptOpen(false);
-        setStopAutoCalled(false);
-      }}
+      onDone={() => setStopPromptOpen(false)}
     />
   ) : null;
 
@@ -1399,6 +1404,16 @@ export function RecordingScreen({
             </div>
             )}
 
+            {session.saveFailed && session.errorMsg && (
+              <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-xs font-medium text-error-text">
+                {session.errorMsg}
+              </p>
+            )}
+            {session.finishInProgress && (
+              <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-xs font-medium text-sub">
+                保存しています。終わるまでこの画面のままお待ちください。
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1411,18 +1426,19 @@ export function RecordingScreen({
                 type="button"
                 disabled={session.finishInProgress}
                 onClick={() => {
-                  const finishedId = session.sessionStore?.id || startedStoreId;
-                  // 二重タップの2回目は無視する（録音が2件できるのを防ぐ。gurupo-inapprec2）
-                  if (!finishInterviewNonBlocking(profile)) return;
-                  if (finishedId) proposeNextAfter(finishedId);
-                  void reloadAppts();
-                  // ボイスメモを開くショートカットを、押した流れの中で同期に呼ぶ（録音は利用者がボイスメモで止める）
-                  //（await や setTimeout の後では iOS が開かないことがある）。iPhone・iPad 以外は何も開かず false
-                  setStopAutoCalled(openGurupoStopShortcut());
+                  // 二重タップの2回目は無視する（記録が2件できるのを防ぐ。gurupo-inapprec2）
+                  // 保存できたかは finishedRecord で受ける（ボイスメモはそのあとの案内のボタンで開く）
+                  finishInterviewNonBlocking(profile);
                 }}
-                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white active:opacity-80 disabled:opacity-60"
+                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-control bg-success text-xs font-semibold text-white motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] disabled:opacity-60"
               >
-                <span>取材を完了して保存</span>
+                <span>
+                  {session.finishInProgress
+                    ? "保存しています…"
+                    : session.saveFailed
+                      ? "もう一度保存"
+                      : "取材を完了して保存"}
+                </span>
               </button>
             </div>
           </section>
@@ -2550,6 +2566,26 @@ export function RecordingScreen({
         </p>
       )}
       {stopPrompt}
+      {session.outboxCount > 0 && (
+        <div role="status" className="flex items-center gap-2 rounded-card bg-warning-soft px-3.5 py-2 text-warning-text">
+          <p className="min-w-0 flex-1 text-xs font-medium">
+            送信待ちの取材が{session.outboxCount}件あります。電波が戻ると自動で保存します。
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (!online) {
+                notifyOffline();
+                return;
+              }
+              void flushInterviewOutbox(profile);
+            }}
+            className="min-h-[44px] shrink-0 rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+          >
+            今送る
+          </button>
+        </div>
+      )}
       {displayStatus && (
         <p className="rounded-card border border-success/40 bg-success-soft px-3.5 py-2.5 text-xs font-semibold text-success-text">
           {displayStatus}
