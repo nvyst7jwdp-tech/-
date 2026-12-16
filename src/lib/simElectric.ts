@@ -38,6 +38,8 @@ export interface ElecRow {
   detail?: string;
   /** その他調整額などの中身 */
   note?: string;
+  /** 燃料費調整などの単価の月（料金表に書いた月の文のまま） */
+  fuelMonth?: string;
   sourceIds: string[];
 }
 
@@ -123,6 +125,7 @@ function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: Elec
         label: fuel.label,
         yen: kwh * fuel.yen,
         detail: `${fuel.month}・${num(fuel.yen)}円×${num(kwh)}kWh`,
+        fuelMonth: fuel.month,
         sourceIds: fuel.sourceIds,
       });
     } else if (kwh > 0) {
@@ -334,6 +337,37 @@ export function calcOffering(cfg: ElecConfig, o: ElecOffering, sel: CurrentSel, 
 }
 
 /** 内訳をまとめる（基本料金・電力量料金・調整額・再エネ賦課金・国の値引き） */
+/** 単価の月の文（「2027年1月分（2026年12月使用分）」など）から、はじめの「◯年◯月」を "YYYY-MM" で。読めなければ null */
+export function fuelMonthKey(month: string | undefined): string | null {
+  const m = /(\d{4})年(\d{1,2})月/.exec(month ?? "");
+  return m ? `${m[1]}-${m[2].padStart(2, "0")}` : null;
+}
+
+const monthLabel = (key: string) => `${Number(key.slice(0, 4))}年${Number(key.slice(5))}月分`;
+
+/**
+ * 商材の調整額の単価の月が、今の契約の同じ部分（電灯・動力）の月とちがうときの注意の文。
+ * 今の契約のまま計算した部分・調整額を含めないとき・月が読めないときは出さない。
+ */
+export function fuelMonthWarning(current: ElecResult, r: ElecResult): string | null {
+  const diffs: { part: string; mine: string; theirs: string }[] = [];
+  for (const p of r.parts) {
+    if (p.kept) continue;
+    const mine = fuelMonthKey(p.rows.find((x) => x.fuelMonth)?.fuelMonth);
+    const cur = current.parts.find((x) => x.part === p.part);
+    const theirs = fuelMonthKey(cur?.rows.find((x) => x.fuelMonth)?.fuelMonth);
+    if (!mine || !theirs || mine === theirs) continue;
+    diffs.push({ part: p.part, mine, theirs });
+  }
+  if (diffs.length === 0) return null;
+  // 電灯と動力で月が同じなら1つにまとめる
+  const same = diffs.every((d) => d.mine === diffs[0].mine && d.theirs === diffs[0].theirs);
+  const body = same
+    ? `この商材 ${monthLabel(diffs[0].mine)}・今 ${monthLabel(diffs[0].theirs)}`
+    : diffs.map((d) => `${d.part}：この商材 ${monthLabel(d.mine)}・今 ${monthLabel(d.theirs)}`).join("／");
+  return `調整額の月が今の契約とちがいます（${body}。新しい月は公式にまだ出ていません）`;
+}
+
 export function groupTotals(r: ElecResult): { group: ElecGroup; yen: number }[] {
   return ELEC_GROUPS.map((g) => ({ group: g, yen: floorYen(r.parts.flatMap((p) => p.rows).filter((x) => x.group === g).reduce((s, x) => s + x.yen, 0)) })).filter(
     (x) => x.yen !== 0 || x.group !== "国の値引き",

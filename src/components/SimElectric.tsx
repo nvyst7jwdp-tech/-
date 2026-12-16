@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useElecConfig } from "../data/simElectricLoad";
 import { AREAS, type AreaId, type ElecConfig } from "../data/simElectricTypes";
 import {
+  fuelMonthWarning,
   calcCurrent,
   calcOffering,
   computedCurrent,
@@ -187,7 +188,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
       best: best !== null && r.available && r.monthly === best,
       focus: !!focusId && o.productIds.includes(focusId),
       unavailable: r.available ? undefined : r.reason,
-      warnings: r.available ? partWarnings(r, false) : [],
+      warnings: r.available ? [...partWarnings(r, false), ...(!manual && fuelMonthWarning(current, r) ? [fuelMonthWarning(current, r)!] : [])] : [],
       stale: r.available && staleOf(r),
       details: r.available ? details(r) : undefined,
     };

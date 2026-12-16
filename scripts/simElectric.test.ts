@@ -14,6 +14,8 @@ import {
   groupTotals,
   lightCost,
   paybackMonths,
+  fuelMonthKey,
+  fuelMonthWarning,
   powerCost,
   tierYen,
   type ElecCond,
@@ -220,6 +222,25 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
     ok(!files.includes(id), `電気の商材は設定ファイルだけ：${id}`);
     ok(ELEC_CONFIG.offerings.some((o) => o.productIds.includes(id)), `電気の商材に単価がある：${id}`);
   }
+}
+
+// 調整額の単価の月がそろっていないときの注意
+ok(fuelMonthKey("2027年1月分（2026年12月使用分）") === "2027-01", "月の文の先頭の年月を読む");
+ok(fuelMonthKey("2026年11月分（11月の検針日から）") === "2026-11", "1けたの月も読む");
+ok(fuelMonthKey("") === null, "空は読めない");
+{
+  const row = (m?: string) => ({ group: "調整額" as const, label: "調整", yen: 1, fuelMonth: m, sourceIds: [] });
+  const part = (p: "電灯" | "動力", m?: string, kept = false) => ({ part: p, company: "", plan: "", kept, rows: [row(m)], total: 0, fuelMissing: false, outOfRange: false });
+  const res = (parts: unknown[]) => ({ offeringId: "x", name: "x", available: true, parts, monthly: 0, initialTotal: 0 }) as never;
+  const cur = res([part("電灯", "2027年1月分"), part("動力", "2027年1月分")]);
+  ok(fuelMonthWarning(cur, res([part("電灯", "2027年1月検針分"), part("動力", "2027年1月分", true)])) === null, "同じ月・今のままの部分は注意なし");
+  const w = fuelMonthWarning(cur, res([part("電灯", "2026年12月分"), part("動力", "2027年1月分")])) ?? "";
+  ok(w.includes("この商材 2026年12月分・今 2027年1月分") && !w.includes("動力"), "ちがう部分だけ注意に書く");
+  const w2 = fuelMonthWarning(cur, res([part("電灯", "2026年12月分"), part("動力", "2026年12月分")])) ?? "";
+  ok(w2 === "調整額の月が今の契約とちがいます（この商材 2026年12月分・今 2027年1月分。新しい月は公式にまだ出ていません）", "電灯と動力が同じ月なら1つにまとめる");
+  const w3 = fuelMonthWarning(cur, res([part("電灯", "2026年12月分"), part("動力", "2026年11月分")])) ?? "";
+  ok(w3.includes("電灯：この商材 2026年12月分") && w3.includes("動力：この商材 2026年11月分"), "月がちがえば部分ごとに書く");
+  ok(fuelMonthWarning(cur, res([part("電灯", undefined)])) === null, "調整額を含めないときは注意なし");
 }
 
 console.log(`simElectric: ${passed} OK、${failed} NG`);
