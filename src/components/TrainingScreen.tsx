@@ -31,6 +31,9 @@ const GENRE_OVERVIEW_COUNT = TRAINING_MATERIALS.filter((m) => m.isGenreOverview)
 const PRODUCT_ITEM_COUNT = TRAINING_MATERIALS.length - GENRE_OVERVIEW_COUNT;
 
 
+/** 研修を開く頼み。chapterId があればその章へ（メニューの「金額の確認日」から） */
+export type StudyRequest = { id: string; n: number; chapterId?: string };
+
 /** 勉強側（今までの研修タブ）。openRequest が変わると、その商材のレッスンを開く */
 function TrainingStudy({
   uid,
@@ -40,7 +43,7 @@ function TrainingStudy({
   onOpenQuiz,
 }: {
   uid: string;
-  openRequest?: { id: string; n: number } | null;
+  openRequest?: StudyRequest | null;
   onOpenBasics: (topicId: string) => void;
   onOpenProductWords: (productId: string) => void;
   /** 研修タブの「クイズ」で、その商材のクイズを開く */
@@ -72,12 +75,14 @@ function TrainingStudy({
   };
   // 現場のカンペや店舗の「詳しく学ぶ」から来たとき、その商材を開く
   const handledRequest = useRef(0);
+  const [jumpTo, setJumpTo] = useState<{ chapterId: string; n: number } | null>(null);
   useEffect(() => {
     if (!openRequest || openRequest.n === handledRequest.current) return;
     handledRequest.current = openRequest.n;
     if (!TRAINING_MATERIALS_BY_ID[openRequest.id]) return;
     setViewDir("in");
     setSelectedMaterialId(openRequest.id);
+    setJumpTo(openRequest.chapterId ? { chapterId: openRequest.chapterId, n: openRequest.n } : null);
   }, [openRequest]);
   // 区切りの保存だけを知らせる通知（1問ごとには出さない）
   const [toast, notify] = useToast(2600);
@@ -117,6 +122,7 @@ function TrainingStudy({
     : undefined;
 
   const handleSelectMaterial = (id: string) => {
+    setJumpTo(null);
     openMaterial(id);
   };
 
@@ -129,6 +135,7 @@ function TrainingStudy({
           onBack={backToList}
           onOpenQuiz={() => onOpenQuiz(material.productId)}
           onNotify={notify}
+          jumpTo={jumpTo}
         />
         {(WORD_COUNT[material.productId] ?? 0) > 0 && (
           <div className="mx-auto mt-4 max-w-6xl">
@@ -436,9 +443,9 @@ function dayHash(): number {
  * 以前の「現場」は利用者の判断で外した。前回開いていた方を人ごとに端末に保存し、次もそちらで開く。
  * openRequest（店舗タブなどからの「詳しく学ぶ」）が来たら、勉強側でその商材を開く。
  */
-export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?: { id: string; n: number } | null }) {
+export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?: StudyRequest | null }) {
   const [mode, setMode] = useState<TrainingMode>(() => loadTrainingMode(uid));
-  const [studyRequest, setStudyRequest] = useState<{ id: string; n: number } | null>(null);
+  const [studyRequest, setStudyRequest] = useState<StudyRequest | null>(null);
   const [wordRequest, setWordRequest] = useState<{ id: string; n: number } | null>(null);
   const [productWordsRequest, setProductWordsRequest] = useState<{ id: string; n: number } | null>(null);
   const [serviceRequest, setServiceRequest] = useState<{ kind: "topic" | "item"; id: string; n: number } | null>(null);
@@ -447,9 +454,9 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
     setMode(next);
     saveTrainingMode(uid, next);
   };
-  const learnMore = (id: string) => {
+  const learnMore = (id: string, chapterId?: string) => {
     changeMode("study");
-    setStudyRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+    setStudyRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1, chapterId }));
   };
   const openProductWords = (id: string) => {
     changeMode("words");
@@ -477,7 +484,7 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   useEffect(() => {
     if (!openRequest || openRequest.n === handledOuter.current) return;
     handledOuter.current = openRequest.n;
-    learnMore(openRequest.id);
+    learnMore(openRequest.id, openRequest.chapterId);
   }, [openRequest]);
 
   return (

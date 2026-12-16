@@ -47,6 +47,9 @@ const usable = (d: TrainingDeck | undefined) => (d && d.chapters.length > 0 ? d 
 
 export const hasTrainingDeck = (productId: string): boolean => productId in LOADERS;
 
+/** 資料型のある商材の id（メニューの「金額の確認日」で表の確認日を集めるときに使う） */
+export const TRAINING_DECK_IDS: string[] = Object.keys(LOADERS);
+
 /** 読み込み済みの資料（まだ読み込んでいない・ないときは undefined） */
 export function getTrainingDeck(productId: string): TrainingDeck | undefined {
   return cache.get(productId);
