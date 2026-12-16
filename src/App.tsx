@@ -16,7 +16,14 @@ import { TodayScreen } from "./components/TodayScreen";
 import { StoresScreen } from "./components/StoresScreen";
 import { VisitScreen } from "./components/VisitScreen";
 import { RecordingScreen } from "./components/RecordingScreen";
-import { flushInterviewOutbox, refreshInterviewOutboxCount } from "./services/interviewSessionStore";
+import {
+  beginInterviewSessionState,
+  flushInterviewOutbox,
+  goToInterviewStep,
+  hasUnfinishedInterview,
+  refreshInterviewOutboxCount,
+} from "./services/interviewSessionStore";
+import type { StoreRecord } from "./services/storesService";
 import { LazyScreenErrorBoundary } from "./components/LazyScreenErrorBoundary";
 import { createRetryableLazy } from "./lib/retryableLazy";
 import { SIM_REQUEST_EVENT, requestSim } from "./lib/simRequest";
@@ -147,6 +154,25 @@ export default function App() {
     }
   }, [activeTab]);
 
+  // 顧客タブの「アポのあとの結果」で「実施」を選んだら、取材タブでこの店の取材の結果（ステップ5）を開く
+  const openApptDone = (store: StoreRecord) => {
+    if (!hasUnfinishedInterview()) {
+      const started = beginInterviewSessionState({
+        id: store.id,
+        name: store.name,
+        address: store.address,
+        appointmentDate: store.appointmentDate ?? "",
+        appointmentTime: store.appointmentTime ?? "",
+        interviewerUid: store.interviewerUid ?? "",
+        interviewerName: store.interviewerName || store.ownerName,
+        ownerUid: store.ownerUid,
+      });
+      if (started) goToInterviewStep(5);
+    }
+    // 進行中・途中の取材があるときは何も消さずに取材タブを開く（取材タブに案内が出る）
+    setActiveTab("recording");
+  };
+
   // 電波がない間に送信待ちにした取材を、アプリを開いたときと電波が戻ったときに送る
   useEffect(() => {
     if (!profile?.approved || !profile.active) return;
@@ -256,6 +282,7 @@ export default function App() {
           fixedSection="customers"
           onOpenStoreRecords={openStoreRecords}
           onOpenTraining={openTraining}
+          onApptDone={openApptDone}
         />
       ) : activeTab === "stores" ? (
         <StoresScreen

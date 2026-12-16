@@ -108,6 +108,7 @@ import {
   clearFinishedRecord,
   confirmResumeInterview,
   discardResumeInterview,
+  finishBlockReason,
   finishInterviewNonBlocking,
   flushInterviewOutbox,
   getInterviewSessionState,
@@ -1451,6 +1452,47 @@ export function RecordingScreen({
             </div>
             )}
 
+            {!session.sessionStore?.id && (
+              <label className="block space-y-1.5 rounded-card bg-error-soft p-3.5">
+                <span className="block text-xs font-semibold text-error-text">取材した店舗を選んでください（必須）</span>
+                <select
+                  aria-label="取材した店舗"
+                  value=""
+                  onChange={(e) => {
+                    const picked = [...scheduledStores, ...otherCustomerStores].find((x) => x.id === e.target.value);
+                    if (picked) updateSessionFields({ sessionStore: picked, errorMsg: "" });
+                  }}
+                  className="min-h-[46px] w-full rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink"
+                >
+                  <option value="" disabled>
+                    店舗を選ぶ
+                  </option>
+                  {scheduledStores.length > 0 && (
+                    <optgroup label="取材の予定">
+                      {scheduledStores.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {otherCustomerStores.length > 0 && (
+                    <optgroup label="ほかの顧客">
+                      {otherCustomerStores.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </label>
+            )}
+            {!session.saveFailed && !session.finishInProgress && finishBlockReason(session) && (
+              <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-xs font-medium text-sub">
+                {finishBlockReason(session)}
+              </p>
+            )}
             {session.saveFailed && session.errorMsg && (
               <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-xs font-medium text-error-text">
                 {session.errorMsg}
@@ -1471,7 +1513,7 @@ export function RecordingScreen({
               </button>
               <button
                 type="button"
-                disabled={session.finishInProgress}
+                disabled={session.finishInProgress || Boolean(finishBlockReason(session))}
                 onClick={() => {
                   // 二重タップの2回目は無視する（記録が2件できるのを防ぐ。gurupo-inapprec2）
                   // 保存できたかは finishedRecord で受ける（ボイスメモはそのあとの案内のボタンで開く）
