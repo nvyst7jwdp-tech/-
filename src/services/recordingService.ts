@@ -25,6 +25,7 @@ import type { UserProfile } from "../types/gurupo";
 import { readSourceRefs, type SourceRef } from "../lib/transcriptLink";
 import { ensureOnline } from "../lib/network";
 import { buildStatusHistoryEntry, type StatusSnapshot } from "../lib/statusHistory";
+import { retitleForStore } from "../lib/recordStore";
 
 export type RecordingStatus = "uploading" | "processing" | "completed" | "error";
 export type InterviewOutcome = "掲載のみ" | "再対応" | "契約済み";
@@ -615,6 +616,22 @@ export async function updateRecordingTasks(
   ensureOnline();
   if (!db) return;
   await updateDoc(doc(db, "recordings", recordingId), { tasks });
+}
+
+/**
+ * 店のない取材の記録に店を付ける（利用者が選んだ1件だけ。本人かリーダーのみ＝firestore.rules のまま）。
+ * 直すのは storeId・storeName と、アプリが付けた決まった形の名前だけ。中身（まとめ・文字起こし）は変えない。
+ */
+export async function setRecordingStore(
+  rec: { id: string; title: string },
+  store: { id: string; name: string }
+): Promise<void> {
+  ensureOnline();
+  if (!db) throw new Error("データベースに接続できません。");
+  const patch: Record<string, unknown> = { storeId: store.id, storeName: store.name.trim() };
+  const title = retitleForStore(rec.title, store.name);
+  if (title) patch.title = title;
+  await updateDoc(doc(db, "recordings", rec.id), patch);
 }
 
 /** Firestoreはundefinedを受け付けないため、保存前に再帰的にundefinedのキーを取り除く。 */
