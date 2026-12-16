@@ -24,6 +24,7 @@ import type { StoreRecord } from "../services/storesService";
 import { buildClaudeAnalysisPrompt, extractJsonText } from "../lib/claudeAnalysisPrompt";
 import { parseSourceLinkData, type SourceRef, type SourceSection } from "../lib/transcriptLink";
 import { parseRubricScore } from "../lib/interviewRubric";
+import { to100 } from "../lib/score100";
 import { defaultImportTargetId, isImportPending } from "../lib/importPending";
 
 type Step = "store" | "paste" | "review" | "done";
@@ -757,7 +758,7 @@ export function ManusAnalysisImportFlow({
     return (
       <button key={`${store.id}:${store.name}`} type="button" aria-pressed={selected} onClick={() => chooseStore(store)} className={`flex min-h-[64px] w-full items-center gap-3 rounded-card p-3 text-left shadow-card transition-none [-webkit-tap-highlight-color:transparent] ${selected ? "bg-main-soft ring-2 ring-main" : "bg-surface active:bg-surface-2"}`}>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">{store.name}</span>
+          <span className="line-clamp-2 break-words text-sm font-semibold text-ink">{store.name}</span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-sub">
             {/* 状態は小さな色の点で示す（本日の予定=オレンジ、それ以外=灰） */}
             <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${tag?.includes("本日") ? "bg-main" : "bg-line-strong"}`} />
@@ -1039,7 +1040,7 @@ export function ManusAnalysisImportFlow({
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-success-text"><Check className="gurupo-check-pop h-4 w-4" />読み取れました</p>
                 <p className="text-xs font-medium text-sub">
                   要点{quick.analysis.summaryPoints.length}件・商材提案{quick.analysis.productProposals.length}件・アウト{quick.analysis.outPoints.length}件・タスク{quick.analysis.tasks.length}件
-                  {(() => { const sc = scoreCardFromPaste(pasteText); return sc ? `・採点 ${Math.round((sc.totalScore / (sc.maxScore || 100)) * 100)}/100` : ""; })()}
+                  {(() => { const sc = scoreCardFromPaste(pasteText); return sc ? `・採点 ${to100(sc.totalScore, sc.maxScore)}/100` : ""; })()}
                 </p>
                 {quick.analysis.summaryPoints.length ? (
                   <ul className="space-y-1 text-xs font-medium text-ink">
@@ -1096,7 +1097,7 @@ export function ManusAnalysisImportFlow({
                 </p>
                 <p>
                   {score
-                    ? `採点：${score.totalScore} / ${score.maxScore}点（${score.rank}）も保存します。`
+                    ? `採点：${to100(score.totalScore, score.maxScore)} / 100点（${score.rank}）も保存します。`
                     : "採点は読み取れませんでした。採点なしで保存します。"}
                 </p>
               </div>

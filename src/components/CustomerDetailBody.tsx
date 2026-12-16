@@ -7,6 +7,7 @@ import { resolveStoreGenre } from "../lib/genreMark";
 import { GenreTile } from "./GenreTile";
 import { HandlingBadge } from "./HandlingBadge";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
+import { StatusHistoryList } from "./StatusHistoryList";
 
 /* =====================================================================
    顧客タブ：地図や一覧でお店を選んだときに、下からの画面に出す詳しい中身
@@ -161,6 +162,26 @@ export function CustomerDetailBody({
 
         {tab === "info" && (
           <div className="space-y-3">
+            {/* 顧客ステータスと取材の結果を並べる（どちらが今の状態かを見比べられるように） */}
+            <div className="grid grid-cols-2 divide-x divide-line rounded-card bg-surface shadow-card">
+              <div className="min-w-0 p-3">
+                <p className="text-[11px] font-medium text-sub">顧客ステータス</p>
+                <span className={`mt-1 inline-flex rounded-badge px-2 py-0.5 text-xs font-semibold ${getStatusToken(store.status).badgeClass}`}>
+                  {statusWithSymbol(store.status)}
+                </span>
+              </div>
+              <div className="min-w-0 p-3">
+                <p className="text-[11px] font-medium text-sub">取材の結果</p>
+                {store.lastInterviewOutcome ? (
+                  <>
+                    <p className="mt-1 text-sm font-semibold text-ink">{store.lastInterviewOutcome}</p>
+                    <p className="text-[11px] font-medium tabular-nums text-sub">{store.lastInterviewDate || "日付なし"}</p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-xs font-medium text-sub">まだ取材していません</p>
+                )}
+              </div>
+            </div>
             {(store.appointmentDate || store.appointmentTime || store.lastInterviewDate || (store.contractProducts?.length ?? 0) > 0) && (
               <div className="space-y-1.5 rounded-control bg-surface-2 p-3 text-xs">
                 {store.status === "アポ獲得" && (store.appointmentDate || store.appointmentTime) && (
@@ -199,6 +220,7 @@ export function CustomerDetailBody({
                 ステータスを変える
               </button>
             )}
+            <StatusHistoryList entries={store.statusHistory ?? []} />
             {info}
           </div>
         )}

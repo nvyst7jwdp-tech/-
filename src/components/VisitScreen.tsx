@@ -43,6 +43,7 @@ import { showAppToast } from "../services/interviewSessionStore";
 import { isOffline, notifyOffline } from "../lib/network";
 import { useNowTick } from "../lib/useNowTick";
 import { staggerDelay } from "./StoreCardParts";
+import { mergeSameSlotEvents } from "../lib/scheduleMerge";
 
 function fmtDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -81,6 +82,8 @@ function getMonthGridDates(anchorStr: string): { date: string; inMonth: boolean 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
 /** カレンダーの点の色分け：取材・アポは青、商談・そのほかは紫 */
+type MergedEvent = CalendarVisitEvent & { duplicates: CalendarVisitEvent[] };
+
 function isInterviewEvent(ev: CalendarVisitEvent): boolean {
   return ev.source === "store_appt" || (/取材|アポ|再対応|訪問/.test(ev.purpose) && !/商談/.test(ev.purpose));
 }
@@ -106,7 +109,23 @@ export function VisitScreen({
   const [editEvPurpose, setEditEvPurpose] = useState("");
   const [savingEditEv, setSavingEditEv] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [scope, setScope] = useState<"mine" | "team">(isLeader ? "team" : "mine");
+  // 自分／チームは、選んだほうを端末に覚える（はじめは自分。勝手にチームへ切り替えない）
+  const scopeKey = `gurupo_schedule_scope_v1:${profile.uid}`;
+  const [scope, setScopeState] = useState<"mine" | "team">(() => {
+    try {
+      return window.localStorage.getItem(scopeKey) === "team" ? "team" : "mine";
+    } catch {
+      return "mine";
+    }
+  });
+  const setScope = (next: "mine" | "team") => {
+    setScopeState(next);
+    try {
+      window.localStorage.setItem(scopeKey, next);
+    } catch {
+      /* 覚えられなくても切り替えはする */
+    }
+  };
   const effectiveScope: "mine" | "team" = scope;
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   // 月を変えた向き（カレンダーを横にすべらせる）
@@ -209,15 +228,20 @@ export function VisitScreen({
     loadEvents();
   }, [profile]);
 
+  // 同じ店・同じ日・同じ時刻の予定は1つにまとめて出す（データは変えない）
+  const mergedEvents = useMemo(() => mergeSameSlotEvents(events), [events]);
   const scopedEvents = useMemo(() => {
-    if (effectiveScope === "team") return events;
-    return events.filter(
-      (ev) => ev.interviewerUid === profile.uid || ev.ownerUid === profile.uid
+    if (effectiveScope === "team") return mergedEvents;
+    return mergedEvents.filter(
+      (ev) =>
+        ev.interviewerUid === profile.uid ||
+        ev.ownerUid === profile.uid ||
+        ev.duplicates.some((d) => d.interviewerUid === profile.uid || d.ownerUid === profile.uid)
     );
-  }, [events, effectiveScope, profile.uid]);
+  }, [mergedEvents, effectiveScope, profile.uid]);
 
   const eventsByDate = useMemo(() => {
-    const map = new Map<string, CalendarVisitEvent[]>();
+    const map = new Map<string, MergedEvent[]>();
     scopedEvents.forEach((ev) => {
       const arr = map.get(ev.date) ?? [];
       arr.push(ev);
@@ -229,17 +253,19 @@ export function VisitScreen({
   // 表示中の月の件数（自分／チーム）。0件の理由が分かるように切替ボタンに出す
   const monthPrefix = selectedDate.slice(0, 7);
   const teamMonthCount = useMemo(
-    () => events.filter((ev) => ev.date.startsWith(monthPrefix)).length,
-    [events, monthPrefix]
+    () => mergedEvents.filter((ev) => ev.date.startsWith(monthPrefix)).length,
+    [mergedEvents, monthPrefix]
   );
   const mineMonthCount = useMemo(
     () =>
-      events.filter(
+      mergedEvents.filter(
         (ev) =>
           ev.date.startsWith(monthPrefix) &&
-          (ev.interviewerUid === profile.uid || ev.ownerUid === profile.uid)
+          (ev.interviewerUid === profile.uid ||
+            ev.ownerUid === profile.uid ||
+            ev.duplicates.some((d) => d.interviewerUid === profile.uid || d.ownerUid === profile.uid))
       ).length,
-    [events, monthPrefix, profile.uid]
+    [mergedEvents, monthPrefix, profile.uid]
   );
 
   const selectedDayEvents = eventsByDate.get(selectedDate) ?? [];
@@ -827,6 +853,11 @@ export function VisitScreen({
                           {ev.isFollowUp && (
                             <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-text">再対応</span>
                           )}
+                          {ev.duplicates.length > 0 && (
+                            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-sub">
+                              同じ予定{ev.duplicates.length + 1}件をまとめて表示
+                            </span>
+                          )}
                           {isSynced && (
                             <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-text">同期済み</span>
                           )}
@@ -853,7 +884,7 @@ export function VisitScreen({
                           size="sm"
                         />
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-semibold text-ink">{ev.storeName}</h3>
+                          <h3 className="line-clamp-2 break-words text-sm font-semibold text-ink">{ev.storeName}</h3>
                           <p className="text-xs text-sub">取材担当：{ev.interviewerName}</p>
                         </div>
                       </div>
@@ -926,7 +957,7 @@ export function VisitScreen({
                       <span className={`h-2 w-2 shrink-0 rounded-full ${isInterviewEvent(ev) ? "bg-appo" : "bg-accent"}`} aria-hidden="true" />
                       <span className="w-[3em] shrink-0 text-xs font-semibold tabular-nums text-sub">{ev.time}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm text-ink">{ev.storeName}</span>
+                        <span className="line-clamp-2 break-words text-sm text-ink">{ev.storeName}</span>
                         <span className="block truncate text-[11px] text-sub">
                           {ev.source === "store_appt" ? "店舗アポ連動" : ev.purpose}・{ev.interviewerName}
                         </span>
