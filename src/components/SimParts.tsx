@@ -1,6 +1,7 @@
 // 試算タブの共通の部品：条件の入れる欄（説明はⓘにしまう）・切り替え・比べるカード・並べ方・出典
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ExternalLink, Info, Minus, Plus, TriangleAlert } from "lucide-react";
+import { ChevronDown, ExternalLink, Info, Minus, Plus, Store, TriangleAlert } from "lucide-react";
+import { SimShopView, todayJa, type ShopShare } from "./SimShopView";
 
 export const TAP =
   "transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -218,8 +219,10 @@ export interface CardData {
   details?: ReactNode;
 }
 
-export function CompareCard({ c }: { c: CardData }) {
+export function CompareCard({ c, share, current }: { c: CardData; share?: ShopShare; current?: CardData }) {
   const [open, setOpen] = useState(false);
+  const [shop, setShop] = useState(false);
+  const canShow = !!share && !!current && !c.isCurrent && !c.unavailable && c.diff !== null && current.monthly > 0;
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (c.focus) ref.current?.scrollIntoView({ block: "nearest", inline: "center" });
@@ -288,19 +291,51 @@ export function CompareCard({ c }: { c: CardData }) {
         )}
       </button>
       {c.control && <div className="border-t border-line px-4 py-1">{c.control}</div>}
-      {!c.unavailable && c.details && (
-        <>
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className={`mt-auto flex min-h-11 w-full items-center justify-center gap-1 border-t border-line text-[13px] text-sub active:bg-surface-2 rounded-b-card ${TAP}`}
-          >
-            {open ? "内訳をたたむ" : "内訳を見る"}
-            <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-          </button>
-          {open && <div className="border-t border-line px-4 pt-2 pb-3">{c.details}</div>}
-        </>
+      {(canShow || (!c.unavailable && c.details)) && (
+        <div className="mt-auto flex border-t border-line">
+          {canShow && (
+            <button
+              type="button"
+              onClick={() => setShop(true)}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 text-[13px] text-main-text active:bg-surface-2 rounded-bl-card ${
+                c.details ? "border-r border-line" : "rounded-br-card"
+              } ${TAP}`}
+            >
+              <Store className="h-4 w-4" aria-hidden="true" />
+              お店に見せる
+            </button>
+          )}
+          {!c.unavailable && c.details && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-1 text-[13px] text-sub active:bg-surface-2 rounded-br-card ${canShow ? "" : "rounded-bl-card"} ${TAP}`}
+            >
+              {open ? "内訳をたたむ" : "内訳を見る"}
+              <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      {open && !c.unavailable && c.details && <div className="border-t border-line px-4 pt-2 pb-3">{c.details}</div>}
+      {shop && share && current && (
+        <SimShopView
+          onClose={() => setShop(false)}
+          data={{
+            kind: share.kind,
+            name: c.name,
+            plan: c.sub,
+            currentLabel: share.currentName,
+            current: current.monthly,
+            monthly: c.monthly,
+            diff: c.diff ?? 0,
+            initial: c.initial,
+            payback: c.payback,
+            conditions: share.conditions,
+            asOf: todayJa(),
+          }}
+        />
       )}
     </article>
   );
@@ -310,7 +345,7 @@ export function CompareCard({ c }: { c: CardData }) {
  * 今の契約と商材のカードを並べる。iPad・PC は横並び（格子）、スマホは今の契約を上に置き、
  * 商材は横スワイプで切り替える。
  */
-export function CompareCards({ current, items }: { current: CardData; items: CardData[] }) {
+export function CompareCards({ current, items, share }: { current: CardData; items: CardData[]; share?: ShopShare }) {
   const rail = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const onScroll = () => {
@@ -337,7 +372,7 @@ export function CompareCards({ current, items }: { current: CardData; items: Car
       >
         {items.map((c) => (
           <div key={c.key} className="w-[86%] max-w-[22rem] shrink-0 snap-center md:w-auto md:max-w-none">
-            <CompareCard c={c} />
+            <CompareCard c={c} share={share} current={current} />
           </div>
         ))}
       </div>
