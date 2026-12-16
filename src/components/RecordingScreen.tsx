@@ -123,6 +123,9 @@ import {
 import {
   GURUPO_STOP_SHORTCUT_NAME,
   isAppleMobileDevice,
+  isRecordShortcutSetupDone,
+  isShortcutGuideForcedOpen,
+  subscribeShortcutGuide,
   openGurupoRecordShortcut,
   openGurupoStopShortcut,
 } from "../lib/externalRecorder";
@@ -166,37 +169,62 @@ function startVoiceMemoRecording(): void {
   );
 }
 
-/** 取材中の録音の案内。録音はボイスメモだけで行う（gurupo-voicememo） */
+/**
+ * 取材中の録音の案内。録音はボイスメモだけで行う（gurupo-voicememo）。
+ * 台本（トークスクリプト）が最初の画面に入るよう、いつもは1行にたたみ、「くわしく」で開く。
+ * ショートカットを開けなかったとき（案内を強く出すとき）だけ自分で開く。
+ */
 function VoiceMemoGuide({ step }: { step: InterviewStep }) {
   const apple = isAppleMobileDevice();
-  // 最初のステップだけ少し詳しく出す
   const first = step === 1;
+  const [open, setOpen] = useState(() => isShortcutGuideForcedOpen());
+  useEffect(() => {
+    return subscribeShortcutGuide(() => {
+      if (isShortcutGuideForcedOpen()) setOpen(true);
+    });
+  }, []);
+  const needsSetup = apple && !isRecordShortcutSetupDone();
   return (
     <section
       data-gurupo-voicememo="gurupo-voicememo"
-      className={`${Q_CARD} space-y-2 p-3.5`}
+      className="rounded-card bg-surface shadow-card"
     >
-      <QDecor tone="main" icon={Mic} />
-      <p className={qPill("main")}>
-        <Mic className="h-3.5 w-3.5" />
-        <span>録音はボイスメモで</span>
-      </p>
-      <p className="text-xs font-medium text-sub">
-        {first
-          ? "取材の開始と同時にボイスメモの録音を始めています。ステップ5（今後について）が終わるまで止めないでください。録音が始まっていなければ、下のボタンで始めてください。"
-          : "ボイスメモの録音は、ステップ5（今後について）が終わるまで続けてください。"}
-      </p>
-      {apple ? (
-        <button
-          type="button"
-          onClick={startVoiceMemoRecording}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-main-soft"
-        >
-          <Mic className="h-4 w-4 text-main-text" />
-          <span>録音が始まっていないときはこちら</span>
-        </button>
-      ) : null}
-      {apple && first ? <ShortcutSetupGuide variant="session" /> : null}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-[44px] w-full items-center gap-2 px-3.5 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+      >
+        <Mic className="h-4 w-4 shrink-0 text-main-text" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-xs font-medium text-ink">
+          録音はボイスメモで。ステップ5まで止めない
+          {needsSetup && <span className="ml-1.5 rounded-badge bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-text">ショートカット未設定</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-sub">
+          {open ? "たたむ" : "くわしく"}
+          <ChevronDown className={`h-3.5 w-3.5 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        </span>
+      </button>
+      {open && (
+        <div className="space-y-2 border-t border-line px-3.5 pb-3.5 pt-2.5">
+          <p className="text-xs font-medium text-sub">
+            {first
+              ? "取材の開始と同時にボイスメモの録音を始めています。ステップ5（今後について）が終わるまで止めないでください。録音が始まっていなければ、下のボタンで始めてください。"
+              : "ボイスメモの録音は、ステップ5（今後について）が終わるまで続けてください。"}
+          </p>
+          {apple ? (
+            <button
+              type="button"
+              onClick={startVoiceMemoRecording}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-main-soft"
+            >
+              <Mic className="h-4 w-4 text-main-text" />
+              <span>録音が始まっていないときはこちら</span>
+            </button>
+          ) : null}
+          {apple ? <ShortcutSetupGuide variant="session" /> : null}
+        </div>
+      )}
     </section>
   );
 }

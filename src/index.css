@@ -104,6 +104,15 @@ html.gurupo-app-lock #root {
   }
 }
 
+/* 指で操作する端末（iPad 横など 1024px より広いもの）でも、入力欄を押したときに勝手に拡大しないよう 16px にする（拡大の禁止は外したため） */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ===== 動きの共通ルール =====
    アニメーションは opacity・色・幅・left・clip-path・SVGの線だけ。transform（translate／scale／rotate）、
    filter、backdrop-filter、will-change、contain は使わない。位置や大きさを動かす指定は、終了後も要素に残り、
