@@ -1,7 +1,16 @@
 import type { UserProfile } from "../types/gurupo";
 import { normalizeProductNameList } from "../data/productMaster";
+import { isOffline, OfflineError } from "../lib/network";
+import {
+  addOutboxJob,
+  outboxJobsFor,
+  removeOutboxJob,
+  withTimeout,
+  type OutboxStorage,
+} from "../lib/interviewOutbox";
 import {
   completeInterviewOutcome,
+  createRecordingDocId,
   getLocalTodayYmd,
   type InterviewOutcome,
   type ScheduledInterviewStore,
@@ -28,6 +37,8 @@ export interface ResumableInterviewDraft {
   savedAt: string;
   /** 取材を始めた時刻（経過時間の表示用） */
   startedAt?: string;
+  /** 保存に使う記録の id（一度保存を試したら決まる。送り直しても同じ記録に書く） */
+  saveRecordId?: string;
 }
 
 /** 取材を終えて保存した記録。画面はこれを見て、Claude の取り込み画面を開く */
@@ -35,6 +46,8 @@ export interface FinishedInterviewRecord {
   recordId: string;
   storeId: string;
   storeName: string;
+  /** 電波がなく、端末に送信待ちとして残しただけ（まだ保存されていない） */
+  queued?: boolean;
 }
 
 export interface InterviewSessionState {
@@ -58,6 +71,12 @@ export interface InterviewSessionState {
   startedAt: string;
   /** 取材を保存し終えた記録（Claude の取り込みへ進む用）。画面が受け取ったら消す */
   finishedRecord: FinishedInterviewRecord | null;
+  /** 保存に失敗した（入力は残したまま「もう一度保存」を出す） */
+  saveFailed: boolean;
+  /** 保存に使う記録の id（一度保存を試したら決まる。空ならまだ） */
+  saveRecordId: string;
+  /** 端末に残っている送信待ちの件数（自分の分） */
+  outboxCount: number;
 }
 
 const STORAGE_KEY = "gurupo_active_interview_v1";
@@ -88,6 +107,7 @@ function loadPersistedDraft(): ResumableInterviewDraft | null {
       // 以前の下書き（アプリ内録音・外部録音・Meet のボット録音）も、ボイスメモの取材として再開する
       savedAt: parsed.savedAt ?? new Date().toISOString(),
       startedAt: typeof parsed.startedAt === "string" ? parsed.startedAt : undefined,
+      saveRecordId: typeof parsed.saveRecordId === "string" ? parsed.saveRecordId : undefined,
     };
   } catch {
     return null;
@@ -114,6 +134,9 @@ let state: InterviewSessionState = {
   toastMsg: "",
   startedAt: initialDraft?.startedAt ?? "",
   finishedRecord: null,
+  saveFailed: false,
+  saveRecordId: initialDraft?.saveRecordId ?? "",
+  outboxCount: 0,
 };
 
 const listeners = new Set<() => void>();
@@ -142,6 +165,7 @@ function persistSessionToStorage() {
           contractProducts: state.contractProducts,
           savedAt: new Date().toISOString(),
           startedAt: state.startedAt,
+          saveRecordId: state.saveRecordId,
         })
       );
     }
@@ -195,6 +219,8 @@ export function confirmResumeInterview(): void {
     proposedProducts: draft.proposedProducts,
     contractProducts: draft.contractProducts,
     errorMsg: "",
+    saveFailed: false,
+    saveRecordId: draft.saveRecordId ?? "",
     // 以前の下書きに開始時刻が無ければ、再開した時刻から数える
     startedAt: draft.startedAt || new Date().toISOString(),
   });
@@ -213,6 +239,8 @@ export function discardResumeInterview(): void {
     isSessionActive: false,
     activeStep: 1,
     sessionStore: null,
+    saveFailed: false,
+    saveRecordId: "",
   });
 }
 
@@ -250,6 +278,8 @@ export function beginInterviewSessionState(store: ScheduledInterviewStore | null
     statusMsg: "",
     startedAt: new Date().toISOString(),
     finishedRecord: null,
+    saveFailed: false,
+    saveRecordId: "",
   });
   return true;
 }
@@ -273,69 +303,213 @@ export function cancelInterviewSessionState(): void {
     pendingResume: null,
     activeStep: 1,
     sessionStore: null,
+    saveFailed: false,
+    saveRecordId: "",
+    errorMsg: "",
   });
 }
 
 /** 完了処理の最中フラグ（同期で立てる）。二重タップで記録が2件できるのを防ぐ（gurupo-inapprec2） */
 let finishInProgress = false;
 
+/** 保存を待つ長さ。これを過ぎたら失敗として「もう一度保存」を出す（同じ記録の id に送り直すので二重にならない） */
+const SAVE_TIMEOUT_MS = 20000;
+const SAVE_TIMEOUT_MESSAGE =
+  "保存に時間がかかっています。電波のよい所で「もう一度保存」を押してください。入力はそのまま残っています。";
+
+function outboxStorage(): OutboxStorage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** 送信待ちの件数を数え直す（画面の帯に出す） */
+export function refreshInterviewOutboxCount(uid: string): number {
+  const count = uid ? outboxJobsFor(outboxStorage(), uid).length : 0;
+  if (count !== state.outboxCount) setState({ outboxCount: count });
+  return count;
+}
+
+let flushing = false;
+
+/**
+ * 端末に残した送信待ちを送る（電波が戻ったとき・アプリを開いたとき・「今送る」）。
+ * 送れたものは消す。送れなかったものは残して次に送る。
+ * @returns 送れた件数
+ */
+export async function flushInterviewOutbox(profile: UserProfile): Promise<number> {
+  if (flushing || isOffline()) return 0;
+  const storage = outboxStorage();
+  const jobs = outboxJobsFor(storage, profile.uid);
+  if (jobs.length === 0) {
+    refreshInterviewOutboxCount(profile.uid);
+    return 0;
+  }
+  flushing = true;
+  let sent = 0;
+  try {
+    for (const job of jobs) {
+      try {
+        await withTimeout(
+          completeInterviewOutcome({
+            profile,
+            recordingId: null,
+            newRecordId: job.recordId,
+            interviewDate: job.interviewDate,
+            storeId: job.storeId || undefined,
+            storeName: job.storeName || undefined,
+            outcome: job.outcome as InterviewOutcome,
+            followUpDate: job.followUpDate || undefined,
+            followUpTime: job.followUpTime || undefined,
+            selectedProducts: job.selectedProducts,
+            contractProducts: job.contractProducts,
+          }),
+          SAVE_TIMEOUT_MS,
+          SAVE_TIMEOUT_MESSAGE
+        );
+        removeOutboxJob(storage, job.recordId);
+        sent += 1;
+      } catch {
+        // 送れなかったものは残す（次に電波が戻ったときに送る）
+        break;
+      }
+    }
+  } finally {
+    flushing = false;
+    refreshInterviewOutboxCount(profile.uid);
+  }
+  if (sent > 0) showAppToast(`送信待ちの取材${sent}件を保存しました`);
+  return sent;
+}
+
 /**
  * 取材を終える。結果と商材を記録に保存し、店舗タブに反映する（音声はない）。
- * 保存できたら finishedRecord を立てて Claude の取り込みへ進める。
+ * 保存が終わるまで取材は閉じない。保存できたら「保存しました」を出し、finishedRecord を立てて Claude の取り込みへ進める。
+ * 失敗したら入力を残したまま saveFailed を立てる（画面は「もう一度保存」を出す）。
+ * 電波がないときは、端末に送信待ちとして残して取材を閉じる（電波が戻ったら送る）。
+ * 記録の id は最初に決めておき、送り直しても同じ記録に書く。
  * @returns 完了処理を始めたら true。すでに完了中、または進行中の取材がなければ false
  */
 export function finishInterviewNonBlocking(profile: UserProfile): boolean {
   if (finishInProgress || !state.isSessionActive) return false;
-  finishInProgress = true;
-  setState({ finishInProgress: true });
   const st = state.sessionStore;
   const chosenOutcome = state.outcome;
   const chosenProposed = state.proposedProducts;
   const chosenContract = state.contractProducts;
   const chosenFollowUpDate = chosenOutcome === "再対応" ? state.followUpDate : undefined;
   const chosenFollowUpTime = chosenOutcome === "再対応" ? state.followUpTime : undefined;
+  const storeLabel = st ? st.name : "取材";
 
-  const toastText = st
-    ? `「${st.name}」の取材結果（${chosenOutcome}）を店舗タブに反映しました`
-    : `取材結果（${chosenOutcome}）を保存しました`;
+  let recordId = state.saveRecordId;
+  if (!recordId) {
+    try {
+      recordId = createRecordingDocId();
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? `（${err.message}）` : "";
+      setState({
+        saveFailed: true,
+        errorMsg: `保存できませんでした${reason}。入力はそのまま残っています。「もう一度保存」を押してください。`,
+      });
+      return false;
+    }
+  }
+  finishInProgress = true;
 
-  // 即座に画面を解放
+  const closeSession = (patch: Partial<InterviewSessionState>) =>
+    setState({
+      isSessionActive: false,
+      pendingResume: null,
+      activeStep: 1,
+      sessionStore: null,
+      saveFailed: false,
+      saveRecordId: "",
+      errorMsg: "",
+      finishInProgress: false,
+      ...patch,
+    });
+
+  // 電波がないときは、端末に送信待ちとして残す（取材の入力は失わない）
+  if (isOffline()) {
+    addOutboxJob(outboxStorage(), {
+      recordId,
+      ownerUid: profile.uid,
+      ownerName: profile.name,
+      storeId: st?.id ?? "",
+      storeName: st?.name ?? "",
+      outcome: chosenOutcome,
+      followUpDate: chosenFollowUpDate ?? "",
+      followUpTime: chosenFollowUpTime ?? "",
+      selectedProducts: chosenProposed,
+      contractProducts: chosenContract,
+      interviewDate: getLocalTodayYmd(),
+      queuedAt: new Date().toISOString(),
+    });
+    finishInProgress = false;
+    closeSession({
+      statusMsg: `電波がないため「${storeLabel}」の取材を送信待ちにしました。電波が戻ると自動で保存します。`,
+      finishedRecord: { recordId, storeId: st?.id ?? "", storeName: st?.name ?? "", queued: true },
+      outboxCount: outboxJobsFor(outboxStorage(), profile.uid).length,
+    });
+    showAppToast("送信待ちにしました（電波が戻ると自動で保存します）");
+    return true;
+  }
+
+  // 保存が終わるまで取材は閉じない（失敗しても入力が残る）
   setState({
-    isSessionActive: false,
-    pendingResume: null,
-    activeStep: 1,
-    sessionStore: null,
-    statusMsg: `「${st ? st.name : "取材"}」を保存しています。`,
+    finishInProgress: true,
+    saveFailed: false,
+    saveRecordId: recordId,
+    errorMsg: "",
+    statusMsg: `「${storeLabel}」を保存しています…`,
   });
-  showAppToast(toastText);
 
   void (async () => {
     try {
       // completeInterviewOutcome が店舗タブへの反映まで行う
-      const recordId = await completeInterviewOutcome({
-        profile,
-        recordingId: null,
-        storeId: st?.id,
-        storeName: st?.name,
-        outcome: chosenOutcome,
-        followUpDate: chosenFollowUpDate,
-        followUpTime: chosenFollowUpTime,
-        selectedProducts: chosenProposed,
-        contractProducts: chosenContract,
-      });
-      setState({
-        statusMsg: `「${st ? st.name : "取材"}」を保存しました。ボイスメモの文字起こしを貼って解析してください。`,
-        finishedRecord: recordId && st?.name
-          ? { recordId, storeId: st.id ?? "", storeName: st.name }
+      const savedId = await withTimeout(
+        completeInterviewOutcome({
+          profile,
+          recordingId: null,
+          newRecordId: recordId,
+          storeId: st?.id,
+          storeName: st?.name,
+          outcome: chosenOutcome,
+          followUpDate: chosenFollowUpDate,
+          followUpTime: chosenFollowUpTime,
+          selectedProducts: chosenProposed,
+          contractProducts: chosenContract,
+        }),
+        SAVE_TIMEOUT_MS,
+        SAVE_TIMEOUT_MESSAGE
+      );
+      closeSession({
+        statusMsg: `「${storeLabel}」を保存しました。ボイスメモの文字起こしを貼って解析してください。`,
+        finishedRecord: savedId
+          ? { recordId: savedId, storeId: st?.id ?? "", storeName: st?.name ?? "" }
           : null,
       });
+      showAppToast(
+        st
+          ? `「${st.name}」の取材結果（${chosenOutcome}）を保存し、店舗タブに反映しました`
+          : `取材結果（${chosenOutcome}）を保存しました`
+      );
     } catch (err) {
-      setState({
-        errorMsg: err instanceof Error ? err.message : "取材記録の保存に失敗しました。",
-      });
+      const keep = "入力はそのまま残っています。「もう一度保存」を押してください。";
+      let message = `保存できませんでした。${keep}`;
+      if (err instanceof OfflineError) {
+        message = `電波がないため保存できませんでした。電波のある所で${keep}`;
+      } else if (err instanceof Error && err.message === SAVE_TIMEOUT_MESSAGE) {
+        message = SAVE_TIMEOUT_MESSAGE;
+      } else if (err instanceof Error && err.message) {
+        message = `保存できませんでした（${err.message}）。${keep}`;
+      }
+      setState({ saveFailed: true, errorMsg: message, statusMsg: "" });
     } finally {
       finishInProgress = false;
-      setState({ finishInProgress: false });
+      if (state.finishInProgress) setState({ finishInProgress: false });
     }
   })();
   return true;
