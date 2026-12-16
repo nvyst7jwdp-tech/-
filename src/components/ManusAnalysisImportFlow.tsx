@@ -7,7 +7,9 @@ import {
   Copy,
   ExternalLink,
   Loader2,
+  Pencil,
   Search,
+  Sparkles,
   X,
 } from "lucide-react";
 import type { UserProfile } from "../types/gurupo";
@@ -438,6 +440,26 @@ export function ManusAnalysisImportFlow({
   // 取り込み先の記録に、アプリで作った文字起こしがすでにあるか
   const recordTranscript = (selectedRecord?.transcript ?? "").trim();
   const transcriptForPrompt = recordTranscript || transcriptText.trim();
+  // 貼った答えをその場で読み取る（読めたら、確認の画面を通らずにこの画面で取り込める）
+  const quick = useMemo((): { analysis: ImportAnalysis | null; error: string } | null => {
+    const text = pasteText.trim();
+    if (!text) return null;
+    if (new TextEncoder().encode(text).length > MAX_INPUT_BYTES) {
+      return { analysis: null, error: "貼り付け内容が上限（250KB）を超えています。" };
+    }
+    try {
+      return { analysis: parseAnalysis(JSON.parse(extractJsonText(text))), error: "" };
+    } catch (err) {
+      return {
+        analysis: null,
+        error: err instanceof SyntaxError || !(err instanceof Error)
+          ? "まだ読み取れません。Claudeの答えを最後までコピーできているか確かめてください。"
+          : err.message,
+      };
+    }
+  }, [pasteText]);
+  // 中身の入っている記録に上書きするときは、見比べてから保存する（そのまま取り込まない）
+  const quickAllowed = Boolean(quick?.analysis) && (!selectedRecord || isImportPending(selectedRecord));
 
   const copyPromptForClaude = async () => {
     if (!transcriptForPrompt) {
@@ -631,6 +653,17 @@ export function ManusAnalysisImportFlow({
       setError(err instanceof Error ? err.message : "5項目の内容を確認してください。");
       return;
     }
+    await saveAnalysis(analysis);
+  };
+
+  // 貼った答えをそのまま取り込む（1画面で済ませる）。直したいときは「中身を直す」で確認の画面へ
+  const quickImport = async () => {
+    if (!quick || !quick.analysis) return;
+    await saveAnalysis(quick.analysis);
+  };
+
+  const saveAnalysis = async (analysis: ImportAnalysis) => {
+    if (saveLock.current || !selectedStore) return;
     saveLock.current = true;
     setSaving(true);
     setError("");
@@ -673,7 +706,7 @@ export function ManusAnalysisImportFlow({
         : denied
         ? "保存権限がありません。既存の firestore.rules の範囲で処理を止めました。ルールは変更していません。下書きは端末に残っています。"
         : `保存できませんでした。下書きは端末に残っています。通信を確認して再度お試しください。${message}`);
-      persistDraft({ fields });
+      if (fields) persistDraft({ fields });
     } finally {
       saveLock.current = false;
       setSaving(false);
@@ -892,7 +925,7 @@ export function ManusAnalysisImportFlow({
           <div>
             <p className="text-xs font-semibold text-main-text">{stepOne ? "ステップ 1 / 3" : stepTwo ? "ステップ 2 / 3" : "ステップ 3 / 3"}</p>
             <h1 className="mt-1 text-xl font-bold text-ink">{stepOne ? "店舗と取り込み先" : stepTwo ? "解析結果を貼り付け" : "確認・修正"}</h1>
-            <p className="mt-1 text-xs font-medium text-sub">{stepOne ? "解析結果を入れる店舗を選んでください。" : stepTwo ? `${selectedStore?.name ?? "店舗未選択"}／${selectedRecord?.title ?? (targetId ? "選択した記録" : "新しい記録")}` : "5項目を確認し、必要なら修正してください。"}</p>
+            <p className="mt-1 text-xs font-medium text-sub">{stepOne ? "解析結果を入れる店舗を選んでください。" : stepTwo ? "文字起こしとClaudeの答えを貼れば、この画面のまま取り込めます。" : "5項目を確認し、必要なら修正してください。"}</p>
           </div>
         </>
       ) : null}
@@ -949,6 +982,23 @@ export function ManusAnalysisImportFlow({
       {stepTwo ? (
         <>
           {draftBanner}
+          {/* 取り込み先（この画面のまま取り込めるよう、どこに入るかを先に見せる） */}
+          <div className="flex items-center gap-3 rounded-card bg-surface px-3.5 py-2.5 shadow-sm">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium text-sub">取り込み先</p>
+              <p className="line-clamp-2 text-sm font-semibold text-ink">
+                {selectedStore?.name ?? "店舗未選択"}／{selectedRecord?.title ?? (targetId ? "選択した記録" : "新しい記録")}
+              </p>
+              {selectedRecord && isImportPending(selectedRecord) ? (
+                <span className="mt-1 block w-fit rounded-badge bg-warning-soft px-1.5 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
+              ) : null}
+            </div>
+            {!isDetailEntry ? (
+              <button type="button" onClick={() => { setStep("store"); setError(""); }} className="min-h-[44px] shrink-0 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2">
+                変える
+              </button>
+            ) : null}
+          </div>
           <section className="divide-y divide-line rounded-card border border-line bg-surface shadow-sm">
             <div className="space-y-2 p-3.5">
               <h2 className="text-sm font-semibold text-ink">Claudeに解析してもらう</h2>
@@ -984,10 +1034,45 @@ export function ManusAnalysisImportFlow({
             <p className="text-xs font-medium text-sub">Claudeの答えをそのまま全部コピーして貼ってください。前後の説明が付いていても読み取ります（Manusなど、ほかで作った同じ形の結果も貼れます）。</p>
             <textarea id="manus-json" value={pasteText} onChange={(event) => setInputText(event.target.value)} rows={10} placeholder="Claudeの答えをここに貼り付け" className="min-h-[220px] w-full rounded-control border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink placeholder:text-sub focus:border-main focus:outline-none focus:ring-2 focus:ring-main/20" />
             <p className="text-xs font-medium text-sub">入力内容はこの端末に下書き保存します（上限250KB）。保存が成功すると下書きを削除します。</p>
+            {quick?.analysis ? (
+              <div role="status" className="space-y-2 rounded-control bg-surface p-3 shadow-sm">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-success-text"><Check className="gurupo-check-pop h-4 w-4" />読み取れました</p>
+                <p className="text-xs font-medium text-sub">
+                  要点{quick.analysis.summaryPoints.length}件・商材提案{quick.analysis.productProposals.length}件・アウト{quick.analysis.outPoints.length}件・タスク{quick.analysis.tasks.length}件
+                  {(() => { const sc = scoreCardFromPaste(pasteText); return sc ? `・採点 ${Math.round((sc.totalScore / (sc.maxScore || 100)) * 100)}/100` : ""; })()}
+                </p>
+                {quick.analysis.summaryPoints.length ? (
+                  <ul className="space-y-1 text-xs font-medium text-ink">
+                    {quick.analysis.summaryPoints.slice(0, 3).map((point, index) => (
+                      <li key={index} className="flex gap-1.5"><span aria-hidden="true" className="text-sub">・</span><span className="min-w-0">{point}</span></li>
+                    ))}
+                    {quick.analysis.summaryPoints.length > 3 ? <li className="text-sub">ほか{quick.analysis.summaryPoints.length - 3}件</li> : null}
+                  </ul>
+                ) : null}
+                <p className="text-xs font-medium text-sub">
+                  {quickAllowed
+                    ? "このまま下の「この内容で取り込む」で保存できます。直したいときは「中身を直す」を押してください。"
+                    : "選んだ記録にはもう中身があります。「見比べて保存」で今の中身と比べてから保存してください。"}
+                </p>
+              </div>
+            ) : quick?.error ? (
+              <p role="status" className="rounded-control bg-warning-soft px-3 py-2 text-xs font-medium text-warning-text">{quick.error}</p>
+            ) : null}
           </section>
           {error ? <p role="alert" className="flex items-start gap-2 rounded-control border border-error/40 bg-error-soft p-3 text-xs font-semibold text-error-text"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p> : null}
           <div className="sticky bottom-0 z-20 -mx-1 flex items-center justify-between gap-2 border-t border-line bg-surface px-1 py-2.5">
-            {cancelButton}<button type="button" onClick={() => { if (isDetailEntry) setShowCancel(true); else setStep("store"); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">戻る</button><button type="button" onClick={reviewPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white"><ClipboardPaste className="h-4 w-4" />内容を確認</button>
+            {cancelButton}
+            {quickAllowed ? (
+              <>
+                <button type="button" onClick={reviewPaste} className="flex min-h-[48px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-control border border-line bg-surface px-2.5 text-xs font-semibold text-ink"><Pencil className="h-4 w-4" />中身を直す</button>
+                <button type="button" disabled={saving} onClick={() => void quickImport()} className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-main px-2 text-sm font-semibold text-white disabled:opacity-60 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="hidden h-4 w-4 shrink-0 sm:block" />}{saving ? "取り込んでいます…" : "この内容で取り込む"}</button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => { if (isDetailEntry) setShowCancel(true); else setStep("store"); }} className="min-h-[48px] rounded-control border border-line bg-surface px-3 text-xs font-semibold text-ink">戻る</button>
+                <button type="button" onClick={reviewPaste} className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white"><ClipboardPaste className="h-4 w-4" />{quick?.analysis ? "見比べて保存" : "内容を確認"}</button>
+              </>
+            )}
           </div>
         </>
       ) : null}
