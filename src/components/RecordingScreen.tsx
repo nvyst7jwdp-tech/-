@@ -689,7 +689,7 @@ export function RecordingScreen({
     }
     for (const s of customerStores) {
       if (s.lastInterviewDate || s.lastInterviewOutcome) ids.add(s.id);
-      if (s.status === "掲載のみ" || s.status === "再訪問" || s.status === "契約済み") {
+      if (s.status === "掲載のみ" || s.status === "再訪問" || s.status === "失注" || s.status === "契約済み") {
         ids.add(s.id);
       }
     }

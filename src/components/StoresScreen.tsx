@@ -122,6 +122,7 @@ const STATUS_NEXT_STEP: Record<CustomerStatus, CustomerStatus | null> = {
   アポ獲得: "契約済み",
   掲載のみ: "契約済み",
   再訪問: "アポ獲得",
+  失注: null,
   契約済み: null,
 };
 
@@ -132,6 +133,7 @@ const STATUS_STEP_HINT: Record<CustomerStatus, string> = {
   アポ獲得: "取材の日時を決める",
   掲載のみ: "無料の掲載だけ",
   再訪問: "日をおいてもう一度",
+  失注: "今回は見送り",
   契約済み: "契約日と商材を入れる",
 };
 
@@ -140,6 +142,7 @@ const STATUS_ORDER: Record<CustomerStatus, number> = {
   キック: 0,
   対応中: 1,
   再訪問: 1,
+  失注: 1,
   アポ獲得: 2,
   掲載のみ: 3,
   契約済み: 4,
@@ -2359,7 +2362,7 @@ export function StoresScreen({
               : apptResult === "reschedule"
                 ? "日時を直して保存"
                 : apptResult === "lost"
-                  ? "失注（再訪問）にする"
+                  ? "失注にする"
                   : "結果を選んでください"
           : savingEdit
           ? "保存中..."
@@ -2377,7 +2380,7 @@ export function StoresScreen({
         const pickResult = (r: "done" | "reschedule" | "lost") => {
           setApptResult(r);
           setEditError("");
-          setEditStatus(r === "lost" ? "再訪問" : "アポ獲得");
+          setEditStatus(r === "lost" ? "失注" : "アポ獲得");
         };
         const APPT_RESULTS = [
           { key: "done" as const, label: "実施", hint: "取材をした" },
@@ -2455,7 +2458,7 @@ export function StoresScreen({
                       </p>
                     )}
                     {apptResult === "lost" && (
-                      <p className="mt-2.5 text-xs text-ink">ステータスを「再訪問」（日をおいてもう一度）にし、アポの日時を消します。</p>
+                      <p className="mt-2.5 text-xs text-ink">ステータスを「失注」にし、アポの日時を消します。</p>
                     )}
                   </div>
                 )}
