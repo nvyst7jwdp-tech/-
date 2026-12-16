@@ -115,20 +115,33 @@ const legCache = new Map<string, number | null>();
 
 /**
  * 回る順番の1区間を、Google の経路（Routes API）で調べた時間（分）。
+ * departAt を渡すと、その時刻に出たときの時間にする：車は道の混み具合を入れ（TRAFFIC_AWARE）、電車はその時刻からの時刻表。
  * 電波がない・キーがない・経路が見つからないときは null（呼び出し側は目安を出す）。
- * 同じ区間・手段は覚えておき、2回目からは問い合わせない。電車は今から出たときの時間。
+ * 同じ区間・手段・出る時刻（5分ごとにまとめる）は覚えておき、聞き直さない。
  */
 export async function fetchLegMinutes(
   from: { lat: number; lng: number },
   to: { lat: number; lng: number },
   mode: "walk" | "car" | "train",
-  apiKey: string
+  apiKey: string,
+  departAt?: Date
 ): Promise<number | null> {
   const key = apiKey.trim();
   if (!key || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
-  const cacheKey = `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+  // 過去の時刻は受けつけられないので、今より前なら今にする
+  const dep = departAt ? new Date(Math.max(departAt.getTime(), Date.now() + 30_000)) : null;
+  const slot = dep && mode !== "walk" ? Math.floor(dep.getTime() / 300_000) : "";
+  const cacheKey = `${mode}:${slot}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
   if (legCache.has(cacheKey)) return legCache.get(cacheKey) ?? null;
   const travelMode = mode === "walk" ? "WALK" : mode === "car" ? "DRIVE" : "TRANSIT";
+  const body: Record<string, unknown> = {
+    origin: { location: { latLng: { latitude: from.lat, longitude: from.lng } } },
+    destination: { location: { latLng: { latitude: to.lat, longitude: to.lng } } },
+    travelMode,
+    languageCode: "ja",
+  };
+  if (dep && mode !== "walk") body.departureTime = dep.toISOString();
+  if (dep && mode === "car") body.routingPreference = "TRAFFIC_AWARE";
   try {
     const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
       method: "POST",
@@ -137,12 +150,7 @@ export async function fetchLegMinutes(
         "X-Goog-Api-Key": key,
         "X-Goog-FieldMask": "routes.duration",
       },
-      body: JSON.stringify({
-        origin: { location: { latLng: { latitude: from.lat, longitude: from.lng } } },
-        destination: { location: { latLng: { latitude: to.lat, longitude: to.lng } } },
-        travelMode,
-        languageCode: "ja",
-      }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
       legCache.set(cacheKey, null);

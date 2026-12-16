@@ -91,7 +91,9 @@ import { stageOf } from "../lib/customerNextStep";
 import { getLocalTodayYmd } from "../services/recordingService";
 import { CustomerFilterBar } from "./CustomerFilterBar";
 import { RouteSheet } from "./RouteSheet";
-import { loadRouteToday } from "../lib/routeToday";
+import { loadRouteToday, todayDateKey } from "../lib/routeToday";
+import { plannedStopsForToday, type PlannedStop, type UnmatchedPlan } from "../lib/routePlan";
+import { fetchMySchedulesOn } from "../services/visitCalendarService";
 import { useSheetDrag } from "../lib/useSheetDrag";
 import type { SheetLevel } from "../lib/useSheetDrag";
 
@@ -229,6 +231,19 @@ export function StoresScreen({
   // 今日の回る順番（選んだお店は端末に覚える）
   const [routeOpen, setRouteOpen] = useState(false);
   const [routeCount, setRouteCount] = useState(() => loadRouteToday(profile.uid).length);
+  // 今日の予定タブの自分の予定（開いたときに読む。電波がなければお店のアポだけ）
+  const [todaySchedules, setTodaySchedules] = useState<{ storeName: string; date: string; time: string; purpose: string }[] | null>(null);
+  useEffect(() => {
+    if (!routeOpen) return;
+    let alive = true;
+    setTodaySchedules(null);
+    fetchMySchedulesOn(profile.uid, todayDateKey())
+      .then((list) => alive && setTodaySchedules(list))
+      .catch(() => alive && setTodaySchedules([]));
+    return () => {
+      alive = false;
+    };
+  }, [routeOpen, profile.uid]);
   const [prospectFilterText, setProspectFilterText] = useState("");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     // 前に取れた場所があれば、開いた瞬間からその周りを地図に出す
@@ -422,6 +437,13 @@ export function StoresScreen({
     registeredByPlace.forEach((_store, placeId) => set.add(placeId));
     return set;
   }, [stores, registeredByPlace]);
+
+  // 回る順番に出す今日の予定のお店（お店のアポ＋予定タブの予定を店名で顧客につなぐ）
+  const routePlan = useMemo<{ planned: PlannedStop[] | null; unmatched: UnmatchedPlan[] }>(() => {
+    if (!routeOpen) return { planned: null, unmatched: [] };
+    if (todaySchedules === null && navigator.onLine !== false) return { planned: null, unmatched: [] };
+    return plannedStopsForToday({ stores, schedules: todaySchedules ?? [], uid: profile.uid, today: todayDateKey() });
+  }, [routeOpen, stores, todaySchedules, profile.uid]);
 
   const scopedStores = useMemo(
     () =>
@@ -1119,6 +1141,8 @@ export function StoresScreen({
               stores={scopedStores}
               userLocation={userLocation}
               mapsApiKey={mapsApiKey}
+              planned={routePlan.planned}
+              unmatched={routePlan.unmatched}
               onOpenStore={(st) => {
                 setRouteOpen(false);
                 setRouteCount(loadRouteToday(profile.uid).length);

@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Car,
+  CalendarClock,
   Check,
   Footprints,
   MapPinned,
   Navigation,
   Phone,
+  RefreshCw,
   Route,
   Search,
   TrainFront,
+  Undo2,
   X,
 } from "lucide-react";
 import type { StoreRecord } from "../services/storesService";
@@ -17,160 +20,261 @@ import {
   estimateMove,
   googleMapsLegUrl,
   googleMapsRouteUrls,
-  orderRoute,
   routeLegs,
   routeTotals,
   type MoveKind,
   type RouteMode,
 } from "../lib/routeOrder";
+import {
+  etaChain,
+  formatClock,
+  orderRouteWithAnchors,
+  toMinutes,
+  type PlannedStop,
+  type UnmatchedPlan,
+} from "../lib/routePlan";
 import { fetchLegMinutes } from "../services/travelTimeService";
 import { statusWithSymbol } from "../lib/statusTokens";
-import { loadRouteMode, loadRouteToday, saveRouteMode, saveRouteToday } from "../lib/routeToday";
+import {
+  hasRouteToday,
+  loadRouteExtra,
+  loadRouteMode,
+  loadRouteToday,
+  saveRouteExtra,
+  saveRouteMode,
+  saveRouteToday,
+} from "../lib/routeToday";
 import { useOnline } from "../lib/network";
 import { ModalPortal } from "./ModalPortal";
 
 /**
  * 顧客タブの「回る順番」（利用者の依頼）。
- * 今日行くお店を選ぶと、今いる所から移動の少ない順に並べ、区間ごとと合計の移動時間の目安を出す。
- * 順番の計算は端末の中だけなので、電波がなくても順番は出せる。
- * 「徒歩・車・電車」を選ぶと、電波があれば区間ごとに Google の経路で時間を調べる（おまかせ・電波なしは目安）。
- * 選んだお店は、その日のうちは端末に覚える（gurupo_route_today_v1:{uid}）。
+ * - 今日の予定（お店のアポ・予定タブの予定）のお店を上に出し、まだ選んでいない日は最初から選んでおく。
+ * - 予定の時間の順は変えずに、ほかのお店を移動が少なく済む所へ入れる。順番の計算は端末の中だけ。
+ * - 「徒歩・車・電車」を選ぶと、電波があれば今出たときの時間を Google の経路で調べる
+ *   （車は道の混み具合、電車は今からの時刻表）。開いている間は5分ごとに今いる所から調べ直す。
+ * - お店ごとに着く時刻と、予定に間に合うか。回り終えたお店は「済」で外し、残りで計算し直す。
  */
 const MAX_STOPS = 25;
-
-function moveLabel(minutes: number, walk: boolean): string {
-  return `${walk ? "徒歩" : "移動"}約${minutes}分`;
-}
+const REFRESH_MS = 5 * 60 * 1000;
+const STAY_CHOICES = [15, 30, 45, 60];
 
 const KIND_LABEL: Record<MoveKind, string> = { walk: "徒歩", car: "車で", train: "電車で", move: "移動" };
-const KIND_ICON: Record<MoveKind, typeof Footprints> = { walk: Footprints, car: Car, train: TrainFront, move: Navigation };
+const KIND_ICON: Record<MoveKind, typeof Footprints> = {
+  walk: Footprints,
+  car: Car,
+  train: TrainFront,
+  move: Navigation,
+};
 const MODES: { id: RouteMode; label: string }[] = [
   { id: "auto", label: "おまかせ" },
   { id: "walk", label: "徒歩" },
   { id: "car", label: "車" },
   { id: "train", label: "電車" },
 ];
-const llKey = (p: { lat: number; lng: number }) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 
 function kmLabel(m: number): string {
-  return m < 1000
-    ? `${Math.round(m / 10) * 10}m`
-    : `${(m / 1000).toFixed(1)}km`;
+  return m < 1000 ? `${Math.round(m / 10) * 10}m` : `${(m / 1000).toFixed(1)}km`;
+}
+
+function minutesOfDay(d: Date): number {
+  return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 }
 
 type Located = StoreRecord & { lat: number; lng: number };
+type LatLng = { lat: number; lng: number };
 
 export function RouteSheet({
   uid,
   stores,
   userLocation,
   mapsApiKey = "",
+  planned = null,
+  unmatched = [],
   onOpenStore,
   onClose,
 }: {
   uid: string;
-  /** Google の経路で時間を調べるときのキー（なければ目安だけ） */
-  mapsApiKey?: string;
   /** 選べるお店（いまの範囲の顧客） */
   stores: StoreRecord[];
-  userLocation: { lat: number; lng: number } | null;
+  userLocation: LatLng | null;
+  /** Google の経路で時間を調べるときのキー（なければ目安だけ） */
+  mapsApiKey?: string;
+  /** 今日の予定のお店（読み込み中は null） */
+  planned?: PlannedStop[] | null;
+  /** 今日の予定のうち、顧客に見つからなかったもの */
+  unmatched?: UnmatchedPlan[];
   onOpenStore: (store: StoreRecord) => void;
   onClose: () => void;
 }) {
   const located = useMemo(
-    () =>
-      stores.filter(
-        (s): s is Located =>
-          typeof s.lat === "number" && typeof s.lng === "number",
-      ),
-    [stores],
+    () => stores.filter((s): s is Located => typeof s.lat === "number" && typeof s.lng === "number"),
+    [stores]
   );
   const noPlaceCount = stores.length - located.length;
+  // 今日まだ一度も選んでいなければ、予定のお店を最初から選んでおく（開いた時点で決める）
+  const [freshDay] = useState(() => !hasRouteToday(uid));
+  const autoPicked = useRef(false);
   const [picked, setPicked] = useState<string[]>(() =>
-    loadRouteToday(uid).filter((id) => located.some((s) => s.id === id)),
+    loadRouteToday(uid).filter((id) => located.some((s) => s.id === id))
   );
-  const [step, setStep] = useState<"pick" | "route">(() =>
-    picked.length > 0 ? "route" : "pick",
-  );
+  const [step, setStep] = useState<"pick" | "route">(() => (picked.length > 0 ? "route" : "pick"));
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<RouteMode>(() => loadRouteMode());
+  const [extra] = useState(() => loadRouteExtra(uid));
+  const [done, setDone] = useState<string[]>(extra.done);
+  const [stay, setStay] = useState<number>(extra.stay);
   const online = useOnline();
-  // Google の経路で調べた区間の時間（"手段:出発->着" → 分。調べられなかったら null）
-  const [real, setReal] = useState<Record<string, number | null>>({});
+  const [here, setHere] = useState<LatLng | null>(userLocation);
+  const [now, setNow] = useState(() => new Date());
+  const [tick, setTick] = useState(0);
+
+  const plannedById = useMemo(() => {
+    const m = new Map<string, PlannedStop>();
+    (planned ?? []).forEach((p) => m.set(p.storeId, p));
+    return m;
+  }, [planned]);
+
+  useEffect(() => {
+    if (autoPicked.current || !freshDay || planned === null) return;
+    autoPicked.current = true;
+    const ids = planned.map((p) => p.storeId).filter((id) => located.some((s) => s.id === id));
+    if (ids.length > 0) setPicked((prev) => (prev.length > 0 ? prev : ids.slice(0, MAX_STOPS)));
+  }, [freshDay, planned, located]);
 
   useEffect(() => {
     saveRouteToday(uid, picked);
   }, [uid, picked]);
-
-  // 選ぶ一覧：今いる所から近い順（分からなければ店名順）
-  const pickList = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const rows = located
-      .filter(
-        (s) =>
-          !q ||
-          s.name.toLowerCase().includes(q) ||
-          s.address.toLowerCase().includes(q),
-      )
-      .map((s) => ({
-        store: s,
-        meters: userLocation ? distanceMeters(userLocation, s) : null,
-      }));
-    // 押すたびに並びが変わって指の下の行がずれないよう、選んだかどうかでは並べ替えない
-    rows.sort((a, b) => {
-      if (a.meters !== null && b.meters !== null) return a.meters - b.meters;
-      return a.store.name.localeCompare(b.store.name, "ja");
-    });
-    return rows;
-  }, [located, query, userLocation]);
-
-  const route = useMemo(() => {
-    const stops = picked
-      .map((id) => located.find((s) => s.id === id))
-      .filter((s): s is Located => Boolean(s));
-    const order = orderRoute(userLocation, stops);
-    const legs = routeLegs(userLocation, order, mode).map((leg, i) => {
-      const from = i === 0 ? userLocation : order[i - 1];
-      const ask = leg.kind === "move" ? null : leg.kind;
-      const k = from && ask ? `${ask}:${llKey(from)}->${llKey(leg.stop)}` : null;
-      const got = k ? real[k] : undefined;
-      return { ...leg, from, askKey: k, ask, checked: typeof got === "number", minutes: typeof got === "number" ? got : leg.minutes };
-    });
-    return {
-      order,
-      legs,
-      totals: routeTotals(legs),
-      urls: googleMapsRouteUrls(userLocation, order, 9, mode),
-    };
-  }, [picked, located, userLocation, mode, real]);
-
+  useEffect(() => {
+    saveRouteExtra(uid, done, stay);
+  }, [uid, done, stay]);
   useEffect(() => {
     saveRouteMode(mode);
   }, [mode]);
-
-  // 徒歩・車・電車を選んでいて電波があれば、まだ調べていない区間を Google の経路で調べる
   useEffect(() => {
-    if (step !== "route" || mode === "auto" || !online || !mapsApiKey.trim()) return;
-    const todo = route.legs.filter((l) => l.askKey && l.from && l.ask && !(l.askKey in real));
-    if (todo.length === 0) return;
-    let alive = true;
-    void (async () => {
-      const found: Record<string, number | null> = {};
-      await Promise.all(
-        todo.map(async (l) => {
-          found[l.askKey as string] = await fetchLegMinutes(l.from as { lat: number; lng: number }, l.stop, l.ask as "walk" | "car" | "train", mapsApiKey);
-        })
+    if (userLocation) setHere((prev) => prev ?? userLocation);
+  }, [userLocation]);
+
+  // 今いる所を測り直す（調べ直すとき・5分ごと）
+  const relocate = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 10_000 }
+    );
+  };
+
+  // 時計は1分ごと、調べ直しは5分ごと（順番の画面を開いている間だけ）
+  useEffect(() => {
+    if (step !== "route") return;
+    const clock = window.setInterval(() => setNow(new Date()), 60_000);
+    const again = window.setInterval(() => {
+      relocate();
+      setNow(new Date());
+      setTick((n) => n + 1);
+    }, REFRESH_MS);
+    return () => {
+      window.clearInterval(clock);
+      window.clearInterval(again);
+    };
+  }, [step]);
+
+  // 選ぶ一覧：今日の予定のお店（時間順）と、ほかのお店（今いる所から近い順。分からなければ店名順）
+  const pickList = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const rows = located
+      .filter((s) => !q || s.name.toLowerCase().includes(q) || s.address.toLowerCase().includes(q))
+      .map((s) => ({ store: s, meters: here ? distanceMeters(here, s) : null, plan: plannedById.get(s.id) ?? null }));
+    // 押すたびに並びが変わって指の下の行がずれないよう、選んだかどうかでは並べ替えない
+    const plannedRows = rows
+      .filter((r) => r.plan)
+      .sort((a, b) => (a.plan?.time || "99:99").localeCompare(b.plan?.time || "99:99"));
+    const otherRows = rows
+      .filter((r) => !r.plan)
+      .sort((a, b) =>
+        a.meters !== null && b.meters !== null ? a.meters - b.meters : a.store.name.localeCompare(b.store.name, "ja")
       );
-      if (alive) setReal((prev) => ({ ...prev, ...found }));
+    return { plannedRows, otherRows };
+  }, [located, query, here, plannedById]);
+
+  const route = useMemo(() => {
+    const stops = picked.map((id) => located.find((s) => s.id === id)).filter((s): s is Located => Boolean(s));
+    const remaining = stops.filter((s) => !done.includes(s.id));
+    const finished = stops.filter((s) => done.includes(s.id));
+    const anchors = remaining
+      .filter((s) => plannedById.get(s.id)?.time)
+      .sort((a, b) => (plannedById.get(a.id)?.time ?? "").localeCompare(plannedById.get(b.id)?.time ?? ""));
+    const others = remaining.filter((s) => !plannedById.get(s.id)?.time);
+    const order = orderRouteWithAnchors(here, anchors, others);
+    const legs = routeLegs(here, order, mode).map((leg, i) => ({
+      ...leg,
+      from: (i === 0 ? here : order[i - 1]) as LatLng | null,
+    }));
+    return {
+      order,
+      legs,
+      finished,
+      hasAnchors: anchors.length > 0,
+      urls: googleMapsRouteUrls(here, order, 9, mode),
+    };
+  }, [picked, located, done, plannedById, here, mode]);
+
+  // 徒歩・車・電車を選んでいて電波があれば、今出たときの時間を区間ごとに順に調べる
+  // （2区間目からは、前のお店を出る時刻に出たときの時間）
+  const sig = `${mode}|${route.order.map((s) => s.id).join(",")}|${here ? `${here.lat.toFixed(4)},${here.lng.toFixed(4)}` : "-"}|${stay}|${tick}`;
+  const [live, setLive] = useState<{ sig: string; minutes: (number | null)[]; at: Date } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const canAsk = step === "route" && mode !== "auto" && online && Boolean(mapsApiKey.trim());
+  useEffect(() => {
+    if (!canAsk || route.legs.length === 0) return;
+    let alive = true;
+    setChecking(true);
+    void (async () => {
+      const startAt = new Date();
+      const startMin = minutesOfDay(startAt);
+      let t = startMin;
+      const out: (number | null)[] = [];
+      for (const leg of route.legs) {
+        let got: number | null = null;
+        if (leg.from && leg.kind !== "move") {
+          const depart = new Date(startAt.getTime() + (t - startMin) * 60_000);
+          got = await fetchLegMinutes(leg.from, leg.stop, leg.kind, mapsApiKey, depart);
+          if (!alive) return;
+        }
+        out.push(got);
+        const appt = toMinutes(plannedById.get(leg.stop.id)?.time ?? "");
+        const arrive = t + (got ?? leg.minutes);
+        t = (appt !== null ? Math.max(arrive, appt) : arrive) + stay;
+      }
+      if (!alive) return;
+      setLive({ sig, minutes: out, at: startAt });
+      setNow(new Date());
+      setChecking(false);
     })();
     return () => {
       alive = false;
+      setChecking(false);
     };
-  }, [step, mode, online, mapsApiKey, route.legs, real]);
+    // sig に手段・順番・今いる所・いる時間・調べ直しの回数が入っている
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canAsk, sig]);
 
-  const askable = route.legs.filter((l) => l.askKey);
+  const liveNow = live && live.sig === sig && mode !== "auto" ? live : null;
+  const legs = route.legs.map((leg, i) => {
+    const got = liveNow?.minutes[i];
+    return { ...leg, checked: typeof got === "number", minutes: typeof got === "number" ? got : leg.minutes };
+  });
+  const etas = etaChain(
+    minutesOfDay(now),
+    legs.map((l) => l.minutes),
+    stay,
+    legs.map((l) => plannedById.get(l.stop.id)?.time || null)
+  );
+  const totals = routeTotals(legs);
+  const askable = legs.filter((l) => l.from && l.kind !== "move");
   const checkedCount = askable.filter((l) => l.checked).length;
-  const checking = mode !== "auto" && online && Boolean(mapsApiKey.trim()) && askable.some((l) => !(l.askKey as string in real));
+  const lateCount = etas.filter((e) => e.late !== null && e.late > 0).length;
 
   const toggle = (id: string) => {
     setPicked((prev) => {
@@ -179,17 +283,69 @@ export function RouteSheet({
       return [...prev, id];
     });
   };
+  const refreshNow = () => {
+    relocate();
+    setNow(new Date());
+    setTick((n) => n + 1);
+  };
 
   const rowBase =
     "flex min-h-[56px] w-full items-center gap-3 border-b border-line px-1 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2";
+  const iconBtn =
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub transition-none active:bg-surface-2";
+
+  const pickRow = ({ store, meters, plan }: { store: Located; meters: number | null; plan: PlannedStop | null }) => {
+    const on = picked.includes(store.id);
+    const mv = meters !== null ? estimateMove(meters) : null;
+    return (
+      <button key={store.id} type="button" onClick={() => toggle(store.id)} aria-pressed={on} className={rowBase}>
+        <span
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+            on ? "border-main bg-main text-on-main" : "border-line-strong bg-surface"
+          }`}
+        >
+          {on && <Check className="h-4 w-4" strokeWidth={2.6} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-sm ${on ? "font-semibold text-ink" : "font-medium text-ink"}`}>
+            {store.name || "店名未設定の店舗"}
+          </span>
+          <span className="block truncate text-[11px] text-sub">
+            {plan ? `${plan.time ? `${plan.time} ` : ""}${plan.purpose}` : statusWithSymbol(store.status)}
+            {store.address ? `・${store.address}` : ""}
+          </span>
+        </span>
+        {mv && (
+          <span className="shrink-0 text-[11px] text-sub">
+            {mv.walk ? "徒歩" : "移動"}約{mv.minutes}分
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const summaryNote =
+    mode === "auto"
+      ? "まっすぐの距離からの目安です。道のりや電車の乗りかえは入っていません。"
+      : !online
+        ? "電波がないため、まっすぐの距離からの目安です。"
+        : !mapsApiKey.trim()
+          ? "まっすぐの距離からの目安です。"
+          : checking
+            ? "今の時間で調べています…"
+            : askable.length > 0 && checkedCount === askable.length
+              ? mode === "car"
+                ? "今の道の混み具合で調べた時間です。"
+                : mode === "train"
+                  ? "今からの時刻表で調べた時間です（乗りかえと駅までの徒歩を含みます）。"
+                  : "Google の経路で調べた時間です。"
+              : checkedCount > 0
+                ? "一部はまっすぐの距離からの目安です（Google の経路で調べられなかった区間）。"
+                : "まっすぐの距離からの目安です。";
 
   return (
     <ModalPortal>
-      <div
-        className="gurupo-toast-pop fixed inset-0 z-[60] bg-ink/30"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      <div className="gurupo-toast-pop fixed inset-0 z-[60] bg-ink/30" onClick={onClose} aria-hidden="true" />
       <section
         role="dialog"
         aria-label="今日の回る順番"
@@ -224,73 +380,50 @@ export function RouteSheet({
                   className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-sub focus:outline-none"
                 />
               </label>
-              <p className="mt-2 text-[11px] text-sub">
-                {userLocation
-                  ? "今いる所から近い順"
-                  : "店名順（今いる所が分からないため）"}
-                ・{MAX_STOPS}軒まで
-                {noPlaceCount > 0 &&
-                  `・場所が未登録の${noPlaceCount}軒は出していません`}
-              </p>
             </div>
             <div className="mt-1 min-h-0 flex-1 overflow-y-auto px-4">
-              {pickList.length === 0 ? (
-                <p className="py-8 text-center text-xs text-sub">
-                  選べるお店がありません
+              <p className="flex items-center gap-1.5 pt-2 pb-1 text-xs font-semibold text-ink">
+                <CalendarClock className="h-3.5 w-3.5 text-main-text" />
+                今日の予定のお店
+              </p>
+              {planned === null ? (
+                <p className="py-3 text-xs text-sub">予定を読み込んでいます…</p>
+              ) : pickList.plannedRows.length === 0 ? (
+                <p className="py-3 text-xs text-sub">
+                  {query.trim() ? "当てはまる予定のお店はありません" : "今日の予定に入っているお店はありません"}
                 </p>
               ) : (
-                pickList.map(({ store, meters }) => {
-                  const on = picked.includes(store.id);
-                  const mv = meters !== null ? estimateMove(meters) : null;
-                  return (
-                    <button
-                      key={store.id}
-                      type="button"
-                      onClick={() => toggle(store.id)}
-                      aria-pressed={on}
-                      className={rowBase}
-                    >
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                          on
-                            ? "border-main bg-main text-on-main"
-                            : "border-line-strong bg-surface"
-                        }`}
-                      >
-                        {on && <Check className="h-4 w-4" strokeWidth={2.6} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-sm ${on ? "font-semibold text-ink" : "font-medium text-ink"}`}
-                        >
-                          {store.name || "店名未設定の店舗"}
-                        </span>
-                        <span className="block truncate text-[11px] text-sub">
-                          {statusWithSymbol(store.status)}
-                          {store.address ? `・${store.address}` : ""}
-                        </span>
-                      </span>
-                      {mv && (
-                        <span className="shrink-0 text-[11px] text-sub">
-                          {moveLabel(mv.minutes, mv.walk)}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })
+                pickList.plannedRows.map(pickRow)
+              )}
+              {unmatched.length > 0 && !query.trim() && (
+                <p className="py-2 text-[11px] leading-relaxed text-sub">
+                  顧客に見つからない予定：
+                  {unmatched.map((u) => `${u.time ? `${u.time} ` : ""}${u.name}`).join("、")}
+                  （店名が顧客と同じなら自動で並びます）
+                </p>
+              )}
+              <p className="pt-4 pb-1 text-xs font-semibold text-ink">ほかのお店</p>
+              <p className="pb-1 text-[11px] text-sub">
+                {here ? "今いる所から近い順" : "店名順（今いる所が分からないため）"}・{MAX_STOPS}軒まで
+                {noPlaceCount > 0 && `・場所が未登録の${noPlaceCount}軒は出していません`}
+              </p>
+              {pickList.otherRows.length === 0 ? (
+                <p className="py-6 text-center text-xs text-sub">選べるお店がありません</p>
+              ) : (
+                pickList.otherRows.map(pickRow)
               )}
             </div>
             <div className="flex items-center gap-3 border-t border-line px-4 pt-3">
               <p className="min-w-0 flex-1 text-xs text-sub">
-                <span className="text-base font-semibold text-ink">
-                  {picked.length}
-                </span>{" "}
-                軒を選択中
+                <span className="text-base font-semibold text-ink">{picked.length}</span> 軒を選択中
               </p>
               {picked.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setPicked([])}
+                  onClick={() => {
+                    setPicked([]);
+                    setDone([]);
+                  }}
                   className="min-h-[44px] shrink-0 px-2 text-xs text-sub transition-none active:bg-surface-2"
                 >
                   選び直す
@@ -299,7 +432,10 @@ export function RouteSheet({
               <button
                 type="button"
                 disabled={picked.length === 0}
-                onClick={() => setStep("route")}
+                onClick={() => {
+                  setNow(new Date());
+                  setStep("route");
+                }}
                 className="min-h-[48px] shrink-0 rounded-control border border-main/30 bg-main-soft px-5 text-sm font-semibold text-main-text disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
               >
                 順番を決める
@@ -311,37 +447,78 @@ export function RouteSheet({
             <div className="min-h-0 flex-1 overflow-y-auto px-4">
               <div className="mb-2 rounded-card bg-surface-2 px-4 py-3">
                 <p className="text-xs text-sub">
-                  {userLocation ? "今いる所から" : "1軒目から"}・
-                  {route.order.length}軒
+                  {here ? "今いる所から" : "1軒目から"}・残り{route.order.length}軒
+                  {route.finished.length > 0 && `（済 ${route.finished.length}軒）`}
                 </p>
-                <p className="mt-0.5 text-lg font-semibold text-ink">
-                  移動 約{route.totals.minutes}分
-                  <span className="ml-1.5 text-xs font-normal text-sub">
-                    （{kmLabel(route.totals.meters)}）
-                  </span>
+                {route.order.length > 0 ? (
+                  <>
+                    <p className="mt-0.5 text-lg font-semibold text-ink">
+                      移動 約{totals.minutes}分
+                      <span className="ml-1.5 text-xs font-normal text-sub">（{kmLabel(totals.meters)}）</span>
+                    </p>
+                    <p className="text-xs text-ink">
+                      今出ると、最後のお店を出るのは {formatClock(etas[etas.length - 1]?.leave ?? 0)} ごろ
+                      {lateCount > 0 && (
+                        <span className="ml-1 font-semibold text-error">（{lateCount}軒が予定に遅れます）</span>
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-0.5 text-base font-semibold text-ink">今日のお店は全部回りました</p>
+                )}
+                <p className="mt-1 text-[11px] leading-relaxed text-sub">
+                  {summaryNote}
+                  {route.hasAnchors && " 予定の時間の順は変えずに、ほかのお店を間に入れています。"}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-sub">
-                  {mode === "auto"
-                    ? "まっすぐの距離からの目安です。道のりや電車の乗りかえは入っていません。"
-                    : checking
-                      ? "Google の経路で時間を調べています…"
-                      : askable.length > 0 && checkedCount === askable.length
-                        ? `Google の経路で調べた時間です${mode === "train" ? "（今から出たとき。乗りかえと駅までの徒歩を含みます）" : mode === "car" ? "（混み具合は入っていません）" : ""}。`
-                        : checkedCount > 0
-                          ? "一部はまっすぐの距離からの目安です（Google の経路で調べられなかった区間）。"
-                          : !online
-                            ? "電波がないため、まっすぐの距離からの目安です。"
-                            : "まっすぐの距離からの目安です。"}
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span className="text-[11px] text-sub">1軒にいる時間</span>
+                  <div role="group" aria-label="1軒にいる時間" className="flex gap-1">
+                    {STAY_CHOICES.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={stay === m}
+                        onClick={() => setStay(m)}
+                        className={`min-h-[44px] min-w-[44px] rounded-full border px-2 text-[11px] transition-none [-webkit-tap-highlight-color:transparent] ${
+                          stay === m
+                            ? "border-main/30 bg-main-soft font-semibold text-main-text"
+                            : "border-line bg-surface text-sub active:bg-surface-2"
+                        }`}
+                      >
+                        {m}分
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {mode !== "auto" && (
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-sub">
+                      {liveNow ? `${formatClock(minutesOfDay(liveNow.at))}に調べました・5分ごとに調べ直します` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={refreshNow}
+                      disabled={!online || checking}
+                      className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs text-ink transition-none active:bg-surface-2 disabled:opacity-40"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      今の時間で調べ直す
+                    </button>
+                  </div>
+                )}
               </div>
-              <div role="group" aria-label="移動の手段" className="mb-2 grid grid-cols-4 gap-1 rounded-control border border-line bg-surface p-1">
+              <div
+                role="group"
+                aria-label="移動の手段"
+                className="mb-2 grid grid-cols-4 gap-1 rounded-control border border-line bg-surface p-1"
+              >
                 {MODES.map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     aria-pressed={mode === m.id}
                     onClick={() => setMode(m.id)}
-                    className={`min-h-[40px] rounded-[10px] text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
+                    className={`min-h-[44px] rounded-[10px] text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
                       mode === m.id ? "bg-main-soft font-semibold text-main-text" : "text-sub active:bg-surface-2"
                     }`}
                   >
@@ -350,20 +527,19 @@ export function RouteSheet({
                 ))}
               </div>
               <ol>
-                {route.legs.map((leg, i) => {
+                {legs.map((leg, i) => {
                   const s = leg.stop;
+                  const plan = plannedById.get(s.id);
+                  const eta = etas[i];
+                  const Icon = KIND_ICON[leg.kind];
                   return (
                     <li key={s.id}>
-                      {(i > 0 || userLocation) && (
+                      {leg.from && (
                         <p className="flex items-center gap-1.5 py-1 pl-2.5 text-[11px] text-sub">
-                          {(() => {
-                            const Icon = KIND_ICON[leg.kind];
-                            return <Icon className="h-3.5 w-3.5" />;
-                          })()}
+                          <Icon className="h-3.5 w-3.5" />
                           {i === 0 ? "今いる所から " : ""}
-                          {KIND_LABEL[leg.kind]}約{leg.minutes}分・
-                          {kmLabel(leg.meters)}
-                          {mode !== "auto" && !leg.checked && <span className="text-sub/80">（目安）</span>}
+                          {KIND_LABEL[leg.kind]}約{leg.minutes}分・{kmLabel(leg.meters)}
+                          {mode !== "auto" && !leg.checked && !checking && <span>（目安）</span>}
                         </p>
                       )}
                       <div className="flex items-center gap-2 border-b border-line py-1.5">
@@ -378,15 +554,22 @@ export function RouteSheet({
                           <span className="block truncate text-sm font-medium text-ink">
                             {s.name || "店名未設定の店舗"}
                           </span>
-                          <span className="block truncate text-[11px] text-sub">
-                            {s.address}
+                          <span className="line-clamp-2 text-[11px] text-sub">
+                            <span className="text-ink">{eta ? `${formatClock(eta.arrive)}着` : ""}</span>
+                            {plan && eta && eta.late !== null && (
+                              <span className={eta.late > 0 ? "font-semibold text-error" : "text-success"}>
+                                {eta.late > 0 ? `・${Math.ceil(eta.late)}分遅れ` : "・間に合う"}
+                              </span>
+                            )}
+                            {plan && `・予定${plan.time ? ` ${plan.time}` : ""} ${plan.purpose}`}
+                            {!plan && s.address ? `・${s.address}` : ""}
                           </span>
                         </button>
                         {s.phone && (
                           <a
                             href={`tel:${s.phone.replace(/[^\d+]/g, "")}`}
                             aria-label={`${s.name}に電話`}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub transition-none active:bg-surface-2"
+                            className={iconBtn}
                           >
                             <Phone className="h-4 w-4" />
                           </a>
@@ -396,18 +579,53 @@ export function RouteSheet({
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`${s.name}への経路（${i === 0 ? "今いる所" : "前のお店"}から）`}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub transition-none active:bg-surface-2"
+                          className={iconBtn}
                         >
                           <Navigation className="h-4 w-4" />
                         </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            // 回り終えたら、今いる所（そのお店のあたり）から残りを計算し直す
+                            setDone((prev) => [...prev, s.id]);
+                            relocate();
+                            setNow(new Date());
+                          }}
+                          aria-label={`${s.name}を回り終えた`}
+                          className="flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full border border-line px-3 text-xs text-ink transition-none active:bg-surface-2"
+                        >
+                          済
+                        </button>
                       </div>
                     </li>
                   );
                 })}
               </ol>
+              {route.finished.length > 0 && (
+                <div className="mt-3">
+                  <p className="pb-1 text-xs font-semibold text-sub">回り終えたお店</p>
+                  {route.finished.map((s) => (
+                    <div key={s.id} className="flex items-center gap-2 border-b border-line py-1.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sub">
+                        <Check className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-sub">{s.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setDone((prev) => prev.filter((x) => x !== s.id))}
+                        aria-label={`${s.name}を残りに戻す`}
+                        className="flex h-11 shrink-0 items-center gap-1 rounded-full border border-line px-3 text-xs text-sub transition-none active:bg-surface-2"
+                      >
+                        <Undo2 className="h-3.5 w-3.5" />
+                        戻す
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex flex-col gap-2 border-t border-line px-4 pt-3 sm:flex-row sm:items-center">
-              {mode === "train" && (
+              {mode === "train" && route.order.length > 0 && (
                 <p className="flex min-h-[48px] items-center text-[11px] leading-relaxed text-sub sm:flex-1">
                   電車の経路は Google マップでまとめて開けないため、お店ごとの経路のボタンで1区間ずつ開きます。
                 </p>
@@ -418,7 +636,7 @@ export function RouteSheet({
                   href={url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-control border border-main/30 bg-main-soft sm:flex-1 px-4 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-control border border-main/30 bg-main-soft px-4 text-sm font-semibold text-main-text sm:flex-1 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                 >
                   <MapPinned className="h-4 w-4" />
                   {route.urls.length > 1
@@ -429,7 +647,7 @@ export function RouteSheet({
               <button
                 type="button"
                 onClick={() => setStep("pick")}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-control border border-line bg-surface text-sm text-ink sm:w-auto sm:px-5 transition-none active:bg-surface-2"
+                className="flex min-h-[48px] w-full items-center justify-center rounded-control border border-line bg-surface text-sm text-ink transition-none active:bg-surface-2 sm:w-auto sm:px-5"
               >
                 お店を選び直す
               </button>
