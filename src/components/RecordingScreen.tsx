@@ -407,6 +407,7 @@ export function RecordingScreen({
   startNotice,
   onStartNoticeShown,
   openList,
+  openRecordId,
 }: {
   profile: UserProfile;
   /** ホームの「取材を始める」から来たとき、この店舗を選択済みにする（開始前の確認モーダルは従来どおり出る） */
@@ -419,11 +420,13 @@ export function RecordingScreen({
   onStartNoticeShown?: () => void;
   /** ホームの「取材の取り込みが残っています」から来たとき、取材一覧を開く */
   openList?: boolean;
+  /** ホームの「取り込みが残っています」で店を押して来たとき、その記録の詳しい画面を開く */
+  openRecordId?: string;
 }) {
   const [session, setSession] = useState(getInterviewSessionState);
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
-  const [selectedDetailId, setSelectedDetailId] = useState<string | null>(null);
+  const [selectedDetailId, setSelectedDetailId] = useState<string | null>(openRecordId ?? null);
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
