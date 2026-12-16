@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   RefreshCw,
   X,
@@ -43,6 +43,8 @@ import {
 import { Toast, useToast } from "./Toast";
 import { CONTACT_WAIT_DAYS, deadlineOf, deadlineText } from "../lib/taskDeadline";
 import { ImportPendingRow, useHomeInterviewTasks } from "./HomeInterviewTasks";
+import { OverdueApptRows } from "./HomeOverdueAppts";
+import { overdueAppointments } from "../lib/overdueAppts";
 import { MonthGoalCard } from "./MonthGoalCard";
 import { DeclineReasonsCard } from "./DeclineReasonsCard";
 import { FollowUpList, RenewalList, useRenewalAlerts, useVisitFollowUps } from "./HomeFollowUps";
@@ -96,6 +98,7 @@ export function TodayScreen({
   profile,
   onNavigateTab,
   onOpenImportList,
+  onOpenStoreStatus,
   onOpenImportRecord,
   animateCards = true,
   onStartInterview,
@@ -104,6 +107,8 @@ export function TodayScreen({
   onNavigateTab: (tab: AppTab) => void;
   /** 「取材の取り込みが残っています」：取材タブの一覧を開く */
   onOpenImportList?: () => void;
+  /** 「結果が入っていないアポ」の店を押したとき、顧客タブでその店の結果を入れる画面を開く */
+  onOpenStoreStatus?: (storeId: string) => void;
   /** 「取り込みが残っています」の店を押したとき、その記録を取材タブで開く */
   onOpenImportRecord?: (recordId: string) => void;
   animateCards?: boolean;
@@ -126,6 +131,9 @@ export function TodayScreen({
   const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
   const followUps = useVisitFollowUps(profile.uid);
   const renewals = useRenewalAlerts(profile.uid, storesCache);
+  // アポの日を過ぎて結果が入っていない店（昨日より前のアポ獲得のまま）
+  const overdueAppts = useMemo(() => overdueAppointments(storesCache, todayStr), [storesCache, todayStr]);
+  const [showAllOverdue, setShowAllOverdue] = useState(false);
   const [scheduledInterviews, setScheduledInterviews] = useState<ScheduledInterviewStore[]>([]);
   const interviewTasks = useHomeInterviewTasks(profile.uid);
 
@@ -498,6 +506,12 @@ export function TodayScreen({
       right={<span className="text-xs font-medium text-sub">{isTodaySelected ? `残り${interviewTasks.openCount}` : "今日の状態"}</span>}
     >
       {interviewTasks.error && <p className="mt-2 text-xs font-medium text-error-text">{interviewTasks.error}</p>}
+      <OverdueApptRows
+        items={overdueAppts}
+        showAll={showAllOverdue}
+        onToggleAll={() => setShowAllOverdue((v) => !v)}
+        onOpen={(storeId) => (onOpenStoreStatus ? onOpenStoreStatus(storeId) : onNavigateTab("customers"))}
+      />
       <ImportPendingRow
         items={interviewTasks.importPendingItems}
         onOpen={() => (onOpenImportList ? onOpenImportList() : onNavigateTab("recording"))}
