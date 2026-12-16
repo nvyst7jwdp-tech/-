@@ -42,6 +42,7 @@ import {
 import { Toast, useToast } from "./Toast";
 import { CONTACT_WAIT_DAYS, deadlineOf, deadlineText } from "../lib/taskDeadline";
 import { useHomeInterviewTasks } from "./HomeInterviewTasks";
+import { FollowUpList, useVisitFollowUps } from "./HomeFollowUps";
 import {
   HomeCard,
   HomeDayView,
@@ -116,6 +117,7 @@ export function TodayScreen({
   const [storesCache, setStoresCache] = useState<StoreRecord[]>([]);
   const [scheduledInterviews, setScheduledInterviews] = useState<ScheduledInterviewStore[]>([]);
   const interviewTasks = useHomeInterviewTasks(profile.uid);
+  const followUps = useVisitFollowUps(profile.uid);
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [selectedScheduleDetail, setSelectedScheduleDetail] = useState<{ storeName: string; storeId?: string } | null>(null);
   // 遅れバッジ用に1分ごとに時刻を更新する（時刻経過だけでは今の予定を外さない）
@@ -541,6 +543,9 @@ export function TodayScreen({
           {showAllTasks ? "閉じる" : `ほか ${groups.length - 3}店のタスクを見る`}
           <ChevronDown className={`h-4 w-4 ${showAllTasks ? "rotate-180" : ""}`} />
         </button>
+      )}
+      {isTodaySelected && (
+        <FollowUpList items={followUps.items} onDone={followUps.markDone} onOpenCustomers={() => onNavigateTab("customers")} />
       )}
       {withFollowUps && data.upcomingFollowUps.length > 0 && (
         <div className="mt-3">
