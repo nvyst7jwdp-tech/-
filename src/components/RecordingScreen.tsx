@@ -103,6 +103,7 @@ import {
   searchMultiSourceStoreCandidates,
   type ExternalStoreCandidate,
 } from "../services/placesService";
+import { timeLabel } from "../lib/scheduleMerge";
 import {
   beginInterviewSessionState,
   BLOCKED_START_ACTIVE_MESSAGE,
@@ -710,6 +711,11 @@ export function RecordingScreen({
       dedupedStoreList.items.filter((s) => scheduledIdSet.has(s.id) && matchesStoreSearch(s)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dedupedStoreList, scheduledIdSet, searchLower]
+  );
+  // 「予定◯件」と「取材予定」のタブは同じ数（重なりをまとめた取材予定の件数。検索ではしぼらない）
+  const scheduledCount = useMemo(
+    () => dedupedStoreList.items.filter((s) => scheduledIdSet.has(s.id)).length,
+    [dedupedStoreList, scheduledIdSet]
   );
   const filteredOtherCustomers = useMemo(
     () =>
@@ -2704,7 +2710,7 @@ export function RecordingScreen({
                 </span>
               )}
               <span className="text-xs font-medium tabular-nums text-ink">
-                {st.appointmentDate || "日付未定"} {st.appointmentTime || ""}
+                {st.appointmentDate || "日付未定"} {timeLabel(st.appointmentTime)}
               </span>
             </div>
             {st.interviewerName && (
@@ -2750,7 +2756,7 @@ export function RecordingScreen({
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-ink">取材</h1>
         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-sub">
-          予定 {scheduledStores.length}件
+          予定 {scheduledCount}件
         </span>
       </div>
 
@@ -2990,7 +2996,7 @@ export function RecordingScreen({
                 }`}
               />
               {([
-                { id: "scheduled", label: "取材予定", count: null },
+                { id: "scheduled", label: "取材予定", count: scheduledCount },
                 { id: "records", label: "取材一覧", count: filteredRecordings.length },
               ] as const).map((t) => (
                 <button
