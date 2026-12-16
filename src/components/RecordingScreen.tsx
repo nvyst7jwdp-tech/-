@@ -46,6 +46,8 @@ import {
   MapPin,
 } from "lucide-react";
 import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { isFollowUpOverdue, to100 } from "../lib/score100";
+import { canFixRecordStore, isStoreMissing } from "../lib/recordStore";
 import type { UserProfile } from "../types/gurupo";
 import {
   computeFallbackScoreCard,
@@ -53,6 +55,7 @@ import {
   fetchScheduledInterviews,
   getLocalTodayYmd,
   getLocalNowHm,
+  setRecordingStore,
   subscribeRecordings,
   updateRecordingTasks,
   type InterviewOutcome,
@@ -416,8 +419,8 @@ function ScoreRing({ score, max, size = 48 }: { score: number; max: number; size
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-sm font-semibold tabular-nums text-ink">{score}</span>
-        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/{max}</span>
+        <span className="text-sm font-semibold tabular-nums text-ink">{to100(score, max)}</span>
+        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-sub">/100</span>
       </span>
     </span>
   );
@@ -465,6 +468,9 @@ export function RecordingScreen({
   const [recordings, setRecordings] = useState<RecordingRecord[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(openRecordId ?? null);
+  // 店舗未設定の記録で選び直す店（詳しい画面だけで使う）
+  const [fixStoreId, setFixStoreId] = useState("");
+  const [fixingStore, setFixingStore] = useState(false);
   const [manusImportOpen, setManusImportOpen] = useState(false);
   // 取材を完了して保存したあと、ボイスメモの録音を止めたと確かめるまで出す案内（iPhone / iPad のみ）
   const [stopPromptOpen, setStopPromptOpen] = useState(false);
@@ -1739,6 +1745,68 @@ export function RecordingScreen({
             )}
           </div>
 
+          {isStoreMissing(selectedDetail) && (
+            <div className="mt-3 space-y-2 rounded-control bg-error-soft p-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-error-text">
+                <Store className="h-4 w-4" />
+                店舗未設定
+              </p>
+              {canFixRecordStore(selectedDetail, profile) ? (
+                <>
+                  <p className="text-xs font-medium text-error-text">
+                    この記録には店が入っていません。取材した店を選ぶと、この記録に店を付けます（まとめや文字起こしは変えません）。
+                  </p>
+                  <label htmlFor="fix-record-store" className="sr-only">取材した店舗</label>
+                  <select
+                    id="fix-record-store"
+                    value={fixStoreId}
+                    onChange={(e) => setFixStoreId(e.target.value)}
+                    className="min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="">店舗を選んでください</option>
+                    {scheduledStores.length > 0 && (
+                      <optgroup label="取材の予定">
+                        {scheduledStores.map((st) => (
+                          <option key={st.id} value={st.id}>{st.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {otherCustomerStores.length > 0 && (
+                      <optgroup label="ほかの顧客">
+                        {otherCustomerStores.map((st) => (
+                          <option key={st.id} value={st.id}>{st.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!fixStoreId || fixingStore}
+                    onClick={async () => {
+                      const picked = [...scheduledStores, ...otherCustomerStores].find((st) => st.id === fixStoreId);
+                      if (!picked) return;
+                      setFixingStore(true);
+                      try {
+                        await setRecordingStore({ id: selectedDetail.id, title: selectedDetail.title }, { id: picked.id, name: picked.name });
+                        setFixStoreId("");
+                        showAppToast(`この記録を「${picked.name}」の取材にしました`);
+                      } catch (err) {
+                        setLocalError(err instanceof Error ? err.message : "店を付けられませんでした。");
+                      } finally {
+                        setFixingStore(false);
+                      }
+                    }}
+                    className="min-h-[44px] w-full rounded-control bg-main text-sm font-semibold text-white disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                  >
+                    {fixingStore ? "保存しています…" : "この店の取材にする"}
+                  </button>
+                </>
+              ) : (
+                <p className="text-xs font-medium text-error-text">記録した人かリーダーが、店を選び直せます。</p>
+              )}
+            </div>
+          )}
+
           {selectedDetail.analysisSource !== "manus" && selectedDetail.ownerUid === profile.uid && selectedDetail.storeName ? (
             <button
               type="button"
@@ -1755,9 +1823,16 @@ export function RecordingScreen({
           ) : null}
 
           {selectedDetail.outcome === "再対応" && selectedDetail.followUpDate && (
-            <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
-              再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
-            </p>
+            isFollowUpOverdue(selectedDetail, getLocalTodayYmd()) ? (
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 rounded-control bg-error-soft px-3 py-1.5 text-xs font-semibold text-error-text">
+                <span className="rounded-badge bg-surface px-1.5 py-0.5 text-[12px]">期限切れ</span>
+                再対応の日を過ぎています：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
+              </p>
+            ) : (
+              <p className="mt-2 rounded-control bg-warning-soft px-3 py-1.5 text-xs font-semibold text-warning-text">
+                再対応予定：{selectedDetail.followUpDate} {selectedDetail.followUpTime || ""}
+              </p>
+            )
           )}
 
           {(selectedDetail.audioUrl || localAudioUrl) && (
@@ -1902,8 +1977,8 @@ export function RecordingScreen({
                       </p>
                     )}
                     <p className="mt-1 flex items-baseline gap-1 tabular-nums text-ink">
-                      <span className="text-4xl font-bold leading-none">{score.totalScore}</span>
-                      <span className="text-sm font-medium text-sub">/ {score.maxScore}点</span>
+                      <span className="text-4xl font-bold leading-none">{to100(score.totalScore, score.maxScore)}</span>
+                      <span className="text-sm font-medium text-sub">/ 100点</span>
                     </p>
                     <div className="mt-2 h-2 w-40 max-w-full overflow-hidden rounded-full bg-surface-2">
                       <div
@@ -1911,7 +1986,11 @@ export function RecordingScreen({
                         style={{ width: `${scorePercent(score)}%` }}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">達成率 {scorePercent(score)}%</p>
+                    {score.maxScore !== 100 && (
+                      <p className="mt-1 text-[11px] font-medium tabular-nums text-sub">
+                        100点満点に直した点（採点の元の点 {score.totalScore}/{score.maxScore}）
+                      </p>
+                    )}
                   </div>
                   <span
                     className={`flex h-12 w-12 items-center justify-center rounded-card border text-lg font-bold ${
@@ -3207,7 +3286,7 @@ export function RecordingScreen({
         <div className="grid grid-cols-3 gap-2.5">
           {[
             { label: "取材件数", value: loadingList ? "—" : `${kpiRecordings.length}`, unit: loadingList ? "" : "件", Icon: Mic, tone: "bg-appo-soft text-appo-text" },
-            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "点", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
+            { label: "平均スコア", value: loadingList || kpiAverageScore === null ? "—" : `${kpiAverageScore}`, unit: loadingList || kpiAverageScore === null ? "" : "/100", Icon: ThumbsUp, tone: "bg-contract-soft text-contract-text" },
             { label: "残りタスク", value: loadingList ? "—" : `${kpiOpenTasks}`, unit: loadingList ? "" : "件", Icon: ListChecks, tone: "bg-warning-soft text-warning-text" },
           ].map((k, ki) => (
             <div
@@ -3285,6 +3364,7 @@ export function RecordingScreen({
               const doneCount = listTasks.filter((t) => t.done).length;
               const isUploadingTemp = rec.status === "uploading";
               const listScore = rec.scoreCard ?? null;
+              const todayYmdForList = getLocalTodayYmd();
               const look = rec.outcome ? OUTCOME_LOOK[rec.outcome] : null;
               const StatusIcon = look ? look.Icon : Mic;
               return (
@@ -3309,6 +3389,9 @@ export function RecordingScreen({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{rec.title}</p>
+                      {isStoreMissing(rec) && (
+                        <span className="mt-1 inline-flex rounded-badge bg-error-soft px-1.5 py-0.5 text-[12px] font-semibold text-error-text">店舗未設定</span>
+                      )}
                       <p className="mt-0.5 text-xs font-medium text-sub">
                         {formatDateTimeJa(rec.recordedAt)}・{rec.ownerName}
                       </p>
@@ -3319,7 +3402,7 @@ export function RecordingScreen({
                       )}
                     </div>
                     {listScore && (
-                      <span aria-label={`${listScore.totalScore}/${listScore.maxScore}点`}>
+                      <span aria-label={`${to100(listScore.totalScore, listScore.maxScore)}/100点`}>
                         <ScoreRing score={listScore.totalScore} max={listScore.maxScore} />
                       </span>
                     )}
@@ -3347,9 +3430,15 @@ export function RecordingScreen({
                       <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-[12px] font-semibold text-warning-text">取り込み前</span>
                     )}
                     {rec.outcome === "再対応" && rec.followUpDate && (
-                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
-                        再対応：{rec.followUpDate}
-                      </span>
+                      isFollowUpOverdue(rec, todayYmdForList) ? (
+                        <span className="rounded-badge bg-error-soft px-2 py-0.5 text-[12px] font-semibold text-error-text">
+                          期限切れ：{rec.followUpDate}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-text">
+                          再対応：{rec.followUpDate}
+                        </span>
+                      )
                     )}
                   </div>
                   {listTasks.length > 0 && (
