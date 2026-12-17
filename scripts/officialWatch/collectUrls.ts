@@ -8,6 +8,9 @@ import { TRAINING_MATERIALS } from "../../src/data/trainingMaterials.ts";
 import { SERVICE_TOPICS } from "../../src/data/trainingServices.ts";
 import { SERVICE_DEEP } from "../../src/data/trainingServiceDeep.ts";
 import { SERVICE_ITEMS } from "../../src/data/trainingServiceItems.ts";
+import { ELEC_CONFIG } from "../../src/data/simElectricTariffs.ts";
+import { PRODUCT_MASTER } from "../../src/data/productMaster.ts";
+import { staleChecked, staleFuelMonths } from "./simFresh.ts";
 
 type Entry = { url: string; labels: string[]; products: string[] };
 
@@ -56,7 +59,42 @@ for (const f of factFiles) {
   for (const m of src.matchAll(/label:\s*"([^"]*)",\s*url:\s*"(https:[^"]+)"/g)) add(m[2], m[1], id);
 }
 
+// 試算の出典（電気の料金表と、電気以外の商材ごとの試算）。金額は毎日は直していないので、ページの変わり目と古さを見張る
+const simChecked: { owner: string; label: string; checkedDate: string }[] = [];
+names.set("sim-electric", "試算：電気");
+for (const s of ELEC_CONFIG.sources) {
+  add(s.url, s.label, "sim-electric");
+  simChecked.push({ owner: "試算：電気", label: s.label, checkedDate: s.checkedDate });
+}
+const simDir = `${process.cwd()}/src/data/simModels/`;
+let simFiles: string[] = [];
+try {
+  simFiles = readdirSync(simDir).filter((f) => f.endsWith(".ts"));
+} catch {
+  simFiles = [];
+}
+for (const f of simFiles) {
+  const productId = f.replace(/\.ts$/, "");
+  const owner = `試算：${PRODUCT_MASTER.find((p) => p.id === productId)?.name ?? productId}`;
+  names.set(`sim-${productId}`, owner);
+  const src = readFileSync(simDir + f, "utf8");
+  // 確認日は D などの定数で書いてある商材もあるので、そのファイルの日付の定数も読む
+  const consts = new Map([...src.matchAll(/const\s+(\w+)\s*=\s*"(\d{4}-\d{2}-\d{2})"/g)].map((m) => [m[1], m[2]]));
+  for (const m of src.matchAll(/label:\s*"([^"]*)",\s*url:\s*"(https:[^"]+)"(?:,\s*checkedDate:\s*(?:"([^"]*)"|(\w+)))?/g)) {
+    add(m[2], m[1], `sim-${productId}`);
+    simChecked.push({ owner, label: m[1], checkedDate: m[3] ?? consts.get(m[4] ?? "") ?? "" });
+  }
+}
+
 const list = [...byUrl.values()].sort((a, b) => a.url.localeCompare(b.url));
 const out = process.argv[2] ?? "official-urls.json";
 writeFileSync(out, JSON.stringify(list, null, 1));
 console.log(`公式の出典 ${list.length} ページ → ${out}`);
+
+// 試算の金額の古さ（2つめの引数があるときだけ書く）
+const staleOut = process.argv[3];
+if (staleOut) {
+  const stale = [...staleFuelMonths(ELEC_CONFIG), ...staleChecked(simChecked)];
+  writeFileSync(staleOut, JSON.stringify(stale, null, 1));
+  console.log(`試算の金額の古いもの ${stale.length} 件 → ${staleOut}`);
+}

@@ -243,5 +243,21 @@ ok(fuelMonthKey("") === null, "空は読めない");
   ok(fuelMonthWarning(cur, res([part("電灯", undefined)])) === null, "調整額を含めないときは注意なし");
 }
 
+// 公式の料金シミュレーションと同じ額になるか（ずれの見張り）。
+// アルカナエナジーの公式の料金シミュレーション（https://arcana-energy.co.jp/estimate、2026-12-17 に確認）：
+// 個人・アルカナおうちでんき・400kWh の「最新 2027年1月」の税込は 九州 17,180円・北海道 19,824円。
+// 公式の額は国の値引き（1.0円/kWh）を引いたあとなので、国の値引きを含めて比べる。単価を直したらここも公式で確かめ直す。
+{
+  const arcana = ELEC_CONFIG.offerings.find((o) => o.id === "arcana");
+  ok(!!arcana, "アルカナがある");
+  if (arcana) {
+    for (const [area, yen] of [["kyushu", 17180], ["hokkaido", 19824]] as const) {
+      const cond = { area, lightKwh: 400, lightKva: 6, powerKw: 0, powerKwh: 0, season: "other", fuel: true, national: true } as const;
+      const r = calcOffering(ELEC_CONFIG, arcana, defaultCurrent(ELEC_CONFIG, area, 6), cond);
+      ok(r.monthly === yen, `アルカナの公式の試算と同じ額：${area} ${r.monthly} = ${yen}`);
+    }
+  }
+}
+
 console.log(`simElectric: ${passed} OK、${failed} NG`);
 if (failed > 0) process.exit(1);

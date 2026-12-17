@@ -1,7 +1,8 @@
 // 公式ページの見張り：研修資料の出典ページを開き、金額・率・日付などの数字が入った文を前回と比べる。
-// 使い方: node scripts/officialWatch/watch.mjs <urls.json> <state.json> <report.md>
+// 使い方: node scripts/officialWatch/watch.mjs <urls.json> <state.json> <report.md> [<sim-stale.json>]
 //   state.json … 前回の中身（無ければ今回を基準として保存するだけ）
 //   report.md  … 変わったページ・開けなかったページの報告（何も無ければ作らない）
+//   sim-stale.json … 試算の金額で古くなっているもの（collectUrls.ts が作る。中身が変わった日と、そのあと7日ごとに知らせる）
 // 秘密の値は使わない。ページを読むだけで、どこにも書き込まない。
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -76,8 +77,19 @@ async function fetchPage(url) {
   }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 試算の古いものを今日知らせるか。中身が前と変わった日と、前に知らせてから7日たった日だけ */
+export function simStaleToReport(items, prevSim, now = Date.now()) {
+  const sig = createHash("sha256").update(JSON.stringify(items)).digest("hex").slice(0, 16);
+  if (items.length === 0) return { report: false, state: { sig, reportedAt: null } };
+  const last = prevSim?.reportedAt ? Date.parse(prevSim.reportedAt) : NaN;
+  const report = prevSim?.sig !== sig || !Number.isFinite(last) || now - last >= 7 * DAY_MS - 60 * 60 * 1000;
+  return { report, state: { sig, reportedAt: report ? new Date(now).toISOString() : prevSim.reportedAt } };
+}
+
 async function main() {
-  const [, , urlsPath, statePath, reportPath] = process.argv;
+  const [, , urlsPath, statePath, reportPath, simStalePath] = process.argv;
   const urls = JSON.parse(readFileSync(urlsPath, "utf8"));
   const prev = existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : null;
   const prevPages = prev?.pages ?? {};
@@ -124,25 +136,44 @@ async function main() {
   });
 
   const okCount = results.filter((r) => r.ok).length;
-  writeFileSync(statePath, JSON.stringify({ checkedAt: new Date().toISOString(), pages }));
+  const simItems = simStalePath && existsSync(simStalePath) ? JSON.parse(readFileSync(simStalePath, "utf8")) : [];
+  const sim = simStaleToReport(simItems, prev?.simStale);
+  writeFileSync(statePath, JSON.stringify({ checkedAt: new Date().toISOString(), pages, simStale: sim.state }));
   console.log(`見張り：${urls.length} ページ（開けた ${okCount}）・変わった ${changed.length}・開けない ${failed.length}`);
 
   if (!prev) {
     writeFileSync(
       reportPath,
-      `公式ページの見張りを始めました。研修資料の出典 ${urls.length} ページのうち ${okCount} ページの中身（金額・率・期間などの数字が入った文）を基準として覚えました。明日から、変わったページだけをここに書きます。\n`
+      `公式ページの見張りを始めました。研修資料と試算の出典 ${urls.length} ページのうち ${okCount} ページの中身（金額・率・期間などの数字が入った文）を基準として覚えました。明日から、変わったページだけをここに書きます。\n`
     );
     return;
   }
-  if (changed.length === 0 && failed.length === 0) return;
+  if (changed.length === 0 && failed.length === 0 && !sim.report) return;
 
   const cap = (arr, n) => (arr.length > n ? [...arr.slice(0, n), `…ほか ${arr.length - n} 行`] : arr);
   const md = [];
   md.push(`## ${new Date().toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })} の見張り`);
   md.push("");
-  md.push(`研修資料の出典 ${urls.length} ページを確かめました（開けた ${okCount}）。`);
+  md.push(`研修資料と試算の出典 ${urls.length} ページを確かめました（開けた ${okCount}）。`);
   md.push("変わったページは、研修資料の数字と食い違っていないかを公式ページで確かめてください。資料を直すときは、確かめた日（checkedDate）も新しくします。");
   md.push("");
+  if (sim.report) {
+    const months = simItems.filter((x) => x.kind === "month");
+    const checked = simItems.filter((x) => x.kind === "checked");
+    md.push(`### 試算の金額で古くなっているもの（${simItems.length}）`);
+    md.push("試算の料金表は毎日は直していません。公式ページで最新の単価・月を確かめ、`src/data/simElectricTariffs.ts`（電気）や `src/data/simModels/`（電気以外）の金額と確認日（checkedDate）を直してください。公式にまだ新しい月が出ていないときは、そのままで構いません（画面のカードに「調整額の月が今の契約とちがいます」が出ます）。");
+    if (months.length) {
+      md.push("");
+      md.push("調整額の月が今の月より前のもの：");
+      for (const x of months) md.push(`- ${x.text}`);
+    }
+    if (checked.length) {
+      md.push("");
+      md.push("確認日が古い出典：");
+      for (const x of cap(checked.map((c) => c.text), 40)) md.push(`- ${x}`);
+    }
+    md.push("");
+  }
   if (changed.length) {
     md.push(`### 中身が変わったページ（${changed.length}）`);
     for (const c of changed) {
