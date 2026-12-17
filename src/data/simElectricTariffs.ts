@@ -1,6 +1,6 @@
 // 電気の試算の単価（1つの設定ファイル）。すべて税込・公式で確かめた額で、出典（URL・確認日）つき。
 // 今の契約（大手電力の規制料金）と電気の商材を同じ形で持つ。形は ./simElectricTypes.ts。
-// 単価を直すときは、公式で確かめてから金額と出典の確認日（checkedDate）を直す。確認日から60日たつと画面に注意が出る。
+// 単価を直すときは、公式で確かめてから金額と出典の確認日（checkedDate）を直す。確認日から90日たつと画面に注意が出る（src/lib/priceStaleness.ts）。調整額の月が古くなると毎日の公式ページの見張りが知らせる。
 import type { ElecConfig } from "./simElectricTypes";
 
 export const ELEC_CONFIG: ElecConfig = {

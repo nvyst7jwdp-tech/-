@@ -1,7 +1,8 @@
 name: 公式ページの見張り
 
-# 研修資料の出典（公式ページ）を毎日開き、金額・率・期間などの数字が入った文が変わったら
-# Issue「公式ページの見張り」にコメントで知らせる。
+# 研修資料と試算の出典（公式ページ）を毎日開き、金額・率・期間などの数字が入った文が変わったら
+# Issue「公式ページの見張り」にコメントで知らせる。試算の金額は毎日は直していないので、
+# 電気の調整額の月が今の月より前のものと、確認日が古い出典も知らせる（scripts/officialWatch/simFresh.ts）。
 # ページを読むだけ。本番へのデプロイ・main への書き込み・秘密の値の追加はしない（使うのは GITHUB_TOKEN だけ）。
 
 on:
@@ -35,7 +36,7 @@ jobs:
       - name: 出典の URL を集める
         run: |
           npx esbuild scripts/officialWatch/collectUrls.ts --bundle --platform=node --format=esm --outfile=.watch/collect.mjs --log-level=warning
-          node .watch/collect.mjs .watch/urls.json
+          node .watch/collect.mjs .watch/urls.json .watch/sim-stale.json
 
       - name: 前回の中身を読み込む
         uses: actions/cache/restore@v4
@@ -45,7 +46,7 @@ jobs:
           restore-keys: official-watch-
 
       - name: 公式ページを開いて比べる
-        run: node scripts/officialWatch/watch.mjs .watch/urls.json .watch/state.json .watch/report.md
+        run: node scripts/officialWatch/watch.mjs .watch/urls.json .watch/state.json .watch/report.md .watch/sim-stale.json
 
       - name: 今回の中身を保存する
         if: always()
