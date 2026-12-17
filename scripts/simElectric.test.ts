@@ -259,5 +259,27 @@ ok(fuelMonthKey("") === null, "空は読めない");
   }
 }
 
+// ドコモでんきの公式の料金シミュレーション（https://denki.docomo.ne.jp/plan/simulator-simple/、ENECHANGE の計算。2026-12-17 に確認）：
+// 九州・九州電力 従量電灯B 40A の1月の推計 458.984375kWh で、九州電力は基本料金 1,766.76円・電力量料金 10,788.44922円・
+// 燃料費等調整額 890.42969円（1.94円/kWh）・再エネ賦課金 1,918円、合計 15,363円。ドコモでんき Mプランも基本料金・電力量料金は同じ。
+// 公式の試算の燃料費等調整額は 2026年12月分（2.84円/kWh）で、2027年1月検針分からの電力市場連動単価が入っていないため、
+// 調整額だけは比べない（アプリは公式の単価表の2027年1月検針分を使う）。
+{
+  const kwh = 458.984375;
+  const cond = { area: "kyushu", lightKwh: kwh, lightKva: 4, powerKw: 0, powerKwh: 0, season: "other", fuel: true, national: false } as const;
+  const sel = defaultCurrent(ELEC_CONFIG, "kyushu", 4);
+  const cur = calcCurrent(ELEC_CONFIG, sel, cond, 0);
+  ok(cur.monthly === 15363, `九州電力 従量電灯B がドコモでんきの公式の試算と同じ額：${cur.monthly} = 15363`);
+  const docomo = ELEC_CONFIG.offerings.find((o) => o.id === "docomo");
+  ok(!!docomo, "ドコモでんきがある");
+  if (docomo) {
+    const rows = calcOffering(ELEC_CONFIG, docomo, sel, cond).parts.flatMap((p) => p.rows);
+    const sum = (g: string) => rows.filter((x) => x.group === g).reduce((s, x) => s + x.yen, 0);
+    ok(Math.abs(sum("基本料金") - 1766.76) < 0.01, `ドコモでんき Mプランの基本料金が公式の試算と同じ：${sum("基本料金")}`);
+    ok(Math.abs(sum("電力量料金") - 10788.44922) < 0.01, `ドコモでんき Mプランの電力量料金が公式の試算と同じ：${sum("電力量料金")}`);
+    ok(sum("再エネ賦課金") === 1918, `再エネ賦課金は1円未満を切り捨てる：${sum("再エネ賦課金")}`);
+  }
+}
+
 console.log(`simElectric: ${passed} OK、${failed} NG`);
 if (failed > 0) process.exit(1);
