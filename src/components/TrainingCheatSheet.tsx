@@ -15,6 +15,7 @@ export function TrainingCheatSheet({
   uid,
   onClose,
   onLearnMore,
+  inTraining,
 }: {
   productId: string;
   /** 渡すと「最近見た商材」に記録する */
@@ -22,6 +23,8 @@ export function TrainingCheatSheet({
   onClose: () => void;
   /** 「詳しく学ぶ」：その商材の10章を開く。無ければボタンを出さない */
   onLearnMore?: () => void;
+  /** 研修タブから開くときだけ、研修と同じ色にする */
+  inTraining?: boolean;
 }) {
   const canSim = hasSim(productId);
   const sheet = useMemo(() => getFieldSheet(productId), [productId]);
@@ -49,7 +52,7 @@ export function TrainingCheatSheet({
         role="dialog"
         aria-modal="true"
         aria-label={`${sheet.productName} カンペ`}
-        className="fixed inset-0 z-50 flex flex-col bg-canvas"
+        className={`fixed inset-0 z-50 flex flex-col bg-canvas ${inTraining ? "tr-theme" : ""}`}
       >
         {/* 上：戻る・商材名・料金確認日 */}
         <div className="shrink-0 border-b border-line bg-surface px-2 pb-2 pt-[max(env(safe-area-inset-top),8px)]">

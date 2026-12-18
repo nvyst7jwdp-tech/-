@@ -35,10 +35,11 @@ export function QDecor({ tone, icon: Icon }: { tone: QTone; icon?: LucideIcon })
   const t = Q_TONE[tone];
   return (
     <>
-      <span aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-20 bg-linear-to-b to-transparent ${t.tint}`} />
+      <span aria-hidden="true" data-qdecor="" className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-20 bg-linear-to-b to-transparent ${t.tint}`} />
       {Icon && (
         <Icon
           aria-hidden="true"
+          data-qdecor=""
           strokeWidth={1.6}
           className={`pointer-events-none absolute -right-4 -bottom-8 -z-10 h-32 w-32 ${t.mark}`}
         />
