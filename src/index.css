@@ -5,6 +5,16 @@
      地は明るいベージュ、カードは生成り。主な色は落ち着いたオレンジ、差し色はくすんだ紫。目印に青・緑・金を控えめに使う。
      白文字を載せる塗りは main / accent / 状態色の「塗り」だけ。文字色は *-text を使う（すべて AA 4.5:1 以上）。 */
   --color-canvas: #F6F2EC;
+  /* 試算タブだけの色（利用者が画像で決めた形）。ほかのタブでは使わない */
+  --color-sim-accent: #5ECDB0;
+  --color-sim-accent-soft: #D7F3EA;
+  --color-sim-seg: #EFEBE1;
+  --color-sim-down: #178F70;
+  --color-sim-up: #E5483A;
+  --color-sim-bg: #FFFFFF;
+  --color-sim-ink: #222222;
+  --color-sim-sub: #757575;
+  --color-sim-line: #EDEDED;
   --color-surface: #FFFDF9;
   --color-surface-2: #EFE8DE;
   --color-line: #E8E0D5;
@@ -846,7 +856,35 @@ details[open] > .sd-notes {
   animation: gurupoRingDraw 300ms ease-out backwards;
 }
 
+/* 試算タブ：グラフの線が左から描かれる（stroke-dashoffset）・塗りと中身は濃さだけ・ドーナツの帯が伸びる（stroke-dasharray）。transform は使わない */
+@keyframes gurupoSimLine {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.gurupo-sim-line {
+  stroke-dasharray: 1;
+  animation: gurupoSimLine 260ms ease-out backwards;
+}
+@keyframes gurupoSimFade {
+  from {
+    opacity: 0;
+  }
+}
+.gurupo-sim-fade {
+  animation: gurupoSimFade 150ms ease-out backwards;
+}
+.gurupo-sim-arc {
+  transition: stroke-dasharray 300ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .gurupo-sim-line,
+  .gurupo-sim-fade,
+  .gurupo-sim-arc,
   .gurupo-brand-band,
   .gurupo-photo-reveal,
   .gurupo-line-grow,
