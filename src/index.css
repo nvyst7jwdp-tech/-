@@ -881,6 +881,70 @@ details[open] > .sd-notes {
   transition: stroke-dasharray 300ms ease-out;
 }
 
+/* 試算の条件のつまみ（スライダー）。線は6px・つまみは30pxの白い丸。押せる高さは44px。縦のスクロールは止めない */
+.gurupo-sim-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.gurupo-sim-range:focus {
+  outline: none;
+}
+.gurupo-sim-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-sim-accent) calc(15px + (100% - 30px) * var(--f, 0)),
+    var(--color-sim-line) calc(15px + (100% - 30px) * var(--f, 0))
+  );
+}
+.gurupo-sim-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  margin-top: -12px;
+  border: 2px solid var(--color-sim-accent);
+  border-radius: 50%;
+  background: var(--color-sim-bg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+}
+.gurupo-sim-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-sim-line);
+}
+.gurupo-sim-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-sim-accent);
+}
+.gurupo-sim-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-sim-accent);
+  border-radius: 50%;
+  background: var(--color-sim-bg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+}
+.gurupo-sim-range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-sim-ink);
+  outline-offset: 2px;
+}
+.gurupo-sim-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-sim-ink);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gurupo-sim-line,
   .gurupo-sim-fade,

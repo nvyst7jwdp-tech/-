@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PRODUCT_MASTER } from "../data/productMaster";
 import { categoryOf, SIM_CATEGORIES, SIM_CATEGORY_GROUPS, SIM_CATEGORY_PRODUCT_IDS } from "../data/simCategories";
 import SimElectric, { ELEC_DEFAULT, type ElecState } from "./SimElectric";
@@ -31,7 +31,7 @@ function load(): Saved {
 
 /**
  * シミュレーションタブ「今の料金と比べる」：種類の切り替えの下に、期間の札・変えたときの額・グラフ・商材の行・
- * 内訳のドーナツ・条件の行（押すと下から入力）を並べる（SimDashboard。利用者が画像で決めた形）。
+ * くらべる商材のカード・条件（つまみ・行・スイッチ）・内訳のドーナツを並べる（SimDashboard。利用者が画像で決めた形）。
  * 入れた条件は種類を切り替えても消えない（端末の今のタブの間だけ覚える）。
  */
 export default function SimScreen({ openRequest }: { openRequest?: { id: string; n: number } | null }) {
@@ -47,13 +47,27 @@ export default function SimScreen({ openRequest }: { openRequest?: { id: string;
       setFocusId(openRequest.id);
     }
   }, [openRequest, handled]);
-  useEffect(() => {
+  // つまみを動かしている間は毎回は書かず、指を離して少ししてから今までと同じ場所へ保存する（画面を離れるときはすぐ）
+  const latest = useRef(saved);
+  latest.current = saved;
+  const write = useRef(() => {
     try {
-      sessionStorage.setItem(STORE_KEY, JSON.stringify(saved));
+      sessionStorage.setItem(STORE_KEY, JSON.stringify(latest.current));
     } catch {
       /* 保存できなくても試算はできる */
     }
-  }, [saved]);
+  }).current;
+  useEffect(() => {
+    const id = window.setTimeout(write, 250);
+    return () => window.clearTimeout(id);
+  }, [saved, write]);
+  useEffect(() => {
+    window.addEventListener("pagehide", write);
+    return () => {
+      window.removeEventListener("pagehide", write);
+      write();
+    };
+  }, [write]);
 
   const cat = SIM_CATEGORIES.find((c) => c.id === saved.cat) ?? SIM_CATEGORIES[0];
   const notAvailable = useMemo(() => PRODUCT_MASTER.filter((p) => !SIM_CATEGORY_PRODUCT_IDS.includes(p.id)), []);

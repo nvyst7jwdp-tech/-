@@ -82,7 +82,7 @@ function GenericBody({
     return {
       key: m.productId,
       name: nameOf(m.productId),
-      sub: m.plans.length > 1 ? undefined : plan.name,
+      sub: plan.name,
       monthly: r.monthly,
       diff,
       initial: r.initialTotal,
@@ -194,8 +194,10 @@ function GenericBody({
     warnings: current > 0 ? [] : ["条件の「" + first.currentLabel + "」に今の料金を入れてください"],
   };
 
+  // 今の料金（金額）は範囲が決まっていないので今までの入力欄のまま。数の条件は料金データの範囲（最小・最大・刻み）でつまみにする
   const conditions: CondRow[] = [
     {
+      kind: "field",
       key: "current",
       label: first.currentLabel,
       value: `${current.toLocaleString("ja-JP")}円`,
@@ -213,33 +215,28 @@ function GenericBody({
         />
       ),
     },
-    ...inputs.map((i) => ({
-      key: i.id,
-      label: i.label,
-      value: `${values[i.id].toLocaleString("ja-JP")}${i.unit}`,
-      icon: condIcon(i.label),
-      field: (
-        <NumberStepper
-          label={i.label}
-          unit={i.unit}
-          value={values[i.id]}
-          min={i.min}
-          max={i.max}
-          step={i.step}
-          help={i.help}
-          onChange={(v) => onChange({ ...state, values: { ...state.values, [i.id]: v } })}
-        />
-      ),
-    })),
+    ...inputs.map(
+      (i): CondRow => ({
+        kind: "slider",
+        key: i.id,
+        label: i.label,
+        unit: i.unit,
+        value: values[i.id],
+        min: i.min,
+        max: i.max,
+        step: i.step,
+        help: i.help,
+        onChange: (v) => onChange({ ...state, values: { ...state.values, [i.id]: v } }),
+      }),
+    ),
   ];
 
   return (
     <SimDashboard
-      categoryId={category.id}
       current={currentCard}
       items={items}
       conditions={conditions}
-      conditionNote={`${category.hint ? category.hint : ""}プランは商材を選ぶと下で選べます。金額は確認日時点の公式の料金（税込）です。`}
+      conditionNote={`${category.hint ? category.hint : ""}プランは商材を選ぶと「選んだ商材のくわしいこと」で選べます。金額は確認日時点の公式の料金（税込）です。`}
       checkedDates={models.flatMap((m) => m.sources.map((s) => s.checkedDate))}
       share={{
         kind: category.label,
