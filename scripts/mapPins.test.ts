@@ -1,5 +1,5 @@
 import { spreadOverlapping, spotOf, spreadRadiusMeters } from "../src/lib/pinSpread.ts";
-import { applyGeoCache, geoSig, GEO_MISS_RETRY_MS, GEO_MISS_VERSION, isDefinitiveMiss, loadGeoCache, readStoreCoords, sameStoreName, saveGeoCache, STORE_GEO_KEY } from "../src/lib/storeGeo.ts";
+import { applyGeoCache, geoSig, GEO_KEEP_MS, STORE_GEO_LEGACY_KEYS, GEO_MISS_RETRY_MS, GEO_MISS_VERSION, isDefinitiveMiss, loadGeoCache, readStoreCoords, sameStoreName, saveGeoCache, STORE_GEO_KEY } from "../src/lib/storeGeo.ts";
 
 let ng = 0;
 let ok = 0;
@@ -49,7 +49,7 @@ const stores = [
 ];
 const cache = {
   cached: { sig: geoSig(stores[1]), lat: 33.59, lng: 130.4, at: now },
-  changed: { sig: "|前の住所", lat: 1, lng: 1, at: now },
+  changed: { sig: geoSig({ address: "前の住所" }), lat: 1, lng: 1, at: now },
   miss: { sig: geoSig(stores[4]), lat: 0, lng: 0, miss: true, v: GEO_MISS_VERSION, at: now - 1000 },
   missOld: { sig: geoSig(stores[5]), lat: 0, lng: 0, miss: true, v: GEO_MISS_VERSION, at: now - GEO_MISS_RETRY_MS - 1 },
 };
@@ -64,12 +64,19 @@ check("住所もお店のIDもないものは調べない", !r.todo.some((s) => 
 check("元の配列は書きかえない", stores[1].lat === null);
 
 // 前の版の「見つからなかった」（地図のキーが使えなかっただけのものも混ざる）は使わず調べ直す
-const r2 = applyGeoCache([{ id: "m", lat: null, lng: null, address: "春日市", placeId: "" }], { m: { sig: "|春日市", lat: 0, lng: 0, miss: true, at: now } }, now);
+const r2 = applyGeoCache([{ id: "m", lat: null, lng: null, address: "春日市", placeId: "" }], { m: { sig: geoSig({ address: "春日市" }), lat: 0, lng: 0, miss: true, at: now } }, now);
 check("前の版の見つからなかった記録は調べ直す", r2.todo.length === 1);
-// 住所もお店のIDもないが店名はあるお店は、店名で調べる
+// 住所もお店のIDもないお店は、店名だけでは調べない（Google に聞く回数を増やさないため）
 const r3 = applyGeoCache([{ id: "n", lat: null, lng: null, address: "", placeId: "", name: "炭火焼鳥 たなか" }], {}, now);
-check("店名だけでも調べる", r3.todo.length === 1 && geoSig({ name: "炭火焼鳥 たなか" }) === "||炭火焼鳥たなか");
-check("覚えた位置が日本の外なら使わない", applyGeoCache([{ id: "x", lat: null, lng: null, address: "a" }], { x: { sig: "|a", lat: 0, lng: 0, at: now } }, now).todo.length === 1);
+check("店名だけでは調べない", r3.todo.length === 0);
+check("印に住所の文字は入れない", !geoSig({ address: "春日市1-2-3", placeId: "P1" }).includes("春日") && !geoSig({ address: "a", placeId: "P1" }).includes("P1"));
+check("住所かお店のIDが変わると印も変わる", geoSig({ address: "a" }) !== geoSig({ address: "b" }) && geoSig({ address: "a", placeId: "P1" }) !== geoSig({ address: "a", placeId: "P2" }) && geoSig({ address: "a b" }) === geoSig({ address: "ab" }));
+// 覚えた位置は30日で使わなくなる
+const old = applyGeoCache([{ id: "o", lat: null, lng: null, address: "a" }], { o: { sig: geoSig({ address: "a" }), lat: 33.5, lng: 130.4, at: now - GEO_KEEP_MS } }, now);
+check("30日たった位置は使わず調べ直す", old.stores[0].lat === null && old.todo.length === 1);
+const young = applyGeoCache([{ id: "o", lat: null, lng: null, address: "a" }], { o: { sig: geoSig({ address: "a" }), lat: 33.5, lng: 130.4, at: now - GEO_KEEP_MS + 1000 } }, now);
+check("30日より新しい位置は使う", young.stores[0].lat === 33.5 && young.todo.length === 0);
+check("覚えた位置が日本の外なら使わない", applyGeoCache([{ id: "x", lat: null, lng: null, address: "a" }], { x: { sig: geoSig({ address: "a" }), lat: 0, lng: 0, at: now } }, now).todo.length === 1);
 
 // 記録の緯度経度の読み方
 check("数はそのまま", JSON.stringify(readStoreCoords(33.59, 130.4)) === '{"lat":33.59,"lng":130.4}');
@@ -87,9 +94,21 @@ check("短すぎる名前は使わない", !sameStoreName("A", "A"));
 check("見つからないの答え", isDefinitiveMiss("ZERO_RESULTS") && isDefinitiveMiss("NOT_FOUND") && !isDefinitiveMiss("REQUEST_DENIED") && !isDefinitiveMiss("OVER_QUERY_LIMIT"));
 
 const mem = new Map<string, string>();
-const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-saveGeoCache(storage, { a: { sig: "s", lat: 1, lng: 2, at: 3 } });
-check("端末に覚えて読み戻せる", loadGeoCache(storage).a.lng === 2 && mem.has(STORE_GEO_KEY));
+const storage = {
+  getItem: (k: string) => mem.get(k) ?? null,
+  setItem: (k: string, v: string) => void mem.set(k, v),
+  removeItem: (k: string) => void mem.delete(k),
+};
+mem.set(STORE_GEO_LEGACY_KEYS[0], '{"z":{"sig":"|福岡市","lat":1,"lng":2,"at":3}}');
+saveGeoCache(storage, { a: { sig: "s", lat: 1, lng: 2, at: now }, gone: { sig: "s", lat: 1, lng: 2, at: now - GEO_KEEP_MS } }, now);
+const back = loadGeoCache(storage, now);
+check("端末に覚えて読み戻せる", back.a.lng === 2 && mem.has(STORE_GEO_KEY));
+check("30日たったものは保存しない", !("gone" in back) && !mem.get(STORE_GEO_KEY)!.includes("gone"));
+check("前の保存場所（住所の文字入り）は消す", !mem.has(STORE_GEO_LEGACY_KEYS[0]));
+check("読むときも30日たったものは返さない", Object.keys(loadGeoCache(storage, now + GEO_KEEP_MS)).length === 0);
+// 決まった項目のほかは保存しない（店名・住所を混ぜて渡されても書かない）
+saveGeoCache(storage, { b: { sig: "s", pid: "P9", lat: 1, lng: 2, at: now, name: "炭火焼鳥たなか", address: "春日市" } as never }, now);
+check("店名・住所は端末に書かない", !mem.get(STORE_GEO_KEY)!.includes("たなか") && !mem.get(STORE_GEO_KEY)!.includes("春日市") && mem.get(STORE_GEO_KEY)!.includes("P9"));
 mem.set(STORE_GEO_KEY, "こわれた");
 check("こわれていても空として読む", Object.keys(loadGeoCache(storage)).length === 0 && Object.keys(loadGeoCache(null)).length === 0);
 

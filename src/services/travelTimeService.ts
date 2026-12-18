@@ -115,7 +115,7 @@ const legCache = new Map<string, number | null>();
 
 /**
  * 回る順番の1区間を、Google の経路（Routes API）で調べた時間（分）。
- * departAt を渡すと、その時刻に出たときの時間にする：車は道の混み具合を入れ（TRAFFIC_AWARE）、電車はその時刻からの時刻表。
+ * departAt を渡すと、その時刻に出たときの時間にする：電車はその時刻からの時刻表。車は道の混み具合を入れない（月の無料の枠＝Essentials に収めるため。TRAFFIC_AWARE は付けない）。
  * 電波がない・キーがない・経路が見つからないときは null（呼び出し側は目安を出す）。
  * 同じ区間・手段・出る時刻（5分ごとにまとめる）は覚えておき、聞き直さない。
  */
@@ -141,7 +141,6 @@ export async function fetchLegMinutes(
     languageCode: "ja",
   };
   if (dep && mode !== "walk") body.departureTime = dep.toISOString();
-  if (dep && mode === "car") body.routingPreference = "TRAFFIC_AWARE";
   try {
     const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
       method: "POST",

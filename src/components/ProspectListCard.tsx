@@ -1,4 +1,4 @@
-import { ChevronRight, LocateFixed, MapPin, Navigation, Phone, Star } from "lucide-react";
+import { ChevronRight, LocateFixed, MapPin, Navigation, Phone } from "lucide-react";
 import type { PlaceCandidatePin } from "./CustomerMap";
 import { resolveStoreGenre } from "../lib/genreMark";
 import { getStatusToken, statusWithSymbol } from "../lib/statusTokens";
@@ -67,14 +67,6 @@ export function ProspectListCard({
           ) : (
             <span className="rounded-full bg-surface/90 px-2.5 py-1 text-[11px] font-bold text-main-text shadow-sm">未登録</span>
           )
-        }
-        topRight={
-          typeof cand.rating === "number" && cand.rating > 0 ? (
-            <span className="m-1.5 inline-flex items-center gap-0.5 rounded-full bg-surface/85 px-2 py-0.5 text-[11px] font-semibold text-ink">
-              <Star className="h-3 w-3 fill-listing text-listing" aria-hidden="true" />
-              {cand.rating.toFixed(1)}
-            </span>
-          ) : undefined
         }
       />
 

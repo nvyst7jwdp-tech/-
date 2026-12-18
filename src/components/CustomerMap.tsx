@@ -84,10 +84,8 @@ export interface PlaceCandidatePin {
   lat: number;
   lng: number;
   phone?: string;
-  rating?: number;
   distanceMeters?: number;
   genre?: string;
-  previewPhotos?: string[];
 }
 
 // 状態の記号・色は src/lib/statusTokens.ts に集約（B案）。
@@ -149,27 +147,8 @@ export type GoogleMapsApi = {
     event: {
       clearInstanceListeners: (instance: unknown) => void;
     };
-    places?: {
-      PlacesService: new (attrContainer: HTMLElement) => {
-        nearbySearch: (
-          req: {
-            location: { lat: number; lng: number };
-            radius: number;
-            type?: string;
-            keyword?: string;
-          },
-          cb: (results: unknown[] | null, status: string) => void
-        ) => void;
-        textSearch: (
-          req: { query: string },
-          cb: (results: unknown[] | null, status: string) => void
-        ) => void;
-        getDetails: (
-          req: { placeId: string; fields: string[] },
-          cb: (result: unknown | null, status: string) => void
-        ) => void;
-      };
-    };
+    /** 新しい読み込み方（Places API (New)・Google の公式の部品はここから読む） */
+    importLibrary?: (name: string) => Promise<unknown>;
   };
 };
 
@@ -182,7 +161,7 @@ declare global {
 let googleMapsLoader: Promise<GoogleMapsApi> | null = null;
 
 export function loadGoogleMapsScript(apiKey: string): Promise<GoogleMapsApi> {
-  if (typeof window !== "undefined" && window.google?.maps?.places) {
+  if (typeof window !== "undefined" && window.google?.maps?.Map) {
     return Promise.resolve(window.google);
   }
   if (googleMapsLoader) return googleMapsLoader;
@@ -246,14 +225,9 @@ function shortStoreName(name: string): string {
   return n.length > 12 ? `${n.slice(0, 12)}…` : n;
 }
 
-/** ピンの下に出す文字。選んだお店は名前と評価、寄せた地図では短い名前と評価、引いた地図では評価だけ */
-function pinLabel(name: string, rating: number | undefined, selected: boolean, zoom: number) {
-  const ratingStr = typeof rating === "number" ? `★${rating.toFixed(1)}` : "";
-  const text = selected
-    ? `${name} ${ratingStr}`.trim()
-    : zoom >= NAME_LABEL_ZOOM
-    ? `${shortStoreName(name)} ${ratingStr}`.trim()
-    : ratingStr;
+/** ピンの下に出す文字。選んだお店は名前、寄せた地図では短い名前、引いた地図では出さない（Google の評価は取らない） */
+function pinLabel(name: string, selected: boolean, zoom: number) {
+  const text = selected ? name.trim() : zoom >= NAME_LABEL_ZOOM ? shortStoreName(name) : "";
   if (!text) return null;
   return { text, color: "#2B2723", fontSize: selected ? "13px" : "12px", fontWeight: "700" };
 }
@@ -268,7 +242,7 @@ function spotKey(lat: number, lng: number): string {
  * 選んでいるピンがあればそれを、なければ最初のピンに「ほかN件」を付けて出す。
  */
 function stackedLabels(
-  entries: Map<string, { kind: "customer" | "candidate"; name?: string; rating?: number; spot?: string }>,
+  entries: Map<string, { kind: "customer" | "candidate"; name?: string; spot?: string }>,
   selectedKey: string | null,
   zoom: number
 ): Map<string, ReturnType<typeof pinLabel>> {
@@ -286,7 +260,7 @@ function stackedLabels(
         return;
       }
       const e = entries.get(key)!;
-      const label = pinLabel(e.name ?? "", e.kind === "candidate" ? e.rating : undefined, key === selectedKey, zoom);
+      const label = pinLabel(e.name ?? "", key === selectedKey, zoom);
       const more = keys.length - 1;
       if (more > 0 && key !== selectedKey) {
         const text = `${label?.text ?? ""} ほか${more}件`.trim();
@@ -558,46 +532,9 @@ export function CustomerMap({
               { featureType: "poi.government", stylers: [{ visibility: "off" }] },
             ],
           });
+          // 地図の上の Google の印を押しても、Google の吹き出しは出さない（お店の詳しい情報は取りに行かない）
           map.addListener("click", (ev) => {
-            if (!ev?.placeId || !google.maps.places) return;
-            ev.stop?.();
-            const pId = ev.placeId;
-            const svc = new google.maps.places.PlacesService(document.createElement("div")) as unknown as {
-              getDetails: (
-                req: { placeId: string; fields: string[] },
-                cb: (res: {
-                  place_id?: string;
-                  name?: string;
-                  formatted_address?: string;
-                  rating?: number;
-                  types?: string[];
-                  geometry?: { location?: { lat: () => number; lng: () => number } };
-                } | null, status: string) => void
-              ) => void;
-            };
-            svc.getDetails(
-              { placeId: pId, fields: ["place_id", "name", "formatted_address", "rating", "types", "geometry"] },
-              (res, status) => {
-                if (status !== "OK" || !res || !res.name) return;
-                const lat = res.geometry?.location?.lat?.();
-                const lng = res.geometry?.location?.lng?.();
-                if (typeof lat !== "number" || typeof lng !== "number") return;
-                const pin: PlaceCandidatePin = {
-                  placeId: res.place_id || pId,
-                  name: res.name,
-                  address: res.formatted_address || "",
-                  lat,
-                  lng,
-                  rating: typeof res.rating === "number" ? res.rating : undefined,
-                };
-                map.panTo({ lat, lng });
-                map.setZoom(17);
-                setCandError("");
-                setSelectedKey({ kind: "candidate", id: pin.placeId });
-                setDetailExpanded(true);
-                onSelectCandidateRef.current?.(pin);
-              }
-            );
+            if (ev?.placeId) ev.stop?.();
           });
           map.addListener("dragend", () => {
             const c = map.getCenter();
@@ -679,7 +616,7 @@ export function CustomerMap({
     [customers]
   );
   const candidatesKey = useMemo(
-    () => candidates.map((c) => `${c.placeId}:${c.lat}:${c.lng}:${c.genre ?? ""}:${c.rating ?? ""}:${c.name}`).join("|"),
+    () => candidates.map((c) => `${c.placeId}:${c.lat}:${c.lng}:${c.genre ?? ""}:${c.name}`).join("|"),
     [candidates]
   );
   const registeredKey = useMemo(
@@ -720,7 +657,7 @@ export function CustomerMap({
         title: `${customer.name}（${customer.status}）`,
         icon: createCustomerIcon(google, isSelected, isMine, customer.genre, customer.name),
         opacity: isMine || isSelected ? 1 : OTHERS_PIN_OPACITY,
-        label: pinLabel(customer.name, undefined, isSelected, zoomRef.current) ?? undefined,
+        label: pinLabel(customer.name, isSelected, zoomRef.current) ?? undefined,
       });
       marker.addListener("click", () => {
         setSelectedKey({ kind: "customer", id: customer.id });
@@ -743,13 +680,12 @@ export function CustomerMap({
       const registered = registeredPlaceIds?.has(cand.placeId) ?? false;
       const isSelected = selectedKeyRef.current?.kind === "candidate" && selectedKeyRef.current.id === cand.placeId;
       const mark = getGenreMark(cand.genre);
-      const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
       const marker = new google.maps.Marker({
         position: spread.get(`candidate:${cand.placeId}`) ?? { lat: cand.lat, lng: cand.lng },
         map,
-        title: `${mark} ${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
+        title: `${mark} ${cand.name}${cand.genre ? ` [${cand.genre}]` : ""}`,
         icon: createCandidateIcon(google, isSelected, cand.genre, cand.name),
-        label: pinLabel(cand.name, cand.rating, isSelected, zoomRef.current) ?? undefined,
+        label: pinLabel(cand.name, isSelected, zoomRef.current) ?? undefined,
         ...(registered ? { opacity: 0.4 } : {}),
       });
       marker.addListener("click", () => {
@@ -765,7 +701,6 @@ export function CustomerMap({
         marker,
         genre: cand.genre,
         name: cand.name,
-        rating: cand.rating,
         spot: spotKey(cand.lat, cand.lng),
       });
       bounds.extend({ lat: cand.lat, lng: cand.lng });

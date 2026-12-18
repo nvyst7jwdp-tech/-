@@ -86,5 +86,16 @@ await test("検索に失敗した区画があっても止まらない", async ()
   assert(items.length > 0);
 });
 
+// 今の店舗検索の設定（範囲全体を1回、20件いっぱいのときだけ4つに分ける）：1回の「探す」で多くても5回
+await test("今の検索の設定では、お店の多い場所でも5回までしか聞かない", async () => {
+  const { requests, saturatedLeft } = await searchAdaptive([area], async (q) => fakeNearby(q), { budget: 5, maxDepth: 1, concurrency: 4 });
+  assert(requests <= 5, `requests=${requests}`);
+  assert(saturatedLeft >= 0);
+});
+await test("今の検索の設定では、お店の少ない場所は1回で終わる", async () => {
+  const { requests } = await searchAdaptive([rectAround(33.6, 130.6, 300)], async (q) => fakeNearby(q), { budget: 5, maxDepth: 1, concurrency: 4 });
+  assert(requests === 1, `requests=${requests}`);
+});
+
 console.log(`${passed} passed, ${failed} failed, ${passed + failed} total`);
 if (failed) process.exit(1);
