@@ -95,7 +95,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
   // 名前だけのプラン（請求額でくらべる）を選んでいるときの、会社とプランの名前
   const listedName = manual && picked && picked.companyId !== "other" ? picked.label : null;
   const current = calcCurrent(cfg, sel, cond, state.bill);
-  const products = cfg.offerings.filter((o) => !o.utility);
+  const products = cfg.offerings.filter((o) => !o.utility && !o.currentOnly);
   const results = products.map((o) => ({ o, r: calcOffering(cfg, o, sel, cond) }));
   const ok = results.filter((x) => x.r.available);
   const canCompare = current.monthly > 0;
@@ -237,7 +237,10 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
           selected={selValue}
           lightKva={state.lightKva}
           bill={state.bill}
-          onDecide={(p) => onChange({ ...state, area: p.area, current: p.current, bill: p.bill })}
+          onDecide={(p) =>
+            // 動力だけの契約を選んだときは、電灯の使用量・契約容量を0にする（動力の検針票だけで比べる）
+            onChange({ ...state, area: p.area, current: p.current, bill: p.bill, ...(p.current.endsWith(":power") ? { lightKwh: 0, lightKva: 0 } : {}) })
+          }
           onClose={close}
         />
       ),

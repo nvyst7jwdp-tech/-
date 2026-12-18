@@ -23,6 +23,8 @@ export interface ElecMore {
   /** 会社ごとの注意・入れていないもの（足したプランの分） */
   notes: Record<string, string[]>;
   excluded: Record<string, string[]>;
+  /** 調整額の月ごとの単価（会社の id → エリア → 月ごと）。もとの設定に足す */
+  fuelHistory?: ElecConfig["fuelHistory"];
 }
 
 export function withMorePlans(base: ElecConfig, more: ElecMore): ElecConfig {
@@ -55,5 +57,6 @@ export function withMorePlans(base: ElecConfig, more: ElecMore): ElecConfig {
       excluded: [...o.excluded, ...(more.excluded[o.id] ?? [])],
     };
   });
-  return { ...base, sources: [...base.sources, ...more.sources.filter((s) => !base.sources.some((b) => b.id === s.id))], offerings };
+  const fuelHistory = { ...base.fuelHistory, ...more.fuelHistory };
+  return { ...base, fuelHistory, sources: [...base.sources, ...more.sources.filter((s) => !base.sources.some((b) => b.id === s.id))], offerings };
 }
