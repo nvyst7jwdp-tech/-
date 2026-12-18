@@ -34,8 +34,9 @@ async function readLimited(res) {
 }
 
 /** ページの HTML を取る（取れなければ空）。転送先も同じ条件で確かめる */
-export async function fetchHtml(url, timeoutMs = FETCH_TIMEOUT_MS) {
+export async function fetchHtml(url, timeoutMs = FETCH_TIMEOUT_MS, info = null) {
   if (!isFetchableUrl(url)) return { html: "", url };
+  const t0 = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -45,9 +46,25 @@ export async function fetchHtml(url, timeoutMs = FETCH_TIMEOUT_MS) {
       headers: { "User-Agent": UA, Accept: "text/html", "Accept-Language": "ja,en;q=0.8" },
     });
     const finalUrl = r.url || url;
+    if (info) {
+      info.status = r.status;
+      info.host = (() => {
+        try {
+          return new URL(finalUrl).hostname;
+        } catch {
+          return "";
+        }
+      })();
+      info.ms = Date.now() - t0;
+    }
     if (!r.ok || !isFetchableUrl(finalUrl) || !/html/i.test(r.headers.get("content-type") || "html")) return { html: "", url: finalUrl };
     return { html: await readLimited(r), url: finalUrl };
-  } catch {
+  } catch (e) {
+    if (info) {
+      info.status = 0;
+      info.error = e && e.name === "AbortError" ? "timeout" : "network";
+      info.ms = Date.now() - t0;
+    }
     return { html: "", url };
   } finally {
     clearTimeout(timer);

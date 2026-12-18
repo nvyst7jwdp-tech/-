@@ -2,6 +2,7 @@ import { GEMINI_GROUNDED_MODEL_POOL, buildThinkingConfig, fetchJsonWithTimeout }
 import { instagramHandlesFromGrounding, parseAnswer, pickStoreHandle, tiktokHandlesFromGrounding } from "./_lib/groundedInstagram.js";
 import { checkInstagram, checkTiktok, fetchInstagramProfile } from "./_lib/profileCheck.js";
 import { chooseVerified } from "./_lib/igVerify.js";
+import { runDiag } from "./_lib/igDiag.js";
 import {
   collectFromResults,
   fetchHtml,
@@ -131,6 +132,8 @@ export default async function handler(req, res) {
       phone: String(body.phone || "").replace(/[^\d+-]/g, "").slice(0, 20),
     };
     if (!store.name) return res.status(200).json(empty);
+    // 確かめ用：どこが止まっているかだけを返す（キーの値は返さない）
+    if (body.diag === true) return res.status(200).json({ diag: await runDiag(store) });
     const websiteUrl = typeof body.websiteUrl === "string" ? body.websiteUrl.trim().slice(0, 500) : "";
     const gourmetUrls = (Array.isArray(body.gourmetUrls) ? body.gourmetUrls : [])
       .filter((u) => typeof u === "string" && /(tabelog|hotpepper|retty|gnavi|hitosara)/i.test(u))
