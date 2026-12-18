@@ -69,10 +69,36 @@ export interface ElecFuelHistory {
   note?: string;
 }
 
+/** だれ向けのプランか：home＝個人・家庭、biz＝法人・事業者、both＝どちらも申し込める。書かないときは both */
+export type PlanSegment = "home" | "biz" | "both";
+/** open＝今申し込める、closed＝新しい受付が終わった（契約している人は残っている）。書かないときは open */
+export type PlanStatus = "open" | "closed";
+
+/**
+ * 名前だけのプラン（時間帯で単価が変わる・公式で金額を確かめられない など、料金表で計算できないもの）。
+ * 「いまの契約」として選べて、金額は請求額を入れて比べる。
+ */
+export interface ElecListedPlan {
+  id: string;
+  name: string;
+  segment: PlanSegment;
+  status: PlanStatus;
+  part: "電灯" | "動力" | "電灯と動力";
+  /** 料金表で計算しない理由（画面に出す） */
+  reason: string;
+  sourceIds: string[];
+}
+
 /** 電灯（家庭・お店の100V/200V）のプラン */
 export interface LightPlan {
   id: string;
   name: string;
+  segment?: PlanSegment;
+  status?: PlanStatus;
+  /** 調整額の単価が会社の月ごとの単価（fuelHistory）とちがうプラン。過去12か月の平均は出せないので今月の単価で計算する */
+  ownFuel?: boolean;
+  /** 「くらべるプラン」で個人向け・法人向けを選んだときだけ商材の計算に使うプラン（おまかせでは使わない＝今までの商材のプランのまま） */
+  pickOnly?: boolean;
   /** 使える契約の大きさ（kVA。10A＝1kVA）。書かないときは制限なし */
   kva?: { min?: number; max?: number };
   /** 基本料金（1kVA＝10A あたり） */
@@ -91,6 +117,11 @@ export interface LightPlan {
 export interface PowerPlan {
   id: string;
   name: string;
+  segment?: PlanSegment;
+  /** 調整額の単価が会社の月ごとの単価（fuelHistory）とちがうプラン（電灯の ownFuel と同じ） */
+  ownFuel?: boolean;
+  /** 電灯の pickOnly と同じ */
+  pickOnly?: boolean;
   /** 基本料金（1kW あたり。力率85%のときの額） */
   basePerKw: number;
   /** 電力量料金（1kWhあたり） */
@@ -108,6 +139,10 @@ export interface ElecAreaTariff {
   light?: LightPlan[];
   /** 動力のプラン。ないときは書かない */
   power?: PowerPlan;
+  /** 動力のほかのプラン（法人向けなど）。商材は power とこの中から、向きの合う安いほうで計算する */
+  powerAlt?: PowerPlan[];
+  /** 名前だけのプラン（請求額で比べる） */
+  listed?: ElecListedPlan[];
   /** このエリアだけ始める費用が違うとき（書くと ElecOffering.initial より先に使う） */
   initial?: ElecInitial[];
 }

@@ -165,6 +165,7 @@ export function SimDashboard({
       focusKey={focusKey}
       canCompare={canCompare}
       onPick={setPickedKey}
+      onCurrent={conditions.some((r) => r.key === "current" && r.kind !== "slider" && r.kind !== "toggle") ? () => setOpenKey("current") : undefined}
     />
   );
   const stale = (selected?.stale || current.stale) && <StaleBadge className="mt-2" />;
@@ -352,6 +353,7 @@ export function SimDashboard({
     <>
       {body}
       {openCond?.kind === "pick" && <SimPickDialog key={openCond.key} row={openCond} onClose={() => setOpenKey(null)} />}
+      {openCond?.kind === "custom" && openCond.dialog(() => setOpenKey(null))}
       {openCond?.kind === "field" && (
         <SimCenterDialog title={openCond.label} onClose={() => setOpenKey(null)} onDecide={() => setOpenKey(null)}>
           <div className="pt-1">{openCond.field}</div>
@@ -380,7 +382,7 @@ export function SimDashboard({
   );
 }
 
-/** くらべる商材をえらぶ：左端に「いまの契約」（押せない）、その右に商材のカード */
+/** くらべる商材をえらぶ：左端に「いまの契約」（押すと今の契約を選ぶ・入れる画面）、その右に商材のカード */
 function CompareCards({
   mode,
   wideCard,
@@ -390,6 +392,7 @@ function CompareCards({
   focusKey,
   canCompare,
   onPick,
+  onCurrent,
 }: {
   mode: "scroll" | "grid4" | "grid2";
   wideCard: boolean;
@@ -399,6 +402,8 @@ function CompareCards({
   focusKey?: string;
   canCompare: boolean;
   onPick: (key: string) => void;
+  /** 「いまの契約」のカードを押したとき（今の契約を選ぶ・入れる画面を開く） */
+  onCurrent?: () => void;
 }) {
   const scroll = mode === "scroll";
   // 選んでいるカード（はじめの「この条件で最安」・研修カンペの「試算する」から来た商材）を、横の並びの見える所まで動かす。
@@ -439,8 +444,23 @@ function CompareCards({
               : "grid grid-cols-2 gap-2.5"
         }
       >
-        <div className={`${base} border-transparent bg-sim-seg/60`}>
-          <span className="h-4 text-[11px] leading-4 font-semibold text-sim-sub">いまの契約</span>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`いまの契約：${current.name}。押して変える`}
+          disabled={!onCurrent}
+          onClick={onCurrent}
+          className={`${base} ${TAP} ${current.unset ? "border-dashed border-sim-accent bg-sim-accent-soft/40" : "border-transparent bg-sim-seg/60"} enabled:active:bg-sim-seg`}
+        >
+          <span className="flex h-4 w-full items-center justify-between gap-1 text-[11px] leading-4 font-semibold text-sim-sub">
+            <span>いまの契約</span>
+            {onCurrent && (
+              <span className="flex items-center text-sim-ink">
+                {current.unset ? "えらぶ" : "変える"}
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            )}
+          </span>
           <span className="mt-0.5 line-clamp-2 text-[15px] leading-snug font-bold break-words text-sim-ink">{current.name}</span>
           {current.sub && <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug break-words text-sim-sub">{current.sub}</span>}
           <span className="mt-auto pt-2 text-sim-ink">
@@ -448,7 +468,7 @@ function CompareCards({
             <span className="ml-0.5 text-[12px] font-semibold">円</span>
           </span>
           <span className="mt-1 text-[12px] leading-4 font-semibold text-sim-sub">月の料金</span>
-        </div>
+        </button>
         {items.map((c) => {
           const on = c.key === selectedKey;
           const d = c.diff;

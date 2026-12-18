@@ -1,5 +1,6 @@
 // 試算タブの電気：条件カード1つで、今の契約（大手電力の料金表から計算）と電気の商材を同じ条件で並べる
 import { useMemo } from "react";
+import { Building2 } from "lucide-react";
 import { useElecConfig } from "../data/simElectricLoad";
 import { AREAS, type AreaId, type ElecConfig } from "../data/simElectricTypes";
 import {
@@ -17,7 +18,9 @@ import {
   type ElecCond,
   type ElecResult,
   type FuelBasis,
+  type SegmentPick,
 } from "../lib/simElectric";
+import { SimCurrentPlanDialog } from "./SimCurrentPlanDialog";
 import { Notes, NumberStepper, SourceList, hasStaleDate, yen, type CardData } from "./SimParts";
 import { SimDashboard, condIcon, type CondRow } from "./SimDashboard";
 
@@ -32,6 +35,8 @@ export interface ElecState {
   /** 調整額の単価：今月（公式の最新の月）か過去12か月の平均か。前に保存した条件にはないので、ないときは今月 */
   fuelBasis?: FuelBasis;
   national: boolean;
+  /** 商材のくらべるプラン（おまかせ・個人向け・法人向け）。前に保存した条件にはないので、ないときはおまかせ */
+  segment?: SegmentPick;
   /** 今の契約の選択（currentOptions の value）。空なら大手電力の使えるプラン */
   current: string;
   /** 請求額（検算用。「ほかの会社」を選んだときは比べるもと） */
@@ -83,9 +88,12 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
     fuel: state.fuel,
     fuelBasis: state.fuelBasis ?? "latest",
     national: state.national && !!cfg.national,
+    segment: state.segment ?? "any",
   };
   const avg12 = state.fuel && cond.fuelBasis === "avg12";
   const manual = sel.kind === "manual";
+  // 名前だけのプラン（請求額でくらべる）を選んでいるときの、会社とプランの名前
+  const listedName = manual && picked && picked.companyId !== "other" ? picked.label : null;
   const current = calcCurrent(cfg, sel, cond, state.bill);
   const products = cfg.offerings.filter((o) => !o.utility);
   const results = products.map((o) => ({ o, r: calcOffering(cfg, o, sel, cond) }));
@@ -174,7 +182,8 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
 
   const currentCard: CardData = {
     key: "current",
-    name: manual ? "今の契約（請求額）" : (picked?.label ?? current.name),
+    name: listedName ?? (manual ? "今の契約（請求額）" : (picked?.label ?? current.name)),
+    unset: !picked,
     sub: manual ? "入れた請求額で比べます" : partsLabel(current),
     isCurrent: true,
     monthly: current.monthly,
@@ -216,26 +225,37 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
 
   const conditions: CondRow[] = [
     {
-      kind: "pick",
-      key: "area",
-      label: "エリア",
-      value: AREAS.find((a) => a.id === state.area)?.label ?? "",
-      icon: condIcon("エリア"),
-      help: "お店のある電力会社のエリア。沖縄は入っていません",
-      selected: state.area,
-      options: AREAS.map((a) => ({ value: a.id, label: a.label })),
-      onPick: (v) => onChange({ ...state, area: v as AreaId, current: "" }),
+      kind: "custom",
+      key: "current",
+      label: "いまの契約",
+      value: `${AREAS.find((a) => a.id === state.area)?.label ?? ""}・${listedName ?? (manual ? "ほかの会社（請求額）" : (options.find((o) => o.value === selValue)?.label ?? current.name))}`,
+      icon: condIcon("今の電力会社とプラン"),
+      dialog: (close) => (
+        <SimCurrentPlanDialog
+          cfg={cfg}
+          area={state.area}
+          selected={selValue}
+          lightKva={state.lightKva}
+          bill={state.bill}
+          onDecide={(p) => onChange({ ...state, area: p.area, current: p.current, bill: p.bill })}
+          onClose={close}
+        />
+      ),
     },
     {
       kind: "pick",
-      key: "current",
-      label: "いまの契約",
-      value: manual ? "ほかの会社（請求額）" : (options.find((o) => o.value === selValue)?.label ?? current.name),
-      icon: condIcon("今の電力会社とプラン"),
-      help: "検針票に書かれた会社とプラン。今の料金はここで選んだ料金表と、使用量・契約から計算します。見つからないときは「ほかの会社」",
-      selected: selValue,
-      options: options.map((o) => (o.sel.kind === "manual" ? { value: o.value, label: "ほかの会社", sub: "請求額を入れてくらべる" } : { value: o.value, label: o.label, sub: "料金表で計算" })),
-      onPick: (v) => set("current", v),
+      key: "segment",
+      label: "くらべるプラン",
+      value: cond.segment === "biz" ? "法人向け" : cond.segment === "home" ? "個人向け" : "おまかせ",
+      icon: Building2,
+      help: "商材のプランを、個人向け・法人向けのどちらでくらべるか。おまかせは、商材のいつものプランのうち入れた条件で安いほう。法人向けを選ぶと、法人や事業者の名義で申し込むプランだけでくらべます（法人向けのない商材はくらべません）",
+      selected: cond.segment ?? "any",
+      options: [
+        { value: "any", label: "おまかせ", sub: "商材のいつものプランのうち、この条件で安いほう" },
+        { value: "home", label: "個人向け", sub: "個人の名義で申し込めるプランだけ" },
+        { value: "biz", label: "法人向け", sub: "法人・事業者の名義で申し込めるプランだけ（U-POWER 低圧法人・アルカナしごとでんき なども入れる）" },
+      ],
+      onPick: (v) => set("segment", v === "home" || v === "biz" ? v : "any"),
     },
     {
       kind: "slider",
@@ -378,11 +398,12 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
         checkedDates={usedSources.map((x) => x.checkedDate)}
         share={{
           kind: "電気",
-          currentName: manual ? undefined : currentCard.name,
+          currentName: manual && !listedName ? undefined : currentCard.name,
           conditions: [
             `エリア：${AREAS.find((a) => a.id === state.area)?.label ?? ""}`,
             ...(needLight(cond) ? [`電灯 月${state.lightKwh.toLocaleString("ja-JP")}kWh・${state.lightKva}kVA`] : []),
             ...(needPower(cond) ? [`動力 ${state.powerKw}kW・月${state.powerKwh.toLocaleString("ja-JP")}kWh（${state.season === "summer" ? "夏季" : "その他季"}）`] : []),
+            ...(cond.segment === "biz" ? ["法人向けのプラン"] : cond.segment === "home" ? ["個人向けのプラン"] : []),
             !state.fuel ? "燃料費調整を含まない" : avg12 ? "燃料費調整は過去12か月の平均" : "燃料費調整は今月の単価",
             ...(cond.national ? ["国の値引きを含む"] : []),
           ],
