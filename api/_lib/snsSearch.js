@@ -304,21 +304,61 @@ export async function duckduckgoSearch(query) {
   return parseSnsLinksWithContext(html);
 }
 
+/** Yahoo! 検索を1回する（答えの番号つき。429 は「回数が多すぎる」） */
+export async function yahooSearchWithStatus(query) {
+  const info = {};
+  const { html } = await fetchHtml(`https://search.yahoo.co.jp/search?p=${encodeURIComponent(query)}&ei=UTF-8`, undefined, info);
+  return { results: parseYahooResults(html), status: info.status ?? 0 };
+}
+
+/** Bing 検索を1回する（答えの番号つき） */
+export async function bingSearchWithStatus(query) {
+  const info = {};
+  const { html } = await fetchHtml(`https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=ja&cc=JP`, undefined, info);
+  return { results: parseSnsLinksWithContext(html), status: info.status ?? 0 };
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /**
- * いろいろな検索サイトで何通りも探す：Yahoo! は全部の言葉、Google・Bing・DuckDuckGo は主な言葉で。
- * どこかが断っても、ほかの結果だけで続ける。
+ * 検索サイトで探す（本番で確かめたこと：1回に十何本も同時に送ると、Yahoo!・Google が「回数が多すぎる」（429）と断り、
+ * そのあとしばらく何も返さなくなる。Google は答えが返ってもリンクが読めず、DuckDuckGo は本番のサーバを断る）。
+ * そこで Yahoo! と Bing だけを使い、最初の言葉で両方 → 残りの言葉を Yahoo! で1本ずつ（間をあける）送り、
+ * Instagram がはっきり選べたら残りは送らない（TikTok の言葉だけは送る）。断られたら少し待って1回だけやり直し、
+ * それでも断られたら Yahoo! はそこでやめる。
  */
-export async function searchEverywhere(store) {
+export async function searchEverywhere(store, opts = {}) {
+  const yahoo = opts.yahoo ?? yahooSearchWithStatus;
+  const bing = opts.bing ?? bingSearchWithStatus;
+  const sleep = opts.sleep ?? wait;
+  const gapMs = opts.gapMs ?? 300;
+  const retryMs = opts.retryMs ?? 1500;
   const qs = snsQueries(store);
-  const main = qs.slice(0, 3);
-  const safe = (p) => p.catch(() => []);
-  const lists = await Promise.all([
-    ...qs.map((q) => safe(yahooSearch(q))),
-    ...main.map((q) => safe(googleSearch(q))),
-    ...main.map((q) => safe(bingSearch(q))),
-    ...main.map((q) => safe(duckduckgoSearch(q))),
-  ]);
-  return lists.flat();
+  const ttIndex = qs.findIndex((q) => / tiktok$/.test(q));
+  const results = [];
+  const safe = (p) => p.catch(() => ({ results: [], status: 0 }));
+  let blocked = false;
+  const askYahoo = async (q) => {
+    let r = await safe(yahoo(q));
+    if (r.status === 429) {
+      await sleep(retryMs);
+      r = await safe(yahoo(q));
+      if (r.status === 429) blocked = true;
+    }
+    results.push(...r.results);
+  };
+  const igDecided = () => !!rankCandidates(collectFromResults(results).ig, store).best;
+
+  const [, b] = await Promise.all([askYahoo(qs[0]), safe(bing(qs[0]))]);
+  results.push(...b.results);
+  for (let i = 1; i < qs.length && !blocked; i += 1) {
+    if (igDecided() && i !== ttIndex) continue;
+    await sleep(gapMs);
+    await askYahoo(qs[i]);
+  }
+  /** 断られて途中でやめたか（そのときの「見つからない」は覚えない） */
+  results.blocked = blocked;
+  return results;
 }
 
 /** ページの中の Instagram のアカウント（グルメサイトや検索サイトのアカウントは除く。多く出てくる順） */

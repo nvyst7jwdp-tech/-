@@ -16,7 +16,7 @@ import {
 // 公式サイトや最初の調べもので Instagram・TikTok が見つからなかったときに、ありとあらゆる探し方で探す。
 //  1. お店の公式サイトの別のページ（店舗情報・アクセス・お問い合わせなど）
 //  2. グルメサイト（食べログ・ホットペッパーなど）のお店のページ
-//  3. Yahoo!・Google・Bing・DuckDuckGo の検索（店名・支店名・地域・電話番号・site: で何通りも）
+//  3. Yahoo!・Bing の検索（店名・支店名・地域・電話番号・site: で何通りも。順番に少しずつ送り、見つかったら止める）
 //  4. それでも見つからなければ、Google 検索つきの Gemini（無料枠のまま。ここまでで見つかれば呼ばない）
 // はっきり選べないときは、確かめてほしい候補（最大3つ）も返す。
 const PER_CALL_TIMEOUT_MS = 20 * 1000;
@@ -51,11 +51,11 @@ async function fromGourmet(urls) {
   return { ig: ig[0] || "", tt: tt[0] || "" };
 }
 
-/** Yahoo!・Google・Bing・DuckDuckGo で何通りも検索して、点数で選ぶ */
+/** Yahoo!・Bing で何通りも検索して、点数で選ぶ（送り方は searchEverywhere） */
 async function fromSearch(store) {
   const results = await searchEverywhere(store);
   const { ig, tt } = collectFromResults(results);
-  return { ig: rankCandidates(ig, store), tt: rankCandidates(tt, store) };
+  return { ig: rankCandidates(ig, store), tt: rankCandidates(tt, store), blocked: !!results.blocked };
 }
 
 /** Google 検索つきの Gemini で探す（ここまでで Instagram が見つからなかったときだけ） */
@@ -121,6 +121,26 @@ async function verifyPool(picked, pool, store) {
   return chooseVerified(picked || "", handles, checks, store);
 }
 
+// 同じお店を続けて開いたときに検索を送り直さないよう、このサーバの中で答えを覚えておく
+// （見つかったものは6時間、見つからなかったものは15分。サーバが入れかわると消える）
+const answerCache = new Map();
+const FOUND_TTL_MS = 6 * 60 * 60 * 1000;
+const EMPTY_TTL_MS = 15 * 60 * 1000;
+function remember(key, value) {
+  if (answerCache.size >= 300) answerCache.delete(answerCache.keys().next().value);
+  answerCache.set(key, { at: Date.now(), value });
+}
+function recall(key) {
+  const hit = answerCache.get(key);
+  if (!hit) return null;
+  const ttl = hit.value.instagramUrl || hit.value.tiktokUrl ? FOUND_TTL_MS : EMPTY_TTL_MS;
+  if (Date.now() - hit.at > ttl) {
+    answerCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
 export default async function handler(req, res) {
   const empty = { instagramUrl: "", tiktokUrl: "", instagramCandidates: [] };
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
@@ -139,6 +159,9 @@ export default async function handler(req, res) {
       .filter((u) => typeof u === "string" && /(tabelog|hotpepper|retty|gnavi|hitosara)/i.test(u))
       .map((u) => u.trim().slice(0, 500));
     const deadlineAt = Date.now() + TOTAL_DEADLINE_MS;
+    const cacheKey = JSON.stringify([store.name, store.address, store.phone, websiteUrl, gourmetUrls]);
+    const cached = recall(cacheKey);
+    if (cached) return res.status(200).json(cached);
 
     // 1〜3 はいっしょに探す（AI を使わない）
     const [site, gourmet, search] = await Promise.all([
@@ -174,11 +197,14 @@ export default async function handler(req, res) {
     if (tt && (await checkTiktok(tt)) !== "yes") tt = "";
     candidates = [...new Set(candidates)].filter((h) => h && h !== ig).slice(0, 3);
 
-    return res.status(200).json({
+    const answer = {
       instagramUrl: igUrl(ig),
       tiktokUrl: ttUrl(tt),
       instagramCandidates: candidates.map(igUrl),
-    });
+    };
+    // 検索サイトに断られたときの「見つからない」は覚えない（次に開いたときに探し直す）
+    if (!search.blocked || answer.instagramUrl) remember(cacheKey, answer);
+    return res.status(200).json(answer);
   } catch {
     return res.status(200).json(empty);
   }
