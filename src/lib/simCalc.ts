@@ -1,5 +1,5 @@
 // シミュレーションタブの計算。データ（simTypes の SimModel）にある公式の金額だけで計算する。
-import type { SimLine, SimModel, SimPlan } from "../data/simTypes";
+import type { SimInput, SimLine, SimModel, SimPlan, SimSegment } from "../data/simTypes";
 
 export interface SimRow {
   label: string;
@@ -52,6 +52,37 @@ function lineYen(line: SimLine, values: Record<string, number>): number {
   }
 }
 
+/** 料金の行を計算する（商材のプランにも、いまの契約のプランにも使う） */
+export function calcLines(
+  lines: SimLine[],
+  inputs: SimInput[],
+  values: Record<string, number>,
+  enabled: Set<string> = new Set(),
+): { rows: SimRow[]; total: number } {
+  const rows: SimRow[] = [];
+  let total = 0;
+  for (const line of lines) {
+    if (line.kind === "discount" && line.optional && !enabled.has(line.label)) continue;
+    const yen = lineYen(line, values);
+    const minus = line.kind === "discount";
+    total += minus ? -yen : yen;
+    const inputId = line.kind === "per" || line.kind === "tiered" ? line.input : undefined;
+    const input = inputId ? inputs.find((i) => i.id === inputId) : undefined;
+    rows.push({
+      label: line.label,
+      yen: floorYen(yen),
+      minus,
+      detail: input && inputId ? `${(values[inputId] ?? 0).toLocaleString("ja-JP")}${input.unit}` : undefined,
+    });
+  }
+  return { rows, total };
+}
+
+/** 行の合計を月の料金にする（税込・円未満切り捨て・0より下にしない） */
+export function monthlyOf(total: number): number {
+  return Math.max(0, floorYen(total));
+}
+
 export function inputDefaults(model: SimModel): Record<string, number> {
   return Object.fromEntries(model.inputs.map((i) => [i.id, i.default]));
 }
@@ -65,23 +96,8 @@ export function simulate(
   enabled: Set<string> = new Set(),
 ): SimResult {
   const plan = model.plans.find((p) => p.id === planId) ?? model.plans[0];
-  const rows: SimRow[] = [];
-  let total = 0;
-  for (const line of plan.lines) {
-    if (line.kind === "discount" && line.optional && !enabled.has(line.label)) continue;
-    const yen = lineYen(line, values);
-    const minus = line.kind === "discount";
-    total += minus ? -yen : yen;
-    const inputId = line.kind === "per" || line.kind === "tiered" ? line.input : undefined;
-    const input = inputId ? model.inputs.find((i) => i.id === inputId) : undefined;
-    rows.push({
-      label: line.label,
-      yen: floorYen(yen),
-      minus,
-      detail: input && inputId ? `${(values[inputId] ?? 0).toLocaleString("ja-JP")}${input.unit}` : undefined,
-    });
-  }
-  const monthly = Math.max(0, floorYen(total));
+  const { rows, total } = calcLines(plan.lines, model.inputs, values, enabled);
+  const monthly = monthlyOf(total);
   const diff = Math.floor(current) - monthly;
   const initialTotal = (plan.initial ?? []).reduce((s, x) => s + x.yen, 0);
   const paybackMonths = diff > 0 && initialTotal > 0 ? Math.ceil(initialTotal / diff) : null;
@@ -91,4 +107,18 @@ export function simulate(
 /** 画面に出す確認日（出典のうちいちばん新しい日） */
 export function latestSimDate(model: SimModel): string {
   return model.sources.map((s) => s.checkedDate).sort().at(-1) ?? "";
+}
+
+/** くらべるプランの名義：おまかせ・個人向け・法人向け */
+export type SegmentPick = "any" | "home" | "biz";
+
+export function segmentFits(seg: SimSegment | undefined, pick: SegmentPick): boolean {
+  if (pick === "any") return true;
+  const s = seg ?? "both";
+  return s === "both" || s === pick;
+}
+
+/** 名義で使えるプラン */
+export function usablePlans(model: SimModel, pick: SegmentPick): SimPlan[] {
+  return model.plans.filter((p) => segmentFits(p.segment, pick));
 }

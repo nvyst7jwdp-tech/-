@@ -212,8 +212,8 @@ export function SimDashboard({
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sim-seg text-sim-ink" aria-hidden="true">
                   <r.icon className="h-5 w-5" strokeWidth={1.8} />
                 </span>
-                <span className="min-w-0 flex-1 text-[15px] text-sim-ink">{r.label}</span>
-                <span className="max-w-[58%] text-right text-[15px] leading-snug font-semibold break-words text-sim-ink">{r.value}</span>
+                <span className="max-w-[45%] shrink-0 text-[15px] text-sim-ink">{r.label}</span>
+                <span className="min-w-0 flex-1 text-right text-[15px] leading-snug font-semibold break-words text-sim-ink">{r.value}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-sim-sub" aria-hidden="true" />
               </button>
             )}
