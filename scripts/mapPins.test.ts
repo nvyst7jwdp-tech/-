@@ -1,5 +1,5 @@
 import { spreadOverlapping, spotOf, spreadRadiusMeters } from "../src/lib/pinSpread.ts";
-import { applyGeoCache, geoSig, GEO_MISS_RETRY_MS, loadGeoCache, saveGeoCache, STORE_GEO_KEY } from "../src/lib/storeGeo.ts";
+import { applyGeoCache, geoSig, GEO_MISS_RETRY_MS, GEO_MISS_VERSION, isDefinitiveMiss, loadGeoCache, readStoreCoords, sameStoreName, saveGeoCache, STORE_GEO_KEY } from "../src/lib/storeGeo.ts";
 
 let ng = 0;
 let ok = 0;
@@ -50,8 +50,8 @@ const stores = [
 const cache = {
   cached: { sig: geoSig(stores[1]), lat: 33.59, lng: 130.4, at: now },
   changed: { sig: "|前の住所", lat: 1, lng: 1, at: now },
-  miss: { sig: geoSig(stores[4]), lat: 0, lng: 0, miss: true, at: now - 1000 },
-  missOld: { sig: geoSig(stores[5]), lat: 0, lng: 0, miss: true, at: now - GEO_MISS_RETRY_MS - 1 },
+  miss: { sig: geoSig(stores[4]), lat: 0, lng: 0, miss: true, v: GEO_MISS_VERSION, at: now - 1000 },
+  missOld: { sig: geoSig(stores[5]), lat: 0, lng: 0, miss: true, v: GEO_MISS_VERSION, at: now - GEO_MISS_RETRY_MS - 1 },
 };
 const r = applyGeoCache(stores, cache, now);
 const byId = new Map(r.stores.map((s) => [s.id, s]));
@@ -62,6 +62,29 @@ check("まだ調べていないものは調べる", r.todo.some((s) => s.id === 
 check("見つからなかったものは7日は調べ直さない", !r.todo.some((s) => s.id === "miss") && r.todo.some((s) => s.id === "missOld"));
 check("住所もお店のIDもないものは調べない", !r.todo.some((s) => s.id === "nothing"));
 check("元の配列は書きかえない", stores[1].lat === null);
+
+// 前の版の「見つからなかった」（地図のキーが使えなかっただけのものも混ざる）は使わず調べ直す
+const r2 = applyGeoCache([{ id: "m", lat: null, lng: null, address: "春日市", placeId: "" }], { m: { sig: "|春日市", lat: 0, lng: 0, miss: true, at: now } }, now);
+check("前の版の見つからなかった記録は調べ直す", r2.todo.length === 1);
+// 住所もお店のIDもないが店名はあるお店は、店名で調べる
+const r3 = applyGeoCache([{ id: "n", lat: null, lng: null, address: "", placeId: "", name: "炭火焼鳥 たなか" }], {}, now);
+check("店名だけでも調べる", r3.todo.length === 1 && geoSig({ name: "炭火焼鳥 たなか" }) === "||炭火焼鳥たなか");
+check("覚えた位置が日本の外なら使わない", applyGeoCache([{ id: "x", lat: null, lng: null, address: "a" }], { x: { sig: "|a", lat: 0, lng: 0, at: now } }, now).todo.length === 1);
+
+// 記録の緯度経度の読み方
+check("数はそのまま", JSON.stringify(readStoreCoords(33.59, 130.4)) === '{"lat":33.59,"lng":130.4}');
+check("文字の数も読む", readStoreCoords("33.59", " 130.4 ").lat === 33.59);
+check("緯度と経度が逆なら直して読む", readStoreCoords(130.4, 33.59).lat === 33.59);
+check("0,0 は位置なし", readStoreCoords(0, 0).lat === null);
+check("空や文字は位置なし", readStoreCoords("", null).lat === null && readStoreCoords("abc", 1).lat === null);
+
+// 店名だけで探したときの見分け
+check("同じ店名", sameStoreName("炭火焼鳥 たなか", "炭火焼鳥たなか 春日店"));
+check("全角半角のちがいはならす", sameStoreName("ＣＡＦＥ ＡＢＣ", "cafe abc"));
+check("支店名を外して比べる", sameStoreName("麺屋たろう 博多店", "麺屋たろう"));
+check("ちがう店は使わない", !sameStoreName("麺屋たろう", "焼肉じろう"));
+check("短すぎる名前は使わない", !sameStoreName("A", "A"));
+check("見つからないの答え", isDefinitiveMiss("ZERO_RESULTS") && isDefinitiveMiss("NOT_FOUND") && !isDefinitiveMiss("REQUEST_DENIED") && !isDefinitiveMiss("OVER_QUERY_LIMIT"));
 
 const mem = new Map<string, string>();
 const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
