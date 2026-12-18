@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   MapPin,
@@ -688,7 +688,43 @@ export function StoresScreen({
     setCustomerViewMode("map");
   };
 
+  // 店舗タブの一覧：お店を開く前の位置を覚え、戻ったら押したお店のところから出す（利用者の依頼。一番上に戻さない）
+  const prospectScrollRef = useRef<HTMLDivElement>(null);
+  const prospectReturn = useRef<{ top: number; placeId: string; offset: number | null } | null>(null);
+  const rememberProspectScroll = (placeId: string) => {
+    const el = prospectScrollRef.current;
+    // 一覧を見ているときだけ覚える（詳しい画面から別のお店を開いたときは、最初に押したお店に戻す）
+    if (!el || activeCandidateId) return;
+    const card = el.querySelector<HTMLElement>(`[data-place-id="${CSS.escape(placeId)}"]`);
+    const offset = card ? card.getBoundingClientRect().top - el.getBoundingClientRect().top : null;
+    prospectReturn.current = { top: el.scrollTop, placeId, offset };
+  };
+  useLayoutEffect(() => {
+    const el = prospectScrollRef.current;
+    if (!el) return;
+    if (activeCandidateId) {
+      el.scrollTop = 0;
+      return;
+    }
+    const back = prospectReturn.current;
+    if (!back) return;
+    prospectReturn.current = null;
+    // 押したお店が、開く前と同じ高さに来るように合わせる（画面の高さが変わっても押したお店から出す）
+    const place = () => {
+      el.scrollTop = back.top;
+      const card = el.querySelector<HTMLElement>(`[data-place-id="${CSS.escape(back.placeId)}"]`);
+      if (!card) return;
+      const now = card.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      el.scrollTop += now - (back.offset ?? 8);
+    };
+    place();
+    // 写真や下からの画面の高さが落ち着いてから、もう一度合わせる
+    const raf = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(raf);
+  }, [activeCandidateId]);
+
   const handleSelectCandidateOnList = (cand: PlaceCandidatePin) => {
+    rememberProspectScroll(cand.placeId);
     setActiveCandidateId(cand.placeId);
     setProspectSheetLevel((lv) => (isPhoneWidth() ? 2 : lv === 0 ? 1 : lv));
     ensureCandidateRichDetails(cand);
@@ -704,6 +740,7 @@ export function StoresScreen({
     setCandidates((prev) =>
       prev.some((c) => c.placeId === cand.placeId) ? prev : [cand, ...prev]
     );
+    rememberProspectScroll(cand.placeId);
     setActiveCandidateId(cand.placeId);
     setProspectSheetLevel((lv) => (isPhoneWidth() ? 2 : lv === 0 ? 1 : lv));
     ensureCandidateRichDetails(cand);
@@ -936,6 +973,7 @@ export function StoresScreen({
     setVisibleCandidateCount((c) => c + 50);
   };
 
+  const registeringRef = useRef(new Set<string>());
   const handleRegisterCandidate = async (
     candidate: PlaceCandidatePin,
     chosenStatus: CustomerStatus,
@@ -947,7 +985,8 @@ export function StoresScreen({
     },
     memoOverride?: string
   ) => {
-    if (registeredPlaceIds.has(candidate.placeId)) return;
+    // 登録済み・登録しているところなら何もしない（コピーで自動登録するとき、続けて押しても2件にしない）
+    if (registeredPlaceIds.has(candidate.placeId) || registeringRef.current.has(candidate.placeId)) return;
     if (chosenStatus === "アポ獲得" && (!appointment?.date || !appointment?.time)) {
       setCandidateErrorMap((prev) => ({
         ...prev,
@@ -956,6 +995,7 @@ export function StoresScreen({
       return;
     }
     setCandidateErrorMap((prev) => ({ ...prev, [candidate.placeId]: "" }));
+    registeringRef.current.add(candidate.placeId);
     setRegisteringPlaceId(candidate.placeId);
     try {
       // 「その他」で登録しないよう、店名から推し量れるときはその区分で登録する
@@ -991,6 +1031,7 @@ export function StoresScreen({
     } catch (err) {
       setPlaceError(err instanceof Error ? err.message : "登録に失敗しました。");
     } finally {
+      registeringRef.current.delete(candidate.placeId);
       setRegisteringPlaceId(null);
     }
   };
@@ -1884,6 +1925,7 @@ export function StoresScreen({
                     </p>
                   ) : (
                     <div
+                      ref={prospectScrollRef}
                       onScroll={(e) => {
                         if (activeCandidate) return;
                         const el = e.currentTarget;
@@ -2057,6 +2099,7 @@ export function StoresScreen({
                                           target={{ id: cand.placeId, name: cand.name, address: cand.address, placeId: cand.placeId }}
                                           registeredStoreId={registeredStore?.id}
                                           registeredStoreStatus={registeredStore?.status}
+                                          onCopyUnregistered={registeredStore ? undefined : () => void handleRegisterCandidate(cand, "対応中")}
                                           mapsApiKey={mapsApiKey}
                                           geminiApiKey={geminiApiKey}
                                           salesRepName={profile.name}
@@ -2122,8 +2165,9 @@ export function StoresScreen({
                                 <section
                                   aria-label="顧客に登録"
                                   className={`${Q_CARD} p-4 md:static md:mx-0 md:rounded-b-card md:p-5 md:shadow-card ${
-                                    // スマホで全部の高さまで広げたときだけ、登録の欄を下に固定する
-                                    prospectSheetLevel === 2 ? "sticky bottom-0 z-10 -mx-3 rounded-b-none shadow-raised" : ""
+                                    // スマホで全部の高さまで広げたときだけ、登録の欄を下に固定する。
+                                    // 営業情報では固定しない（営業文に重なって動いて見えるため。コピーすれば「対応中」で登録される）
+                                    prospectSheetLevel === 2 && activeDetailTab !== "sales" ? "sticky bottom-0 z-10 -mx-3 rounded-b-none shadow-raised" : ""
                                   }`}
                                 >
                                   <QDecor tone="main" />
@@ -2300,8 +2344,8 @@ export function StoresScreen({
                             {prospectCandidates.slice(0, visibleCandidateCount).map((cand, idx) => {
                               const done = registeredByPlace.get(cand.placeId);
                               return (
+                                <div key={cand.placeId} data-place-id={cand.placeId} className="min-w-0">
                                 <ProspectListCard
-                                  key={cand.placeId}
                                   cand={cand}
                                   index={idx}
                                   photoUrl={cand.previewPhotos?.[0] || candidateRichMap[cand.placeId]?.photos[0]?.url}
@@ -2313,6 +2357,7 @@ export function StoresScreen({
                                     setFocusCandidateTarget({ placeId: cand.placeId, lat: cand.lat, lng: cand.lng, nonce: Date.now() });
                                   }}
                                 />
+                                </div>
                               );
                             })}
                           </div>

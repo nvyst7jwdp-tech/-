@@ -254,28 +254,30 @@ function seen(o: IntroOptions): string {
 }
 
 /**
- * DM の2段落目（いちばん長くする）。お店ごとに変わるのは、こだわりの文と取材したいことだけ。
- *   きっかけの1行 → こだわりの文 →「どれも{店名}様ならではのこだわりが感じられ、とても印象的でした。」 → 「{取材したいこと}を取材したく、ご連絡いたしました。」
- * きっかけは、嘘を書かないよう書き分ける（A：アカウントを拝見／B：人から教えてもらった／C：口コミで評判を拝見）。
- * こだわりが空のときは、このお店を選んだ理由1つだけで同じ形の文にする。
+ * DM の2段落目：きっかけの1文だけ（利用者の依頼で、こだわりは「このお店を選んだ理由」1つに絞って短くする）。
+ * きっかけは、嘘を書かないよう書き分ける（A：SNS・ホームページで拝見／B：人から聞いた／C：口コミで評判を拝見）。
  */
-function dmIntro(o: IntroOptions, store: string, reason: string, prose: string, angle: string): string {
+function dmIntro(o: IntroOptions, store: string, reason: string, snsName: string): string {
   if (!o.choice) return NOT_CHOSEN;
   if (!reason) return NO_REASON;
-  const impression = prose
-    ? `${prose}\nどれも${store}様ならではのこだわりが感じられ、とても印象的でした。`
-    : `${reason}を拝見し、${store}様のこだわりがとても印象的でした。`;
-  const ask = angle ? `${angle}を取材したく、ご連絡いたしました。` : "ぜひ取材させていただきたく、ご連絡いたしました。";
+  const ask = "ぜひ取材させていただきたくご連絡しました。";
   switch (o.choice) {
     case "sns":
-      return `貴店のアカウントを拝見し、ご連絡しました！\n${impression}\n${ask}`;
+      return `${o.snsKind === "website" ? "ホームページ" : snsName}で${store}様の${reason}を拝見し、${ask}`;
     case "word": {
       const from = o.wordFrom === "フォロワーさん" ? "私のフォロワーさん" : o.wordFrom;
-      return `${from}からお店のことを教えていただき、ご連絡しました！\n${impression}\n${ask}`;
+      return `${from}から${store}様の${reason}のお話を伺い、${ask}`;
     }
     case "review":
-      return `口コミでお店の評判を拝見し、ご連絡しました！\n${impression}\n${ask}`;
+      return `口コミで${store}様の${reason}が評判なのを拝見し、${ask}`;
   }
+}
+
+/** DM のきっかけに書く SNS の名前（見つかったアカウントから。Instagram を先に。無ければ「SNS」） */
+export function dmSnsName(labels: string[]): string {
+  if (labels.some((l) => /instagram/i.test(l))) return "Instagram";
+  if (labels.some((l) => /tiktok/i.test(l))) return "TikTok";
+  return "SNS";
 }
 
 function emailIntro(o: IntroOptions, reason: string): string {
@@ -312,23 +314,22 @@ export function buildSalesScripts(params: {
   storeName: string;
   address?: string;
   signature?: MailSignature;
+  /** DM のきっかけ（SNS を見た）に書く SNS の名前。無ければ「SNS」 */
+  snsName?: string;
 }): SalesScripts {
   const { slots, intro } = params;
   const rep = params.salesRepName.trim() || "営業担当";
   const store = params.storeName.trim();
   const area = areaFromAddress(params.address);
   const reason = tidyHighlight(intro.highlight || slots.highlight);
-  const angle = tidyAngle(intro.angle || slots.angle || "");
-  const prose = pointsProseOf(intro.points) || aiPointsText(slots);
   const goodPoints = limitSentences(slots.goodPoints) || "お店のこだわりを、ぜひ多くの方にご紹介したいと思っています。";
 
   const dm = [
-    `はじめまして！突然のご連絡失礼いたします。\nグルメ専用SNS「ぐるポ」編集部の${rep}と申します！`,
-    dmIntro(intro, store, reason, prose, angle),
-    "現在、地域に根ざした飲食店様の魅力を発掘し、より多くの方に届けることを目指す地域密着型のグルメサービスとして、無料取材・撮影活動を行っております。",
-    "また、撮影した写真・動画素材は店舗様にもご提供しており、個人のグルメSNSでのご紹介も可能です。",
-    "「ぐるポ」はまだ成長途中のサービスですが、飲食店様と一緒に、より良いグルメサービスを作っていきたいと考えています！",
-    "もしよろしければ、詳しい取材内容をお送りしてもよろしいでしょうか？",
+    `はじめまして。グルメSNS「ぐるポ」編集部の${rep}と申します。`,
+    dmIntro(intro, store, reason, params.snsName?.trim() || "SNS"),
+    "ぐるポでは、地域のお店の魅力をより多くの方に届けるため、無料で取材・掲載をさせていただいています。",
+    "まだ成長中のサービスですが、お店の皆さまと一緒に良い場所にしていきたいと考えています。",
+    "少しでも気になりましたら、このメッセージに一言お返事いただけるとうれしいです。",
   ].join("\n\n");
 
   const sigUrl = params.signature?.url.trim() ?? "";

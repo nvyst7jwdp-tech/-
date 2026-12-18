@@ -1330,6 +1330,11 @@ export function CustomerMap({
           geminiApiKey={geminiApiKey}
           salesRepName={salesRepName}
           links={richLinks ?? { loading: loadingRich }}
+          onCopyUnregistered={
+            onRegisterCandidate && !registeredPlaceIds?.has(selectedCandidate.placeId)
+              ? () => onRegisterCandidate(selectedCandidate, "対応中")
+              : undefined
+          }
         />
       )}
 
