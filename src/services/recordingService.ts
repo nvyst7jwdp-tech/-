@@ -13,6 +13,7 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
+import { invalidateStoresCache } from "./storesCache";
 import { db } from "../lib/firebase";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import { normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
@@ -459,6 +460,7 @@ export async function syncStoreOutcome(params: {
       ...(contractProducts && contractProducts.length > 0 ? { contractProducts } : {}),
       situation: `取材完了（${todayYmd}）：掲載のみ`,
     });
+    invalidateStoresCache();
   } else if (outcome === "契約済み") {
     await updateDoc(storeRef, {
       ...historyFor({ status: "契約済み", appointmentDate: "", appointmentTime: "", interviewerName: before?.interviewerName ?? "" }),
@@ -472,6 +474,7 @@ export async function syncStoreOutcome(params: {
       ...(contractProducts ? { contractProducts } : {}),
       situation: `取材完了（${todayYmd}）：契約済み`,
     });
+    invalidateStoresCache();
   } else {
     const nextDate = followUpDate || todayYmd;
     const nextTime = followUpTime || "";
@@ -489,6 +492,7 @@ export async function syncStoreOutcome(params: {
       ...(contractProducts && contractProducts.length > 0 ? { contractProducts } : {}),
       situation: `取材後・再対応予定（${nextDate}${nextTime ? ` ${nextTime}` : ""}）`,
     });
+    invalidateStoresCache();
   }
 }
 

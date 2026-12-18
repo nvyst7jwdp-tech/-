@@ -8,9 +8,12 @@ import {
   query,
   setDoc,
   where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { isTestStore, isTestStoreRecord } from "../lib/testStore";
 import { db } from "../lib/firebase";
+import { loadAllStoreDocs } from "./storesCache";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import type { TrendPoint } from "../components/KpiTrendChart";
@@ -278,18 +281,34 @@ export async function fetchHomeData(
     orderBy("createdAt", "desc")
   );
 
-  const [schSnap, ownStSnap, interviewerStSnap, visSnap, annSnap, names] = await Promise.all([
+  // 店舗は顧客の一覧・チーム成績と同じ全件の読み込みを使い回す（何度も全件を読まないため）。
+  // 全件が読めないときだけ、今までどおり自分の店舗だけを読む
+  const loadStoreDocs = async (): Promise<QueryDocumentSnapshot<DocumentData>[]> => {
+    try {
+      const all = await loadAllStoreDocs();
+      if (isLeader) return all;
+      return all.filter((d) => {
+        const data = d.data();
+        return data.ownerUid === profile.uid || data.interviewerUid === profile.uid;
+      });
+    } catch {
+      const [own, inter] = await Promise.all([
+        getDocs(storesQuery),
+        interviewerStoresQuery ? getDocs(interviewerStoresQuery) : Promise.resolve(null),
+      ]);
+      return [...own.docs, ...(inter?.docs ?? [])];
+    }
+  };
+  const [schSnap, storeDocList, visSnap, annSnap, names] = await Promise.all([
     getDocs(schedulesQuery),
-    getDocs(storesQuery),
-    interviewerStoresQuery ? getDocs(interviewerStoresQuery) : Promise.resolve(null),
+    loadStoreDocs(),
     getDocs(visitsQuery),
     getDocs(announcementsQuery),
     loadUserNames(),
   ]);
   // 登録者としても取材担当としても該当する店舗は1件にまとめる
-  const storeDocMap = new Map<string, (typeof ownStSnap.docs)[number]>();
-  ownStSnap.docs.forEach((d) => storeDocMap.set(d.id, d));
-  interviewerStSnap?.docs.forEach((d) => storeDocMap.set(d.id, d));
+  const storeDocMap = new Map<string, QueryDocumentSnapshot<DocumentData>>();
+  storeDocList.forEach((d) => storeDocMap.set(d.id, d));
   // 動作確認用のテスト店は集計に入れない
   const storeDocs = Array.from(storeDocMap.values()).filter((d) => !isTestStore(d.data()));
   const testIds = new Set(
@@ -614,9 +633,9 @@ export async function fetchTeamResults(targetDate = getTodayDateString()): Promi
   const [, mm] = targetDate.split("-").map(Number);
   const empty: TeamResults = { day: [], week: [], month: [], weekRangeLabel: week.label, monthLabel: `${mm}月` };
   if (!db) return empty;
-  const [snap, names] = await Promise.all([getDocs(collection(db, "stores")), loadUserNames()]);
+  const [storeDocs, names] = await Promise.all([loadAllStoreDocs(), loadUserNames()]);
   // 動作確認用のテスト店はチーム成績に入れない
-  const rows: TeamStoreRow[] = snap.docs.filter((d) => !isTestStore(d.data())).map((d) => {
+  const rows: TeamStoreRow[] = storeDocs.filter((d) => !isTestStore(d.data())).map((d) => {
     const data = d.data();
     const status = String(data.status ?? "キック");
     const createdDate = toLocalDateString(data.createdAt);

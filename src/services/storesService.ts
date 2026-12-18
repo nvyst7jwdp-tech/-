@@ -13,6 +13,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { invalidateStoresCache, loadAllStoreDocs } from "./storesCache";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import type { CustomerStatus } from "../components/CustomerMap";
@@ -148,8 +149,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
   let docsList;
   try {
     // メンバーもチーム全体の顧客を閲覧可能
-    const snap = await getDocs(query(collection(db, "stores")));
-    docsList = snap.docs;
+    docsList = await loadAllStoreDocs();
   } catch {
     const [ownSnap, intSnap] = await Promise.all([
       getDocs(query(collection(db, "stores"), where("ownerUid", "==", profile.uid))),
@@ -277,6 +277,7 @@ export async function createStore(
     ...(input.isTest ? { isTest: true as const } : {}),
   };
   const docRef = await addDoc(collection(db, "stores"), payload);
+  invalidateStoresCache();
   return { id: docRef.id, ...payload };
 }
 
@@ -343,7 +344,7 @@ export async function saveInferredStoreGenre(storeId: string, genre: string): Pr
     if (!UNSET_GENRES.has(current)) return false;
     tx.update(ref, { genre: value, genreInferred: true });
     return true;
-  });
+  }).finally(invalidateStoresCache);
 }
 
 export async function updateStoreStatus(
@@ -392,6 +393,7 @@ export async function updateStoreStatus(
       patch.status === "契約済み" ? patch.contractDate ?? "" : "",
     ...(patch.contractProducts !== undefined ? { contractProducts: patch.contractProducts } : {}),
   });
+  invalidateStoresCache();
   return entry;
 }
 
@@ -415,6 +417,7 @@ export async function saveStoreContractTerms(storeId: string, terms: ContractTer
       createdAt: t.createdAt,
     })),
   });
+  invalidateStoresCache();
 }
 
 export type ClaimStoreHandlingResult =
@@ -458,7 +461,7 @@ export async function claimStoreHandling(
       handlingStartedAt: startedAt,
     });
     return { ok: true, handlingStartedAt: startedAt };
-  });
+  }).finally(invalidateStoresCache);
 }
 
 /** メモを1件追記する。arrayUnion なので、取材完了やステータス変更と重なっても他の項目やメモを消さない。 */
@@ -482,6 +485,7 @@ export async function appendStoreMemo(
     createdAt: new Date().toISOString(),
   };
   await updateDoc(doc(db, "stores", storeId), { memos: arrayUnion(memo) });
+  invalidateStoresCache();
   return memo;
 }
 
@@ -490,12 +494,14 @@ export async function deleteStoreMemo(storeId: string, memo: StoreMemo): Promise
   ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   await updateDoc(doc(db, "stores", storeId), { memos: arrayRemove(memo) });
+  invalidateStoresCache();
 }
 
 export async function deleteStore(storeId: string): Promise<void> {
   ensureOnline();
   if (!db) throw new Error("データベースに接続できません。");
   await deleteDoc(doc(db, "stores", storeId));
+  invalidateStoresCache();
 }
 
 export function parseJapaneseAddress(address: string): {

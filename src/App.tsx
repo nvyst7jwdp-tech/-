@@ -11,11 +11,7 @@ import {
   SetupRequiredScreen,
 } from "./components/StatusScreens";
 import { AppShell } from "./components/AppShell";
-import { MenuScreen } from "./components/MenuScreen";
 import { TodayScreen } from "./components/TodayScreen";
-import { StoresScreen } from "./components/StoresScreen";
-import { VisitScreen } from "./components/VisitScreen";
-import { RecordingScreen } from "./components/RecordingScreen";
 import {
   beginInterviewSessionState,
   flushInterviewOutbox,
@@ -33,6 +29,24 @@ const trainingScreenLazy = createRetryableLazy(() =>
   import("./components/TrainingScreen").then((m) => ({ default: m.TrainingScreen }))
 );
 const simScreenLazy = createRetryableLazy(() => import("./components/SimScreen"));
+// ホーム以外のタブも開いたときに読む（最初に開くときを軽くするため）。ホームが出たあと、手が空いたときに先に読んでおく
+const loadStoresScreen = () => import("./components/StoresScreen").then((m) => ({ default: m.StoresScreen }));
+const loadVisitScreen = () => import("./components/VisitScreen").then((m) => ({ default: m.VisitScreen }));
+const loadRecordingScreen = () => import("./components/RecordingScreen").then((m) => ({ default: m.RecordingScreen }));
+const loadMenuScreen = () => import("./components/MenuScreen").then((m) => ({ default: m.MenuScreen }));
+const storesScreenLazy = createRetryableLazy(loadStoresScreen);
+const visitScreenLazy = createRetryableLazy(loadVisitScreen);
+const recordingScreenLazy = createRetryableLazy(loadRecordingScreen);
+const menuScreenLazy = createRetryableLazy(loadMenuScreen);
+/** 手が空いたときに、よく使うタブの部品を先に読んでおく（失敗しても開いたときに読み直す） */
+function preloadTabs() {
+  const run = () => {
+    for (const load of [loadStoresScreen, loadRecordingScreen, loadVisitScreen, loadMenuScreen]) void load().catch(() => {});
+  };
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 4000 });
+  else window.setTimeout(run, 2000);
+}
 const PublicPreviewShell = lazy(() =>
   import("./components/PublicPreviewShell").then((m) => ({ default: m.PublicPreviewShell }))
 );
@@ -201,6 +215,15 @@ export default function App() {
     }
   }, [profile, activeTab]);
 
+  // 中に入れたら、手が空いたときにほかのタブの部品を先に読む（タブを押したときにすぐ出すため）
+  const preloadedRef = useRef(false);
+  const canEnter = Boolean(profile?.approved && profile?.active);
+  useEffect(() => {
+    if (!canEnter || preloadedRef.current) return;
+    preloadedRef.current = true;
+    preloadTabs();
+  }, [canEnter]);
+
   if (!isFirebaseConfigured) return <SetupRequiredScreen />;
 
   if (loading) {
@@ -236,6 +259,14 @@ export default function App() {
   const TrainingScreen = trainingScreenLazy.get();
   if (activeTab !== "sim") simScreenLazy.resetIfFailed();
   const SimScreen = simScreenLazy.get();
+  if (activeTab !== "customers" && activeTab !== "stores") storesScreenLazy.resetIfFailed();
+  const StoresScreen = storesScreenLazy.get();
+  if (activeTab !== "visit") visitScreenLazy.resetIfFailed();
+  const VisitScreen = visitScreenLazy.get();
+  if (activeTab !== "recording") recordingScreenLazy.resetIfFailed();
+  const RecordingScreen = recordingScreenLazy.get();
+  if (activeTab !== "menu") menuScreenLazy.resetIfFailed();
+  const MenuScreen = menuScreenLazy.get();
 
   // 店舗詳細のカンペ「詳しく学ぶ」：研修タブを開き、その商材の10章へ
   const openTraining = (productId: string) => {
@@ -257,6 +288,7 @@ export default function App() {
       onLogout={() => void logoutUser()}
     >
       <LazyScreenErrorBoundary resetKey={activeTab}>
+      <Suspense fallback={<ScreenFallback />}>
       {activeTab === "today" ? (
         <TodayScreen
           profile={profile}
@@ -358,6 +390,7 @@ export default function App() {
           </p>
         </section>
       )}
+      </Suspense>
       </LazyScreenErrorBoundary>
     </AppShell>
   );
