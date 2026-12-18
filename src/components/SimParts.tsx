@@ -16,7 +16,7 @@ function InfoToggle({ label, open, onToggle }: { label: string; open: boolean; o
       aria-label={`${label}の説明`}
       aria-expanded={open}
       onClick={onToggle}
-      className={`-my-2 flex h-11 w-9 shrink-0 items-center justify-center rounded-full ${open ? "text-main" : "text-sub"} active:bg-surface-2 ${TAP}`}
+      className={`-my-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${open ? "text-main" : "text-sub"} active:bg-surface-2 ${TAP}`}
     >
       <Info className="h-4 w-4" aria-hidden="true" />
     </button>

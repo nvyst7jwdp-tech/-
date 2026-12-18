@@ -44,10 +44,15 @@ export interface SimInitial {
   sourceIds: string[];
 }
 
+/** 個人向け・法人（事業者）向け・どちらも */
+export type SimSegment = "home" | "biz" | "both";
+
 export interface SimPlan {
   id: string;
   /** プラン・エリア・契約の形など */
   name: string;
+  /** 申し込める名義（書いていなければ どちらも） */
+  segment?: SimSegment;
   note?: string;
   lines: SimLine[];
   /** 始めるときにかかるもの（工事費・事務手数料など） */
@@ -70,4 +75,37 @@ export interface SimModel {
   /** 試算に入れていないもの（燃料費調整額・オプション・見積もりのもの など） */
   excluded: string[];
   sources: SimSource[];
+}
+
+/**
+ * 試算タブの電気以外：お店の「いまの契約」として選べる会社とプラン（種類ごとに src/data/simCurrent/<種類の id>.ts の CATALOG）。
+ * 料金は商材と同じ書き方（lines）で、公式で確かめた税込の額だけ。今アプリにある商材のプランと同じなら from で指す。
+ * どちらも書けないプラン（見積もり・使った分で大きく変わる など）は名前だけで、選ぶと今の料金を入れてくらべる（reason に理由）。
+ */
+export interface SimCurrentPlan {
+  id: string;
+  name: string;
+  segment: SimSegment;
+  /** open＝いま申し込める、closed＝新規の受付が終わった（契約中の方は続く） */
+  status: "open" | "closed";
+  lines?: SimLine[];
+  from?: { productId: string; planId: string };
+  reason?: string;
+  note?: string;
+  sourceIds: string[];
+}
+
+export interface SimCurrentCompany {
+  id: string;
+  name: string;
+  plans: SimCurrentPlan[];
+}
+
+export interface SimCurrentCatalog {
+  /** simCategories の種類の id */
+  category: string;
+  sources: SimSource[];
+  companies: SimCurrentCompany[];
+  /** 試算に入れていないもの（端末代・オプション など） */
+  notes?: string[];
 }

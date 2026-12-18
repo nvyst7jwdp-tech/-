@@ -4,6 +4,7 @@
 import { FUEL_HISTORY, FUEL_HISTORY_SOURCES } from "./simElectricFuelHistory.ts";
 import { withMorePlans } from "./simElectricMore.ts";
 import { ELEC_OTHERS } from "./simElectricOthers.ts";
+import { ELEC_OTHERS_MORE } from "./simElectricOthersMore.ts";
 import { ELEC_MORE } from "./simElectricPlansMore.ts";
 import type { ElecConfig } from "./simElectricTypes";
 
@@ -3684,4 +3685,4 @@ const ELEC_BASE: ElecConfig = {
 };
 
 /** 電気の試算の設定（規制料金・商材に、今のプラン・受付が終わったプラン・法人向け・名前だけのプランと、今の契約として選べるだけのほかの新電力を足したもの） */
-export const ELEC_CONFIG: ElecConfig = withMorePlans(withMorePlans(ELEC_BASE, ELEC_MORE), ELEC_OTHERS);
+export const ELEC_CONFIG: ElecConfig = withMorePlans(withMorePlans(withMorePlans(ELEC_BASE, ELEC_MORE), ELEC_OTHERS), ELEC_OTHERS_MORE);

@@ -1,10 +1,13 @@
 // 試算タブの電気以外：条件カード（今の料金と共通の入力）1つで、同じ種類の商材を並べて比べる
-import { Check } from "lucide-react";
+import { Building2, Check } from "lucide-react";
 import { PRODUCT_MASTER } from "../data/productMaster";
 import { useSimModels } from "../data/simModels";
 import type { SimCategory } from "../data/simCategories";
-import type { SimInput, SimLine, SimModel } from "../data/simTypes";
-import { simulate } from "../lib/simCalc";
+import type { SimCurrentCatalog, SimInput, SimLine, SimModel, SimSegment } from "../data/simTypes";
+import { useSimCurrent } from "../data/simCurrent";
+import { simulate, usablePlans, type SegmentPick } from "../lib/simCalc";
+import { MANUAL, calcCurrent, canCalc, findCurrent } from "../lib/simCurrent";
+import { SimGenCurrentDialog } from "./SimGenCurrentDialog";
 import { Notes, NumberStepper, SelectField, SourceList, hasStaleDate, TAP, yen, type CardData } from "./SimParts";
 import { SimDashboard, condIcon, type CondRow } from "./SimDashboard";
 
@@ -14,6 +17,10 @@ export interface GenState {
   values: Record<string, number>;
   plans: Record<string, string>;
   enabled: Record<string, string[]>;
+  /** いまの契約（"会社の id:プランの id"、"manual"＝ほかの会社。まだ選んでいなければ無し） */
+  currentPlan?: string;
+  /** くらべるプランの名義 */
+  segment?: SegmentPick;
 }
 
 export const GEN_DEFAULT: GenState = { current: null, values: {}, plans: {}, enabled: {} };
@@ -30,39 +37,55 @@ export default function SimGeneric({
   focusId?: string;
 }) {
   const models = useSimModels(category.productIds);
-  if (models === null) return <p className="p-6 text-center text-sm text-sim-sub">読み込み中…</p>;
+  const catalog = useSimCurrent(category.id);
+  if (models === null || catalog === null) return <p className="p-6 text-center text-sm text-sim-sub">読み込み中…</p>;
   const list = category.productIds.map((id) => models[id]).filter((m): m is SimModel => !!m);
   if (!list.length) return <p className="p-6 text-center text-sm text-sim-sub">この種類の料金を読み込めませんでした。</p>;
-  return <GenericBody category={category} models={list} state={state} onChange={onChange} focusId={focusId} />;
+  return <GenericBody category={category} models={list} catalog={catalog} state={state} onChange={onChange} focusId={focusId} />;
 }
 
 function GenericBody({
   category,
   models,
+  catalog,
   state,
   onChange,
   focusId,
 }: {
   category: SimCategory;
   models: SimModel[];
+  catalog: SimCurrentCatalog | undefined;
   state: GenState;
   onChange: (s: GenState) => void;
   focusId?: string;
 }) {
   const first = models[0];
-  const current = state.current ?? first.currentDefault;
   // 入力は同じ id をまとめて、すべての商材で共有する
   const inputs: SimInput[] = [];
   for (const m of models) for (const i of m.inputs) if (!inputs.some((x) => x.id === i.id)) inputs.push(i);
   const values = Object.fromEntries(inputs.map((i) => [i.id, state.values[i.id] ?? i.default]));
   const nameOf = (id: string) => PRODUCT_MASTER.find((p) => p.id === id)?.name ?? id;
+  const amount = state.current ?? first.currentDefault;
 
+  // いまの契約：選んだプランを公式の料金で計算できればその額、できなければ入れた料金
+  const picked = findCurrent(catalog, state.currentPlan);
+  const calc = catalog && picked ? calcCurrent(catalog, picked.plan, models, inputs, values) : null;
+  const current = calc ? calc.monthly : amount;
+
+  const seg: SegmentPick = state.segment ?? "any";
+  const hasSegments = models.some((m) => m.plans.some((p) => p.segment)) || !!catalog;
+  const segName = seg === "biz" ? "法人向け" : "個人向け";
   const rows = models.map((m) => {
-    const planId = state.plans[m.productId] ?? m.plans[0].id;
     const enabled = new Set(state.enabled[m.productId] ?? []);
-    return { m, planId, enabled, r: simulate(m, planId, current, values, enabled) };
+    const usable = usablePlans(m, seg);
+    if (!usable.length) return { m, planId: m.plans[0].id, enabled, usable, r: null };
+    // 選んだプランが名義に合わなければ、合うプランのうちいちばん安いもの
+    const chosen = state.plans[m.productId];
+    const planId = chosen && usable.some((p) => p.id === chosen) ? chosen : seg === "any" ? usable[0].id : usable.map((p) => simulate(m, p.id, current, values, enabled)).sort((a, b) => a.monthly - b.monthly)[0].plan.id;
+    return { m, planId, enabled, usable, r: simulate(m, planId, current, values, enabled) };
   });
-  const best = rows.length >= 2 && current > 0 ? Math.min(...rows.map((x) => x.r.monthly)) : null;
+  const avail = rows.filter((x) => x.r !== null).map((x) => x.r!.monthly);
+  const best = avail.length >= 2 && current > 0 ? Math.min(...avail) : null;
 
   const toggle = (pid: string, label: string) => {
     const cur = new Set(state.enabled[pid] ?? []);
@@ -71,7 +94,10 @@ function GenericBody({
     onChange({ ...state, enabled: { ...state.enabled, [pid]: [...cur] } });
   };
 
-  const items: CardData[] = rows.map(({ m, planId, enabled, r }) => {
+  const segTag = (sg: SimSegment | undefined) => (sg === "biz" ? "（法人向け）" : sg === "home" ? "（個人向け）" : "");
+  const items: CardData[] = rows.map(({ m, planId, enabled, usable, r }) => {
+    if (!r)
+      return { key: m.productId, name: nameOf(m.productId), monthly: 0, diff: null, focus: focusId === m.productId, unavailable: `この条件で使える${segName}のプランがありません` };
     const plan = r.plan;
     const srcNo = new Map(m.sources.map((s, i) => [s.id, i + 1]));
     const refs = (ids: string[]) => <span className="ml-1 text-[11px] text-sub">{ids.map((id) => `［${srcNo.get(id) ?? "?"}］`).join("")}</span>;
@@ -92,11 +118,11 @@ function GenericBody({
       stale,
       breakdown: r.rows.map((row) => ({ label: row.label, yen: row.minus ? -row.yen : row.yen })),
       control:
-        m.plans.length > 1 ? (
+        usable.length > 1 ? (
           <SelectField
             label={m.planLabel}
             value={planId}
-            options={m.plans.map((p) => ({ value: p.id, label: p.name }))}
+            options={usable.map((p) => ({ value: p.id, label: p.name + segTag(p.segment) }))}
             onChange={(v) => onChange({ ...state, plans: { ...state.plans, [m.productId]: v } })}
             wide
           />
@@ -184,37 +210,82 @@ function GenericBody({
     };
   });
 
+  const calcMode = !!picked && canCalc(picked.plan, models);
+  const pickedName = picked ? `${picked.company.name}・${picked.plan.name}` : state.currentPlan === MANUAL ? "ほかの会社" : null;
   const currentCard: CardData = {
     key: "current",
-    name: "今の契約",
-    sub: first.currentLabel,
+    name: picked ? picked.company.name : "今の契約",
+    unset: !!catalog && !state.currentPlan,
+    sub: picked ? `${picked.plan.name}${calcMode ? "" : "（入れた料金）"}` : first.currentLabel,
     isCurrent: true,
     monthly: current,
     diff: null,
-    warnings: current > 0 ? [] : ["条件の「" + first.currentLabel + "」に今の料金を入れてください"],
+    warnings: current > 0 ? [] : ["条件の「いまの契約」で今の料金を入れてください"],
+    breakdown: calc ? calc.rows.map((row) => ({ label: row.label, yen: row.minus ? -row.yen : row.yen })) : undefined,
   };
+
+  const amountField = (
+    <NumberStepper
+      label={first.currentLabel}
+      unit="円"
+      value={amount}
+      min={0}
+      max={10_000_000}
+      step={100}
+      help={first.currentHelp}
+      onChange={(v) => onChange({ ...state, current: v })}
+    />
+  );
 
   // 今の料金（金額）は範囲が決まっていないので今までの入力欄のまま。数の条件は料金データの範囲（最小・最大・刻み）でつまみにする
   const conditions: CondRow[] = [
-    {
-      kind: "field",
-      key: "current",
-      label: first.currentLabel,
-      value: `${current.toLocaleString("ja-JP")}円`,
-      icon: condIcon("請求"),
-      field: (
-        <NumberStepper
-          label={first.currentLabel}
-          unit="円"
-          value={current}
-          min={0}
-          max={10_000_000}
-          step={100}
-          help={first.currentHelp}
-          onChange={(v) => onChange({ ...state, current: v })}
-        />
-      ),
-    },
+    catalog
+      ? {
+          kind: "custom",
+          key: "current",
+          label: "いまの契約",
+          icon: condIcon("いまの契約"),
+          value: pickedName ? (calcMode ? pickedName : `${pickedName}（${amount.toLocaleString("ja-JP")}円）`) : `${amount.toLocaleString("ja-JP")}円（会社・プランをえらぶ）`,
+          dialog: (close) => (
+            <SimGenCurrentDialog
+              catalog={catalog}
+              models={models}
+              selected={state.currentPlan}
+              amount={amount}
+              amountLabel={first.currentLabel}
+              amountHelp={first.currentHelp}
+              onDecide={(p) => onChange({ ...state, currentPlan: p.plan, current: p.amount })}
+              onClose={close}
+            />
+          ),
+        }
+      : {
+          kind: "field",
+          key: "current",
+          label: first.currentLabel,
+          value: `${amount.toLocaleString("ja-JP")}円`,
+          icon: condIcon("請求"),
+          field: amountField,
+        },
+    ...(hasSegments
+      ? [
+          {
+            kind: "pick",
+            key: "segment",
+            label: "くらべるプラン",
+            value: seg === "home" ? "個人向け" : seg === "biz" ? "法人向け" : "おまかせ",
+            icon: Building2,
+            help: "個人の名義・法人（事業者）の名義で申し込めるプランだけにしぼります。しぼると、選んだプランが合わない商材は合うプランのうち安いものでくらべます",
+            selected: seg,
+            options: [
+              { value: "any", label: "おまかせ", sub: "すべてのプラン（選んだプランのまま）" },
+              { value: "home", label: "個人向け", sub: "個人の名義で申し込めるプランだけ" },
+              { value: "biz", label: "法人向け", sub: "法人・事業者の名義で申し込めるプランだけ" },
+            ],
+            onPick: (v: string) => onChange({ ...state, segment: v === "home" || v === "biz" ? v : "any" }),
+          } satisfies CondRow,
+        ]
+      : []),
     ...inputs.map(
       (i): CondRow => ({
         kind: "slider",
@@ -240,7 +311,11 @@ function GenericBody({
       checkedDates={models.flatMap((m) => m.sources.map((s) => s.checkedDate))}
       share={{
         kind: category.label,
-        conditions: inputs.map((i) => `${i.label}：${values[i.id].toLocaleString("ja-JP")}${i.unit}`),
+        conditions: [
+          ...(pickedName ? [`いまの契約：${pickedName}`] : []),
+          ...(seg !== "any" ? [`くらべるプラン：${segName}`] : []),
+          ...inputs.map((i) => `${i.label}：${values[i.id].toLocaleString("ja-JP")}${i.unit}`),
+        ],
       }}
     />
   );

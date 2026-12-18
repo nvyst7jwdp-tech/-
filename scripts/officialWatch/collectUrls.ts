@@ -86,6 +86,44 @@ for (const f of simFiles) {
   }
 }
 
+// 試算の商材に足したプラン（src/data/simModelsMore/<商材>.ts）
+const moreDir = `${process.cwd()}/src/data/simModelsMore/`;
+let moreFiles: string[] = [];
+try {
+  moreFiles = readdirSync(moreDir).filter((f) => f.endsWith(".ts"));
+} catch {
+  moreFiles = [];
+}
+for (const f of moreFiles) {
+  const productId = f.replace(/\.ts$/, "");
+  const owner = `試算：${PRODUCT_MASTER.find((p) => p.id === productId)?.name ?? productId}`;
+  names.set(`sim-${productId}`, owner);
+  const src = readFileSync(moreDir + f, "utf8");
+  for (const m of src.matchAll(/label:\s*"([^"]*)",\s*url:\s*"(https:[^"]+)",\s*checkedDate:\s*"([^"]*)"/g)) {
+    add(m[2], m[1], `sim-${productId}`);
+    simChecked.push({ owner, label: m[1], checkedDate: m[3] });
+  }
+}
+
+// 試算の「いまの契約」の会社とプラン（電気以外。種類ごとに src/data/simCurrent/<種類>.ts）
+const curDir = `${process.cwd()}/src/data/simCurrent/`;
+let curFiles: string[] = [];
+try {
+  curFiles = readdirSync(curDir).filter((f) => f.endsWith(".ts"));
+} catch {
+  curFiles = [];
+}
+for (const f of curFiles) {
+  const cat = f.replace(/\.ts$/, "");
+  const owner = `試算：いまの契約（${cat}）`;
+  names.set(`sim-current-${cat}`, owner);
+  const src = readFileSync(curDir + f, "utf8");
+  for (const m of src.matchAll(/label:\s*"([^"]*)",\s*url:\s*"(https:[^"]+)",\s*checkedDate:\s*"([^"]*)"/g)) {
+    add(m[2], m[1], `sim-current-${cat}`);
+    simChecked.push({ owner, label: m[1], checkedDate: m[3] });
+  }
+}
+
 const list = [...byUrl.values()].sort((a, b) => a.url.localeCompare(b.url));
 const out = process.argv[2] ?? "official-urls.json";
 writeFileSync(out, JSON.stringify(list, null, 1));
