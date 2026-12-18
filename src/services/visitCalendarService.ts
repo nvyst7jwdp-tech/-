@@ -9,6 +9,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { invalidateStoresCache } from "./storesCache";
 import { loadUserNames, nameFor } from "./userNameDirectory";
 import type { UserProfile } from "../types/gurupo";
 import { dateQueryVariants, normalizeEventDate, normalizeEventTime } from "../lib/dateNormalize";
@@ -206,6 +207,7 @@ export async function updateVisitScheduleEvent(
       appointmentTime: updates.time,
       updatedAt: new Date().toISOString(),
     });
+    invalidateStoresCache();
     return;
   }
   const docId = event.id.replace(/^sch-/, "");

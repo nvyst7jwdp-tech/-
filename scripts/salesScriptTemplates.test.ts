@@ -59,17 +59,17 @@ ok("tidyPointsText：締めの「印象的でした」は外す", tidyPointsText
 ok("aiPointsText：新しい文が無ければ前の形から作る", aiPointsText({ points: [pts[0]] }) === "公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串を拝見しました。" && aiPointsText(undefined) === "" && pointsProseOf("") === "");
 ok("formatPoints／parsePoints／tidyPoints", formatPoints(pts) === "公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ\n食べログ：店主と話せるカウンター席の落ち着いた空間" && parsePoints(formatPoints(pts)).length === 3 && tidyPoints([{ source: "公式サイトでは", text: "炭火の串が魅力。" }, { source: "", text: "x" }, 5])[0].text === "炭火の串" && tidyPoints("x").length === 0 && tidyPoints(Array.from({ length: 9 }, (_, i) => ({ source: "s", text: `t${i}` }))).length === POINTS_MAX && POINTS_MIN === 3);
 ok("tidyAngle", tidyAngle("「お茶と器の組み合わせ方」を取材したく。") === "お茶と器の組み合わせ方" && tidyAngle("火入れのこだわり") === "火入れのこだわり");
-ok("A：メールは SNS／ホームページを選べる", a.emailBody.includes("貴店のSNSで炭火で焼くつくね") && build({ choice: "sns", snsKind: "website" }).emailBody.includes("貴店のホームページで"));
+ok("A：メールは SNS／ホームページを選べる", a.emailBody.includes("\n\nSNSで炭火 たなか様の炭火で焼くつくね") && build({ choice: "sns", snsKind: "website" }).emailBody.includes("\n\nホームページで炭火 たなか様の"));
 ok("A：テレアポにも理由", a.teleapo.includes("SNSで炭火 たなかさんの炭火で焼くつくねと落ち着いたカウンターを拝見して"), a.teleapo);
 
 // B：口コミで聞いた
 const b = build({ choice: "word", wordFrom: "地元の方" });
-ok("B：聞いた相手が入る", b.dm.split("\n\n")[1] === "地元の方から炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターのお話を伺い、ぜひ取材させていただきたくご連絡しました。" && b.emailBody.includes("地元の方から貴店の炭火で焼くつくね"), b.dm);
+ok("B：聞いた相手が入る", b.dm.split("\n\n")[1] === "地元の方から炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターのお話を伺い、ぜひ取材させていただきたくご連絡しました。" && b.emailBody.includes(b.dm.split("\n\n")[1]), b.dm);
 ok("B：フォロワーさんから聞いた（私のフォロワーさん）", build({ choice: "word", wordFrom: "フォロワーさん" }).dm.includes("\n\n私のフォロワーさんから炭火 たなか様の"));
 
 // C：ネットの評判
 const c = build({ choice: "review" });
-ok("C：口コミで評判を拝見", c.dm.split("\n\n")[1] === "口コミで炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターが評判なのを拝見し、ぜひ取材させていただきたくご連絡しました。" && c.emailBody.includes("高く評価されているのを拝見し"), c.dm);
+ok("C：口コミで評判を拝見", c.dm.split("\n\n")[1] === "口コミで炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターが評判なのを拝見し、ぜひ取材させていただきたくご連絡しました。" && c.emailBody.includes(c.dm.split("\n\n")[1]), c.dm);
 
 // どのきっかけでも、どのお店にも言える決まり文句は使わない
 ok("決まり文句を使わない", ![a, b, c].some((x) => /素敵なお店を探して|美味しいお店をリサーチ|お料理や空間づくりへのこだわり/.test(x.dm + x.emailBody + x.teleapo)));
@@ -87,7 +87,8 @@ ok("費用の説明を入れない", ![a, b, c].some((x) => /初期費用|0円|�
 // メール
 ok("件名にエリア", a.emailSubject === "【福岡市城南区エリアの飲食店様へ】新規グルメSNS「ぐるポ」掲載のご案内", a.emailSubject);
 ok("住所が無ければ件名からエリアを外す", build({}, "").emailSubject === "【飲食店様へ】新規グルメSNS「ぐるポ」掲載のご案内");
-ok("メールの宛名・メリット・署名", a.emailBody.startsWith("炭火 たなか\n店長様・ご担当者様") && a.emailBody.includes("■ ぐるポ掲載のメリット\n・値引き") && a.emailBody.includes("担当：山田"));
+ok("メール：DM と同じ短い決まった文に宛名と署名", a.emailBody.startsWith("炭火 たなか\n店長様・ご担当者様\n\nはじめまして。グルメSNS「ぐるポ」編集部の山田と申します。\n\n" + a.dm.split("\n\n")[1] + "\n\nぐるポでは、地域のお店の魅力をより多くの方に届けるため、無料で取材・掲載をさせていただいています。\n\nまだ成長中のサービスですが、お店の皆さまと一緒に良い場所にしていきたいと考えています。\n\n少しでも気になりましたら、このメールに一言ご返信いただけるとうれしいです。\n\n――") && a.emailBody.includes("担当：山田"), a.emailBody);
+ok("メール：前の長い説明は入れない", !/メリット|広告費|新しくスタート/.test(a.emailBody));
 ok("署名の URL・連絡先は未設定なら出さない", !a.emailBody.includes("URL：") && !a.emailBody.includes("連絡先："));
 
 // テレアポ

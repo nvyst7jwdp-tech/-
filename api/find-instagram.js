@@ -1,6 +1,7 @@
 import { GEMINI_GROUNDED_MODEL_POOL, buildThinkingConfig, fetchJsonWithTimeout } from "./_lib/geminiModels.js";
 import { instagramHandlesFromGrounding, parseAnswer, pickStoreHandle, tiktokHandlesFromGrounding } from "./_lib/groundedInstagram.js";
-import { checkInstagram, checkTiktok } from "./_lib/profileCheck.js";
+import { checkInstagram, checkTiktok, fetchInstagramProfile } from "./_lib/profileCheck.js";
+import { chooseVerified } from "./_lib/igVerify.js";
 import {
   collectFromResults,
   fetchHtml,
@@ -107,6 +108,18 @@ TikTok: https://www.tiktok.com/@アカウント名`;
   return { ig: "", tt: "" };
 }
 
+/** 候補のアカウントのページをいっしょに見て、表示名でお店のものを選ぶ（最大4つ） */
+async function verifyPool(picked, pool, store) {
+  const handles = [...new Set(pool.filter(Boolean))].slice(0, 4);
+  if (handles.length === 0) return { ig: "", candidates: [] };
+  const checks = new Map(
+    (await Promise.all(handles.map((h) => fetchInstagramProfile(h).catch(() => ({ handle: h, state: "unknown", profile: null }))))).map(
+      (c) => [c.handle, c]
+    )
+  );
+  return chooseVerified(picked || "", handles, checks, store);
+}
+
 export default async function handler(req, res) {
   const empty = { instagramUrl: "", tiktokUrl: "", instagramCandidates: [] };
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
@@ -132,20 +145,31 @@ export default async function handler(req, res) {
     ]);
 
     // 確かな順：公式サイト → グルメサイト → 検索で点数がはっきり高いもの
-    let ig = site.ig || gourmet.ig || search.ig.best;
+    let ig = site.ig || gourmet.ig || "";
     let tt = site.tt || gourmet.tt || search.tt.best;
     let candidates = search.ig.candidates.filter((h) => h !== ig);
+    if (!ig) {
+      // 検索で見つけたものは、アカウントのページの表示名がお店と合っているかで選び直す（読めないときは今までの選び方のまま）
+      const v = await verifyPool(search.ig.best, [search.ig.best, ...search.ig.candidates], store);
+      ig = v.ig;
+      candidates = v.candidates;
+    }
     if (!ig) {
       const key = String(process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
       if (key) {
         const g = await fromGemini(store, key, deadlineAt).catch(() => ({ ig: "", tt: "" }));
-        ig = g.ig;
+        if (g.ig) {
+          // AI の答えも同じように確かめ、表示名がお店と合わないときは確かめてほしい候補に回す
+          const v = await verifyPool(g.ig, [g.ig], store);
+          ig = v.ig;
+          candidates = [...v.candidates, ...candidates];
+        }
         if (!tt && g.tt) tt = g.tt;
       }
     }
     // TikTok は、ページで「ある」と確かめられたものだけ
     if (tt && (await checkTiktok(tt)) !== "yes") tt = "";
-    candidates = candidates.filter((h) => h !== ig).slice(0, 3);
+    candidates = [...new Set(candidates)].filter((h) => h && h !== ig).slice(0, 3);
 
     return res.status(200).json({
       instagramUrl: igUrl(ig),

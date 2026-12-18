@@ -57,3 +57,45 @@ export async function checkTiktok(handle) {
   const { status, text } = await getText(`https://www.tiktok.com/@${encodeURIComponent(handle)}`);
   return judgeTiktokPage(status, text, handle);
 }
+
+/**
+ * Instagram のアカウントのページから、表示名・フォロワー数・投稿数を読む（ログインを求められたときは読めない）。
+ * og:title「表示名 (@handle) • Instagram photos and videos」、og:description「◯ Followers, ◯ Following, ◯ Posts - See … from 表示名 (@handle)」。
+ */
+export function parseInstagramProfile(html) {
+  const meta = (p) => decodeHtml(String(html || "").match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`, "i"))?.[1] || "");
+  const title = meta("title");
+  const desc = meta("description");
+  const name = (title.match(/^(.*?)\s*\(@[A-Za-z0-9._]{1,30}\)/)?.[1] || "").trim();
+  const num = (re) => {
+    const m = desc.match(re);
+    if (!m) return null;
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    const unit = (m[2] || "").toUpperCase();
+    return Math.round(n * (unit === "K" ? 1e3 : unit === "M" ? 1e6 : 1));
+  };
+  return {
+    name,
+    followers: num(/([\d.,]+)\s*([KM])?\s*(?:Followers|フォロワー)/i),
+    posts: num(/([\d.,]+)\s*([KM])?\s*(?:Posts|件の投稿|投稿)/i),
+    text: `${title} ${desc}`.trim(),
+  };
+}
+
+function decodeHtml(s) {
+  return s
+    .replace(/&#064;/g, "@")
+    .replace(/&#x2022;/gi, "•")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+}
+
+/** アカウントがあるかと、読めれば表示名など。state は "yes"・"no"・"unknown" */
+export async function fetchInstagramProfile(handle) {
+  if (!HANDLE_RE.test(handle || "")) return { handle, state: "no", profile: null };
+  const { status, text } = await getText(`https://www.instagram.com/${encodeURIComponent(handle)}/`);
+  const state = judgeInstagramPage(status, text, handle);
+  return { handle, state, profile: state === "yes" ? parseInstagramProfile(text) : null };
+}
