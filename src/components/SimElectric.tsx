@@ -16,6 +16,7 @@ import {
   type CurrentSel,
   type ElecCond,
   type ElecResult,
+  type FuelBasis,
 } from "../lib/simElectric";
 import { CompareCards, Notes, NumberStepper, Segmented, SelectField, SourceList, hasStaleDate, yen, type CardData } from "./SimParts";
 import { CurrentBubble, ProductMark } from "./SimMark";
@@ -28,6 +29,8 @@ export interface ElecState {
   powerKwh: number;
   season: "summer" | "other";
   fuel: boolean;
+  /** 調整額の単価：今月（公式の最新の月）か過去12か月の平均か。前に保存した条件にはないので、ないときは今月 */
+  fuelBasis?: FuelBasis;
   national: boolean;
   /** 今の契約の選択（currentOptions の value）。空なら大手電力の使えるプラン */
   current: string;
@@ -43,6 +46,7 @@ export const ELEC_DEFAULT: ElecState = {
   powerKwh: 500,
   season: "other",
   fuel: true,
+  fuelBasis: "latest",
   national: false,
   current: "",
   bill: 0,
@@ -77,8 +81,10 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
     powerKwh: state.powerKwh,
     season: state.season,
     fuel: state.fuel,
+    fuelBasis: state.fuelBasis ?? "latest",
     national: state.national && !!cfg.national,
   };
+  const avg12 = state.fuel && cond.fuelBasis === "avg12";
   const manual = sel.kind === "manual";
   const current = calcCurrent(cfg, sel, cond, state.bill);
   const products = cfg.offerings.filter((o) => !o.utility);
@@ -108,8 +114,13 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
     for (const p of r.parts) {
       if (p.kept) w.push(`${p.part}はこの商材にないので、今の契約（${p.company}・${p.plan}）のまま計算`);
       if (p.fuelMissing && !p.kept) w.push(`${p.part}の燃料費調整は公式の単価がないので入れていません`);
+      if (p.fuelAvgMissing && !p.kept) w.push(`${p.part}の調整額は過去12か月の公式の単価がそろっていないので、今月の単価で計算しています`);
       if (p.outOfRange && isCurrent) w.push(`${p.plan}は、入れた契約の大きさでは使えないプランです`);
     }
+    // 決まりが変わった月の注意は、電灯と動力で同じ月なら1つにまとめる
+    const short = new Map<string, string[]>();
+    for (const p of r.parts) if (p.fuelAvgShort && !p.kept) short.set(p.fuelAvgShort, [...(short.get(p.fuelAvgShort) ?? []), p.part]);
+    for (const [m, parts] of short) w.push(`${parts.join("と")}の調整額は${m}に決まりが変わったので、それより前の月は平均に入れていません`);
     return w;
   };
 
@@ -188,7 +199,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
       best: best !== null && r.available && r.monthly === best,
       focus: !!focusId && o.productIds.includes(focusId),
       unavailable: r.available ? undefined : r.reason,
-      warnings: r.available ? [...partWarnings(r, false), ...(!manual && fuelMonthWarning(current, r) ? [fuelMonthWarning(current, r)!] : [])] : [],
+      warnings: r.available ? [...partWarnings(r, false), ...(!manual && !avg12 && fuelMonthWarning(current, r) ? [fuelMonthWarning(current, r)!] : [])] : [],
       stale: r.available && staleOf(r),
       details: r.available ? details(r) : undefined,
     };
@@ -249,13 +260,14 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
           />
           <Segmented
             label="燃料費調整"
-            help={`含めるときは、今の契約と商材それぞれの公式の最新の単価（${fuelMonths.join("・") || "月は出典に"}）を使います。アルカナの調達調整額もここに入ります。単価は毎月変わります`}
-            value={state.fuel ? "in" : "out"}
+            help={`今月：今の契約と商材それぞれの公式の最新の単価（${fuelMonths.join("・") || "月は出典に"}）。過去12か月：会社ごとに公式の単価の最新の月までの12か月の平均（国の値引きの前の単価）。電気の市場の値段で大きく動く月をならして比べられます。含めない：基本料金と電力量料金だけで比べます。アルカナの調達調整額もここに入ります`}
+            value={!state.fuel ? "out" : (state.fuelBasis ?? "latest")}
             options={[
-              { value: "in", label: "含めて比べる" },
-              { value: "out", label: "含めずに比べる" },
+              { value: "latest", label: "今月" },
+              { value: "avg12", label: "過去12か月" },
+              { value: "out", label: "含めない" },
             ]}
-            onChange={(v) => set("fuel", v === "in")}
+            onChange={(v) => onChange(v === "out" ? { ...state, fuel: false } : { ...state, fuel: true, fuelBasis: v })}
           />
           <Segmented
             label="国の値引き"
@@ -314,7 +326,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
             `エリア：${AREAS.find((a) => a.id === state.area)?.label ?? ""}`,
             ...(needLight(cond) ? [`電灯 月${state.lightKwh.toLocaleString("ja-JP")}kWh・${state.lightKva}kVA`] : []),
             ...(needPower(cond) ? [`動力 ${state.powerKw}kW・月${state.powerKwh.toLocaleString("ja-JP")}kWh（${state.season === "summer" ? "夏季" : "その他季"}）`] : []),
-            state.fuel ? "燃料費調整を含む" : "燃料費調整を含まない",
+            !state.fuel ? "燃料費調整を含まない" : avg12 ? "燃料費調整は過去12か月の平均" : "燃料費調整は今月の単価",
             ...(cond.national ? ["国の値引きを含む"] : []),
           ],
         }}

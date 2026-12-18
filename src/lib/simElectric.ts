@@ -5,6 +5,7 @@ import type {
   ElecConfig,
   ElecExtra,
   ElecFuel,
+  ElecFuelHistory,
   ElecOffering,
   ElecTier,
   LightPlan,
@@ -27,9 +28,13 @@ export interface ElecCond {
   season: "summer" | "other";
   /** 燃料費調整（調達調整額など）を含めて比べる */
   fuel: boolean;
+  /** 調整額の単価：今月（公式の最新の月）か、過去12か月の平均か。ないときは今月 */
+  fuelBasis?: FuelBasis;
   /** 国の値引き（電気・ガス料金支援）を含める。今の契約と商材の両方に同じく当てる */
   national: boolean;
 }
+
+export type FuelBasis = "latest" | "avg12";
 
 export interface ElecRow {
   group: ElecGroup;
@@ -54,6 +59,10 @@ export interface ElecPart {
   total: number;
   /** 燃料費調整を含めて比べるのに、公式の単価がない */
   fuelMissing: boolean;
+  /** 過去12か月の平均で比べるのに、12か月の単価がそろっていないので今月の単価で計算した */
+  fuelAvgMissing?: boolean;
+  /** 過去12か月の平均で比べるのに、調整額の決まりがこの月（例：2026年10月）に変わったので、そこからの月だけで平均した */
+  fuelAvgShort?: string;
   /** 契約の大きさがプランの条件の外 */
   outOfRange: boolean;
 }
@@ -115,11 +124,71 @@ function extraRows(extras: ElecExtra[] | undefined, kwh: number, size: number, s
   });
 }
 
-function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: ElecCond): { rows: ElecRow[]; fuelMissing: boolean } {
+/** "YYYY-MM" の次の月 */
+function nextMonthKey(k: string): string {
+  const y = Number(k.slice(0, 4));
+  const m = Number(k.slice(5, 7));
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+const monthText = (k: string) => `${Number(k.slice(0, 4))}年${Number(k.slice(5, 7))}月`;
+
+/**
+ * 過去12か月の平均。単価のある最後の月からさかのぼって、続いている月を12か月まで使う。
+ * 調整額の決まりが変わった月（since）より前は入れない（そのときは12か月に足りない＝short）。
+ * 平均は小数第2位で四捨五入（円/kWh）。1か月もないときは null。
+ */
+export function fuelAverage(
+  h: ElecFuelHistory | undefined
+): { yen: number; from: string; to: string; months: string[]; short: boolean } | null {
+  if (!h) return null;
+  const keys = Object.keys(h.months)
+    .filter((k) => /^\d{4}-\d{2}$/.test(k) && Number.isFinite(h.months[k]) && (!h.since || k >= h.since))
+    .sort();
+  if (!keys.length) return null;
+  const used = [keys[keys.length - 1]];
+  for (let i = keys.length - 2; i >= 0 && used.length < 12; i--) {
+    if (nextMonthKey(keys[i]) !== used[0]) break;
+    used.unshift(keys[i]);
+  }
+  // 決まりが変わったわけでもないのに12か月そろわないときは、平均にしない（今月の単価で計算する）
+  const short = used.length < 12;
+  if (short && !(h.since && used[0] === h.since)) return null;
+  const avg = used.reduce((s, k) => s + h.months[k], 0) / used.length;
+  return { yen: Math.round(avg * 100) / 100, from: used[0], to: used[used.length - 1], months: used, short };
+}
+
+/** 平均の期間の文（例：2026年2月〜2027年1月分の平均・決まりが変わった月からの3か月の平均） */
+export function fuelAverageLabel(a: { from: string; to: string; months: string[]; short: boolean }): string {
+  if (a.months.length === 1) return `${monthText(a.from)}分（決まりが変わった月から1か月だけ）`;
+  return a.short
+    ? `${monthText(a.from)}〜${monthText(a.to)}分の${a.months.length}か月の平均（${monthText(a.from)}に決まりが変わったため）`
+    : `${monthText(a.from)}〜${monthText(a.to)}分の平均`;
+}
+
+function commonRows(
+  cfg: ElecConfig,
+  fuel: ElecFuel | null,
+  kwh: number,
+  c: ElecCond,
+  hist?: ElecFuelHistory
+): { rows: ElecRow[]; fuelMissing: boolean; fuelAvgMissing: boolean; fuelAvgShort?: string } {
   const rows: ElecRow[] = [];
   let fuelMissing = false;
+  let fuelAvgMissing = false;
+  let fuelAvgShort: string | undefined;
   if (c.fuel) {
-    if (fuel) {
+    const avg = c.fuelBasis === "avg12" && fuel ? fuelAverage(hist) : null;
+    if (fuel && avg && hist) {
+      if (avg.short) fuelAvgShort = monthText(avg.from);
+      rows.push({
+        group: "調整額",
+        label: fuel.label,
+        yen: kwh * avg.yen,
+        detail: `${fuelAverageLabel(avg)}・${num(avg.yen)}円×${num(kwh)}kWh`,
+        sourceIds: hist.sourceIds,
+      });
+    } else if (fuel) {
+      if (c.fuelBasis === "avg12" && kwh > 0) fuelAvgMissing = true;
       rows.push({
         group: "調整額",
         label: fuel.label,
@@ -149,10 +218,15 @@ function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: Elec
       sourceIds: cfg.national.sourceIds,
     });
   }
-  return { rows, fuelMissing };
+  return { rows, fuelMissing, fuelAvgMissing, fuelAvgShort };
 }
 
-export function lightCost(cfg: ElecConfig, p: LightPlan, c: ElecCond): { rows: ElecRow[]; total: number; fuelMissing: boolean } {
+export function lightCost(
+  cfg: ElecConfig,
+  p: LightPlan,
+  c: ElecCond,
+  hist?: ElecFuelHistory
+): { rows: ElecRow[]; total: number; fuelMissing: boolean; fuelAvgMissing: boolean; fuelAvgShort?: string } {
   const rows: ElecRow[] = [];
   const kwh = Math.max(0, c.lightKwh);
   if (p.basePerKva !== undefined) {
@@ -164,13 +238,18 @@ export function lightCost(cfg: ElecConfig, p: LightPlan, c: ElecCond): { rows: E
   const from = p.minimum?.kwh ?? 0;
   rows.push({ group: "電力量料金", label: "電力量料金", yen: tierYen(p.tiers, kwh, from), detail: `${num(kwh)}kWh`, sourceIds: p.sourceIds });
   rows.push(...extraRows(p.extras, kwh, c.lightKva, "kVA"));
-  const common = commonRows(cfg, p.fuel, kwh, c);
+  const common = commonRows(cfg, p.fuel, kwh, c, hist);
   rows.push(...common.rows);
   const total = rows.reduce((s, r) => s + r.yen, 0);
-  return { rows, total, fuelMissing: common.fuelMissing };
+  return { rows, total, fuelMissing: common.fuelMissing, fuelAvgMissing: common.fuelAvgMissing, fuelAvgShort: common.fuelAvgShort };
 }
 
-export function powerCost(cfg: ElecConfig, p: PowerPlan, c: ElecCond): { rows: ElecRow[]; total: number; fuelMissing: boolean } {
+export function powerCost(
+  cfg: ElecConfig,
+  p: PowerPlan,
+  c: ElecCond,
+  hist?: ElecFuelHistory
+): { rows: ElecRow[]; total: number; fuelMissing: boolean; fuelAvgMissing: boolean; fuelAvgShort?: string } {
   const kwh = Math.max(0, c.powerKwh);
   const unit = c.season === "summer" ? p.summer : p.other;
   const rows: ElecRow[] = [
@@ -184,9 +263,9 @@ export function powerCost(cfg: ElecConfig, p: PowerPlan, c: ElecCond): { rows: E
     },
     ...extraRows(p.extras, kwh, c.powerKw, "kW"),
   ];
-  const common = commonRows(cfg, p.fuel, kwh, c);
+  const common = commonRows(cfg, p.fuel, kwh, c, hist);
   rows.push(...common.rows);
-  return { rows, total: rows.reduce((s, r) => s + r.yen, 0), fuelMissing: common.fuelMissing };
+  return { rows, total: rows.reduce((s, r) => s + r.yen, 0), fuelMissing: common.fuelMissing, fuelAvgMissing: common.fuelAvgMissing, fuelAvgShort: common.fuelAvgShort };
 }
 
 /** 大手電力（そのエリアの規制料金）の会社 */
@@ -230,12 +309,23 @@ export function defaultCurrent(cfg: ElecConfig, area: AreaId, kva: number): Curr
 }
 
 function lightPart(cfg: ElecConfig, o: ElecOffering, p: LightPlan, c: ElecCond, kept: boolean): ElecPart {
-  const r = lightCost(cfg, p, c);
-  return { part: "電灯", company: o.name, plan: p.name, kept, rows: r.rows, total: r.total, fuelMissing: r.fuelMissing, outOfRange: !lightEligible(p, c.lightKva) };
+  const r = lightCost(cfg, p, c, cfg.fuelHistory?.[o.id]?.[c.area]);
+  return {
+    part: "電灯",
+    company: o.name,
+    plan: p.name,
+    kept,
+    rows: r.rows,
+    total: r.total,
+    fuelMissing: r.fuelMissing,
+    fuelAvgMissing: r.fuelAvgMissing,
+    fuelAvgShort: r.fuelAvgShort,
+    outOfRange: !lightEligible(p, c.lightKva),
+  };
 }
 function powerPart(cfg: ElecConfig, o: ElecOffering, p: PowerPlan, c: ElecCond, kept: boolean): ElecPart {
-  const r = powerCost(cfg, p, c);
-  return { part: "動力", company: o.name, plan: p.name, kept, rows: r.rows, total: r.total, fuelMissing: r.fuelMissing, outOfRange: false };
+  const r = powerCost(cfg, p, c, cfg.fuelHistory?.[o.id]?.[c.area]);
+  return { part: "動力", company: o.name, plan: p.name, kept, rows: r.rows, total: r.total, fuelMissing: r.fuelMissing, fuelAvgMissing: r.fuelAvgMissing, fuelAvgShort: r.fuelAvgShort, outOfRange: false };
 }
 
 /** 今の契約の電灯・動力の部分（請求額で比べるときは、大手電力の料金で計算した部分） */

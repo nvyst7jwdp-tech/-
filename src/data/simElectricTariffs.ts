@@ -1,6 +1,7 @@
 // 電気の試算の単価（1つの設定ファイル）。すべて税込・公式で確かめた額で、出典（URL・確認日）つき。
 // 今の契約（大手電力の規制料金）と電気の商材を同じ形で持つ。形は ./simElectricTypes.ts。
 // 単価を直すときは、公式で確かめてから金額と出典の確認日（checkedDate）を直す。確認日から90日たつと画面に注意が出る（src/lib/priceStaleness.ts）。調整額の月が古くなると毎日の公式ページの見張りが知らせる。
+import { FUEL_HISTORY, FUEL_HISTORY_SOURCES } from "./simElectricFuelHistory.ts";
 import type { ElecConfig } from "./simElectricTypes";
 
 export const ELEC_CONFIG: ElecConfig = {
@@ -15,6 +16,7 @@ export const ELEC_CONFIG: ElecConfig = {
     note: "2027年1月・2月使用分（2月・3月検針分）は4.5円/kWh。2027年2月使用分で終わる。申し込みはいらず、電力会社が料金から引く",
     sourceIds: ["gov-support", "docomo-subsidy"],
   },
+  fuelHistory: FUEL_HISTORY,
   sources: [
     {
       id: "hepco-yakkan",
@@ -400,6 +402,7 @@ export const ELEC_CONFIG: ElecConfig = {
       url: "https://www.tohoku-epco.co.jp/news/normal/1248455_2558.html",
       checkedDate: "2026-12-15",
     },
+    ...FUEL_HISTORY_SOURCES,
   ],
   offerings: [
     {

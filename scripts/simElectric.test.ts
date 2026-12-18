@@ -16,6 +16,8 @@ import {
   paybackMonths,
   fuelMonthKey,
   fuelMonthWarning,
+  fuelAverage,
+  fuelAverageLabel,
   powerCost,
   tierYen,
   type ElecCond,
@@ -178,6 +180,9 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
       }
     }
   }
+  for (const [oid, byArea] of Object.entries(cfg.fuelHistory ?? {})) {
+    for (const [area, h] of Object.entries(byArea)) if (h) use(h.sourceIds, `${oid} ${area} 月ごとの調整額`);
+  }
   for (const id of ids) ok(used.has(id), `使っていない出典がない：${id}`);
 
   // 9エリアに大手電力の電灯（小さい契約と大きい契約）と動力がある
@@ -279,6 +284,70 @@ ok(fuelMonthKey("") === null, "空は読めない");
     ok(Math.abs(sum("電力量料金") - 10788.44922) < 0.01, `ドコモでんき Mプランの電力量料金が公式の試算と同じ：${sum("電力量料金")}`);
     ok(sum("再エネ賦課金") === 1918, `再エネ賦課金は1円未満を切り捨てる：${sum("再エネ賦課金")}`);
   }
+}
+
+// 調整額の「過去12か月」（月ごとの単価 src/data/simElectricFuelHistory.ts と平均の出し方）
+{
+  const m = (from: string, n: number, f: (i: number) => number) => {
+    const out: Record<string, number> = {};
+    let y = Number(from.slice(0, 4));
+    let mo = Number(from.slice(5));
+    for (let i = 0; i < n; i++) {
+      out[`${y}-${String(mo).padStart(2, "0")}`] = f(i);
+      mo++;
+      if (mo === 13) {
+        mo = 1;
+        y++;
+      }
+    }
+    return out;
+  };
+  const a = fuelAverage({ months: m("2025-12", 14, (i) => i), sourceIds: [] });
+  ok(!!a && a.from === "2026-02" && a.to === "2027-01" && a.months.length === 12 && !a.short, "最後の月から12か月を使う");
+  ok(!!a && a.yen === 7.5, `12か月の平均（2〜13の平均 7.5）：${a?.yen}`);
+  ok(fuelAverage({ months: m("2026-06", 6, () => 1), sourceIds: [] }) === null, "決まりの変わり目でもないのに12か月ないときは平均にしない");
+  const gap = m("2026-01", 12, () => 1);
+  delete gap["2026-05"];
+  ok(fuelAverage({ months: gap, sourceIds: [] }) === null, "月が抜けているときは平均にしない");
+  const sh = fuelAverage({ months: m("2026-01", 12, (i) => (i < 9 ? -7 : 3)), since: "2026-10", sourceIds: [] });
+  ok(!!sh && sh.short && sh.months.length === 3 && sh.yen === 3, "決まりが変わった月より前は平均に入れない");
+  ok(!!sh && fuelAverageLabel(sh).includes("3か月の平均") && fuelAverageLabel(sh).includes("2026年10月に決まりが変わった"), "短い平均の文");
+  ok(!!a && fuelAverageLabel(a) === "2026年2月〜2027年1月分の平均", "12か月の平均の文");
+
+  // 料金表の月ごとの単価：最新の月の単価が料金表の「今月」の単価と同じ（読みちがいの見張り）・12か月そろっている（決まりが変わった会社はその月から）
+  const srcIds = new Set(ELEC_CONFIG.sources.map((x) => x.id));
+  for (const o of ELEC_CONFIG.offerings) {
+    for (const [area, t] of Object.entries(o.areas)) {
+      const h = ELEC_CONFIG.fuelHistory?.[o.id]?.[area as keyof typeof o.areas];
+      const fuels = [...(t?.light ?? []).map((p) => p.fuel), t?.power?.fuel ?? null].filter((f) => !!f);
+      if (!h) {
+        ok(false, `月ごとの単価がある：${o.id} ${area}`);
+        continue;
+      }
+      const keys = Object.keys(h.months).sort();
+      const last = keys[keys.length - 1];
+      const lastKey = fuelMonthKey(fuels[0]?.month);
+      ok(last === lastKey, `月ごとの単価の最後の月が料金表の月と同じ：${o.id} ${area} ${last} = ${lastKey}`);
+      for (const f of fuels) ok(Math.abs(h.months[last] - f!.yen) < 0.0001, `最後の月の単価が料金表と同じ：${o.id} ${area} ${h.months[last]} = ${f!.yen}`);
+      const avg = fuelAverage(h);
+      ok(!!avg, `過去12か月の平均が出る：${o.id} ${area}`);
+      if (avg && !h.since) ok(avg.months.length === 12, `12か月そろっている：${o.id} ${area}`);
+      if (avg && h.since) ok(avg.from === h.since, `決まりが変わった月から平均する：${o.id} ${area}`);
+      for (const id of h.sourceIds) ok(srcIds.has(id), `月ごとの単価の出典がある：${o.id} ${area} ${id}`);
+      ok(h.sourceIds.length > 0, `月ごとの単価に出典がある：${o.id} ${area}`);
+    }
+  }
+
+  // 計算：過去12か月にすると調整額の行が平均の単価になり、月の注意は出さない
+  const arc = ELEC_CONFIG.offerings.find((o) => o.id === "arcana")!;
+  const cond = { area: "kyushu", lightKwh: 400, lightKva: 6, powerKw: 0, powerKwh: 0, season: "other", fuel: true, national: false, fuelBasis: "avg12" } as const;
+  const r = calcOffering(ELEC_CONFIG, arc, defaultCurrent(ELEC_CONFIG, "kyushu", 6), cond);
+  const row = r.parts[0].rows.find((x) => x.group === "調整額");
+  const want = fuelAverage(ELEC_CONFIG.fuelHistory!.arcana.kyushu)!.yen;
+  ok(!!row && Math.abs(row.yen - 400 * want) < 0.001, `過去12か月の平均で計算：${row?.yen} = 400×${want}`);
+  ok(!!row && !row.fuelMonth, "過去12か月のときは月の注意に使う月を持たない");
+  const latest = calcOffering(ELEC_CONFIG, arc, defaultCurrent(ELEC_CONFIG, "kyushu", 6), { ...cond, fuelBasis: "latest" });
+  ok(latest.monthly === 17580, `今月の単価は今までどおり：${latest.monthly}`);
 }
 
 console.log(`simElectric: ${passed} OK、${failed} NG`);

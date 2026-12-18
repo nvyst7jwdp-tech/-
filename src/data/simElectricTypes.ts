@@ -53,6 +53,22 @@ export interface ElecFuel {
   sourceIds: string[];
 }
 
+/**
+ * 調整額の月ごとの単価（過去12か月の平均で比べるとき用）。キーは "YYYY-MM"（会社の「◯月分」）、値は1kWhあたり・税込・国の値引きの前。
+ * 電灯と動力で同じ単価の会社だけ（会社・エリアごとに1つ）。
+ */
+export interface ElecFuelHistory {
+  months: Record<string, number>;
+  /**
+   * 調整額の決まり（計算のしかた・基準の値）が今と同じになった最初の月（"YYYY-MM"）。
+   * これより前の月は今の料金と決まりがちがうので平均に入れない（12か月に足りなくなることがある）
+   */
+  since?: string;
+  sourceIds: string[];
+  /** 読み方の注記（値引きを足し戻した など） */
+  note?: string;
+}
+
 /** 電灯（家庭・お店の100V/200V）のプラン */
 export interface LightPlan {
   id: string;
@@ -125,6 +141,8 @@ export interface ElecConfig {
   levy: { yen: number; period: string; sourceIds: string[] };
   /** 国の値引き（電気・ガス料金支援）。低圧の1kWhあたり。燃料費調整と同じ月 */
   national: { month: string; yen: number; note: string; sourceIds: string[] } | null;
+  /** 調整額の月ごとの単価（会社の id → エリア → 月ごと）。過去12か月の平均で比べるときに使う */
+  fuelHistory?: Record<string, Partial<Record<AreaId, ElecFuelHistory>>>;
   sources: ElecSource[];
   offerings: ElecOffering[];
 }
