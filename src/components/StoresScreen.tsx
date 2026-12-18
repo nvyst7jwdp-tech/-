@@ -17,6 +17,8 @@ import {
   ClipboardList,
   Globe,
   Check,
+  ChevronRight,
+  MapPinOff,
 } from "lucide-react";
 import type { AppTab, UserProfile } from "../types/gurupo";
 import {
@@ -352,6 +354,9 @@ export function StoresScreen({
   const [editError, setEditError] = useState("");
   const [editBufferWarning, setEditBufferWarning] = useState<AppointmentConflictWarning | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  // 位置のない顧客の場所を調べている間（地図の上に「場所を調べています」を出す）
+  const [geoResolving, setGeoResolving] = useState(false);
+  const [unplacedOpen, setUnplacedOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -368,7 +373,8 @@ export function StoresScreen({
         setStores(withGeo);
         setTeamMembers(members);
         if (todo.length > 0) {
-          void resolveMissingStoreGeo(todo, mapsApiKey).then((found) => {
+          // 見つかったお店から順に地図へ出す（10軒ごと）
+          const merge = (found: Map<string, { lat: number; lng: number }>) => {
             if (!active || found.size === 0) return;
             setStores((prev) =>
               prev.map((s) => {
@@ -376,6 +382,10 @@ export function StoresScreen({
                 return pos && (s.lat === null || s.lng === null) ? { ...s, lat: pos.lat, lng: pos.lng } : s;
               })
             );
+          };
+          setGeoResolving(true);
+          void resolveMissingStoreGeo(todo, mapsApiKey, merge).finally(() => {
+            if (active) setGeoResolving(false);
           });
         }
       })
@@ -651,6 +661,9 @@ export function StoresScreen({
         handlingStartedAt: s.handlingStartedAt,
       }));
   }, [filteredCustomers, profile.uid, userNameMap]);
+
+  // 地図に出せない顧客（いまの絞り込みの中で、場所が分からないもの）
+  const unplacedCustomers = useMemo(() => filteredCustomers.filter((s) => s.lat === null || s.lng === null), [filteredCustomers]);
 
   // 店舗検索の一覧（距離優先順を維持して絞り込み）。登録済みのお店も薄く出す
   const prospectCandidates = useMemo(() => {
@@ -1361,6 +1374,48 @@ export function StoresScreen({
             </p>
           ) : customerViewMode === "map" ? (
             <div className="space-y-0">
+              {(geoResolving || unplacedCustomers.length > 0) && (
+                <div className="mb-2">
+                  <button
+                    type="button"
+                    aria-expanded={unplacedOpen}
+                    disabled={unplacedCustomers.length === 0}
+                    onClick={() => setUnplacedOpen((v) => !v)}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-control bg-surface px-3 text-left text-[13px] text-ink shadow-card transition-none [-webkit-tap-highlight-color:transparent] enabled:active:bg-surface-2"
+                  >
+                    <MapPinOff className="h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      {unplacedCustomers.length > 0 ? `地図に出せていないお店 ${unplacedCustomers.length}件` : ""}
+                      {geoResolving && <span className="ml-1 text-sub">{unplacedCustomers.length > 0 ? "（場所を調べています…）" : "場所を調べています…"}</span>}
+                    </span>
+                    {unplacedCustomers.length > 0 && <ChevronDown className={`h-4 w-4 shrink-0 text-sub ${unplacedOpen ? "rotate-180" : ""}`} aria-hidden="true" />}
+                  </button>
+                  {unplacedOpen && unplacedCustomers.length > 0 && (
+                    <div className="mt-1 rounded-control bg-surface px-3 py-1 shadow-card">
+                      <p className="py-1.5 text-[12px] leading-relaxed text-sub">
+                        住所やお店の情報から場所が見つからなかったお店です。お店を開いて住所を直すと、地図に出ます。
+                      </p>
+                      <ul className="max-h-[40dvh] divide-y divide-line overflow-y-auto">
+                        {unplacedCustomers.map((st) => (
+                          <li key={st.id}>
+                            <button
+                              type="button"
+                              onClick={() => openCustomerDetail(st)}
+                              className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="line-clamp-2 block text-[14px] break-words text-ink">{st.name.trim() || "店名未設定の店舗"}</span>
+                                <span className="block truncate text-[12px] text-sub">{st.address.trim() || "住所なし"}</span>
+                              </span>
+                              <ChevronRight className="h-4 w-4 shrink-0 text-sub" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
               <CustomerMap
                 customers={customerMapPins}
                 userLocation={userLocation}
