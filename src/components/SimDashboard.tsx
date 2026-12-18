@@ -1,23 +1,13 @@
-// 試算タブの見た目（利用者が画像で決めた形）：期間の札・変えたときの額・月ごとの階段のグラフ・商材の行・内訳のドーナツ・条件の行・お店に見せる。
+// 試算タブの見た目（利用者が画像で決めた形）：期間の札・くらべる商材のカード・変えたときの額・月ごとの階段のグラフ・条件（つまみ・行・スイッチ）・内訳のドーナツ・お店に見せる。
 // 金額はどれも今の計算（simCalc・simElectric）の結果だけを出す。ここで新しい数字は作らない。
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BadgePercent,
-  Building2,
-  Cable,
-  CreditCard,
-  Droplets,
-  Globe,
-  Landmark,
-  Music,
-  Radio,
-  Router,
-  Smartphone,
-  Wallet,
-  CalendarDays,
+  Check,
   ChevronDown,
   ChevronRight,
   CircleDollarSign,
+  CalendarDays,
   Factory,
   Flame,
   Gauge,
@@ -27,30 +17,23 @@ import {
   Plug,
   Receipt,
   SlidersHorizontal,
-  Store,
   Sun,
   TriangleAlert,
   Wifi,
-  X,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useCountUp } from "../hooks/useCountUp";
-import { SIM_PERIODS, SIM_PERIOD_KEY, donutSegments, monthTicks, niceStep, periodAmount, periodOf, stairPath, tickLabel, type SimPeriod } from "../lib/simChart";
+import { SIM_PERIODS, SIM_PERIOD_KEY, donutSegments, periodAmount, periodOf, type SimPeriod } from "../lib/simChart";
+import { compareRows } from "../lib/simShop";
 import { STALE_MESSAGE, oldestDate } from "../lib/priceStaleness";
-import { ModalPortal } from "./ModalPortal";
+import { SimCenterDialog, SimPickDialog, SimSlider, SimSwitchRow, type CondRow } from "./SimControls";
 import { SimShopView, todayJa, type ShopShare } from "./SimShopView";
+import { StairChart } from "./SimStairChart";
 import { StaleBadge } from "./StaleBadge";
 import { TAP, dateJa, yen, type CardData } from "./SimParts";
 
-/** 条件の1行。押すと下からの画面で field（今の入力欄）を開く */
-export interface CondRow {
-  key: string;
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  field: ReactNode;
-}
+export type { CondRow };
 
 const num = (n: number) => Math.abs(Math.round(n)).toLocaleString("ja-JP");
 
@@ -66,27 +49,6 @@ function lineIcon(label: string): LucideIcon {
   if (/機器|レンタル|端末|設備/.test(label)) return Plug;
   if (/季|夏/.test(label)) return Sun;
   return Receipt;
-}
-
-/** 商材の行の丸の印（並び順で変える） */
-const NET_ICONS = [Wifi, Globe, Router, Cable];
-const MONEY_ICONS = [CreditCard, Wallet, Landmark, CircleDollarSign];
-const PRODUCT_ICONS: Record<string, LucideIcon[]> = {
-  electric: [Zap, Plug, Store, Sun, Leaf, Building2, Factory],
-  fiber: NET_ICONS,
-  flets: NET_ICONS,
-  router: [Router, Wifi, Globe],
-  shopwifi: [Wifi, Router],
-  payment: MONEY_ICONS,
-  card: MONEY_ICONS,
-  bank: [Landmark, Wallet],
-  bgm: [Music, Radio],
-  mobile: [Smartphone],
-  water: [Droplets],
-};
-function productIcon(categoryId: string, i: number): LucideIcon {
-  const list = PRODUCT_ICONS[categoryId] ?? [Store, Plug, Building2, Receipt, Wifi, Gauge];
-  return list[i % list.length];
 }
 
 type Layout = "phone" | "phoneLand" | "tablet" | "wide";
@@ -122,7 +84,6 @@ function loadPeriod(): SimPeriod {
 const SECTION_TITLE = "text-[13px] text-sim-sub";
 
 export function SimDashboard({
-  categoryId,
   current,
   items,
   conditions,
@@ -131,7 +92,6 @@ export function SimDashboard({
   checkedDates,
   more,
 }: {
-  categoryId: string;
   current: CardData;
   items: CardData[];
   conditions: CondRow[];
@@ -163,7 +123,8 @@ export function SimDashboard({
     if (focusKey) setPickedKey(focusKey);
   }, [focusKey]);
   const selected = usable.find((c) => c.key === pickedKey) ?? fallback;
-  const [openCond, setOpenCond] = useState<CondRow | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openCond = conditions.find((r) => r.key === openKey);
   const [shop, setShop] = useState(false);
 
   const diff = selected && canCompare && selected.diff !== null ? selected.diff : null;
@@ -191,27 +152,25 @@ export function SimDashboard({
     </div>
   );
 
+  // カードの並べ方：スマホは横にすべらせる、iPad縦は4列（5つ以上は横にすべらせる）、iPad横・PCは左の列に2列
+  const total = items.length + 1;
+  const cardMode: "scroll" | "grid4" | "grid2" = layout === "wide" ? "grid2" : layout === "tablet" && total <= 4 ? "grid4" : "scroll";
+  const cards = (
+    <CompareCards
+      mode={cardMode}
+      wideCard={layout === "tablet"}
+      current={current}
+      items={items}
+      selectedKey={selected?.key}
+      focusKey={focusKey}
+      canCompare={canCompare}
+      onPick={setPickedKey}
+    />
+  );
+  const stale = (selected?.stale || current.stale) && <StaleBadge className="mt-2" />;
+
   const hero = <Hero key={`${period}:${selected?.key}`} name={selected?.name} diff={diff} months={p.months} label={p.label} canCompare={canCompare} />;
   const chart = <StairChart key={`${period}:${selected?.key}`} diff={diff ?? 0} chartMonths={p.chartMonths} />;
-
-  const products = (
-    <section aria-label="商材別（月の料金）">
-      <h2 className={`${SECTION_TITLE} mb-1`}>商材別（月の料金）</h2>
-      <ul>
-        {items.map((c, i) => (
-          <ProductRow
-            key={c.key}
-            c={c}
-            icon={productIcon(categoryId, i)}
-            on={c.key === selected?.key}
-            canCompare={canCompare}
-            onPick={() => !c.unavailable && setPickedKey(c.key)}
-          />
-        ))}
-      </ul>
-      {(current.warnings?.length ?? 0) > 0 && <Warnings items={current.warnings!} />}
-    </section>
-  );
 
   const donut = selected ? (
     <section aria-label={`${selected.name}の内訳`} key={selected.key} className="gurupo-sim-fade">
@@ -220,24 +179,43 @@ export function SimDashboard({
     </section>
   ) : null;
 
+  const detail = (
+    <section aria-label="選んだ商材のくわしいこと">
+      <h2 className={`${SECTION_TITLE} mb-1`}>選んだ商材のくわしいこと</h2>
+      {selected ? <ProductDetail key={selected.key} c={selected} canCompare={canCompare} /> : <p className="text-[12px] text-sim-sub">比べられる商材がありません</p>}
+      {(current.warnings?.length ?? 0) > 0 && (
+        <div className="mt-2">
+          <Warnings items={current.warnings!} />
+        </div>
+      )}
+    </section>
+  );
+
   const conds = (
     <section aria-label="条件">
-      <h2 className={`${SECTION_TITLE} mb-1`}>条件</h2>
+      <h2 className={`${SECTION_TITLE} mb-1`}>条件{conditions.some((r) => r.kind === "slider") ? "（つまみを横に動かす）" : ""}</h2>
       <ul>
         {conditions.map((r) => (
           <li key={r.key}>
-            <button
-              type="button"
-              onClick={() => setOpenCond(r)}
-              className={`flex min-h-[60px] w-full items-center gap-3 py-2 text-left active:bg-sim-seg/60 ${TAP}`}
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sim-seg text-sim-ink" aria-hidden="true">
-                <r.icon className="h-5 w-5" strokeWidth={1.8} />
-              </span>
-              <span className="min-w-0 flex-1 text-[15px] text-sim-ink">{r.label}</span>
-              <span className="max-w-[55%] truncate text-right text-[15px] font-semibold text-sim-ink">{r.value}</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-sim-sub" aria-hidden="true" />
-            </button>
+            {r.kind === "slider" ? (
+              <SimSlider label={r.label} unit={r.unit} value={r.value} min={r.min} max={r.max} step={r.step} help={r.help} onChange={r.onChange} />
+            ) : r.kind === "toggle" ? (
+              <SimSwitchRow label={r.label} icon={r.icon} on={r.on} disabled={r.disabled} help={r.help} onChange={r.onChange} />
+            ) : (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setOpenKey(r.key)}
+                className={`flex min-h-[60px] w-full items-center gap-3 py-2 text-left active:bg-sim-seg/60 ${TAP}`}
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sim-seg text-sim-ink" aria-hidden="true">
+                  <r.icon className="h-5 w-5" strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0 flex-1 text-[15px] text-sim-ink">{r.label}</span>
+                <span className="max-w-[58%] text-right text-[15px] leading-snug font-semibold break-words text-sim-ink">{r.value}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-sim-sub" aria-hidden="true" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -284,18 +262,20 @@ export function SimDashboard({
     body = (
       <>
         {tabs}
-        <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_minmax(0,1fr)] divide-x divide-sim-line">
-          <div className="space-y-3 pt-4 pb-6">
+        <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] divide-x divide-sim-line">
+          <div className="space-y-4 pt-4 pb-6">
+            <div className={pad}>
+              {cards}
+              {stale}
+            </div>
             <div className={pad}>{hero}</div>
             {chart}
           </div>
-          <div className={`space-y-6 py-4 ${pad}`}>
-            {products}
-            {conds}
-            {action}
-          </div>
+          <div className={`py-4 ${pad}`}>{conds}</div>
           <div className={`space-y-5 py-4 ${pad}`}>
             {donut}
+            {detail}
+            {action}
             {notes}
           </div>
         </div>
@@ -305,16 +285,18 @@ export function SimDashboard({
     body = (
       <>
         {tabs}
-        <div className={`pt-4 ${pad}`}>{hero}</div>
+        <div className="pt-4">
+          {cards}
+          {stale && <div className={pad}>{stale}</div>}
+        </div>
+        <div className={`pt-5 ${pad}`}>{hero}</div>
         <div className="mt-3">{chart}</div>
-        <div className={`mt-4 grid grid-cols-2 gap-8 pb-6 ${pad}`}>
-          <div className="space-y-6">
-            {products}
-            {conds}
-            {action}
-          </div>
+        <div className={`mt-5 grid grid-cols-2 gap-8 pb-6 ${pad}`}>
+          <div>{conds}</div>
           <div className="space-y-5">
             {donut}
+            {detail}
+            {action}
             {notes}
           </div>
         </div>
@@ -327,13 +309,21 @@ export function SimDashboard({
           {tabs}
           <div className={pad}>{hero}</div>
           {chart}
-          <div className={`pt-3 ${pad}`}>{donut}</div>
+          <div className={`space-y-5 pt-3 ${pad}`}>
+            {donut}
+            {detail}
+          </div>
         </div>
-        <div className={`space-y-6 py-3 ${pad}`}>
-          {products}
-          {action}
-          {conds}
-          {notes}
+        <div className="space-y-5 py-3">
+          <div>
+            {cards}
+            {stale && <div className={pad}>{stale}</div>}
+          </div>
+          <div className={`space-y-6 ${pad}`}>
+            {conds}
+            {action}
+            {notes}
+          </div>
         </div>
       </div>
     );
@@ -341,12 +331,16 @@ export function SimDashboard({
     body = (
       <div className="pb-6">
         {tabs}
-        <div className={`pt-4 ${pad}`}>{hero}</div>
+        <div className="pt-3">
+          {cards}
+          {stale && <div className={pad}>{stale}</div>}
+        </div>
+        <div className={`pt-5 ${pad}`}>{hero}</div>
         <div className="mt-3">{chart}</div>
         <div className={`mt-6 space-y-7 ${pad}`}>
-          {products}
-          {donut}
           {conds}
+          {donut}
+          {detail}
           {action}
           {notes}
         </div>
@@ -357,10 +351,11 @@ export function SimDashboard({
   return (
     <>
       {body}
-      {openCond && (
-        <CondSheet title={openCond.label} onClose={() => setOpenCond(null)}>
-          {conditions.find((r) => r.key === openCond.key)?.field ?? openCond.field}
-        </CondSheet>
+      {openCond?.kind === "pick" && <SimPickDialog key={openCond.key} row={openCond} onClose={() => setOpenKey(null)} />}
+      {openCond?.kind === "field" && (
+        <SimCenterDialog title={openCond.label} onClose={() => setOpenKey(null)} onDecide={() => setOpenKey(null)}>
+          <div className="pt-1">{openCond.field}</div>
+        </SimCenterDialog>
       )}
       {shop && selected && canShow && (
         <SimShopView
@@ -375,12 +370,156 @@ export function SimDashboard({
             diff: selected.diff ?? 0,
             initial: selected.initial,
             payback: selected.payback,
+            table: compareRows(current.breakdown, selected.breakdown),
             conditions: share.conditions,
             asOf: todayJa(),
           }}
         />
       )}
     </>
+  );
+}
+
+/** くらべる商材をえらぶ：左端に「いまの契約」（押せない）、その右に商材のカード */
+function CompareCards({
+  mode,
+  wideCard,
+  current,
+  items,
+  selectedKey,
+  focusKey,
+  canCompare,
+  onPick,
+}: {
+  mode: "scroll" | "grid4" | "grid2";
+  wideCard: boolean;
+  current: CardData;
+  items: CardData[];
+  selectedKey?: string;
+  focusKey?: string;
+  canCompare: boolean;
+  onPick: (key: string) => void;
+}) {
+  const scroll = mode === "scroll";
+  // 選んでいるカード（はじめの「この条件で最安」・研修カンペの「試算する」から来た商材）を、横の並びの見える所まで動かす。
+  // 自分で押して選んだときは動かさない
+  const box = useRef<HTMLDivElement | null>(null);
+  const selectedEl = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const el = selectedEl.current;
+    const wrap = box.current;
+    if (!el || !wrap || wrap.scrollWidth <= wrap.clientWidth) return;
+    // 見えていないときだけ動かす。カードの頭で止まる並びなので、選んだカードが入るいちばん左のカードの頭に合わせる（「いまの契約」をなるべく残す）
+    const fits = (start: number) => el.offsetLeft >= start && el.offsetLeft + el.offsetWidth <= start + wrap.clientWidth;
+    if (fits(wrap.scrollLeft)) return;
+    for (const c of Array.from(wrap.children) as HTMLElement[]) {
+      const start = Math.max(0, c.offsetLeft - 16);
+      if (fits(start)) {
+        wrap.scrollLeft = start;
+        break;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, scroll]);
+  const size = scroll ? `shrink-0 snap-start ${wideCard ? "w-[186px]" : "w-[138px]"}` : "min-w-0";
+  const base = `relative flex min-h-[136px] flex-col rounded-[18px] border-2 px-3 pt-2.5 pb-3 text-left ${size}`;
+  return (
+    <section aria-label="くらべる商材をえらぶ">
+      <div className={`mb-1.5 flex items-baseline justify-between ${scroll ? "px-4" : mode === "grid4" ? "px-4" : ""}`}>
+        <h2 className={SECTION_TITLE}>くらべる商材をえらぶ</h2>
+        {scroll && <span className="text-[12px] text-sim-sub">横にスライド ›</span>}
+      </div>
+      <div
+        ref={box}
+        className={
+          scroll
+            ? "relative flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : mode === "grid4"
+              ? "grid grid-cols-4 gap-2.5 px-4"
+              : "grid grid-cols-2 gap-2.5"
+        }
+      >
+        <div className={`${base} border-transparent bg-sim-seg/60`}>
+          <span className="h-4 text-[11px] leading-4 font-semibold text-sim-sub">いまの契約</span>
+          <span className="mt-0.5 line-clamp-2 text-[15px] leading-snug font-bold break-words text-sim-ink">{current.name}</span>
+          {current.sub && <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug break-words text-sim-sub">{current.sub}</span>}
+          <span className="mt-auto pt-2 text-sim-ink">
+            <span className="text-[19px] leading-none font-bold">{num(current.monthly)}</span>
+            <span className="ml-0.5 text-[12px] font-semibold">円</span>
+          </span>
+          <span className="mt-1 text-[12px] leading-4 font-semibold text-sim-sub">月の料金</span>
+        </div>
+        {items.map((c) => {
+          const on = c.key === selectedKey;
+          const d = c.diff;
+          return (
+            <button
+              key={c.key}
+              ref={on ? selectedEl : undefined}
+              type="button"
+              aria-pressed={on}
+              disabled={!!c.unavailable}
+              onClick={() => onPick(c.key)}
+              className={`${base} ${TAP} ${on ? "border-sim-accent bg-sim-accent-soft/40" : "border-sim-line bg-sim-bg enabled:active:bg-sim-seg/60"}`}
+            >
+              <span className="h-4 pr-6 text-[11px] leading-4 font-semibold text-sim-down">{c.best && !c.unavailable ? "この条件で最安" : ""}</span>
+              {on && (
+                <span className="absolute top-2 right-2 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-sim-accent text-white" aria-hidden="true">
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                </span>
+              )}
+              <span className={`mt-0.5 line-clamp-2 text-[15px] leading-snug font-bold break-words ${c.unavailable ? "text-sim-sub" : "text-sim-ink"}`}>{c.name}</span>
+              {c.unavailable ? (
+                <span className="mt-1 line-clamp-4 text-[11px] leading-snug break-words text-sim-sub">{c.unavailable}</span>
+              ) : (
+                <>
+                  {c.sub && <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug break-words text-sim-sub">{c.sub}</span>}
+                  <span className="mt-auto pt-2 text-sim-ink">
+                    <span className="text-[19px] leading-none font-bold">{num(c.monthly)}</span>
+                    <span className="ml-0.5 text-[12px] font-semibold">円</span>
+                  </span>
+                  <span className={`mt-1 min-h-4 text-[12px] leading-4 font-bold ${d !== null && d < 0 ? "text-sim-up" : "text-sim-down"}`}>
+                    {!canCompare || d === null ? "" : d === 0 ? "いまと同じ" : `月 ${num(d)} 円 ${d > 0 ? "安い" : "高い"}`}
+                  </span>
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** 選んだ商材のくわしいこと（プランの説明・初期費用と回収・注意・プランの選び方・くわしい内訳と出典） */
+function ProductDetail({ c, canCompare }: { c: CardData; canCompare: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="gurupo-sim-fade space-y-1.5 text-[12px] text-sim-sub">
+      <p className="text-[14px] font-semibold text-sim-ink">{c.name}</p>
+      {c.sub && <p className="leading-snug">{c.sub}</p>}
+      {canCompare && c.diff !== null && (
+        <p>
+          初期費用 {c.initial ? yen(c.initial) : "0円"}・回収 {c.payback ? `約${c.payback}か月` : c.initial ? "回収できない差" : "なし"}
+        </p>
+      )}
+      {(c.warnings?.length ?? 0) > 0 && <Warnings items={c.warnings!} />}
+      {c.control && <div className="text-sim-ink">{c.control}</div>}
+      {c.details && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className={`-ml-1 flex min-h-11 items-center gap-1 px-1 text-[13px] text-sim-sub active:bg-sim-seg/60 ${TAP}`}
+          >
+            {open ? "くわしい内訳をたたむ" : "くわしい内訳・割引・出典"}
+            <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+          {open && <div className="text-sim-ink">{c.details}</div>}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -405,135 +544,6 @@ function Hero({ name, diff, months, label, canCompare }: { name?: string; diff: 
         <span className="ml-0.5 text-[15px] font-semibold">円</span>
       </p>
     </div>
-  );
-}
-
-function StairChart({ diff, chartMonths }: { diff: number; chartMonths: number }) {
-  const wrap = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const on = () => setW(el.clientWidth);
-    on();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(on) : null;
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, []);
-  const H = 190;
-  const right = 40;
-  const top = 18;
-  const bottom = 26;
-  const plotW = Math.max(0, w - right);
-  const plotH = H - top - bottom;
-  const monthly = Math.abs(diff);
-  const max = monthly * chartMonths;
-  const step = niceStep(max || 1);
-  const maxY = Math.max(step, Math.ceil((max * 1.08) / step) * step);
-  const ticks: number[] = [];
-  for (let v = 0; v <= maxY + 1e-9; v += step) ticks.push(v);
-  const path = stairPath(monthly, chartMonths, plotW, plotH, top, maxY);
-  const yOf = (v: number) => top + plotH - (v / maxY) * plotH;
-  return (
-    <figure className="m-0">
-      <div ref={wrap} className="relative h-[190px] w-full">
-        {w > 0 && (
-          <svg width={w} height={H} role="img" aria-label={`${chartMonths}か月の差の積み上がり`} className="block">
-            {ticks.map((v) => (
-              <g key={v}>
-                <line x1={0} x2={plotW} y1={yOf(v)} y2={yOf(v)} className="stroke-sim-line" strokeWidth={1} />
-                <text x={plotW + 8} y={yOf(v) + 4} className="fill-sim-sub text-[12px]">
-                  {tickLabel(v)}
-                </text>
-              </g>
-            ))}
-            {monthTicks(chartMonths).map((t) => (
-              <text key={t.m} x={(t.m / chartMonths) * plotW} y={H - 6} textAnchor={t.m === chartMonths ? "end" : "middle"} className="fill-sim-sub text-[12px]">
-                {t.label}
-              </text>
-            ))}
-            {monthly > 0 && (
-              <>
-                <path d={path.area} className="gurupo-sim-fade fill-sim-accent-soft" />
-                <path d={path.line} pathLength={1} fill="none" strokeWidth={2.5} strokeLinejoin="round" className="gurupo-sim-line stroke-sim-accent" />
-                <circle cx={path.end.x} cy={path.end.y} r={6} strokeWidth={2.5} className="gurupo-sim-fade fill-sim-bg stroke-sim-accent" />
-              </>
-            )}
-          </svg>
-        )}
-      </div>
-      <figcaption className="px-4 pt-1 text-[11px] text-sim-sub">この月×{chartMonths}の目安</figcaption>
-    </figure>
-  );
-}
-
-function ProductRow({ c, icon: Icon, on, canCompare, onPick }: { c: CardData; icon: LucideIcon; on: boolean; canCompare: boolean; onPick: () => void }) {
-  const [open, setOpen] = useState(false);
-  const d = c.diff;
-  return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={on}
-        disabled={!!c.unavailable}
-        onClick={onPick}
-        className={`flex min-h-[64px] w-full items-center gap-3 py-2 text-left enabled:active:bg-sim-seg/60 ${TAP}`}
-      >
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${on ? "bg-sim-accent text-white" : "bg-sim-seg text-sim-ink"}`} aria-hidden="true">
-          <Icon className="h-5 w-5" strokeWidth={1.8} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15.5px] leading-snug font-semibold text-sim-ink">{c.name}</span>
-          {c.unavailable ? (
-            <span className="block text-[12.5px] leading-snug text-sim-sub">{c.unavailable}</span>
-          ) : canCompare && d !== null ? (
-            <span className="block text-[13px] leading-snug text-sim-sub">
-              {d === 0 ? (
-                "いまと同じ"
-              ) : (
-                <>
-                  いまより 月 <b className={d > 0 ? "text-sim-down" : "text-sim-up"}>{num(d)}</b> 円 {d > 0 ? "安い" : "高い"}
-                </>
-              )}
-              {c.best && <span className="block text-[12px] font-semibold text-sim-down">この条件で最安</span>}
-            </span>
-          ) : null}
-        </span>
-        {!c.unavailable && (
-          <span className="shrink-0 text-sim-ink">
-            <span className="text-[17px] font-bold">{num(c.monthly)}</span>
-            <span className="ml-0.5 text-[12px]">円</span>
-          </span>
-        )}
-      </button>
-      {c.stale && <StaleBadge className="mb-2 ml-14" />}
-      {on && !c.unavailable && (
-        <div className="gurupo-sim-fade mb-2 ml-14 space-y-1.5 text-[12px] text-sim-sub">
-          {c.sub && <p className="leading-snug">{c.sub}</p>}
-          {canCompare && d !== null && (
-            <p>
-              初期費用 {c.initial ? yen(c.initial) : "0円"}・回収 {c.payback ? `約${c.payback}か月` : c.initial ? "回収できない差" : "なし"}
-            </p>
-          )}
-          {(c.warnings?.length ?? 0) > 0 && <Warnings items={c.warnings!} />}
-          {c.control && <div className="text-sim-ink">{c.control}</div>}
-          {c.details && (
-            <>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
-                className={`-ml-1 flex min-h-11 items-center gap-1 px-1 text-[13px] text-sim-sub active:bg-sim-seg/60 ${TAP}`}
-              >
-                {open ? "くわしい内訳をたたむ" : "くわしい内訳・割引・出典"}
-                <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-              {open && <div className="text-sim-ink">{c.details}</div>}
-            </>
-          )}
-        </div>
-      )}
-    </li>
   );
 }
 
@@ -649,43 +659,6 @@ function Breakdown({ name, monthly, rows, big }: { name: string; monthly: number
         })}
       </ul>
     </div>
-  );
-}
-
-function CondSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <ModalPortal>
-      <div className="fixed inset-0 z-50">
-        <button type="button" aria-label="閉じる" onClick={onClose} className="absolute inset-0 bg-sim-sub/40 [-webkit-tap-highlight-color:transparent]" />
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="gurupo-sheet-rise absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto rounded-t-sheet bg-sim-bg px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] text-sim-ink"
-        >
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-sim-sub" aria-hidden="true" />
-            <h2 className="flex-1 text-[16px] font-semibold">{title}</h2>
-            <button type="button" aria-label="閉じる" onClick={onClose} className={`flex h-11 w-11 items-center justify-center rounded-full active:bg-sim-seg ${TAP}`}>
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="pb-2">{children}</div>
-          <button
-            type="button"
-            onClick={onClose}
-            className={`mt-2 min-h-12 w-full rounded-full bg-sim-accent text-[15px] font-semibold text-sim-ink motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] [-webkit-tap-highlight-color:transparent]`}
-          >
-            決める
-          </button>
-        </section>
-      </div>
-    </ModalPortal>
   );
 }
 
