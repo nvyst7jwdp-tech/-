@@ -257,6 +257,9 @@ function seen(o: IntroOptions): string {
  * DM の2段落目：きっかけの1文だけ（利用者の依頼で、こだわりは「このお店を選んだ理由」1つに絞って短くする）。
  * きっかけは、嘘を書かないよう書き分ける（A：SNS・ホームページで拝見／B：人から聞いた／C：口コミで評判を拝見）。
  */
+const PITCH_FREE = "ぐるポでは、地域のお店の魅力をより多くの方に届けるため、無料で取材・掲載をさせていただいています。";
+const PITCH_GROW = "まだ成長中のサービスですが、お店の皆さまと一緒に良い場所にしていきたいと考えています。";
+
 function dmIntro(o: IntroOptions, store: string, reason: string, snsName: string): string {
   if (!o.choice) return NOT_CHOSEN;
   if (!reason) return NO_REASON;
@@ -278,19 +281,6 @@ export function dmSnsName(labels: string[]): string {
   if (labels.some((l) => /instagram/i.test(l))) return "Instagram";
   if (labels.some((l) => /tiktok/i.test(l))) return "TikTok";
   return "SNS";
-}
-
-function emailIntro(o: IntroOptions, reason: string): string {
-  if (!o.choice) return NOT_CHOSEN;
-  if (!reason) return NO_REASON;
-  switch (o.choice) {
-    case "sns":
-      return `貴店の${seen(o)}で${reason}を拝見し、ぜひ当サービスでご紹介させていただきたくご連絡いたしました。`;
-    case "word":
-      return `${o.wordFrom}から貴店の${reason}が素晴らしいと伺い、ぜひ当サービスでご紹介させていただきたくご連絡いたしました。`;
-    case "review":
-      return `口コミで貴店の${reason}が高く評価されているのを拝見し、ぜひ当サービスでご紹介させていただきたくご連絡いたしました。`;
-  }
 }
 
 function teleapoIntro(o: IntroOptions, store: string, reason: string): string {
@@ -324,11 +314,12 @@ export function buildSalesScripts(params: {
   const reason = tidyHighlight(intro.highlight || slots.highlight);
   const goodPoints = limitSentences(slots.goodPoints) || "お店のこだわりを、ぜひ多くの方にご紹介したいと思っています。";
 
+  const intro1 = dmIntro(intro, store, reason, params.snsName?.trim() || "SNS");
   const dm = [
     `はじめまして。グルメSNS「ぐるポ」編集部の${rep}と申します。`,
-    dmIntro(intro, store, reason, params.snsName?.trim() || "SNS"),
-    "ぐるポでは、地域のお店の魅力をより多くの方に届けるため、無料で取材・掲載をさせていただいています。",
-    "まだ成長中のサービスですが、お店の皆さまと一緒に良い場所にしていきたいと考えています。",
+    intro1,
+    PITCH_FREE,
+    PITCH_GROW,
     "少しでも気になりましたら、このメッセージに一言お返事いただけるとうれしいです。",
   ].join("\n\n");
 
@@ -343,13 +334,14 @@ export function buildSalesScripts(params: {
     "――――――――――――――",
   ].join("\n");
 
+  // メールも DM と同じ短い決まった文（利用者の依頼）。宛名と署名だけメールの形にする
   const emailBody = [
     `${store}\n店長様・ご担当者様`,
-    `突然のご連絡失礼いたします。\nグルメSNS「ぐるポ」編集部の${rep}と申します。`,
-    emailIntro(intro, reason),
-    `「ぐるポ」は、新しくスタートしたグルメSNSです。大手サイトのように広告費で順位が決まる仕組みではなく、「口コミで評判の本当に良いお店」や「これからファンを増やしていきたい個人店様」を中心に応援しており、${area ? `${area}エリアの` : ""}注目店としてぜひ${store}様を掲載させていただきたくお声がけいたしました。`,
-    "■ ぐるポ掲載のメリット\n・値引きクーポンに頼らず、お店のファンになる新規顧客を集客\n・SNS感覚で手軽に最新情報やおすすめメニューを発信可能",
-    "まずはサービスの概要資料をお送りできればと存じますが、ご興味をお持ちいただけますでしょうか。\nご多忙の折とは存じますが、ご検討のほどよろしくお願いいたします。",
+    `はじめまして。グルメSNS「ぐるポ」編集部の${rep}と申します。`,
+    intro1,
+    PITCH_FREE,
+    PITCH_GROW,
+    "少しでも気になりましたら、このメールに一言ご返信いただけるとうれしいです。",
     signature,
   ].join("\n\n");
 
