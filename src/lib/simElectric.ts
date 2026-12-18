@@ -135,7 +135,8 @@ function commonRows(cfg: ElecConfig, fuel: ElecFuel | null, kwh: number, c: Elec
   rows.push({
     group: "再エネ賦課金",
     label: "再エネ賦課金",
-    yen: kwh * cfg.levy.yen,
+    // 再エネ賦課金は1円未満を切り捨てる（請求書と同じ。ドコモでんきの公式の試算もこの扱い）
+    yen: floorYen(kwh * cfg.levy.yen),
     detail: `${num(cfg.levy.yen)}円×${num(kwh)}kWh`,
     sourceIds: cfg.levy.sourceIds,
   });
