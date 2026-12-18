@@ -5,8 +5,8 @@ import { useSimModels } from "../data/simModels";
 import type { SimCategory } from "../data/simCategories";
 import type { SimInput, SimLine, SimModel } from "../data/simTypes";
 import { simulate } from "../lib/simCalc";
-import { CompareCards, Notes, NumberStepper, SelectField, SourceList, hasStaleDate, TAP, yen, type CardData } from "./SimParts";
-import { CurrentBubble, ProductMark } from "./SimMark";
+import { Notes, NumberStepper, SelectField, SourceList, hasStaleDate, TAP, yen, type CardData } from "./SimParts";
+import { SimDashboard, condIcon, type CondRow } from "./SimDashboard";
 
 export interface GenState {
   /** 今の月の料金（null なら最初の商材の初期値） */
@@ -30,9 +30,9 @@ export default function SimGeneric({
   focusId?: string;
 }) {
   const models = useSimModels(category.productIds);
-  if (models === null) return <p className="rounded-card bg-surface p-6 text-center text-sm text-sub shadow-card">読み込み中…</p>;
+  if (models === null) return <p className="p-6 text-center text-sm text-sim-sub">読み込み中…</p>;
   const list = category.productIds.map((id) => models[id]).filter((m): m is SimModel => !!m);
-  if (!list.length) return <p className="rounded-card bg-surface p-6 text-center text-sm text-sub shadow-card">この種類の料金を読み込めませんでした。</p>;
+  if (!list.length) return <p className="p-6 text-center text-sm text-sim-sub">この種類の料金を読み込めませんでした。</p>;
   return <GenericBody category={category} models={list} state={state} onChange={onChange} focusId={focusId} />;
 }
 
@@ -83,7 +83,6 @@ function GenericBody({
       key: m.productId,
       name: nameOf(m.productId),
       sub: m.plans.length > 1 ? undefined : plan.name,
-      mark: <ProductMark id={m.productId} />,
       monthly: r.monthly,
       diff,
       initial: r.initialTotal,
@@ -91,6 +90,7 @@ function GenericBody({
       best: best !== null && r.monthly === best,
       focus: focusId === m.productId,
       stale,
+      breakdown: r.rows.map((row) => ({ label: row.label, yen: row.minus ? -row.yen : row.yen })),
       control:
         m.plans.length > 1 ? (
           <SelectField
@@ -188,54 +188,63 @@ function GenericBody({
     key: "current",
     name: "今の契約",
     sub: first.currentLabel,
-    mark: <CurrentBubble />,
     isCurrent: true,
     monthly: current,
     diff: null,
-    warnings: current > 0 ? [] : ["条件カードに今の料金を入れてください"],
+    warnings: current > 0 ? [] : ["条件の「" + first.currentLabel + "」に今の料金を入れてください"],
   };
 
+  const conditions: CondRow[] = [
+    {
+      key: "current",
+      label: first.currentLabel,
+      value: `${current.toLocaleString("ja-JP")}円`,
+      icon: condIcon("請求"),
+      field: (
+        <NumberStepper
+          label={first.currentLabel}
+          unit="円"
+          value={current}
+          min={0}
+          max={10_000_000}
+          step={100}
+          help={first.currentHelp}
+          onChange={(v) => onChange({ ...state, current: v })}
+        />
+      ),
+    },
+    ...inputs.map((i) => ({
+      key: i.id,
+      label: i.label,
+      value: `${values[i.id].toLocaleString("ja-JP")}${i.unit}`,
+      icon: condIcon(i.label),
+      field: (
+        <NumberStepper
+          label={i.label}
+          unit={i.unit}
+          value={values[i.id]}
+          min={i.min}
+          max={i.max}
+          step={i.step}
+          help={i.help}
+          onChange={(v) => onChange({ ...state, values: { ...state.values, [i.id]: v } })}
+        />
+      ),
+    })),
+  ];
+
   return (
-    <>
-      <section aria-label="条件" className="rounded-card bg-surface px-4 py-2 shadow-card">
-        <h2 className="pt-1.5 text-[13px] text-sub">条件（すべての商材の計算で共通）</h2>
-        <div className="divide-y divide-line md:grid md:grid-cols-2 md:gap-x-8 md:divide-y-0">
-          <NumberStepper
-            label={first.currentLabel}
-            unit="円"
-            value={current}
-            min={0}
-            max={10_000_000}
-            step={100}
-            help={first.currentHelp}
-            onChange={(v) => onChange({ ...state, current: v })}
-          />
-          {inputs.map((i) => (
-            <NumberStepper
-              key={i.id}
-              label={i.label}
-              unit={i.unit}
-              value={values[i.id]}
-              min={i.min}
-              max={i.max}
-              step={i.step}
-              help={i.help}
-              onChange={(v) => onChange({ ...state, values: { ...state.values, [i.id]: v } })}
-            />
-          ))}
-        </div>
-        <p className="border-t border-line py-2.5 text-[12px] leading-relaxed text-sub">
-          {category.hint ? `${category.hint}` : ""}プランはカードの中で選べます。年の目安は「この月×12」です。金額は確認日時点の公式の料金（税込）です。商談前に公式ページで最新を確認してください。
-        </p>
-      </section>
-      <CompareCards
-        current={currentCard}
-        items={items}
-        share={{
-          kind: category.label,
-          conditions: inputs.map((i) => `${i.label}：${values[i.id].toLocaleString("ja-JP")}${i.unit}`),
-        }}
-      />
-    </>
+    <SimDashboard
+      categoryId={category.id}
+      current={currentCard}
+      items={items}
+      conditions={conditions}
+      conditionNote={`${category.hint ? category.hint : ""}プランは商材を選ぶと下で選べます。金額は確認日時点の公式の料金（税込）です。`}
+      checkedDates={models.flatMap((m) => m.sources.map((s) => s.checkedDate))}
+      share={{
+        kind: category.label,
+        conditions: inputs.map((i) => `${i.label}：${values[i.id].toLocaleString("ja-JP")}${i.unit}`),
+      }}
+    />
   );
 }

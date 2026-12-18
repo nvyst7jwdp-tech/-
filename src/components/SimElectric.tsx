@@ -18,8 +18,8 @@ import {
   type ElecResult,
   type FuelBasis,
 } from "../lib/simElectric";
-import { CompareCards, Notes, NumberStepper, Segmented, SelectField, SourceList, hasStaleDate, yen, type CardData } from "./SimParts";
-import { CurrentBubble, ProductMark } from "./SimMark";
+import { Notes, NumberStepper, Segmented, SelectField, SourceList, hasStaleDate, yen, type CardData } from "./SimParts";
+import { SimDashboard, condIcon, type CondRow } from "./SimDashboard";
 
 export interface ElecState {
   area: AreaId;
@@ -62,8 +62,8 @@ export default function SimElectric({
   focusId?: string;
 }) {
   const cfg = useElecConfig();
-  if (cfg === null) return <p className="rounded-card bg-surface p-6 text-center text-sm text-sub shadow-card">読み込み中…</p>;
-  if (cfg === undefined) return <p className="rounded-card bg-surface p-6 text-center text-sm text-sub shadow-card">電気の単価を読み込めませんでした。</p>;
+  if (cfg === null) return <p className="p-6 text-center text-sm text-sim-sub">読み込み中…</p>;
+  if (cfg === undefined) return <p className="p-6 text-center text-sm text-sim-sub">電気の単価を読み込めませんでした。</p>;
   return <ElectricBody cfg={cfg} state={state} onChange={onChange} focusId={focusId} />;
 }
 
@@ -176,13 +176,11 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
     key: "current",
     name: manual ? "今の契約（請求額）" : (picked?.label ?? current.name),
     sub: manual ? "入れた請求額で比べます" : partsLabel(current),
-    mark: <CurrentBubble />,
     isCurrent: true,
     monthly: current.monthly,
     diff: null,
     warnings: manual ? (state.bill > 0 ? [] : ["条件カードに今の請求額を入れてください"]) : partWarnings(current, true),
     stale: !manual && staleOf(current),
-    details: manual ? undefined : details(current),
   };
 
   const items: CardData[] = results.map(({ o, r }) => {
@@ -191,7 +189,6 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
       key: o.id,
       name: o.name,
       sub: r.available ? partsLabel(r) : undefined,
-      mark: <ProductMark id={o.productIds[0]} />,
       monthly: r.monthly,
       diff: r.available ? (diff ?? 0) : null,
       initial: r.initialTotal,
@@ -202,6 +199,7 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
       warnings: r.available ? [...partWarnings(r, false), ...(!manual && !avg12 && fuelMonthWarning(current, r) ? [fuelMonthWarning(current, r)!] : [])] : [],
       stale: r.available && staleOf(r),
       details: r.available ? details(r) : undefined,
+      breakdown: r.available ? groupTotals(r).map((g) => ({ label: g.group, yen: g.yen })) : undefined,
     };
   });
 
@@ -215,90 +213,175 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
     ),
   ];
 
+  const conditions: CondRow[] = [
+    {
+      key: "area",
+      label: "エリア",
+      value: AREAS.find((a) => a.id === state.area)?.label ?? "",
+      icon: condIcon("エリア"),
+      field: (
+              <SelectField
+                label="エリア"
+                help="お店のある電力会社のエリア。沖縄は入っていません"
+                value={state.area}
+                options={AREAS.map((a) => ({ value: a.id, label: a.label }))}
+                onChange={(v) => onChange({ ...state, area: v as AreaId, current: "" })}
+              />
+      ),
+    },
+    {
+      key: "current",
+      label: "今の電力会社とプラン",
+      value: manual ? "ほかの会社（請求額）" : (picked?.label ?? current.name),
+      icon: condIcon("今の電力会社とプラン"),
+      field: (
+              <SelectField
+                label="今の電力会社とプラン"
+                help="検針票に書かれた会社とプラン。今の料金はここで選んだ料金表と、下の使用量・契約から計算します。見つからないときは「ほかの会社（請求額で比べる）」"
+                value={selValue}
+                options={options.map((o) => ({ value: o.value, label: o.label }))}
+                onChange={(v) => set("current", v)}
+                wide
+              />
+      ),
+    },
+    {
+      key: "lightKwh",
+      label: "電灯の月の使用量",
+      value: `${state.lightKwh.toLocaleString("ja-JP")} kWh`,
+      icon: condIcon("電灯の月の使用量"),
+      field: (
+              <NumberStepper label="電灯の月の使用量" unit="kWh" value={state.lightKwh} min={0} max={20000} step={10} help="検針票の電灯（照明・コンセント）の「ご使用量」。電灯の契約がなければ0" onChange={(v) => set("lightKwh", v)} />
+      ),
+    },
+    {
+      key: "lightKva",
+      label: "電灯の契約",
+      value: `${state.lightKva} kVA`,
+      icon: condIcon("電灯の契約"),
+      field: (
+              <NumberStepper
+                label="電灯の契約"
+                unit="kVA"
+                value={state.lightKva}
+                min={0}
+                max={50}
+                step={1}
+                help="アンペア契約は10A＝1kVA（例：40Aなら4）。kW・kVA の契約は検針票の数字をそのまま。従量電灯Bは6kVA（60A）まで、それより大きいと従量電灯Cなど"
+                onChange={(v) => set("lightKva", v)}
+              />
+      ),
+    },
+    {
+      key: "powerKw",
+      label: "動力の契約",
+      value: `${state.powerKw} kW`,
+      icon: condIcon("動力の契約"),
+      field: (
+              <NumberStepper label="動力の契約" unit="kW" value={state.powerKw} min={0} max={49} step={1} help="検針票の低圧電力（動力・200V）の契約電力。動力がなければ0" onChange={(v) => set("powerKw", v)} />
+      ),
+    },
+    {
+      key: "powerKwh",
+      label: "動力の月の使用量",
+      value: `${state.powerKwh.toLocaleString("ja-JP")} kWh`,
+      icon: condIcon("動力の月の使用量"),
+      field: (
+              <NumberStepper label="動力の月の使用量" unit="kWh" value={state.powerKwh} min={0} max={30000} step={10} help="検針票の動力の「ご使用量」" onChange={(v) => set("powerKwh", v)} />
+      ),
+    },
+    {
+      key: "season",
+      label: "動力の季節",
+      value: state.season === "summer" ? "夏季" : "その他季",
+      icon: condIcon("動力の季節"),
+      field: (
+              <Segmented
+                label="動力の季節"
+                help="動力の電力量料金は夏季（多くは7月〜9月）とその他季で単価が違います。電灯は季節で変わりません"
+                value={state.season}
+                options={[
+                  { value: "other", label: "その他季" },
+                  { value: "summer", label: "夏季" },
+                ]}
+                onChange={(v) => set("season", v)}
+              />
+      ),
+    },
+    {
+      key: "fuel",
+      label: "燃料費調整",
+      value: !state.fuel ? "含めない" : avg12 ? "過去12か月" : "今月",
+      icon: condIcon("燃料費調整"),
+      field: (
+              <Segmented
+                label="燃料費調整"
+                help={`今月：今の契約と商材それぞれの公式の最新の単価（${fuelMonths.join("・") || "月は出典に"}）。過去12か月：会社ごとに公式の単価の最新の月までの12か月の平均（国の値引きの前の単価）。電気の市場の値段で大きく動く月をならして比べられます。含めない：基本料金と電力量料金だけで比べます。アルカナの調達調整額もここに入ります`}
+                value={!state.fuel ? "out" : (state.fuelBasis ?? "latest")}
+                options={[
+                  { value: "latest", label: "今月" },
+                  { value: "avg12", label: "過去12か月" },
+                  { value: "out", label: "含めない" },
+                ]}
+                onChange={(v) => onChange(v === "out" ? { ...state, fuel: false } : { ...state, fuel: true, fuelBasis: v })}
+              />
+      ),
+    },
+    {
+      key: "national",
+      label: "国の値引き",
+      value: cond.national ? "含める" : "含めない",
+      icon: condIcon("国の値引き"),
+      field: (
+              <Segmented
+                label="国の値引き"
+                help={
+                  cfg.national
+                    ? `電気・ガス料金支援（${cfg.national.month}は1kWhあたり${cfg.national.yen}円）。含めるときは、今の契約と商材の両方に同じく当てます。${cfg.national.note}`
+                    : "国の値引きの単価を公式で確かめられていないので、入れられません"
+                }
+                value={state.national && cfg.national ? "in" : "out"}
+                options={[
+                  { value: "out", label: "含めない" },
+                  { value: "in", label: "含める" },
+                ]}
+                onChange={(v) => set("national", v === "in")}
+              />
+      ),
+    },
+    {
+      key: "bill",
+      label: manual ? "今の請求額" : "請求額（検算）",
+      value: state.bill > 0 ? `${state.bill.toLocaleString("ja-JP")}円` : "入れていない",
+      icon: condIcon("請求額"),
+      field: (
+              <NumberStepper
+                label={manual ? "今の請求額" : "請求額（検算）"}
+                unit="円"
+                value={state.bill}
+                min={0}
+                max={10_000_000}
+                step={100}
+                help={
+                  manual
+                    ? "検針票の電灯と動力の請求額の合計（税込）。燃料費調整の入れ方を上の切り替えとそろえ、国の値引きは値引きの前の額にします"
+                    : "検針票の請求額（税込）を入れると、料金表で計算した額と比べられます。0なら比べません"
+                }
+                onChange={(v) => set("bill", v)}
+              />
+      ),
+    },
+  ];
+
   return (
     <>
-      <section aria-label="条件" className="rounded-card bg-surface px-4 py-2 shadow-card">
-        <h2 className="pt-1.5 text-[13px] text-sub">条件（すべての商材の計算で共通）</h2>
-        <div className="divide-y divide-line md:grid md:grid-cols-2 md:gap-x-8 md:divide-y-0">
-          <SelectField
-            label="エリア"
-            help="お店のある電力会社のエリア。沖縄は入っていません"
-            value={state.area}
-            options={AREAS.map((a) => ({ value: a.id, label: a.label }))}
-            onChange={(v) => onChange({ ...state, area: v as AreaId, current: "" })}
-          />
-          <SelectField
-            label="今の電力会社とプラン"
-            help="検針票に書かれた会社とプラン。今の料金はここで選んだ料金表と、下の使用量・契約から計算します。見つからないときは「ほかの会社（請求額で比べる）」"
-            value={selValue}
-            options={options.map((o) => ({ value: o.value, label: o.label }))}
-            onChange={(v) => set("current", v)}
-            wide
-          />
-          <NumberStepper label="電灯の月の使用量" unit="kWh" value={state.lightKwh} min={0} max={20000} step={10} help="検針票の電灯（照明・コンセント）の「ご使用量」。電灯の契約がなければ0" onChange={(v) => set("lightKwh", v)} />
-          <NumberStepper
-            label="電灯の契約"
-            unit="kVA"
-            value={state.lightKva}
-            min={0}
-            max={50}
-            step={1}
-            help="アンペア契約は10A＝1kVA（例：40Aなら4）。kW・kVA の契約は検針票の数字をそのまま。従量電灯Bは6kVA（60A）まで、それより大きいと従量電灯Cなど"
-            onChange={(v) => set("lightKva", v)}
-          />
-          <NumberStepper label="動力の契約" unit="kW" value={state.powerKw} min={0} max={49} step={1} help="検針票の低圧電力（動力・200V）の契約電力。動力がなければ0" onChange={(v) => set("powerKw", v)} />
-          <NumberStepper label="動力の月の使用量" unit="kWh" value={state.powerKwh} min={0} max={30000} step={10} help="検針票の動力の「ご使用量」" onChange={(v) => set("powerKwh", v)} />
-          <Segmented
-            label="動力の季節"
-            help="動力の電力量料金は夏季（多くは7月〜9月）とその他季で単価が違います。電灯は季節で変わりません"
-            value={state.season}
-            options={[
-              { value: "other", label: "その他季" },
-              { value: "summer", label: "夏季" },
-            ]}
-            onChange={(v) => set("season", v)}
-          />
-          <Segmented
-            label="燃料費調整"
-            help={`今月：今の契約と商材それぞれの公式の最新の単価（${fuelMonths.join("・") || "月は出典に"}）。過去12か月：会社ごとに公式の単価の最新の月までの12か月の平均（国の値引きの前の単価）。電気の市場の値段で大きく動く月をならして比べられます。含めない：基本料金と電力量料金だけで比べます。アルカナの調達調整額もここに入ります`}
-            value={!state.fuel ? "out" : (state.fuelBasis ?? "latest")}
-            options={[
-              { value: "latest", label: "今月" },
-              { value: "avg12", label: "過去12か月" },
-              { value: "out", label: "含めない" },
-            ]}
-            onChange={(v) => onChange(v === "out" ? { ...state, fuel: false } : { ...state, fuel: true, fuelBasis: v })}
-          />
-          <Segmented
-            label="国の値引き"
-            help={
-              cfg.national
-                ? `電気・ガス料金支援（${cfg.national.month}は1kWhあたり${cfg.national.yen}円）。含めるときは、今の契約と商材の両方に同じく当てます。${cfg.national.note}`
-                : "国の値引きの単価を公式で確かめられていないので、入れられません"
-            }
-            value={state.national && cfg.national ? "in" : "out"}
-            options={[
-              { value: "out", label: "含めない" },
-              { value: "in", label: "含める" },
-            ]}
-            onChange={(v) => set("national", v === "in")}
-          />
-          <NumberStepper
-            label={manual ? "今の請求額" : "請求額（検算）"}
-            unit="円"
-            value={state.bill}
-            min={0}
-            max={10_000_000}
-            step={100}
-            help={
-              manual
-                ? "検針票の電灯と動力の請求額の合計（税込）。燃料費調整の入れ方を上の切り替えとそろえ、国の値引きは値引きの前の額にします"
-                : "検針票の請求額（税込）を入れると、料金表で計算した額と比べられます。0なら比べません"
-            }
-            onChange={(v) => set("bill", v)}
-          />
-        </div>
-        <p className="border-t border-line py-2.5 text-[12px] leading-relaxed text-sub">
+      <SimDashboard
+        categoryId="electric"
+        current={currentCard}
+        items={items}
+        conditions={conditions}
+        conditionNote={
+          <>
           {manual ? (
             computed > 0 ? (
               <>参考：このエリアの大手電力の料金表で計算すると {yen(computed)}</>
@@ -313,12 +396,9 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
           ) : (
             <>今の料金は、選んだ料金表で計算した {yen(computed)} です</>
           )}
-        </p>
-      </section>
-
-      <CompareCards
-        current={currentCard}
-        items={items}
+</>
+        }
+        checkedDates={usedSources.map((x) => x.checkedDate)}
         share={{
           kind: "電気",
           currentName: manual ? undefined : currentCard.name,
@@ -330,10 +410,15 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
             ...(cond.national ? ["国の値引きを含む"] : []),
           ],
         }}
-      />
-
-      <details className="rounded-card bg-surface px-4 py-3 shadow-card">
-        <summary className="flex min-h-11 cursor-pointer items-center text-[13px] text-sub">試算の前提・中身・出典</summary>
+        more={
+      <details className="text-sim-ink">
+        <summary className="flex min-h-11 cursor-pointer items-center text-[13px] text-sim-sub">試算の前提・中身・出典</summary>
+        {!manual && (
+          <>
+            <h3 className="mt-2 mb-1 text-[13px] text-sub">今の契約の内訳（{currentCard.name}）</h3>
+            {details(current)}
+          </>
+        )}
         <p className="mt-1 text-[12px] leading-relaxed text-sub">
           金額は確認日時点の公式の料金（税込）です。商談前に公式ページで最新を確認してください。
         </p>
@@ -369,6 +454,8 @@ function ElectricBody({ cfg, state, onChange, focusId }: { cfg: ElecConfig; stat
         <h3 className="mt-3 mb-1 text-[13px] text-sub">出典</h3>
         <SourceList sources={usedSources} />
       </details>
+        }
+      />
     </>
   );
 }
