@@ -2,9 +2,12 @@
 // 今の契約（大手電力の規制料金）と電気の商材を同じ形で持つ。形は ./simElectricTypes.ts。
 // 単価を直すときは、公式で確かめてから金額と出典の確認日（checkedDate）を直す。確認日から90日たつと画面に注意が出る（src/lib/priceStaleness.ts）。調整額の月が古くなると毎日の公式ページの見張りが知らせる。
 import { FUEL_HISTORY, FUEL_HISTORY_SOURCES } from "./simElectricFuelHistory.ts";
+import { withMorePlans } from "./simElectricMore.ts";
+import { ELEC_MORE } from "./simElectricPlansMore.ts";
 import type { ElecConfig } from "./simElectricTypes";
 
-export const ELEC_CONFIG: ElecConfig = {
+/** 規制料金（今の契約）と商材の料金。ほかのプランは下で足す */
+const ELEC_BASE: ElecConfig = {
   levy: {
     yen: 4.18,
     period: "2026年5月分〜2027年4月分",
@@ -3673,8 +3676,11 @@ export const ELEC_CONFIG: ElecConfig = {
       excluded: [
         "解約手数料（1年以内にやめたときだけ）は毎月の比べには入れていない",
         "コンビニ等支払手数料（1請求330円・税込）・再請求事務手数料（1回330円・税込）は入れていない",
-        "アルカナしごとでんき・アルカナでんき低圧電力（動力）は今回の商材ではないので入れていない",
+        "アルカナしごとでんき・アルカナでんき低圧電力（動力）は、おまかせ・個人向けの計算には入れていない（法人向けを選んだときだけ。src/data/simElectricPlansMore.ts）",
       ],
     },
   ],
 };
+
+/** 電気の試算の設定（規制料金・商材に、今のプラン・受付が終わったプラン・法人向け・名前だけのプランを足したもの） */
+export const ELEC_CONFIG: ElecConfig = withMorePlans(ELEC_BASE, ELEC_MORE);

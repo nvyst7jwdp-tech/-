@@ -9,6 +9,8 @@ import type {
   ElecOffering,
   ElecTier,
   LightPlan,
+  PlanSegment,
+  PlanStatus,
   PowerPlan,
 } from "../data/simElectricTypes";
 
@@ -32,6 +34,22 @@ export interface ElecCond {
   fuelBasis?: FuelBasis;
   /** 国の値引き（電気・ガス料金支援）を含める。今の契約と商材の両方に同じく当てる */
   national: boolean;
+  /** 商材のくらべるプラン：any＝使えるプランのうち安いほう、home＝個人向けだけ、biz＝法人向けだけ。ないときは any */
+  segment?: SegmentPick;
+}
+
+export type SegmentPick = "any" | "home" | "biz";
+
+/** そのプランを、選んだ向き（個人・法人）でくらべてよいか。向きの書いていないプランはどちらでも使える */
+export function segmentOk(seg: PlanSegment | undefined, pick: SegmentPick | undefined): boolean {
+  if (!pick || pick === "any") return true;
+  return !seg || seg === "both" || seg === pick;
+}
+
+/** 商材の計算に使ってよいプランか（向きが合い、選んだときだけ使うプランは、おまかせでは使わない） */
+function usable(p: { segment?: PlanSegment; pickOnly?: boolean }, pick: SegmentPick | undefined): boolean {
+  if (p.pickOnly && (!pick || pick === "any")) return false;
+  return segmentOk(p.segment, pick);
 }
 
 export type FuelBasis = "latest" | "avg12";
@@ -277,6 +295,19 @@ export function utilityFor(cfg: ElecConfig, area: AreaId): ElecOffering | undefi
 export type CurrentSel = { kind: "plan"; offeringId: string; planId: string } | { kind: "manual" };
 
 export interface CurrentOption {
+  /** 会社の id（「ほかの会社」は "other"）と名前 */
+  companyId: string;
+  company: string;
+  /** プランの名前だけ（会社名なし） */
+  plan: string;
+  /** 大手電力（そのエリアの電力会社）か */
+  utility: boolean;
+  segment: PlanSegment;
+  status: PlanStatus;
+  /** calc＝料金表で計算、bill＝請求額を入れてくらべる */
+  mode: "calc" | "bill";
+  /** 請求額でくらべる理由（名前だけのプラン） */
+  reason?: string;
   value: string;
   label: string;
   sel: CurrentSel;
@@ -289,14 +320,78 @@ export function currentOptions(cfg: ElecConfig, area: AreaId): CurrentOption[] {
   for (const o of list) {
     const t = o.areas[area];
     if (!t) continue;
+    const base = { companyId: o.id, company: o.name, utility: !!o.utility };
     for (const p of t.light ?? []) {
-      out.push({ value: `${o.id}:${p.id}`, label: `${o.name}・${p.name}`, sel: { kind: "plan", offeringId: o.id, planId: p.id } });
+      out.push({
+        ...base,
+        plan: p.name,
+        segment: p.segment ?? "both",
+        status: p.status ?? "open",
+        mode: "calc",
+        value: `${o.id}:${p.id}`,
+        label: `${o.name}・${p.name}`,
+        sel: { kind: "plan", offeringId: o.id, planId: p.id },
+      });
     }
     if (!t.light?.length && t.power) {
-      out.push({ value: `${o.id}:power`, label: `${o.name}・${t.power.name}（動力だけ）`, sel: { kind: "plan", offeringId: o.id, planId: "" } });
+      out.push({
+        ...base,
+        plan: `${t.power.name}（動力だけ）`,
+        segment: t.power.segment ?? "both",
+        status: "open",
+        mode: "calc",
+        value: `${o.id}:power`,
+        label: `${o.name}・${t.power.name}（動力だけ）`,
+        sel: { kind: "plan", offeringId: o.id, planId: "" },
+      });
+    }
+    for (const p of t.listed ?? []) {
+      out.push({
+        ...base,
+        plan: p.name,
+        segment: p.segment,
+        status: p.status,
+        mode: "bill",
+        reason: p.reason,
+        value: `${o.id}:listed:${p.id}`,
+        label: `${o.name}・${p.name}`,
+        sel: { kind: "manual" },
+      });
     }
   }
-  out.push({ value: "manual", label: "ほかの会社（請求額で比べる）", sel: { kind: "manual" } });
+  out.push({
+    companyId: "other",
+    company: "ほかの会社",
+    plan: "ほかの会社・ここにないプラン",
+    utility: false,
+    segment: "both",
+    status: "open",
+    mode: "bill",
+    value: "manual",
+    label: "ほかの会社（請求額で比べる）",
+    sel: { kind: "manual" },
+  });
+  return out;
+}
+
+/** 選ぶ画面の会社の並び（そのエリアの電力会社 → 商材の会社 → ほかの会社）。plans は今のプラン → 受付が終わったプランの順 */
+export interface CurrentCompany {
+  id: string;
+  name: string;
+  utility: boolean;
+  open: CurrentOption[];
+  closed: CurrentOption[];
+}
+export function currentCompanies(options: CurrentOption[]): CurrentCompany[] {
+  const out: CurrentCompany[] = [];
+  for (const o of options) {
+    let c = out.find((x) => x.id === o.companyId);
+    if (!c) {
+      c = { id: o.companyId, name: o.company, utility: o.utility, open: [], closed: [] };
+      out.push(c);
+    }
+    (o.status === "closed" ? c.closed : c.open).push(o);
+  }
   return out;
 }
 
@@ -304,12 +399,12 @@ export function currentOptions(cfg: ElecConfig, area: AreaId): CurrentOption[] {
 export function defaultCurrent(cfg: ElecConfig, area: AreaId, kva: number): CurrentSel {
   const u = utilityFor(cfg, area);
   const plans = u?.areas[area]?.light ?? [];
-  const p = plans.find((x) => lightEligible(x, kva)) ?? plans[0];
+  const p = plans.find((x) => lightEligible(x, kva) && x.status !== "closed") ?? plans.find((x) => lightEligible(x, kva)) ?? plans[0];
   return u && p ? { kind: "plan", offeringId: u.id, planId: p.id } : { kind: "manual" };
 }
 
 function lightPart(cfg: ElecConfig, o: ElecOffering, p: LightPlan, c: ElecCond, kept: boolean): ElecPart {
-  const r = lightCost(cfg, p, c, cfg.fuelHistory?.[o.id]?.[c.area]);
+  const r = lightCost(cfg, p, c, p.ownFuel ? undefined : cfg.fuelHistory?.[o.id]?.[c.area]);
   return {
     part: "電灯",
     company: o.name,
@@ -324,7 +419,7 @@ function lightPart(cfg: ElecConfig, o: ElecOffering, p: LightPlan, c: ElecCond, 
   };
 }
 function powerPart(cfg: ElecConfig, o: ElecOffering, p: PowerPlan, c: ElecCond, kept: boolean): ElecPart {
-  const r = powerCost(cfg, p, c, cfg.fuelHistory?.[o.id]?.[c.area]);
+  const r = powerCost(cfg, p, c, p.ownFuel ? undefined : cfg.fuelHistory?.[o.id]?.[c.area]);
   return { part: "動力", company: o.name, plan: p.name, kept, rows: r.rows, total: r.total, fuelMissing: r.fuelMissing, fuelAvgMissing: r.fuelAvgMissing, fuelAvgShort: r.fuelAvgShort, outOfRange: false };
 }
 
@@ -380,6 +475,18 @@ function missing(o: ElecOffering, part: "電灯" | "動力"): ElecResult {
   };
 }
 
+function noSegment(o: ElecOffering, pick: SegmentPick | undefined): ElecResult {
+  return {
+    offeringId: o.id,
+    name: o.name,
+    available: false,
+    reason: `この条件で使える${pick === "biz" ? "法人向け" : "個人向け"}のプランがありません`,
+    parts: [],
+    monthly: 0,
+    initialTotal: 0,
+  };
+}
+
 /**
  * 商材の料金。電灯は使えるプランのうち、この条件で安いほうで計算する。
  * 商材に電灯（動力）がないときは、その部分は今の契約のまま（kept）にして足す＝同じ条件で比べる。
@@ -387,13 +494,41 @@ function missing(o: ElecOffering, part: "電灯" | "動力"): ElecResult {
 export function calcOffering(cfg: ElecConfig, o: ElecOffering, sel: CurrentSel, c: ElecCond): ElecResult {
   const t = o.areas[c.area];
   const cur = currentParts(cfg, sel, c);
+  const allPower = t ? [...(t.power ? [t.power] : []), ...(t.powerAlt ?? [])] : [];
+  const fits = allPower.filter((p) => usable(p, c.segment));
+  // 動力：電灯と同じ向き（個人・法人）のプランがあればそれと組にする。なければ、個人向けと法人向けを混ぜない範囲で使えるもののうち安いほう
+  const powerFor = (lightSeg: PlanSegment | null): ElecPart | null => {
+    const same = lightSeg ? fits.filter((p) => (p.segment ?? "both") === lightSeg) : fits;
+    const powers = same.length ? same : fits.filter((p) => !lightSeg || lightSeg === "both" || (p.segment ?? "both") === "both");
+    return powers.length ? powers.map((p) => powerPart(cfg, o, p, c, false)).sort((a, b) => a.total - b.total)[0] : null;
+  };
+  // 電灯のプランごとに、組にする動力と合わせた合計を出して、安い組を選ぶ
+  let light: ElecPart | null = null;
+  let power: ElecPart | null = null;
+  if (needLight(c)) {
+    const all = (t?.light ?? []).filter((p) => lightEligible(p, c.lightKva) && p.status !== "closed");
+    const plans = all.filter((p) => usable(p, c.segment));
+    if (!plans.length && all.length) return noSegment(o, c.segment);
+    const combos = plans
+      .map((p) => {
+        const lp = lightPart(cfg, o, p, c, false);
+        const pp = needPower(c) ? powerFor(p.segment ?? "both") : null;
+        // 動力が今の契約のままになる組は、今の動力の額で比べる
+        const keep = needPower(c) && !pp ? (cur.find((x) => x.part === "動力")?.total ?? 0) : 0;
+        return { lp, pp, total: lp.total + (pp?.total ?? keep) };
+      })
+      .sort((a, b) => a.total - b.total);
+    if (combos.length) {
+      light = combos[0].lp;
+      power = combos[0].pp;
+    } else if (needPower(c)) power = powerFor(null);
+  } else if (needPower(c)) power = powerFor(null);
+
   const parts: ElecPart[] = [];
   let covers = 0;
   if (needLight(c)) {
-    const plans = (t?.light ?? []).filter((p) => lightEligible(p, c.lightKva));
-    if (plans.length) {
-      const best = plans.map((p) => lightPart(cfg, o, p, c, false)).sort((a, b) => a.total - b.total)[0];
-      parts.push(best);
+    if (light) {
+      parts.push(light);
       covers++;
     } else {
       const keep = cur.find((p) => p.part === "電灯");
@@ -402,8 +537,9 @@ export function calcOffering(cfg: ElecConfig, o: ElecOffering, sel: CurrentSel, 
     }
   }
   if (needPower(c)) {
-    if (t?.power) {
-      parts.push(powerPart(cfg, o, t.power, c, false));
+    if (allPower.some((p) => !p.pickOnly) && !power && covers === 0) return noSegment(o, c.segment);
+    if (power) {
+      parts.push(power);
       covers++;
     } else {
       const keep = cur.find((p) => p.part === "動力");

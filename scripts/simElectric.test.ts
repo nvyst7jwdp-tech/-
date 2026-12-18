@@ -8,6 +8,7 @@ import {
   calcCurrent,
   calcOffering,
   computedCurrent,
+  currentCompanies,
   currentOptions,
   daysSince,
   defaultCurrent,
@@ -19,6 +20,7 @@ import {
   fuelAverage,
   fuelAverageLabel,
   powerCost,
+  segmentOk,
   tierYen,
   type ElecCond,
 } from "../src/lib/simElectric.ts";
@@ -178,6 +180,17 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
           ok(!!pw.fuel.month && Math.abs(pw.fuel.yen) < 40, `燃料費調整の月と単価：${w}`);
         }
       }
+      for (const ap of t.powerAlt ?? []) {
+        use(ap.sourceIds, `${o.name} ${area} ${ap.name}`);
+        ok(ap.basePerKw >= 0 && ap.summer > 0 && ap.other > 0, `動力のほかのプランの単価：${o.name} ${area} ${ap.name}`);
+        for (const x of ap.extras ?? []) use(x.sourceIds, `${ap.name} ${x.label}`);
+        if (ap.fuel) use(ap.fuel.sourceIds, `${ap.name} 調整額`);
+      }
+      // 名前だけのプラン（請求額で比べる）：名前・理由・出典がある
+      for (const lp of t.listed ?? []) {
+        use(lp.sourceIds, `${o.name} ${area} ${lp.name}`);
+        ok(lp.name.length > 0 && lp.reason.length >= 4 && lp.sourceIds.length > 0, `名前だけのプランに名前・理由・出典がある：${o.name} ${lp.name}`);
+      }
     }
   }
   for (const [oid, byArea] of Object.entries(cfg.fuelHistory ?? {})) {
@@ -319,7 +332,8 @@ ok(fuelMonthKey("") === null, "空は読めない");
   for (const o of ELEC_CONFIG.offerings) {
     for (const [area, t] of Object.entries(o.areas)) {
       const h = ELEC_CONFIG.fuelHistory?.[o.id]?.[area as keyof typeof o.areas];
-      const fuels = [...(t?.light ?? []).map((p) => p.fuel), t?.power?.fuel ?? null].filter((f) => !!f);
+      // 調整額の単価が会社の月ごとの単価とちがうプラン（ownFuel。上限のない自由料金など）は比べない
+      const fuels = [...(t?.light ?? []).filter((p) => !p.ownFuel).map((p) => p.fuel), t?.power?.fuel ?? null].filter((f) => !!f);
       if (!h) {
         ok(false, `月ごとの単価がある：${o.id} ${area}`);
         continue;
@@ -348,6 +362,64 @@ ok(fuelMonthKey("") === null, "空は読めない");
   ok(!!row && !row.fuelMonth, "過去12か月のときは月の注意に使う月を持たない");
   const latest = calcOffering(ELEC_CONFIG, arc, defaultCurrent(ELEC_CONFIG, "kyushu", 6), { ...cond, fuelBasis: "latest" });
   ok(latest.monthly === 17580, `今月の単価は今までどおり：${latest.monthly}`);
+}
+
+// ── いまの契約を選ぶ：今のプラン・受付が終わったプラン・個人と法人・名前だけのプラン ──
+{
+  ok(segmentOk(undefined, "biz") && segmentOk("both", "home") && segmentOk("biz", "any") && !segmentOk("home", "biz") && !segmentOk("biz", "home"), "個人・法人のしぼりこみ");
+  const opts = currentOptions(ELEC_CONFIG, "kyushu");
+  const comps = currentCompanies(opts);
+  ok(comps[0].id === "kyuden" && comps[0].utility && comps.at(-1)?.id === "other", "会社の並び：エリアの電力会社が先、ほかの会社が最後");
+  ok(comps[0].open[0].plan === "従量電灯B" && comps[0].open[0].mode === "calc", "はじめは規制料金の従量電灯");
+  const biz = opts.find((o) => o.value === "kyuden:kyuden-smartbusiness");
+  ok(!!biz && biz.mode === "calc" && biz.sel.kind === "plan", "今のプラン（自由料金）は料金表で計算");
+  ok(comps[0].closed.length > 0 && comps[0].closed.every((o) => o.status === "closed"), "受付が終わったプランは別にまとまる");
+  const named = opts.find((o) => o.mode === "bill" && o.companyId === "kyuden");
+  ok(!!named && named.sel.kind === "manual" && !!named.reason && named.value.startsWith("kyuden:listed:"), "名前だけのプランは請求額でくらべる");
+  ok(new Set(opts.map((o) => o.value)).size === opts.length, "選ぶ値が重ならない");
+  // はじめの選択は今までどおり規制料金（足したプランに変わらない）
+  for (const a of AREAS) {
+    const d = defaultCurrent(ELEC_CONFIG, a.id, 4);
+    if (d.kind === "plan") ok(/juryo|dento|-b$|-a$/.test(d.planId) && !/smart|next|otoku|point|enetoku|yorisou/.test(d.planId), `はじめは規制料金：${a.label} ${d.planId}`);
+  }
+  // 自由料金を今の契約に選ぶと、その料金表で計算する（調整額は規制料金とちがう単価）
+  const cond: ElecCond = { area: "kyushu", lightKwh: 400, lightKva: 8, powerKw: 0, powerKwh: 0, season: "other", fuel: true, national: false };
+  const cur = calcCurrent(ELEC_CONFIG, biz!.sel, cond, 0);
+  const want = Math.floor(441.69 * 8 + 23.93 * 400 + 2.92 * 400 + ELEC_CONFIG.levy.yen * 400 + 1e-6);
+  ok(cur.parts[0].plan === "スマートビジネスプラン" && Math.abs(cur.monthly - want) <= 1, `スマートビジネスプランの計算：${cur.monthly} = ${want}`);
+  const avg = calcCurrent(ELEC_CONFIG, biz!.sel, { ...cond, fuelBasis: "avg12" }, 0);
+  ok(avg.parts[0].fuelAvgMissing === true && avg.monthly === cur.monthly, "調整額が別の単価のプランは、過去12か月を出せないので今月の単価");
+  // 商材のくらべるプラン：個人向け・法人向けでしぼる
+  const fake: ElecConfig = {
+    ...ELEC_CONFIG,
+    offerings: [
+      ...ELEC_CONFIG.offerings.filter((o) => o.utility),
+      {
+        id: "p",
+        name: "商材",
+        productIds: [],
+        areas: {
+          kyushu: {
+            light: [
+              { id: "h", name: "個人", segment: "home", basePerKva: 100, tiers: [{ upTo: null, yen: 30 }], fuel: null, sourceIds: [] },
+              { id: "b", name: "法人", segment: "biz", basePerKva: 100, tiers: [{ upTo: null, yen: 20 }], fuel: null, sourceIds: [] },
+              { id: "old", name: "前の", status: "closed", basePerKva: 0, tiers: [{ upTo: null, yen: 1 }], fuel: null, sourceIds: [] },
+            ],
+          },
+        },
+        notes: [],
+        excluded: [],
+      },
+      { id: "q", name: "個人だけ", productIds: [], areas: { kyushu: { light: [{ id: "h", name: "個人", segment: "home", basePerKva: 100, tiers: [{ upTo: null, yen: 30 }], fuel: null, sourceIds: [] }] } }, notes: [], excluded: [] },
+    ],
+  };
+  const sel = defaultCurrent(fake, "kyushu", 8);
+  const [pp, qq] = [fake.offerings.find((o) => o.id === "p")!, fake.offerings.find((o) => o.id === "q")!];
+  ok(calcOffering(fake, pp, sel, { ...cond, fuel: false }).parts[0].plan === "法人", "おまかせは安いほう（受付が終わったプランは出さない）");
+  ok(calcOffering(fake, pp, sel, { ...cond, fuel: false, segment: "home" }).parts[0].plan === "個人", "個人向けだけ");
+  ok(calcOffering(fake, pp, sel, { ...cond, fuel: false, segment: "biz" }).parts[0].plan === "法人", "法人向けだけ");
+  const none = calcOffering(fake, qq, sel, { ...cond, fuel: false, segment: "biz" });
+  ok(!none.available && /法人向け/.test(none.reason ?? ""), "法人向けのない商材は、その向きではくらべない");
 }
 
 console.log(`simElectric: ${passed} OK、${failed} NG`);

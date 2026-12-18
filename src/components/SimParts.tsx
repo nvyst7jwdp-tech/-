@@ -190,6 +190,8 @@ export interface CardData {
   sub?: string;
   mark?: ReactNode;
   isCurrent?: boolean;
+  /** 今の契約をまだ自分で選んでいない（はじめの仮の選択のまま） */
+  unset?: boolean;
   monthly: number;
   /** 今 − この商材（プラスなら下がる）。今の契約は null */
   diff: number | null;

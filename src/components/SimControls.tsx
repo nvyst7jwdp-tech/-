@@ -21,7 +21,9 @@ export type CondRow =
     }
   | { kind: "slider"; key: string; label: string; unit: string; value: number; min: number; max: number; step: number; help?: string; onChange: (v: number) => void }
   | { kind: "toggle"; key: string; label: string; icon: LucideIcon; on: boolean; disabled?: boolean; help?: string; onChange: (v: boolean) => void }
-  | { kind: "field"; key: string; label: string; value: string; icon: LucideIcon; field: ReactNode };
+  | { kind: "field"; key: string; label: string; value: string; icon: LucideIcon; field: ReactNode }
+  /** 自分の選ぶ画面を持つ行（電気の「いまの契約」など）。dialog は閉じる関数を受け取って画面を返す */
+  | { kind: "custom"; key: string; label: string; value: string; icon: LucideIcon; dialog: (close: () => void) => ReactNode };
 
 function HelpButton({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
   return (
@@ -220,7 +222,19 @@ function useVisibleBox(): CSSProperties {
 }
 
 /** 試算タブの選ぶ画面：画面の中央（幅は520pxまで・角丸24px・後ろは薄い幕）。出る動きは濃さだけ */
-export function SimCenterDialog({ title, onClose, onDecide, children }: { title: string; onClose: () => void; onDecide: () => void; children: ReactNode }) {
+export function SimCenterDialog({
+  title,
+  onClose,
+  onDecide,
+  decideLabel = "決める",
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  onDecide: () => void;
+  decideLabel?: string;
+  children: ReactNode;
+}) {
   const box = useVisibleBox();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -249,7 +263,7 @@ export function SimCenterDialog({ title, onClose, onDecide, children }: { title:
             onClick={onDecide}
             className="mt-4 min-h-[52px] w-full shrink-0 rounded-full bg-sim-accent text-[16px] font-bold text-sim-ink motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] [-webkit-tap-highlight-color:transparent]"
           >
-            決める
+            {decideLabel}
           </button>
         </section>
       </div>
