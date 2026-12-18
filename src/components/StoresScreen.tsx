@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { applyGeoCache, loadGeoCache } from "../lib/storeGeo";
+import { GooglePlaceDetails } from "./GooglePlaceDetails";
 import { resolveMissingStoreGeo } from "../services/storeGeoService";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -52,7 +53,6 @@ import { ModalPortal } from "./ModalPortal";
 import {
   RESTAURANT_GENRES,
   fetchStoreRichDetails,
-  getDailyMapCacheDate,
   type CategorizedStorePhoto,
   type ExternalReviewSource,
   type StoreLinkItem,
@@ -73,7 +73,6 @@ import {
   getCurrentLocation,
   isGeolocationDenied,
   loadLastLocation,
-  metersBetween,
 } from "../lib/geoLocation";
 import { isHandlingActive, isStoreAssignee, type HandlingInfo } from "../lib/contactHandling";
 import { useNowTick } from "../lib/useNowTick";
@@ -393,30 +392,10 @@ export function StoresScreen({
         if (active) setLoading(false);
       });
 
-    // 開いたらすぐお店を出す：前に取れた場所があればそれで探し、現在地が取れたら（離れていれば）探し直す。
-    // 失敗しても黙らず、1回だけやり直し、それでもだめなら理由と次の操作を出す
-    const searchAround = async (loc: { lat: number; lng: number }) => {
-      if (!mapsApiKey.trim()) return;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-          const list = await searchRestaurantsNearby(loc.lat, loc.lng, mapsApiKey, "すべて", { targetCount: 60 });
-          if (!active) return;
-          setCandidates(list);
-          setVisibleCandidateCount(50);
-          setPlaceError("");
-          return;
-        } catch {
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
-        }
-      }
-      if (active) setPlaceError("お店を読み込めませんでした。「現在地」か場所名の検索で、もう一度探してください。");
-    };
-
+    // 開いただけではお店を探さない（Google に聞く回数を増やさないため）。
+    // 前に取れた場所・現在地で地図を合わせるだけにし、探すのは「現在地」「このエリアで検索」「場所名の検索」を押したときだけ
     const last = loadLastLocation();
-    if (last) {
-      setUserLocation(last);
-      void searchAround(last);
-    }
+    if (last) setUserLocation(last);
     void (async () => {
       if (await isGeolocationDenied()) {
         if (active && !last) setPlaceError(GEO_DENIED_MESSAGE);
@@ -426,7 +405,6 @@ export function StoresScreen({
       if (!active) return;
       if (got.ok) {
         setUserLocation(got.loc);
-        if (!last || metersBetween(last, got.loc) > 300) void searchAround(got.loc);
       } else if (!last) {
         setPlaceError(
           got.reason === "denied"
@@ -700,7 +678,7 @@ export function StoresScreen({
   const prospectEmptyMessage = searchingPlaces
     ? "周辺の店舗を検索しています..."
     : candidates.length === 0
-    ? "まだ検索していません。上の「駅名・エリア」で検索するか、現在地ボタンで周辺の店舗を探してください。"
+    ? "まだ探していません。下の「この近くのお店を探す」か、上の「駅名・エリア」、地図の「このエリアで検索」を押すと探します。"
     : prospectFilterText.trim()
     ? `「${prospectFilterText.trim()}」に合う候補がありません。絞り込みの文字を変えてください。`
     : "この周辺の店舗はすべて顧客に登録済みです。地図を動かして「このエリアで検索」を押すか、別の駅名で検索してください。";
@@ -792,6 +770,8 @@ export function StoresScreen({
     }
     setSelectedGenres(nextGenres);
     if (closeDrawer) setGenreDrawerOpen(false);
+    // ジャンルを変えただけでは Google に聞き直さない：いま出ているお店の中でしぼる。
+    // そのジャンルをこのあたりで探し直すのは「このエリアで検索」「現在地」を押したとき
     if (allAreaCandidates.length > 0) {
       if (nextGenres.length === 0) {
         setCandidates(allAreaCandidates);
@@ -799,23 +779,12 @@ export function StoresScreen({
         const instant = allAreaCandidates.filter((c) =>
           nextGenres.some((ng) => (c.genre || "").includes(ng) || c.name.includes(ng))
         );
-        if (instant.length > 0) setCandidates(instant);
+        setCandidates(instant);
+        if (instant.length === 0) {
+          showToast("いま出ているお店にはありません。「このエリアで検索」を押すと、このジャンルで探します");
+        }
       }
-    }
-    const center = mapCenter ?? userLocation;
-    if (center && mapsApiKey.trim()) {
-      setSearchingPlaces(true);
-      void searchRestaurantsNearby(center.lat, center.lng, mapsApiKey, nextGenres, {
-        strictArea: true,
-        radiusMeters: 1000,
-      })
-        .then((list) => {
-          setCandidates(list);
-          if (selectedGenres.length === 0) setAllAreaCandidates(list);
-          setVisibleCandidateCount(50);
-        })
-        .catch(() => {})
-        .finally(() => setSearchingPlaces(false));
+      setVisibleCandidateCount(50);
     }
   };
 
@@ -827,7 +796,8 @@ export function StoresScreen({
     if (targets.length === 0) return;
     void Promise.all(
       targets.map(async (c) => {
-        const mins = await estimateTravelMinutes(origin, { lat: c.lat, lng: c.lng }, mapsApiKey);
+        // 一覧の「ここから◯分」は距離からの目安（1軒ずつ Google の経路に聞かない）
+        const mins = await estimateTravelMinutes(origin, { lat: c.lat, lng: c.lng }, "");
         return { id: c.placeId, mins };
       })
     ).then((results) => {
@@ -1487,6 +1457,7 @@ export function StoresScreen({
                       key={activeCustomer.id}
                       store={activeCustomer}
                       rich={candidateRichMap[customerRichKey(activeCustomer)]}
+                      mapsApiKey={mapsApiKey}
                       tab={customerDetailTab}
                       onTab={(t) => {
                         setCustomerDetailTab(t);
@@ -1720,15 +1691,12 @@ export function StoresScreen({
       {sectionTab === "prospects" && (
         <div className="space-y-3.5">
           <div className="space-y-1.5">
-            {/* ジャンル絞り込み（複数同時選択対応＋毎日自動更新ステータス） */}
+            {/* ジャンル絞り込み（複数同時選択対応） */}
             <div className="flex items-center justify-between gap-2 text-xs font-medium text-sub">
               <span>
                 {selectedGenres.length === 0
                   ? "ジャンル：すべて（複数選択可）"
                   : `選択中(${selectedGenres.length})：${selectedGenres.join("・")}`}
-              </span>
-              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-sub">
-                毎日自動更新：{getDailyMapCacheDate()}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -1994,9 +1962,19 @@ export function StoresScreen({
                   )}
 
                   {prospectCandidates.length === 0 ? (
-                    <p className="rounded-card border border-line bg-surface p-4 text-center text-xs font-medium text-sub">
-                      {prospectEmptyMessage}
-                    </p>
+                    <div className="rounded-card bg-surface p-4 text-center shadow-card">
+                      <p className="text-xs font-medium text-sub">{prospectEmptyMessage}</p>
+                      {candidates.length === 0 && !searchingPlaces && (
+                        <button
+                          type="button"
+                          onClick={handleSearchCurrentLocation}
+                          className="mx-auto mt-3 flex min-h-[48px] w-full max-w-xs items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-main-text active:bg-surface-2 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                        >
+                          <Search className="h-4 w-4" aria-hidden="true" />
+                          <span>この近くのお店を探す</span>
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <div
                       ref={prospectScrollRef}
@@ -2022,10 +2000,8 @@ export function StoresScreen({
                           const phone = cand.phone || rich?.phone || "";
                           const genreInfo = resolveStoreGenre(cand.genre, cand.name);
                           const googleCount = (rich?.reviewSources ?? []).find((s) => s.source === "Google")?.count ?? "";
-                          const reviewCount = googleCount || ((rich?.reviewSources ?? []).map((s) => s.count).find((c) => c && c !== "0") ?? "");
                           const subtitle = [
                             genreInfo.bucket?.label ?? "",
-                            cand.rating ? `★ ${cand.rating}${reviewCount ? `（${/件$/.test(reviewCount) ? reviewCount : `${reviewCount}件`}）` : ""}` : "",
                             distLabel ?? "",
                           ]
                             .filter(Boolean)
@@ -2035,7 +2011,6 @@ export function StoresScreen({
                             if (u && !photos.includes(u)) photos.push(u);
                           };
                           (rich?.photos ?? []).forEach((rp) => addPhoto(rp.url));
-                          (cand.previewPhotos ?? []).forEach((u) => addPhoto(u));
                           const openTab = (id: "basic" | "sales" | "photos" | "reviews") => {
                             setDetailTabMap((prev) => ({ ...prev, [cand.placeId]: id }));
                             // 営業情報は長いので、下からの画面を全部の高さまで広げる
@@ -2220,6 +2195,15 @@ export function StoresScreen({
                                       </div>
                                     )}
                                   </section>
+
+                                  {/* Google の写真・評価・口コミ・電話（Google の公式の部品。タブを切り替えても読み直さないよう、ここに1つだけ置く） */}
+                                  <GooglePlaceDetails
+                                    key={`gpd-${cand.placeId}`}
+                                    placeId={cand.placeId}
+                                    name={cand.name}
+                                    apiKey={mapsApiKey}
+                                    className={activeDetailTab === "sales" ? "hidden" : ""}
+                                  />
 
                                   {/* 左下：スマホは口コミを1件、iPad・PC は話のきっかけ（営業情報を開いている間は重なるので出さない） */}
                                   {activeDetailTab !== "reviews" && (
@@ -2422,7 +2406,7 @@ export function StoresScreen({
                                 <ProspectListCard
                                   cand={cand}
                                   index={idx}
-                                  photoUrl={cand.previewPhotos?.[0] || candidateRichMap[cand.placeId]?.photos[0]?.url}
+                                  photoUrl={candidateRichMap[cand.placeId]?.photos[0]?.url}
                                   travelMinutes={candidateTravelMap[cand.placeId]}
                                   registered={done ? { status: done.status, ownerName: done.ownerName } : undefined}
                                   onOpen={() => handleSelectCandidateOnList(cand)}

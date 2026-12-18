@@ -134,11 +134,28 @@ const SAVED_DAYS = 30;
 
 type SavedEntry = { details: PlaceSalesDetails; insight: SalesInsightResult; savedAt: number };
 
+/** 端末に残すお店の情報は、お店のIDだけにする（Google の店名・住所・評価・口コミ・電話は残さない） */
+function slimDetails(d: PlaceSalesDetails | undefined): PlaceSalesDetails {
+  return { placeId: d?.placeId, name: "", address: "", types: [], weekdayText: [], reviews: [], attributes: [], photoCount: 0 };
+}
+
 function readSaved(): Record<string, SavedEntry> {
   try {
     const raw = localStorage.getItem(SAVED_KEY);
     const obj = raw ? (JSON.parse(raw) as unknown) : null;
-    return obj && typeof obj === "object" ? (obj as Record<string, SavedEntry>) : {};
+    if (!obj || typeof obj !== "object") return {};
+    const all = obj as Record<string, SavedEntry>;
+    // 前に保存したものに Google の評価・口コミなどが入っていたら、その場で消して書き直す（営業文そのものは残す）
+    let dirty = false;
+    for (const k of Object.keys(all)) {
+      const d = all[k]?.details;
+      if (d && (d.name || d.address || d.rating !== undefined || d.phone || d.website || (d.reviews?.length ?? 0) > 0 || (d.weekdayText?.length ?? 0) > 0)) {
+        all[k] = { ...all[k], details: slimDetails(d) };
+        dirty = true;
+      }
+    }
+    if (dirty) localStorage.setItem(SAVED_KEY, JSON.stringify(all));
+    return all;
   } catch {
     return {};
   }
@@ -154,7 +171,7 @@ function loadSavedInsight(key: string): SavedEntry | null {
 function saveInsight(key: string, details: PlaceSalesDetails, insight: SalesInsightResult) {
   try {
     const all = readSaved();
-    all[key] = { details, insight, savedAt: Date.now() };
+    all[key] = { details: slimDetails(details), insight, savedAt: Date.now() };
     const keys = Object.keys(all).sort((x, y) => all[y].savedAt - all[x].savedAt);
     keys.slice(SAVED_MAX).forEach((k) => delete all[k]);
     localStorage.setItem(SAVED_KEY, JSON.stringify(all));

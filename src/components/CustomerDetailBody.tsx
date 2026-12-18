@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Calendar, ClipboardList, LocateFixed, MapPin, Navigation, Phone } from "lucide-react";
 import type { StoreRecord } from "../services/storesService";
 import type { CategorizedStorePhoto, ExternalReviewSource } from "../services/placesService";
@@ -8,6 +8,7 @@ import { GenreTile } from "./GenreTile";
 import { HandlingBadge } from "./HandlingBadge";
 import { StoreRichMediaSection } from "./StoreRichMediaSection";
 import { StatusHistoryList } from "./StatusHistoryList";
+import { GooglePlaceDetails } from "./GooglePlaceDetails";
 
 /* =====================================================================
    顧客タブ：地図や一覧でお店を選んだときに、下からの画面に出す詳しい中身
@@ -19,6 +20,7 @@ export type CustomerDetailTab = "info" | "sales" | "photos" | "reviews";
 export function CustomerDetailBody({
   store,
   rich,
+  mapsApiKey = "",
   tab,
   onTab,
   nowTick,
@@ -33,6 +35,8 @@ export function CustomerDetailBody({
 }: {
   store: StoreRecord;
   rich?: { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; loading: boolean };
+  /** 地図のキー（Google の公式の部品で写真・評価・口コミを出すのに使う。今あるキーのまま） */
+  mapsApiKey?: string;
   tab: CustomerDetailTab;
   onTab: (tab: CustomerDetailTab) => void;
   nowTick: number;
@@ -48,6 +52,10 @@ export function CustomerDetailBody({
   sales: ReactNode;
 }) {
   const name = store.name.trim() || "店名未設定の店舗";
+  const [googleShown, setGoogleShown] = useState(false);
+  useEffect(() => {
+    if (tab === "photos" || tab === "reviews") setGoogleShown(true);
+  }, [tab]);
   const phone = store.phone || rich?.phone || "";
   const genreLabel = resolveStoreGenre(store.genre, store.name).bucket?.label ?? "";
   const photos = (rich?.photos ?? []).map((p) => p.url).filter((u, i, a) => u && a.indexOf(u) === i).slice(0, 8);
@@ -233,6 +241,17 @@ export function CustomerDetailBody({
 
         {tab === "reviews" && (
           <StoreRichMediaSection mode="reviews" photos={[]} reviewSources={rich?.reviewSources ?? []} loading={Boolean(rich?.loading)} />
+        )}
+
+        {/* Google の写真・評価・口コミ（Google の公式の部品）。「写真」か「口コミ」を初めて開いたときに1回だけ読み、
+            そのあとはタブを切り替えても読み直さない（隠すだけ） */}
+        {googleShown && (
+          <GooglePlaceDetails
+            placeId={store.placeId}
+            name={name}
+            apiKey={mapsApiKey}
+            className={tab === "photos" || tab === "reviews" ? "" : "hidden"}
+          />
         )}
       </div>
     </article>
