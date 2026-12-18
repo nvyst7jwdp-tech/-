@@ -189,10 +189,18 @@ export function genreQuestionCount(genre: string): number {
   return TRAINING_MATERIALS.filter((m) => m.genre === genre).reduce((n, m) => n + (hasQuizBank(m.productId) ? 90 : quizzesFor(m).length), 0);
 }
 
+/** ごちゃまぜの内わけの目安（割合は 勉強4：その他サービス3：ワード3） */
+export function mixShares(len: MixLen): { product: number; service: number; word: number } {
+  const product = Math.round(len * 0.4);
+  const service = Math.round(len * 0.3);
+  return { product, service, word: len - product - service };
+}
+
 async function buildMix(len: MixLen): Promise<MixQuestion[]> {
   // 割合は 勉強4：その他サービス3：ワード3（足りない分はワードで埋める）
-  const products = await productQuestions(Math.round(len * 0.4));
-  const services = await serviceQuestions(Math.round(len * 0.3));
+  const share = mixShares(len);
+  const products = await productQuestions(share.product);
+  const services = await serviceQuestions(share.service);
   const words = wordQuestions(len - products.length - services.length);
   return shuffle([...products, ...services, ...words]);
 }

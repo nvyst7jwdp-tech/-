@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* 研修タブの並び替えの目印：スマホ横（高さが低い横向き）と、iPad縦（768〜1023px で高さがあるとき） */
+@custom-variant trl (@media (orientation: landscape) and (max-height: 500px));
+@custom-variant trp (@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 501px));
+/* 狭い画面（スマホ縦・スマホ横）と、広い画面（iPad・PC） */
+@custom-variant trs (@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px));
+@custom-variant trw (@media (min-width: 768px) and (min-height: 501px));
+
 @theme {
   /* ===== ③「ベージュ×くすんだ色」（利用者が選んだもの。Apple の標準アプリのような落ち着いた作り）=====
      地は明るいベージュ、カードは生成り。主な色は落ち着いたオレンジ、差し色はくすんだ紫。目印に青・緑・金を控えめに使う。
@@ -15,6 +22,8 @@
   --color-sim-ink: #222222;
   --color-sim-sub: #757575;
   --color-sim-line: #EDEDED;
+  /* 研修タブの地（ごく薄い生成り。試算タブと同じ世界観で研修タブの中だけに使う） */
+  --color-sim-canvas: #F9F8F4;
   --color-surface: #FFFDF9;
   --color-surface-2: #EFE8DE;
   --color-line: #E8E0D5;
@@ -1098,4 +1107,40 @@ details[open] > .sd-notes {
 .gurupo-dots {
   background-image: radial-gradient(color-mix(in srgb, var(--color-line-strong) 40%, transparent) 1px, transparent 1.3px);
   background-size: 16px 16px;
+}
+
+/* ===== 研修タブの色（試算タブと同じ世界観。研修タブの中だけ）=====
+   研修タブの中では、アプリの色の名前を試算タブの色に置きかえる（資料の部品の色もそろう）。
+   ミントは差し色（選んでいる所・押してほしいボタン・進み具合の棒・今の章の番号）にだけ、画面の側で sim-accent を使う。 */
+.tr-theme {
+  --color-canvas: var(--color-sim-canvas);
+  --color-surface: var(--color-sim-bg);
+  --color-surface-2: var(--color-sim-seg);
+  --color-line: var(--color-sim-line);
+  --color-ink: var(--color-sim-ink);
+  --color-sub: var(--color-sim-sub);
+  --color-main: var(--color-sim-ink);
+  --color-main-soft: var(--color-sim-seg);
+  --color-main-text: var(--color-sim-ink);
+  --color-main-glow: var(--color-sim-sub);
+  --color-accent: var(--color-sim-ink);
+  --color-accent-soft: var(--color-sim-seg);
+  --color-accent-text: var(--color-sim-ink);
+  --color-appo: var(--color-sim-ink);
+  --color-appo-soft: var(--color-sim-seg);
+  --color-appo-text: var(--color-sim-ink);
+  --color-listing: var(--color-sim-ink);
+  --color-listing-soft: var(--color-sim-seg);
+  --color-listing-text: var(--color-sim-ink);
+  --color-progress: var(--color-sim-ink);
+  --color-progress-soft: var(--color-sim-seg);
+  --color-progress-text: var(--color-sim-ink);
+  --color-kick: var(--color-sim-sub);
+  --color-kick-soft: var(--color-sim-seg);
+  --color-kick-text: var(--color-sim-ink);
+  color: var(--color-sim-ink);
+}
+/* 研修タブでは Q 案の飾り（上の色のにじみ・右下の大きな絵）を出さない */
+.tr-theme [data-qdecor] {
+  display: none;
 }

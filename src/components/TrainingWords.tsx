@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
-  Play,
-  RotateCcw,
-  Trophy,
   AirVent,
   Building2,
   BookOpen,
   ChevronDown,
   ChevronUp,
+  Layers,
   CreditCard,
   FileText,
   Handshake,
@@ -21,8 +19,24 @@ import {
   Zap,
 } from "lucide-react";
 import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
-import { QDecor, Q_CARD, qPill } from "./QDecor";
-import { STUDY_FIELDS } from "../data/studyFields";
+import { PRODUCT_FIELD, STUDY_FIELDS } from "../data/studyFields";
+import {
+  TR_FIELD,
+  TR_GRID,
+  TR_ITEM,
+  TR_PILL,
+  TrActions,
+  TrBottomBar,
+  TrFieldTiles,
+  TrHero,
+  TrItemCard,
+  TrLayout,
+  TrMarkBox,
+  TrSection,
+  fieldIcon,
+  initialOf,
+  type TrField,
+} from "./TrainingKit";
 import { loadStreakBest, loadWeak } from "./WordQuizRun";
 import { TRAINING_MATERIALS } from "../data/trainingMaterials";
 
@@ -37,20 +51,20 @@ for (const w of WORDS) for (const p of w.products ?? []) WORD_COUNT_BY_PRODUCT[p
  */
 
 const WORD_CATEGORY_STYLE: Record<WordCategory, { icon: ComponentType<{ className?: string }>; tile: string }> = {
-  営業: { icon: Handshake, tile: "bg-main-soft text-main-text" },
-  "回線・ネット": { icon: Wifi, tile: "bg-appo-soft text-appo-text" },
-  "電気・ガス": { icon: Zap, tile: "bg-warning-soft text-warning-text" },
-  "お金・決済": { icon: CreditCard, tile: "bg-contract-soft text-contract-text" },
-  "集客・ネット": { icon: Megaphone, tile: "bg-listing-soft text-listing-text" },
-  飲食店の数字: { icon: UtensilsCrossed, tile: "bg-progress-soft text-progress-text" },
-  "契約・お店": { icon: FileText, tile: "bg-kick-soft text-kick-text" },
-  "設備・機器": { icon: AirVent, tile: "bg-appo-soft text-appo-text" },
-  "保険・不動産": { icon: Building2, tile: "bg-listing-soft text-listing-text" },
+  営業: { icon: Handshake, tile: "bg-sim-seg text-sim-ink" },
+  "回線・ネット": { icon: Wifi, tile: "bg-sim-seg text-sim-ink" },
+  "電気・ガス": { icon: Zap, tile: "bg-sim-seg text-sim-ink" },
+  "お金・決済": { icon: CreditCard, tile: "bg-sim-seg text-sim-ink" },
+  "集客・ネット": { icon: Megaphone, tile: "bg-sim-seg text-sim-ink" },
+  飲食店の数字: { icon: UtensilsCrossed, tile: "bg-sim-seg text-sim-ink" },
+  "契約・お店": { icon: FileText, tile: "bg-sim-seg text-sim-ink" },
+  "設備・機器": { icon: AirVent, tile: "bg-sim-seg text-sim-ink" },
+  "保険・不動産": { icon: Building2, tile: "bg-sim-seg text-sim-ink" },
 };
 
 const chip = (on: boolean) =>
-  `inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
-    on ? "bg-main-soft font-semibold text-main-text" : "border border-line bg-surface text-ink active:bg-surface-2"
+  `inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] transition-none [-webkit-tap-highlight-color:transparent] ${
+    on ? "border-2 border-sim-accent bg-sim-accent-soft font-bold text-sim-ink" : "border border-sim-line bg-sim-bg text-sim-ink active:bg-sim-seg"
   }`;
 
 /** 1つの分類で、最初に見せる数（しぼっていないとき／しぼっているとき） */
@@ -64,6 +78,8 @@ export function TrainingWords({
   focusRequest,
   productRequest,
   onOpenQuiz,
+  onOpenMeaningQuiz,
+  tabs,
 }: {
   uid: string;
   focusRequest?: { id: string; n: number } | null;
@@ -71,28 +87,38 @@ export function TrainingWords({
   productRequest?: { id: string; n: number } | null;
   /** 研修タブの「クイズ」で、ワードのクイズを開く（いまのしぼりこみ＝商材・分類、または苦手） */
   onOpenQuiz: (range: { product?: string; category?: WordCategory; weak?: boolean }) => void;
+  /** 研修タブの「クイズ」で、意味あてクイズを開く */
+  onOpenMeaningQuiz: () => void;
+  /** スマホ横で右の列の上に出す切り替え */
+  tabs?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
+  // 分野の札（8分野）。言葉が出てくる商材の分野でしぼる（商材の付いていない言葉は「すべて」だけに出る）
+  const [field, setField] = useState<TrField>("すべて");
+  const [panel, setPanel] = useState<"search" | "category" | null>(null);
   const [category, setCategory] = useState<WordCategory | null>(null);
   const [product, setProduct] = useState<string>("");
   const [openId, setOpenId] = useState<string | null>(null);
   // 分類ごとに、いま何語まで見せているか（なければ最初の数）
   // しぼりこみ（探す・分類・商材）が変わったら、見せる数は最初にもどす
   type Shown = Partial<Record<WordCategory, number>>;
-  const [shownState, setShownState] = useState<{ key: string; map: Shown }>({ key: "||", map: {} });
+  const [shownState, setShownState] = useState<{ key: string; map: Shown }>({ key: "|||すべて", map: {} });
   const today = useMemo(() => wordOfTheDay(), []);
 
   const list = useMemo(
     () =>
       searchWords(query).filter(
-        (w) => (!category || w.category === category) && (!product || (w.products ?? []).includes(product))
+        (w) =>
+          (!category || w.category === category) &&
+          (!product || (w.products ?? []).includes(product)) &&
+          (field === "すべて" || (w.products ?? []).some((id) => PRODUCT_FIELD[id] === field))
       ),
-    [query, category, product]
+    [query, category, product, field]
   );
   // しぼりこんでいるとき（探す・分類・商材）は全部見せる
   const narrowed = Boolean(query.trim() || category || product);
   const firstShow = narrowed ? FIRST_SHOW_NARROWED : FIRST_SHOW;
-  const filterKey = `${query.trim()}|${category ?? ""}|${product}`;
+  const filterKey = `${query.trim()}|${category ?? ""}|${product}|${field}`;
   const shown: Shown = shownState.key === filterKey ? shownState.map : {};
   const setShown = (fn: (prev: Shown) => Shown, key = filterKey) =>
     setShownState((prev) => ({ key, map: fn(prev.key === key ? prev.map : {}) }));
@@ -103,8 +129,6 @@ export function TrainingWords({
   // クイズは研修タブの「クイズ」で解く。ここでは入口だけ（苦手の数と自己ベストを見せる）
   const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid]);
   const best = useMemo(() => loadStreakBest(uid), [uid]);
-  const productName = product ? TRAINING_MATERIALS.find((m) => m.productId === product)?.productName ?? "" : "";
-  const rangeLabel = product ? productName : category ? category : "すべてのワード";
   const rangeKey = product ? `p:${product}` : category ? `c:${category}` : "all";
 
   const grouped = useMemo(
@@ -121,10 +145,11 @@ export function TrainingWords({
     setQuery("");
     setCategory(null);
     setProduct("");
+    setField("すべて");
     const c = WORDS_BY_ID[id]?.category;
     if (c) {
       const idx = WORDS.filter((w) => w.category === c).findIndex((w) => w.id === id);
-      setShown((prev) => ({ ...prev, [c]: Math.max(prev[c] ?? FIRST_SHOW, idx + 6) }), "||");
+      setShown((prev) => ({ ...prev, [c]: Math.max(prev[c] ?? FIRST_SHOW, idx + 6) }), "|||すべて");
     }
     setOpenId(id);
     window.setTimeout(() => rowRefs.current[id]?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
@@ -142,197 +167,166 @@ export function TrainingWords({
     setQuery("");
     setCategory(null);
     setOpenId(null);
+    setField("すべて");
+    setPanel("search");
     setProduct(productRequest.id);
     window.setTimeout(() => document.getElementById("word-list-top")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
   }, [productRequest]);
 
+  const quizLabel = product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : "ワードのクイズ";
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* 今日のワード */}
-        <section className="relative isolate overflow-hidden rounded-card bg-linear-to-br from-main to-main-glow p-4 text-white shadow-raised md:p-5">
-          <span aria-hidden="true" className="pointer-events-none absolute -right-8 -bottom-10 h-40 w-40 rounded-full border-[22px] border-white/10" />
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white/90">
-            <Sparkles className="h-3.5 w-3.5" />
-            今日のワード
-          </p>
-          <p className="mt-2 text-2xl font-bold">{today.term}</p>
-          <p className="text-[11px] text-white/80">{today.reading}・{today.category}</p>
-          <p className="mt-2 text-sm leading-relaxed">{today.short}</p>
-          <button
-            type="button"
+    <div className="tr-scope flex flex-1 flex-col">
+      <TrLayout
+        trlTabs={tabs}
+        hero={
+          <TrHero
+            label={`今日のワード ・ ${today.category}`}
+            title={today.reading}
+            titleSub="読み方"
+            big={today.term}
+            bigSize="word"
+            lines={[today.short]}
             onClick={() => jumpTo(today.id)}
-            className="mt-3 inline-flex min-h-[40px] items-center gap-1 rounded-control bg-surface px-3.5 text-xs font-bold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-          >
-            くわしく見る
-          </button>
-        </section>
-
-        {/* クイズの入口（意味あて・ワードのクイズ・苦手は研修タブの「クイズ」で解く） */}
-        <section className={`${Q_CARD} p-4 md:p-5`}>
-          <QDecor tone="accent" icon={Trophy} />
-          <p className={qPill("accent")}>
-            <Trophy className="h-3.5 w-3.5" />
-            ワードのクイズ
-          </p>
-          <p className="mt-2 text-xs leading-relaxed text-sub">
-            {rangeLabel}からランダムに出し、正解すると次の問題へ進みます
-            {best[rangeKey] !== undefined ? `・自己ベスト ${best[rangeKey]}問連続` : ""}。クイズは研修タブの「クイズ」で解きます。
-          </p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => onOpenQuiz({ product: product || undefined, category: category ?? undefined })}
-              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control bg-main-soft px-4 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-            >
-              <Play className="h-4 w-4" />
-              {product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : "ワードのクイズに挑戦"}
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenQuiz({ weak: true })}
-              disabled={weakCount === 0}
-              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-            >
-              <RotateCcw className="h-4 w-4" />
-              苦手のワード（{weakCount}語）
-            </button>
-          </div>
-          {!product && !category && <p className="mt-2 text-[11px] text-sub">下の「商材から」や分類で選ぶと、その言葉だけで出題します。</p>}
-        </section>
-      </div>
-
-      {/* 探す・分類 */}
-      <div className="space-y-2.5">
-        <label className="flex min-h-[46px] items-center gap-2 rounded-control bg-surface px-3.5 shadow-card">
-          <Search className="h-4 w-4 shrink-0 text-sub" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ワードを探す（例：転用、kWh、客単価）"
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-sub"
+            ariaLabel={`今日のワード「${today.term}」をくわしく見る`}
+            stats={[
+              { label: "辞典", value: `約${(Math.round(WORDS.length / 100) * 100).toLocaleString()}`, unit: "語" },
+              { label: "苦手", value: weakCount, unit: "語", onClick: weakCount > 0 ? () => onOpenQuiz({ weak: true }) : undefined, ariaLabel: `苦手のワード ${weakCount}語のクイズ` },
+              { label: "連続正解", value: best[rangeKey] ?? 0, unit: "回" },
+            ]}
           />
-          {query && (
-            <button type="button" aria-label="消す" onClick={() => setQuery("")} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2">
-              <X className="h-3.5 w-3.5" />
+        }
+        side={
+          <TrActions
+            left={{ icon: Search, label: "探す", onClick: () => setPanel(panel === "search" ? null : "search"), pressed: panel === "search" || Boolean(query.trim() || product) }}
+            center={{ icon: Sparkles, label: quizLabel, onClick: () => onOpenQuiz({ product: product || undefined, category: category ?? undefined }) }}
+            right={{ icon: Layers, label: "分類", onClick: () => setPanel(panel === "category" ? null : "category"), pressed: panel === "category" || category !== null }}
+          />
+        }
+      >
+        {/* 探す：言葉・商材から */}
+        {(panel === "search" || query.trim() || product) && (
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            <label className={TR_FIELD}>
+              <Search className="h-5 w-5 shrink-0 text-sim-sub" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ワードを探す（例：転用、kWh、客単価）"
+                className="min-w-0 flex-1 self-stretch bg-transparent py-2 text-ink outline-none placeholder:text-sim-sub"
+              />
+              {query && (
+                <button type="button" aria-label="消す" onClick={() => setQuery("")} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sim-sub">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
+            <label className={TR_FIELD}>
+              <BookOpen className="h-5 w-5 shrink-0 text-sim-sub" />
+              <span className="shrink-0 text-[13px] text-sim-sub">商材から</span>
+              <select
+                value={product}
+                onChange={(e) => setProduct(e.target.value)}
+                className="min-w-0 flex-1 self-stretch bg-transparent py-2 text-ink outline-none"
+                aria-label="商材でしぼる"
+              >
+                <option value="">すべての商材</option>
+                {STUDY_FIELDS.map((g) => {
+                  const items = TRAINING_MATERIALS.filter((m) => m.genre === g && !m.isGenreOverview);
+                  if (items.length === 0) return null;
+                  return (
+                    <optgroup key={g} label={g}>
+                      {items.map((m) => (
+                        <option key={m.productId} value={m.productId}>
+                          {m.productName}（{WORD_COUNT_BY_PRODUCT[m.productId] ?? 0}語）
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
+              </select>
+              {product && (
+                <button type="button" aria-label="商材のしぼりこみを消す" onClick={() => setProduct("")} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sim-sub">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
+          </div>
+        )}
+        {/* 分類（言葉の種類） */}
+        {(panel === "category" || category !== null) && (
+          <div className="-mx-3 flex gap-2 overflow-x-auto gurupo-hscroll px-3 pb-1 md:mx-0 md:flex-wrap md:px-0">
+            <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)} className={chip(category === null)}>
+              すべての分類
             </button>
-          )}
-        </label>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <button type="button" onClick={() => setCategory(null)} className={chip(category === null)}>
-            すべて <span className="text-[11px] text-sub">{WORDS.length}</span>
-          </button>
-          {WORD_CATEGORIES.map((c) => {
-            const Icon = WORD_CATEGORY_STYLE[c].icon;
-            return (
-              <button key={c} type="button" onClick={() => setCategory(category === c ? null : c)} className={chip(category === c)}>
-                <Icon className="h-3.5 w-3.5" />
-                {c}
-              </button>
-            );
-          })}
-        </div>
-        <label className="flex min-h-[46px] items-center gap-2 rounded-control border border-line bg-surface px-3.5">
-          <BookOpen className="h-4 w-4 shrink-0 text-main" />
-          <span className="shrink-0 text-xs text-sub">商材から</span>
-          <select
-            value={product}
-            onChange={(e) => setProduct(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink outline-none"
-            aria-label="商材でしぼる"
-          >
-            <option value="">すべての商材</option>
-            {STUDY_FIELDS.map((g) => {
-              const items = TRAINING_MATERIALS.filter((m) => m.genre === g && !m.isGenreOverview);
-              if (items.length === 0) return null;
+            {WORD_CATEGORIES.map((c) => {
+              const Icon = WORD_CATEGORY_STYLE[c].icon;
               return (
-                <optgroup key={g} label={g}>
-                  {items.map((m) => (
-                    <option key={m.productId} value={m.productId}>
-                      {m.productName}（{WORD_COUNT_BY_PRODUCT[m.productId] ?? 0}語）
-                    </option>
-                  ))}
-                </optgroup>
+                <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)} className={chip(category === c)}>
+                  <Icon className="h-4 w-4" />
+                  {c}
+                </button>
               );
             })}
-          </select>
-          {product && (
-            <button type="button" aria-label="商材のしぼりこみを消す" onClick={() => setProduct("")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2">
-              <X className="h-3.5 w-3.5" />
-            </button>
+          </div>
+        )}
+        <TrFieldTiles value={field} onChange={setField} />
+
+        <TrSection
+          id="word-list-top"
+          title={field === "すべて" ? "すべての言葉" : `${field}の言葉`}
+          sub={`商材からしぼる ・ 分類ごとに${firstShow}語ずつ ・ ${narrowed || field !== "すべて" ? `${list.length}語` : `全部で ${WORDS.length}語`}`}
+          icon={fieldIcon(field)}
+        >
+          {grouped.length === 0 ? (
+            <p className={`${TR_ITEM} p-6 text-center text-sm text-sim-sub`}>見つかりませんでした。ひらがなや別の言い方でも探せます。</p>
+          ) : (
+            <div className="space-y-6 pb-6">
+              {grouped.map((g) => {
+                const now = Math.min(shown[g.category] ?? firstShow, g.words.length);
+                const rest = g.words.length - now;
+                return (
+                  <section key={g.category} id={`word-cat-${g.category}`} className="scroll-mt-28 space-y-3">
+                    <p className="px-1 text-[13px] text-sim-sub">
+                      <span className="font-semibold text-sim-ink">{g.category}</span> ・ {g.words.length}語
+                    </p>
+                    <ul className={TR_GRID}>
+                      {g.words.slice(0, now).map((w) => (
+                        <WordRow
+                          key={w.id}
+                          word={w}
+                          open={openId === w.id}
+                          onToggle={() => setOpenId(openId === w.id ? null : w.id)}
+                          onJump={jumpTo}
+                          refFn={(el) => {
+                            rowRefs.current[w.id] = el;
+                          }}
+                        />
+                      ))}
+                    </ul>
+                    {(rest > 0 || now > firstShow) && (
+                      <div className="flex gap-2.5">
+                        {rest > 0 && (
+                          <button type="button" onClick={() => setShown((prev) => ({ ...prev, [g.category]: now + MORE_STEP }))} className={TR_PILL}>
+                            もっと見る（あと{rest}語）
+                            <ChevronDown className="h-4 w-4" />
+                          </button>
+                        )}
+                        {now > firstShow && (
+                          <button type="button" onClick={() => collapse(g.category)} className={TR_PILL}>
+                            たたむ
+                            <ChevronUp className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
           )}
-        </label>
-      </div>
-
-      <p id="word-list-top" className="scroll-mt-4 px-1 text-xs text-sub">
-        {narrowed ? `${list.length}語が見つかりました` : `全部で ${WORDS.length}語`}
-      </p>
-
-      {/* 一覧（分類ごとの白いパネル。iPad・PC は2段） */}
-      {grouped.length === 0 ? (
-        <p className="rounded-card bg-surface p-6 text-center text-xs text-sub shadow-card">見つかりませんでした。ひらがなや別の言い方でも探せます。</p>
-      ) : (
-        <div className="gap-4 space-y-4 md:columns-2 md:space-y-0">
-          {grouped.map((g) => {
-            const st = WORD_CATEGORY_STYLE[g.category];
-            const Icon = st.icon;
-            return (
-              <section key={g.category} id={`word-cat-${g.category}`} className="scroll-mt-4 mb-4 break-inside-avoid overflow-hidden rounded-card bg-surface shadow-card">
-                <p className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-xs font-semibold text-ink">
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-badge ${st.tile}`}>
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  {g.category}
-                  <span className="text-[11px] font-normal text-sub">{g.words.length}語</span>
-                </p>
-                <ul>
-                  {g.words.slice(0, shown[g.category] ?? firstShow).map((w) => (
-                    <WordRow
-                      key={w.id}
-                      word={w}
-                      open={openId === w.id}
-                      onToggle={() => setOpenId(openId === w.id ? null : w.id)}
-                      onJump={jumpTo}
-                      refFn={(el) => {
-                        rowRefs.current[w.id] = el;
-                      }}
-                    />
-                  ))}
-                </ul>
-                {(() => {
-                  const now = Math.min(shown[g.category] ?? firstShow, g.words.length);
-                  const rest = g.words.length - now;
-                  if (rest <= 0 && now <= firstShow) return null;
-                  return (
-                    <div className="flex border-t border-line">
-                      {rest > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setShown((prev) => ({ ...prev, [g.category]: now + MORE_STEP }))}
-                          className="flex min-h-[48px] flex-1 items-center justify-center gap-1 text-xs font-semibold text-main-text transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                        >
-                          もっと見る（あと{rest}語）
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {now > firstShow && (
-                        <button
-                          type="button"
-                          onClick={() => collapse(g.category)}
-                          className={`flex min-h-[48px] flex-1 items-center justify-center gap-1 text-xs font-semibold text-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 ${rest > 0 ? "border-l border-line" : ""}`}
-                        >
-                          たたむ
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })()}
-              </section>
-            );
-          })}
-        </div>
-      )}
+        </TrSection>
+      </TrLayout>
+      <TrBottomBar label="意味あてクイズ" sub="すべてのワードから ・ 4つから選ぶ" action={{ label: "挑戦する", onClick: onOpenMeaningQuiz }} />
     </div>
   );
 }
@@ -351,54 +345,46 @@ function WordRow({
   refFn: (el: HTMLLIElement | null) => void;
 }) {
   return (
-    <li ref={refFn} className={`border-t border-line ${open ? "bg-main-soft/35" : ""}`}>
-      <button
-        type="button"
+    <li ref={refFn} className={`min-w-0 ${open ? "col-span-full" : ""}`}>
+      <TrItemCard
+        mark={<TrMarkBox>{initialOf(word.term)}</TrMarkBox>}
+        title={word.term}
+        sub={open ? word.reading : word.short}
+        right={<ChevronDown className={`h-5 w-5 shrink-0 text-sim-sub ${open ? "rotate-180" : ""}`} />}
         onClick={onToggle}
-        aria-expanded={open}
-        className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className={`text-sm ${open ? "font-bold text-main-text" : "font-semibold text-ink"}`}>{word.term}</span>
-            <span className="text-[10px] text-sub">{word.reading}</span>
-          </span>
-          <span className="block text-xs leading-relaxed text-sub">{word.short}</span>
-        </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-sub ${open ? "rotate-180" : ""}`} />
-      </button>
-      <div className="gurupo-accordion-body" data-open={open ? "true" : "false"}>
-        <div className="gurupo-accordion-inner">
-          {open && (
-          <div className="space-y-2.5 px-4 pb-4">
-            <p className="text-[13px] leading-relaxed text-ink">{word.detail}</p>
-            {word.example && (
-              <p className="rounded-control bg-surface p-2.5 text-xs leading-relaxed text-ink">
-                <span className="mr-1 text-[10px] font-semibold text-accent-text">使い方</span>
-                {word.example}
-              </p>
-            )}
-            {word.related && word.related.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] text-sub">関係する：</span>
-                {word.related.map((id) =>
-                  WORDS_BY_ID[id] ? (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onJump(id)}
-                      className="inline-flex min-h-[32px] items-center rounded-full border border-line bg-surface px-2.5 text-[11px] text-ink transition-none active:bg-surface-2"
-                    >
-                      {WORDS_BY_ID[id].term}
-                    </button>
-                  ) : null
-                )}
-              </div>
-            )}
-          </div>
-          )}
-        </div>
-      </div>
+        ariaExpanded={open}
+        expanded={
+          open ? (
+            <div className="gurupo-sim-fade space-y-2.5 border-t border-sim-line px-4 py-4">
+              <p className="text-[14px] font-semibold leading-relaxed text-sim-ink">{word.short}</p>
+              <p className="text-[14px] leading-relaxed text-sim-ink">{word.detail}</p>
+              {word.example && (
+                <p className="rounded-[12px] bg-sim-seg p-3 text-[13px] leading-relaxed text-sim-ink">
+                  <span className="mr-1.5 text-[12px] font-semibold text-sim-sub">使い方</span>
+                  {word.example}
+                </p>
+              )}
+              {word.related && word.related.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[12px] text-sim-sub">関係する：</span>
+                  {word.related.map((id) =>
+                    WORDS_BY_ID[id] ? (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onJump(id)}
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-sim-line bg-sim-bg px-3.5 text-[13px] text-sim-ink transition-none active:bg-sim-seg"
+                      >
+                        {WORDS_BY_ID[id].term}
+                      </button>
+                    ) : null
+                  )}
+                </div>
+              )}
+            </div>
+          ) : undefined
+        }
+      />
     </li>
   );
 }
@@ -426,11 +412,10 @@ export function WordQuiz() {
     setChosen(null);
   };
   return (
-    <section className={`${Q_CARD} p-4 md:p-5`}>
-      <QDecor tone="accent" icon={BookOpen} />
+    <section className={`${TR_ITEM} p-4 md:p-5`}>
       <div className="flex items-center justify-between gap-2">
-        <p className={qPill("accent")}>意味あてクイズ</p>
-        <span className="text-[11px] text-sub">
+        <p className="text-[15px] font-bold text-sim-ink">意味あてクイズ</p>
+        <span className="text-[12px] text-sim-sub">
           {score.total > 0 ? `${score.total}問中 ${score.right}問 正解` : "4つから選んでね"}
         </span>
       </div>

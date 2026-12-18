@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clipboard,
   HelpCircle,
-  List,
   ClipboardList,
   ListChecks,
   X,
@@ -26,6 +24,9 @@ import { ChapterBlock } from "./TrainingChapterBlocks";
 import { ShowAllContext } from "./TrainingExpandable";
 import { QUIZ_BANK_SIZE, hasQuizBank } from "../data/quizBank";
 import { useTrainingVisualSlides } from "./TrainingVisualSlide";
+import { cleanProgress, correctCountOf, loadQuizProgress, quizSetCount, usesQuizSets } from "../lib/quizProgress";
+import { loadPassedIds, quizIdsFor } from "../lib/trainingPassed";
+import { TR_HERO, TrBar, TrBottomBar, TrHeader, TrHero, TrLayout, TrTabs } from "./TrainingKit";
 
 // チェックリストの記録は端末の localStorage にユーザーごとに保存する（サーバー保存はしない）
 const CHECKS_STORAGE_KEY = "gurupo_training_checks_v1";
@@ -159,37 +160,13 @@ function ChecklistHeader({ done, total }: { done: number; total: number }) {
 }
 
 type AudienceFilter = "all" | "store" | "sales";
-const AUDIENCE_OPTIONS: { id: AudienceFilter; label: string; note: string }[] = [
-  { id: "all", label: "すべて", note: "全部の章" },
-  { id: "store", label: "お店に見せる", note: "費用・流れ・比較" },
-  { id: "sales", label: "営業用", note: "商談の流れ・断り文句" },
+const AUDIENCE_OPTIONS: { id: AudienceFilter; label: string }[] = [
+  { id: "all", label: "すべて" },
+  { id: "store", label: "お店に見せる" },
+  { id: "sales", label: "営業用" },
 ];
 
-/** 「お店に見せる／営業用」の切り替え。白地に細い線、選んでいるものだけ色を付ける */
-function AudienceSwitch({ value, onChange }: { value: AudienceFilter; onChange: (v: AudienceFilter) => void }) {
-  return (
-    <div role="radiogroup" aria-label="見せる相手で章をしぼる" className="grid grid-cols-3 gap-1.5 rounded-card bg-surface p-1.5 shadow-card">
-      {AUDIENCE_OPTIONS.map((o) => {
-        const on = o.id === value;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.id)}
-            className={`flex min-h-[48px] flex-col items-center justify-center rounded-control border px-1.5 py-1 text-center transition-none [-webkit-tap-highlight-color:transparent] ${
-              on ? "border-main bg-main-soft text-main-text" : "border-line bg-surface text-ink"
-            }`}
-          >
-            <span className={`text-sm ${on ? "font-bold" : ""}`}>{o.label}</span>
-            <span className="hidden text-[11px] text-sub sm:block">{o.note}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const AUDIENCE_TABS = AUDIENCE_OPTIONS.map((o) => ({ key: o.id, label: o.label }));
 
 type LessonViewProps = {
   uid: string;
@@ -201,6 +178,8 @@ type LessonViewProps = {
   onNotify?: (message: string) => void;
   /** 開いたらこの章へ（メニューの「金額の確認日」から） */
   jumpTo?: { chapterId: string; n: number } | null;
+  /** 章のあとに出すもの（この商材のワードへの入口） */
+  footer?: ReactNode;
 };
 
 /** 資料型の研修スライドがある商材は、その資料を読み込んでから開く（読み込み中は短い案内だけ出す） */
@@ -223,6 +202,7 @@ function LessonBody({
   onNotify,
   onOpenQuiz,
   jumpTo,
+  footer,
   deck,
 }: LessonViewProps & { deck: TrainingDeck | undefined }) {
   const lesson = useMemo(() => buildTrainingLesson(material, deck), [material, deck]);
@@ -243,7 +223,6 @@ function LessonBody({
   const [endVisible, setEndVisible] = useState(false);
   // 実践チェック欄（PC・タブレットは右の欄、スマホは引き出し）と、PCの左の章メニュー。どちらも最初は閉じる
   const [practiceOpen, setPracticeOpen] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
   const [allChecks, setAllChecks] = useState<Record<string, string[]>>(() => loadChecks(uid));
@@ -447,18 +426,6 @@ function LessonBody({
   // 章の目次の完了チェック：今見ている章より前の章。最後の章は、その章を見ているときに付ける
   const chapterDone = (i: number) => i < activeIdx || (i === total - 1 && activeIdx === total - 1);
 
-  // 列の組み立て。左の章メニュー（PC）と右の実践チェック欄は、閉じているときは列ごと無くして本文を広げる
-  const gridCols = [
-    practiceOpen ? "md:grid-cols-[minmax(0,1fr)_320px]" : "md:grid-cols-1",
-    navOpen
-      ? practiceOpen
-        ? "lg:grid-cols-[236px_minmax(0,1fr)_372px]"
-        : "lg:grid-cols-[236px_minmax(0,1fr)]"
-      : practiceOpen
-        ? "lg:grid-cols-[56px_minmax(0,1fr)_372px]"
-        : "lg:grid-cols-[56px_minmax(0,1fr)]",
-  ].join(" ");
-
   // 1枚カンペ（現場用）を開くボタン。勉強側に足すのはこのボタンだけ
   const [sheetOpen, setSheetOpen] = useState(false);
   // 料金の最終確認日（料金表・出典の日付。無ければ「未確認」）。商材の頭に小さく出す
@@ -467,60 +434,149 @@ function LessonBody({
   const deckDate = deck?.sources.reduce<string | null>((max, s) => (!max || s.checkedDate > max ? s.checkedDate : max), null) ?? null;
   const priceDate = fieldSheet?.priceCheckedDate ?? deckDate;
   // ジャンルのまとめにはカンペが無いので、ボタンも確認日も出さない
-  const priceDateLabel = fieldSheet && (
-    <span className={priceDate ? "text-sub" : "font-semibold text-main"}>
-      料金確認日：{formatCheckedDate(priceDate)}
-    </span>
-  );
   const sheetButton = fieldSheet && (
     <button
       type="button"
       onClick={() => setSheetOpen(true)}
       aria-label="カンペ"
-      className="inline-flex min-h-[36px] min-w-[36px] justify-center shrink-0 items-center gap-1 rounded-full border border-accent bg-surface px-3 text-xs font-semibold text-accent hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-none [-webkit-tap-highlight-color:transparent]"
     >
-      <ClipboardList className="h-4 w-4" aria-hidden="true" />
-      {/* 幅の狭いスマホではアイコンだけ（見出しの行が折り返さないように） */}
-      <span className="max-[389px]:sr-only">カンペ</span>
-    </button>
-  );
-  const backButton = (
-    <button
-      type="button"
-      onClick={onBack}
-      className="gurupo-nowrap inline-flex min-h-[40px] shrink-0 items-center gap-0.5 rounded-control px-1 text-sm font-semibold text-main-text"
-    >
-      <ChevronLeft className="h-4 w-4" />
-      研修一覧
+      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-sim-sub/50 text-sim-ink">
+        <ClipboardList className="h-[18px] w-[18px]" aria-hidden="true" />
+      </span>
     </button>
   );
 
+  const pickAudience = (v: AudienceFilter) => {
+    setAudience(v);
+    setActiveIdx(0);
+    // しぼったあとは最初の章へ戻す
+    window.requestAnimationFrame(() => {
+      const first = lesson.chapters.find((c) => v === "all" || !c.audience || c.audience === "both" || c.audience === v);
+      if (first) scrollToEl(document.getElementById(chapterElId(first.id)));
+    });
+  };
+  const audienceTabs = hasAudience ? (
+    <TrTabs items={AUDIENCE_TABS} value={audience} onChange={pickAudience} label="見せる相手で章をしぼる" />
+  ) : null;
+
+  // 大きなカード：いま見ている章
+  const cur = chapters[activeIdx];
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+  const readCount = chapters.filter((_, i) => chapterDone(i)).length;
+  const quizIds = useMemo(() => quizIdsFor(material), [material]);
+  const quizDone = useMemo(() => {
+    if (usesQuizSets(quizIds.length)) return correctCountOf(cleanProgress(loadQuizProgress(uid)[material.productId], quizIds), quizIds);
+    return loadPassedIds(uid).includes(material.productId) ? quizCount : 0;
+  }, [uid, material.productId, quizIds, quizCount]);
+  const quizSub = material.isGenreOverview
+    ? "20・50・100問から選ぶ"
+    : usesQuizSets(quizCount)
+      ? `${quizCount}問 ・ 10問ずつ${quizSetCount(quizCount)}セット`
+      : `${quizCount}問`;
+
+  const hero = (
+    <TrHero
+      label={`${material.productName} ・ ${material.genre}`}
+      title={cur?.shortLabel}
+      titleSub={cur && cur.title !== cur.shortLabel ? cur.title : undefined}
+      big={pad2(activeIdx + 1)}
+      unit={`/ ${pad2(total)}`}
+      lines={
+        cur?.conclusion
+          ? [
+              <>
+                <span className="mr-2 font-bold text-sim-ink">この章の結論</span>
+                {cur.conclusion}
+              </>,
+            ]
+          : cur?.lead
+            ? [cur.lead]
+            : undefined
+      }
+      extra={
+        <div className="mt-3 space-y-1">
+          <div className="flex items-center gap-3" role="progressbar" aria-label="読んだ量" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readPct}>
+            <TrBar pct={readPct} />
+            <span className="shrink-0 text-[12px] text-sim-sub tabular-nums">読了 {readPct}%</span>
+          </div>
+          {fieldSheet && <p className="text-left text-[12px] text-sim-sub">料金確認日：{formatCheckedDate(priceDate)}</p>}
+        </div>
+      }
+      stats={[
+        { label: "読んだ章", value: readCount, unit: `/ ${total}` },
+        ...(quizCount > 0 ? [{ label: "クイズ", value: quizDone, unit: `/ ${quizCount}`, onClick: onOpenQuiz, ariaLabel: "クイズタブで挑戦" }] : []),
+        ...(checkTotal > 0
+          ? [{ label: "実践チェック", value: checkDone, unit: `/ ${checkTotal}`, onClick: () => setPracticeOpen(true), ariaLabel: "実践チェックを開く" }]
+          : []),
+      ].slice(0, 3)}
+    />
+  );
+
+  // 章の一覧（iPad・PC）。今の章は番号に色、名前は太字
+  const chapterList = (
+    <nav aria-label="章の目次" className="hidden trw:block lg:sticky lg:top-[calc(var(--tr-head)+12px)]">
+      <ol className="grid grid-cols-2 gap-x-7">
+        {chapters.map((c, i) => {
+          const active = i === activeIdx;
+          return (
+            <li key={c.id} className="min-w-0 border-b border-sim-line">
+              <button
+                type="button"
+                aria-current={active ? "step" : undefined}
+                onClick={() => goChapter(i)}
+                className="flex min-h-[52px] w-full items-center gap-3 text-left transition-none [-webkit-tap-highlight-color:transparent]"
+              >
+                <span className={`w-6 shrink-0 text-[15px] font-bold tabular-nums ${active ? "text-sim-down" : "text-sim-sub/60"}`}>{pad2(i + 1)}</span>
+                <span className={`min-w-0 flex-1 truncate text-[16px] ${active ? "font-bold text-sim-ink" : "text-sim-ink"}`}>{c.shortLabel}</span>
+                {chapterDone(i) && <CheckCircle2 data-done="true" className="h-4 w-4 shrink-0 text-sim-sub/60" aria-hidden="true" />}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+
   return (
-    <div className="gurupo-lesson-wide mx-auto max-w-6xl pb-24 lg:max-w-[1440px]">
+    <div
+      className="gurupo-lesson-wide flex flex-1 flex-col"
+      style={{ "--tr-head": hasAudience ? "100px" : "52px" } as CSSProperties}
+    >
       {sheetOpen && (
         <TrainingCheatSheet
           productId={material.productId}
           uid={uid}
           onClose={() => setSheetOpen(false)}
           onLearnMore={() => setSheetOpen(false)}
+          inTraining
         />
       )}
-      {/* 上：見出しと章の帯（スマホ・タブレット。PCは左の目次） */}
-      <div className="sticky top-0 z-20 -mx-3 border-b border-line bg-canvas px-3 pb-2 lg:hidden">
-        <div className="flex items-center justify-between gap-2">
-          {backButton}
-          <div className="flex items-center gap-2">
+      <TrHeader title={material.productName} onBack={onBack} backLabel="研修一覧へ戻る" right={sheetButton} tabs={audienceTabs} hideOnTrl />
+      <TrLayout
+        hero={hero}
+        side={chapterList}
+        trlTabs={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="研修一覧へ戻る"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sim-ink transition-none active:bg-sim-seg"
+            >
+              <ChevronLeft className="h-6 w-6" strokeWidth={2.2} />
+            </button>
+            <div className="min-w-0 flex-1">{audienceTabs ?? <p className="truncate text-[16px] font-bold text-sim-ink">{material.productName}</p>}</div>
             {sheetButton}
-            <span className="gurupo-nowrap text-xs font-semibold text-sub">
-              章 {activeIdx + 1} / {total}
-            </span>
           </div>
-        </div>
-        <p className="truncate text-xs text-sub">
-          {material.genre}　{priceDateLabel}
-        </p>
-        <h3 className="truncate text-base font-bold text-ink">{material.productName}</h3>
-        <div ref={bandRef} className="relative mt-1.5 flex gap-1.5 overflow-x-auto gurupo-hscroll pb-0.5">
+        }
+      >
+        {/* 章の帯（スマホ。iPad縦は下へ読み進めたあとだけ）。今の章が見えるように横へ動く */}
+        <div
+          ref={bandRef}
+          data-past={readPct > 6 ? "true" : undefined}
+          className="sticky top-[calc(var(--tr-head)-8px)] z-10 -mx-3 hidden gap-2 overflow-x-auto gurupo-hscroll bg-sim-canvas px-3 py-2 trs:flex trl:-top-2 trp:data-[past=true]:flex"
+        >
           {chapters.map((c, i) => (
             <button
               key={c.id}
@@ -528,166 +584,19 @@ function LessonBody({
               data-band={i}
               aria-current={i === activeIdx ? "step" : undefined}
               onClick={() => goChapter(i)}
-              className={`inline-flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-xs font-semibold ${
-                i === activeIdx
-                  ? "bg-accent text-white"
-                  : chapterDone(i)
-                    ? "bg-main/10 text-main"
-                    : "bg-surface-2 text-sub"
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[14px] transition-none [-webkit-tap-highlight-color:transparent] ${
+                i === activeIdx ? "border-2 border-sim-accent bg-sim-accent-soft font-bold text-sim-ink" : "bg-sim-seg text-sim-ink"
               }`}
             >
-              {chapterDone(i) && i !== activeIdx ? "✓ " : `${i + 1} `}
+              <span className="text-sim-sub tabular-nums">{pad2(i + 1)}</span>
               {c.shortLabel}
             </button>
           ))}
         </div>
 
-        {/* 読んだ量のバー（幅だけで描く） */}
-        <div
-          className="absolute inset-x-0 bottom-0 h-[3px] bg-line"
-          role="progressbar"
-          aria-label="読んだ量"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={readPct}
-        >
-          <div className="h-full bg-main" style={{ width: `${readPct}%` }} />
-        </div>
-      </div>
-
-      <div className={`mt-3 grid grid-cols-1 gap-4 ${gridCols}`}>
-        {/* 左：章の目次（PC）。最初は閉じていて、章番号だけの細い帯。開くと章名と完了チェックが見える */}
-        <nav aria-label="章の目次" className="hidden lg:block">
-          <div className="sticky top-2 space-y-2">
-            {navOpen ? (
-              <>
-                <div className="flex items-center justify-between gap-1">
-                  {backButton}
-                  <button
-                    type="button"
-                    aria-label="章の目次を閉じる"
-                    aria-expanded={true}
-                    onClick={() => setNavOpen(false)}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-sub hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
-                <p className="px-1 text-xs text-sub">{material.genre}</p>
-                <p className="px-1 text-sm font-bold text-ink">{material.productName}</p>
-                <ol className="space-y-1">
-                  {chapters.map((c, i) => {
-                    const active = i === activeIdx;
-                    return (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          aria-current={active ? "step" : undefined}
-                          onClick={() => goChapter(i)}
-                          className={`flex min-h-[44px] w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm ${
-                            active
-                              ? "bg-main font-semibold text-white"
-                              : "text-ink hover:bg-surface-2"
-                          }`}
-                        >
-                          <span className="w-4 shrink-0 text-xs font-semibold">{i + 1}</span>
-                          <span>{c.shortLabel}</span>
-                          {chapterDone(i) && (
-                            <CheckCircle2
-                              data-done="true"
-                              className={`ml-auto h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-success"}`}
-                            />
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </>
-            ) : (
-              <div className="flex flex-col items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="研修一覧へ戻る"
-                  onClick={onBack}
-                  className="flex min-h-[48px] w-full flex-col items-center justify-center rounded-control text-main-text hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  <span className="text-xs font-semibold">一覧</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="章の目次を開く"
-                  aria-expanded={false}
-                  onClick={() => setNavOpen(true)}
-                  className="flex min-h-[56px] w-full flex-col items-center justify-center rounded-control bg-surface-2 text-ink hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  <List className="h-5 w-5" aria-hidden="true" />
-                  <span className="text-xs font-semibold">目次</span>
-                </button>
-                <ol className="w-full space-y-1">
-                  {chapters.map((c, i) => {
-                    const active = i === activeIdx;
-                    return (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          aria-label={`章${i + 1} ${c.shortLabel}`}
-                          title={`${i + 1} ${c.shortLabel}`}
-                          aria-current={active ? "step" : undefined}
-                          onClick={() => goChapter(i)}
-                          className={`flex min-h-[44px] w-full items-center justify-center gap-0.5 rounded-control text-sm font-semibold ${
-                            active ? "bg-main text-white" : "text-ink hover:bg-surface-2"
-                          }`}
-                        >
-                          <span>{i + 1}</span>
-                          {chapterDone(i) && (
-                            <CheckCircle2
-                              data-done="true"
-                              className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-success"}`}
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            )}
-          </div>
-        </nav>
-
+      <div className={`grid grid-cols-1 gap-4 ${practiceOpen ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
         {/* 中：章を縦に積んだスライド */}
         <div className="min-w-0 space-y-2">
-          <div className="hidden flex-wrap items-center justify-between gap-2 lg:flex">
-            <p className="text-xs text-sub">
-              {!navOpen && `${material.productName}　`}章 {activeIdx + 1} / {total}　↓キー・スクロール・↓ボタンで次の章へ　{priceDateLabel}
-            </p>
-            <div className="flex min-w-[160px] flex-1 items-center gap-2" aria-hidden="true">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-                <div className="h-full rounded-full bg-main" style={{ width: `${readPct}%` }} />
-              </div>
-              <span className="w-16 shrink-0 text-xs font-semibold text-sub">読了 {readPct}%</span>
-            </div>
-            {sheetButton}
-          </div>
-          {hasAudience && (
-            <AudienceSwitch
-              value={audience}
-              onChange={(v) => {
-                setAudience(v);
-                setActiveIdx(0);
-                // しぼったあとは最初の章へ戻す
-                window.requestAnimationFrame(() => {
-                  const first = lesson.chapters.find(
-                    (c) => v === "all" || !c.audience || c.audience === "both" || c.audience === v,
-                  );
-                  if (first) scrollToEl(document.getElementById(chapterElId(first.id)));
-                });
-              }}
-            />
-          )}
           {chapters.map((c, i) => {
             const next = chapters[i + 1];
             return (
@@ -696,8 +605,8 @@ function LessonBody({
                   id={chapterElId(c.id)}
                   className={
                     c.conclusion
-                      ? "relative scroll-mt-36 rounded-[22px] bg-surface px-5 pt-7 pb-[64px] shadow-card sm:px-8 md:scroll-mt-32 md:px-11 md:pt-10 lg:scroll-mt-2"
-                      : "relative scroll-mt-36 rounded-card border border-line bg-surface p-4 pb-[60px] shadow-xs md:scroll-mt-32 lg:scroll-mt-2 sm:p-5"
+                      ? `relative scroll-mt-40 ${TR_HERO} px-5 pt-7 pb-[64px] sm:px-8 trl:scroll-mt-16 md:px-11 md:pt-10 lg:scroll-mt-28`
+                      : `relative scroll-mt-40 ${TR_HERO} p-4 pb-[60px] trl:scroll-mt-16 sm:p-5 lg:scroll-mt-28`
                   }
                 >
                   {/* 章の頭：大きなアイコン・見出し・この章で伝えること（1章1メッセージ） */}
@@ -779,13 +688,13 @@ function LessonBody({
           })}
         </div>
 
-        {/* 右：実践チェック欄（タブレット・PC。最初は閉じる。開くとスクロールしても固定）。閉じているときは列ごと出さない */}
+        {/* 右：実践チェック欄（広いパソコンだけ。ほかは下からの画面。最初は閉じる。開くとスクロールしても固定）。閉じているときは列ごと出さない */}
         {practiceOpen && (
           <aside
             ref={panelRef}
             tabIndex={-1}
             aria-label="実践チェック"
-            className="hidden self-start rounded-card border border-line bg-surface p-3 shadow-card focus:outline-2 focus:outline-main md:sticky md:top-24 md:block md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto lg:top-2 lg:max-h-[calc(100dvh-6rem)]"
+            className={`hidden self-start p-3 focus:outline-2 focus:outline-main xl:sticky xl:top-[calc(var(--tr-head)+12px)] xl:block xl:max-h-[calc(100dvh-16rem)] xl:overflow-y-auto ${TR_HERO}`}
           >
             <div className="mb-2 flex items-center justify-between gap-2">
               <h4 className="text-sm font-bold text-ink">
@@ -807,6 +716,9 @@ function LessonBody({
           </aside>
         )}
       </div>
+        {footer}
+        <div className="h-6" />
+      </TrLayout>
 
       {/* スマホ：右下の固定「↓」。表の右端の金額に重ならないよう、右端の余白（約29px）に収まる縦長のタブにする。
           見た目 26px（チェックタブと同じ幅）、当たり幅 44px、下部ナビの上。位置は fixed + bottom（transform は使わない） */}
@@ -815,7 +727,7 @@ function LessonBody({
           type="button"
           onClick={goNext}
           aria-label={chapters[activeIdx + 1] ? `次の章へ、${activeIdx + 2} ${chapters[activeIdx + 1].shortLabel}` : "次へ進む"}
-          className="group fixed right-0 bottom-[calc(60px+max(env(safe-area-inset-bottom),8px)+16px+var(--gurupo-update-h,0px))] z-30 flex h-12 w-11 items-center justify-end bg-transparent active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+          className="group fixed right-0 bottom-[calc(124px+max(env(safe-area-inset-bottom),8px)+16px+var(--gurupo-update-h,0px))] z-30 flex h-12 w-11 items-center justify-end bg-transparent active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
         >
           <span className="flex h-12 w-[26px] items-center justify-center rounded-l-[12px] bg-main text-on-main shadow-[-2px_2px_8px_rgba(16,24,40,0.22)] group-hover:bg-main-text">
             <ChevronDown className="h-6 w-6 shrink-0" strokeWidth={2.4} />
@@ -831,7 +743,7 @@ function LessonBody({
           onClick={() => setPracticeOpen(true)}
           aria-expanded={false}
           aria-label={`実践チェックを開く、${checkTotal}件中${checkDone}件済み`}
-          className="fixed top-[min(38%,calc(100%-60px-max(env(safe-area-inset-bottom),8px)-var(--gurupo-update-h,0px)-130px))] right-0 z-30 flex w-12 flex-col items-end bg-transparent active:opacity-80"
+          className="fixed top-[min(38%,calc(100%-124px-max(env(safe-area-inset-bottom),8px)-var(--gurupo-update-h,0px)-130px))] right-0 z-30 flex w-12 flex-col items-end bg-transparent active:opacity-80"
         >
           <span className="flex w-[26px] flex-col items-center gap-1.5 rounded-l-[12px] bg-ink py-2.5 text-white shadow-[-2px_2px_8px_rgba(42,31,23,0.25)]">
             <Clipboard className="h-4 w-4 shrink-0" />
@@ -849,7 +761,7 @@ function LessonBody({
           動きは opacity と left だけ（index.css に transform を足さない） */}
       {practiceOpen && (
         <ModalPortal>
-        <div className="md:hidden">
+        <div className="xl:hidden">
           <button
             type="button"
             aria-label="実践チェックを閉じる"
@@ -861,7 +773,7 @@ function LessonBody({
             role="dialog"
             aria-modal="true"
             aria-label="実践チェック"
-            className="tr-sheet tr-scope fixed inset-x-0 top-[max(env(safe-area-inset-top),6px)] bottom-0 z-50 mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
+            className="tr-sheet tr-scope tr-theme fixed inset-x-0 top-[max(env(safe-area-inset-top),6px)] bottom-0 z-50 mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[22px] border border-line bg-surface shadow-[0_-8px_24px_rgba(42,31,23,0.25)] pb-[max(env(safe-area-inset-bottom),12px)]"
           >
             <div className="mx-auto mt-1.5 h-[5px] w-11 shrink-0 rounded-[3px] bg-line-strong opacity-60" />
             <div className="flex shrink-0 items-center justify-between px-4 pb-1.5 pt-0.5">
@@ -883,6 +795,13 @@ function LessonBody({
           </section>
         </div>
         </ModalPortal>
+      )}
+      {quizCount > 0 && onOpenQuiz && (
+        <TrBottomBar
+          label={material.isGenreOverview ? "ジャンルまとめクイズ" : "この商材のクイズ"}
+          sub={quizSub}
+          action={{ label: "クイズタブで挑戦", onClick: onOpenQuiz }}
+        />
       )}
     </div>
   );

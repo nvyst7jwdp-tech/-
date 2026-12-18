@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { SERVICE_BANK_SIZE, hasServiceBank } from "../data/serviceQuizBank";
+import { SERVICE_BANK_SIZE, hasServiceBank, serviceBankIds } from "../data/serviceQuizBank";
 import {
   AlertTriangle,
-  Award,
   Bike,
   Check,
   ChevronDown,
@@ -11,7 +10,6 @@ import {
   ChevronRight,
   ClipboardCheck,
   CreditCard,
-  Dices,
   ExternalLink,
   Layers,
   Lightbulb,
@@ -22,6 +20,7 @@ import {
   RotateCcw,
   Search,
   Shuffle,
+  Star,
   Target,
   ThumbsUp,
   Users,
@@ -41,7 +40,7 @@ import { SERVICE_DEEP, searchLinksFor, type ServiceDeep, type ServiceQuiz } from
 import { WORDS_BY_ID } from "../data/trainingWords";
 import { SERVICE_ITEMS, SERVICE_ITEMS_BY_ID, type ServiceItem } from "../data/trainingServiceItems";
 import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
-import { isQuizPassed, loadQuizProgress } from "../lib/quizProgress";
+import { SERVICE_QUIZ_PROGRESS_KEY, cleanProgress, correctCountOf, isQuizPassed, loadQuizProgress, type QuizProgressMap } from "../lib/quizProgress";
 import { loadPassedIds, quizIdsFor } from "../lib/trainingPassed";
 import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import { BrandIcon } from "./BrandIcon";
@@ -49,7 +48,23 @@ import { QDecor, Q_CARD, qPill } from "./QDecor";
 import { DeckHero } from "./TrainingReveal";
 import { hasServiceFacts } from "../data/serviceFacts";
 import { ServiceFactsBody, useServiceFactsConclusion } from "./ServiceFactsSection";
-import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
+import { Burst, CountUp, DoneStamp, rankOf } from "./TrainingFun";
+import {
+  TR_FIELD,
+  TR_GRID,
+  TR_ITEM,
+  TrActions,
+  TrBottomBar,
+  TrDone,
+  TrFieldTiles,
+  TrHero,
+  TrItemCard,
+  TrLayout,
+  TrMark,
+  TrMarkBox,
+  TrSection,
+  TrViewMark,
+} from "./TrainingKit";
 
 /**
  * 研修タブ「その他サービス」：扱っている商材以外も含めた、お店まわりのサービスの基礎知識。
@@ -60,20 +75,15 @@ import { Burst, CountUp, DoneStamp, ProgressRing, rankOf } from "./TrainingFun";
  */
 
 export const SERVICE_CATEGORY_STYLE: Record<ServiceCategory, { icon: ComponentType<{ className?: string }>; tile: string }> = {
-  "回線・ネット": { icon: Wifi, tile: "bg-appo-soft text-appo-text" },
-  "電気・ガス": { icon: Zap, tile: "bg-warning-soft text-warning-text" },
-  "お金・決済": { icon: CreditCard, tile: "bg-contract-soft text-contract-text" },
-  "集客・予約": { icon: Megaphone, tile: "bg-main-soft text-main-text" },
-  デリバリー: { icon: Bike, tile: "bg-progress-soft text-progress-text" },
-  "お店の設備": { icon: Music, tile: "bg-listing-soft text-listing-text" },
-  "電話・携帯": { icon: Phone, tile: "bg-accent-soft text-accent-text" },
-  "人・運営": { icon: Users, tile: "bg-kick-soft text-kick-text" },
+  "回線・ネット": { icon: Wifi, tile: "bg-sim-seg text-sim-ink" },
+  "電気・ガス": { icon: Zap, tile: "bg-sim-seg text-sim-ink" },
+  "お金・決済": { icon: CreditCard, tile: "bg-sim-seg text-sim-ink" },
+  "集客・予約": { icon: Megaphone, tile: "bg-sim-seg text-sim-ink" },
+  デリバリー: { icon: Bike, tile: "bg-sim-seg text-sim-ink" },
+  "お店の設備": { icon: Music, tile: "bg-sim-seg text-sim-ink" },
+  "電話・携帯": { icon: Phone, tile: "bg-sim-seg text-sim-ink" },
+  "人・運営": { icon: Users, tile: "bg-sim-seg text-sim-ink" },
 };
-
-const chip = (on: boolean) =>
-  `relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full px-3.5 text-xs transition-none [-webkit-tap-highlight-color:transparent] ${
-    on ? "bg-accent font-semibold text-white" : "border border-line bg-surface text-ink active:bg-surface-2"
-  }`;
 
 function dayHash(): number {
   const d = new Date();
@@ -95,6 +105,7 @@ export function TrainingServices({
   onOpenStudy,
   openRequest,
   onOpenQuiz,
+  tabs,
 }: {
   uid: string;
   onOpenWord: (wordId: string) => void;
@@ -103,9 +114,14 @@ export function TrainingServices({
   openRequest?: { kind: "topic" | "item"; id: string; n: number } | null;
   /** 研修タブの「クイズ」で、その項目のクイズを開く */
   onOpenQuiz: (kind: "topic" | "item", id: string) => void;
+  /** スマホ横で右の列の上に出す切り替え */
+  tabs?: ReactNode;
 }) {
   const [category, setCategory] = useState<ServiceCategory | "すべて">("すべて");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  // 90問のクイズの進み具合（読むだけ。クイズタブで付く）
+  const svcProgress = useMemo(() => loadQuizProgress(uid, SERVICE_QUIZ_PROGRESS_KEY), [uid]);
   const [opened, setOpened] = useState<OpenRef | null>(null);
   const [viewDir, setViewDir] = useState<"in" | "back" | null>(null);
   // 「済」はクイズタブで付く。ここでは読むだけ
@@ -152,7 +168,8 @@ export function TrainingServices({
     const seq = SERVICE_TOPICS.filter((t) => t.category === topic.category);
     const i = seq.findIndex((t) => t.id === topic.id);
     return (
-      <div key={topic.id} className={`tr-scope ${viewDir ? "tr-view-in" : ""}`}>
+      <div key={topic.id} className={`tr-scope pt-3 ${viewDir ? "tr-view-in" : ""}`}>
+        <TrViewMark kind="detail" />
         <ServiceLesson
           topic={topic}
           passed={passed.includes(topic.id)}
@@ -171,7 +188,8 @@ export function TrainingServices({
     const seq = SERVICE_ITEMS.filter((s) => s.category === item.category);
     const i = seq.findIndex((s) => s.id === item.id);
     return (
-      <div key={item.id} className={`tr-scope ${viewDir ? "tr-view-in" : ""}`}>
+      <div key={item.id} className={`tr-scope pt-3 ${viewDir ? "tr-view-in" : ""}`}>
+        <TrViewMark kind="detail" />
         <ItemLesson
           item={item}
           passed={passed.includes(item.id)}
@@ -197,293 +215,209 @@ export function TrainingServices({
     const c = pool.filter((s) => s.id !== pick?.id);
     if (c.length) setPickId(c[Math.floor(Math.random() * c.length)].id);
   };
+  // 「まず基礎」の丸いボタン：いまの分野の、まだ済んでいない基礎（なければ最初の基礎）を開く
+  const basicsPool = category === "すべて" ? SERVICE_TOPICS : SERVICE_TOPICS.filter((t) => t.category === category);
+  const nextBasic = basicsPool.find((t) => !passed.includes(t.id)) ?? basicsPool[0];
+  const searching = q.length > 0;
+  const listProps = { passed, progress: svcProgress, onOpenTopic: (id: string) => open({ kind: "topic", id }), onOpenItem: (id: string) => open({ kind: "item", id }) };
 
   return (
-    <div key="list" className={`tr-scope mx-auto max-w-6xl space-y-4 pb-20 ${viewDir === "back" ? "tr-view-back" : ""}`}>
-      {/* 上：済の輪・称号 */}
-      <div className="relative overflow-hidden rounded-card bg-linear-to-br from-appo to-accent p-4 text-white shadow-card md:p-6">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-16 h-36 w-36 rounded-full bg-main/25" />
-        <div className="relative flex items-center gap-4 md:gap-6">
-          <div className="relative">
-            <ProgressRing value={passedCount} total={total} size={104} stroke={10} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-              <span className="text-2xl font-bold">
-                <CountUp value={passedCount} />
-              </span>
-              <span className="mt-1 text-xs text-white/75">/ {total} 済</span>
-            </div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1 text-xs font-semibold text-white/80">
-              <Award className="h-3.5 w-3.5" aria-hidden="true" />
-              その他サービスの称号
-            </p>
-            <p key={rank.name} className="tr-pop text-2xl leading-tight font-bold md:text-3xl">
-              {rank.name}
-            </p>
-            {rank.next ? (
-              <>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-                  <div
-                    className="tr-bar h-full rounded-full bg-white"
-                    style={{
-                      width: `${Math.max(4, Math.round(((passedCount - rank.next.from) / Math.max(1, rank.next.to - rank.next.from)) * 100))}%`,
-                    }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-white/85">
-                  あと <span className="text-sm font-bold text-white">{rank.next.need}</span> 項目で「{rank.next.name}」
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 text-xs text-white/85">全部のクイズに全問正解しました。おみごと！</p>
+    <div key="list" className={`tr-scope flex flex-1 flex-col ${viewDir === "back" ? "tr-view-back" : ""}`}>
+      <TrLayout
+        trlTabs={tabs}
+        hero={
+          <TrHero
+            label="その他サービス"
+            title={rank.name}
+            titleSub="あなたの称号"
+            big={<CountUp value={passedCount} />}
+            unit={`/ ${total} 済`}
+            lines={["お店まわりのサービスの基礎知識です。"]}
+            wideLines={["まず基礎から読むのがおすすめです。"]}
+            stats={[
+              { label: "まず基礎", value: SERVICE_TOPICS.filter((t) => passed.includes(t.id)).length, unit: `/ ${SERVICE_TOPICS.length}` },
+              { label: "サービス", value: SERVICE_ITEMS.filter((x) => passed.includes(x.id)).length, unit: `/ ${SERVICE_ITEMS.length}` },
+              { label: "クイズ", value: passedCount, unit: "済" },
+            ]}
+          />
+        }
+        side={
+          <TrActions
+            left={{ icon: Search, label: "探す", onClick: () => setSearchOpen((v) => !v), pressed: searchOpen || searching }}
+            center={{ icon: Lightbulb, label: "まず基礎", onClick: () => nextBasic && open({ kind: "topic", id: nextBasic.id }), disabled: !nextBasic }}
+            right={{ icon: Shuffle, label: "おまかせ", onClick: shuffle, disabled: pool.length < 2 }}
+          />
+        }
+      >
+        {(searchOpen || searching) && (
+          <label className={TR_FIELD}>
+            <Search className="h-5 w-5 shrink-0 text-sim-sub" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="サービスや会社の名前で探す（例：フレッツ光、Airペイ）"
+              className="min-w-0 flex-1 bg-transparent py-2 text-ink outline-none placeholder:text-sim-sub"
+            />
+            {query && (
+              <button type="button" aria-label="消す" onClick={() => setQuery("")} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sim-sub">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </label>
+        )}
+        {!hits && <TrFieldTiles value={category} onChange={setCategory} fields={SERVICE_CATEGORIES} />}
+
+        {hits ? (
+          <div className="space-y-7 pb-6">
+            {hits.items.length + hits.topics.length === 0 && (
+              <p className={`${TR_ITEM} p-6 text-center text-sm text-sim-sub`}>見つかりませんでした。言葉を変えて探してみてください。</p>
+            )}
+            {hits.items.length > 0 && (
+              <TrSection title="サービス" sub={`${hits.items.length}件`} icon={Search}>
+                <ul className={TR_GRID}>
+                  {hits.items.map((x) => (
+                    <ItemCard key={x.id} item={x} {...listProps} />
+                  ))}
+                </ul>
+              </TrSection>
+            )}
+            {hits.topics.length > 0 && (
+              <TrSection title="まず基礎" sub={`${hits.topics.length}項目`} icon={Lightbulb}>
+                <ul className={TR_GRID}>
+                  {hits.topics.map((t) => (
+                    <TopicCard key={t.id} topic={t} {...listProps} />
+                  ))}
+                </ul>
+              </TrSection>
             )}
           </div>
-        </div>
-        <p className="relative mt-3 text-xs text-white/80">
-          勉強に入っていない、お店まわりのサービス{SERVICE_ITEMS.length}件と基礎{SERVICE_TOPICS.length}項目。クイズ（1つ90問）に全問正解すると「済」のはんこが押されます。
-        </p>
-      </div>
-
-      {/* 今日のおすすめ */}
-      <div className={`${Q_CARD} p-4`}>
-        <QDecor tone="appo" icon={Dices} />
-        <div className="flex items-center justify-between gap-2">
-          <p className={qPill("appo")}>
-            <Dices className="h-3.5 w-3.5" aria-hidden="true" />
-            今日のおすすめ
-          </p>
-          {pool.length > 0 && <span className="text-xs text-sub">まだ済んでいない {pool.length}件から</span>}
-        </div>
-        {pick ? (
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-stretch">
-            <div key={pick.id} className="gurupo-toast-pop flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-control bg-surface-2/60 px-3 py-2">
-              <MarkTile item={pick} />
-              <div className="min-w-0">
-                <p className="truncate text-xs text-sub">
-                  {pick.category} ・ {pick.group}
-                </p>
-                <p className="truncate text-base font-bold text-ink md:text-lg">{pick.name}</p>
-              </div>
-            </div>
-            <div className="flex gap-2 sm:w-64 sm:flex-col">
-              <button
-                type="button"
-                onClick={() => open({ kind: "item", id: pick.id })}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-1 rounded-control bg-main-soft px-3 text-sm font-semibold text-main-text motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-              >
-                これを学ぶ
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                disabled={pool.length < 2}
-                onClick={shuffle}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-accent-text transition-none active:bg-surface-2 disabled:opacity-50"
-              >
-                <Shuffle className="h-4 w-4" aria-hidden="true" />
-                おまかせで選ぶ
-              </button>
-            </div>
-          </div>
         ) : (
-          <p className="mt-2 text-sm font-semibold text-success-text">全部のサービスが「済」です。気になるものをおさらいしましょう。</p>
-        )}
-      </div>
-
-      {/* 探す */}
-      <label className="flex min-h-[46px] items-center gap-2 rounded-control bg-surface px-3.5 shadow-card">
-        <Search className="h-4 w-4 shrink-0 text-sub" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="サービスや会社の名前で探す（例：フレッツ光、Airペイ）"
-          className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-sub"
-        />
-        {query && (
-          <button type="button" aria-label="消す" onClick={() => setQuery("")} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </label>
-
-      {hits ? (
-        <div className="space-y-4">
-          {hits.items.length + hits.topics.length === 0 && (
-            <p className="rounded-card bg-surface p-6 text-center text-xs text-sub shadow-card">見つかりませんでした。言葉を変えて探してみてください。</p>
-          )}
-          {hits.items.length > 0 && (
-            <div>
-              <p className="mb-2 px-1 text-xs font-medium text-sub">サービス（{hits.items.length}件）</p>
-              <TileGrid items={hits.items} passed={passed} onOpen={(id) => open({ kind: "item", id })} />
-            </div>
-          )}
-          {hits.topics.length > 0 && (
-            <div>
-              <p className="mb-2 px-1 text-xs font-medium text-sub">基礎（{hits.topics.length}項目）</p>
-              <BasicsPanel topics={hits.topics} passed={passed} onOpen={(id) => open({ kind: "topic", id })} />
-            </div>
-          )}
-        </div>
-      ) : (
-        <>
-          {/* 分野のタブ（すべて＋8分野） */}
-          <div role="tablist" aria-label="分野" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {(["すべて", ...SERVICE_CATEGORIES] as const).map((c) => {
-              const ids = c === "すべて" ? allIds : [...SERVICE_ITEMS.filter((s) => s.category === c).map((s) => s.id), ...SERVICE_TOPICS.filter((t) => t.category === c).map((t) => t.id)];
-              const done = ids.filter((id) => passed.includes(id)).length;
-              const on = category === c;
-              const Icon = c === "すべて" ? Layers : SERVICE_CATEGORY_STYLE[c].icon;
-              return (
-                <button key={c} type="button" role="tab" aria-selected={on} onClick={() => setCategory(c)} className={chip(on)}>
-                  <Icon className={`h-3.5 w-3.5 ${on ? "text-white" : "text-main"}`} />
-                  {c}
-                  <span className={`text-[11px] tabular-nums ${on ? "text-white/80" : "text-sub"}`}>
-                    {done}/{ids.length}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`tr-bar absolute bottom-0 left-0 h-[3px] ${on ? "bg-white/70" : "bg-main/60"}`}
-                    style={{ width: `${ids.length ? Math.round((done / ids.length) * 100) : 0}%` }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          <div key={category} className="gurupo-drop-reveal space-y-6">
+          <div key={category} className="gurupo-drop-reveal space-y-7 pb-6">
             {(category === "すべて" ? SERVICE_CATEGORIES : [category]).map((c) => (
-              <CategoryBlock
-                key={c}
-                category={c}
-                showHeading={category === "すべて"}
-                passed={passed}
-                overviewPassed={overviewPassed}
-                onOpenStudy={onOpenStudy}
-                onOpenTopic={(id) => open({ kind: "topic", id })}
-                onOpenItem={(id) => open({ kind: "item", id })}
-              />
+              <CategoryBlock key={c} category={c} overviewPassed={overviewPassed} onOpenStudy={onOpenStudy} {...listProps} />
             ))}
           </div>
-        </>
-      )}
+        )}
+      </TrLayout>
+      <TrBottomBar
+        label="今日のおすすめ"
+        sub={pick ? `${pick.name} ・ ${pick.category}` : "全部のサービスが「済」です。気になるものをおさらいしましょう。"}
+        action={pick ? { label: "これを読む", onClick: () => open({ kind: "item", id: pick.id }) } : undefined}
+      />
     </div>
   );
 }
 
-/** 1つの分野：まず基礎＋小分けごとのタイル。「すべて」のときは分野の見出しを付ける */
-function CategoryBlock({
-  category,
-  showHeading,
-  passed,
-  overviewPassed,
-  onOpenStudy,
-  onOpenTopic,
-  onOpenItem,
-}: {
-  category: ServiceCategory;
-  showHeading: boolean;
+type ListProps = {
   passed: string[];
-  overviewPassed: string[];
-  onOpenStudy: (productId: string) => void;
+  progress: QuizProgressMap;
   onOpenTopic: (id: string) => void;
   onOpenItem: (id: string) => void;
-}) {
+};
+
+/** クイズの進み具合（90問の問題集があれば正解した数、なければ「済」かどうか） */
+function quizProgressOf(id: string, fallback: number, passed: boolean, progress: QuizProgressMap) {
+  if (hasServiceBank(id)) {
+    const ids = serviceBankIds(id);
+    const ok = passed ? ids.length : correctCountOf(cleanProgress(progress[id], ids), ids);
+    return { pct: (ok / ids.length) * 100, label: `クイズ ${ok}/${ids.length}` };
+  }
+  return { pct: passed ? 100 : 0, label: `クイズ ${passed ? fallback : 0}/${fallback}` };
+}
+
+function TopicCard({ topic, passed, progress, onOpenTopic }: { topic: ServiceTopic } & ListProps) {
+  const done = passed.includes(topic.id);
+  const count = SERVICE_DEEP[topic.id]?.quizzes.length ?? 0;
+  return (
+    <li className="min-w-0">
+      <TrItemCard
+        mark={
+          <TrMarkBox>
+            <Star className="h-6 w-6 fill-current" strokeWidth={0} />
+          </TrMarkBox>
+        }
+        title={topic.title}
+        sub={`まず基礎 ・ ${topic.summary}`}
+        progress={count > 0 ? quizProgressOf(topic.id, count, done, progress) : undefined}
+        right={done ? <TrDone /> : undefined}
+        onClick={() => onOpenTopic(topic.id)}
+      />
+    </li>
+  );
+}
+
+function ItemCard({ item, passed, progress, onOpenItem }: { item: ServiceItem } & ListProps) {
+  const done = passed.includes(item.id);
+  return (
+    <li className="min-w-0">
+      <TrItemCard
+        mark={<TrMark domain={SERVICE_ITEM_DOMAINS[item.id]} fallback={item.mark} />}
+        title={item.name}
+        sub={item.short}
+        progress={quizProgressOf(item.id, item.quizzes.length, done, progress)}
+        right={done ? <TrDone /> : undefined}
+        onClick={() => onOpenItem(item.id)}
+      />
+    </li>
+  );
+}
+
+/** 1つの分野：ジャンルまとめ・まず基礎・小分けごとのサービス */
+function CategoryBlock({
+  category,
+  overviewPassed,
+  onOpenStudy,
+  ...list
+}: {
+  category: ServiceCategory;
+  overviewPassed: string[];
+  onOpenStudy: (productId: string) => void;
+} & ListProps) {
   const catItems = SERVICE_ITEMS.filter((s) => s.category === category);
   const catTopics = SERVICE_TOPICS.filter((t) => t.category === category);
   const groups = [...new Set(catItems.map((s) => s.group))];
   // 勉強タブのジャンルまとめ（この分野の商材をまとめた資料）。押すと勉強で開く
   const overviews = TRAINING_MATERIALS.filter((m) => m.isGenreOverview && m.genre === category);
-  const Icon = SERVICE_CATEGORY_STYLE[category].icon;
+  const ids = [...catItems.map((x) => x.id), ...catTopics.map((t) => t.id)];
+  const done = ids.filter((id) => list.passed.includes(id)).length;
+  const kinds = [catTopics.length > 0 ? "まず基礎" : "", catItems.length > 0 ? "サービス1つずつ" : ""].filter(Boolean).join("と");
   return (
-    <section className="space-y-4" aria-label={category}>
-      {showHeading && (
-        <h3 className="flex items-center gap-2 px-1 text-base font-bold text-ink">
-          <span className={`flex h-8 w-8 items-center justify-center rounded-full ${SERVICE_CATEGORY_STYLE[category].tile}`}>
-            <Icon className="h-4 w-4" />
-          </span>
-          {category}
-          <span className="text-xs font-normal text-sub">
-            {catItems.length + catTopics.length}件
-          </span>
-        </h3>
-      )}
-      {overviews.length > 0 && (
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-sub">
-            <BookOpen className="h-3.5 w-3.5" />
-            ジャンルまとめ（勉強で開きます）
-          </p>
-          <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
-            {overviews.map((m) => (
-              <li key={m.productId} className="min-w-0 md:border-b md:border-line md:odd:border-r">
-                <button
-                  type="button"
-                  onClick={() => onOpenStudy(m.productId)}
-                  className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-                >
-                  <CategoryTile category={category} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold text-ink">{m.productName}</span>
-                    <span className="block truncate text-[11px] text-sub">{m.tagline}</span>
-                  </span>
-                  {overviewPassed.includes(m.productId) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
-                </button>
+    <TrSection title={category} sub={`${kinds || "ジャンルまとめ"} ・ ${done}/${ids.length}`} icon={SERVICE_CATEGORY_STYLE[category].icon}>
+      <ul className={TR_GRID}>
+        {overviews.map((m) => (
+          <li key={m.productId} className="min-w-0">
+            <TrItemCard
+              mark={
+                <TrMarkBox>
+                  <BookOpen className="h-6 w-6" />
+                </TrMarkBox>
+              }
+              title={m.productName}
+              sub={`ジャンルまとめ（勉強で開きます） ・ ${m.tagline}`}
+              right={overviewPassed.includes(m.productId) ? <TrDone /> : <ChevronRight className="h-5 w-5 shrink-0 text-sim-sub" />}
+              onClick={() => onOpenStudy(m.productId)}
+            />
+          </li>
+        ))}
+        {catTopics.map((t) => (
+          <TopicCard key={t.id} topic={t} {...list} />
+        ))}
+        {groups.map((g) => {
+          const items = catItems.filter((x) => x.group === g);
+          return [
+            groups.length > 1 || catTopics.length > 0 ? (
+              <li key={`g-${g}`} className="col-span-full px-1 pt-1 text-[13px] text-sim-sub">
+                {g}（{items.length}件）
               </li>
-            ))}
-          </ul>
-        </div>
+            ) : null,
+            ...items.map((x) => <ItemCard key={x.id} item={x} {...list} />),
+          ];
+        })}
+      </ul>
+      {catItems.length === 0 && catTopics.length === 0 && overviews.length === 0 && (
+        <p className={`${TR_ITEM} p-5 text-center text-sm text-sim-sub`}>この分野のサービスは勉強タブに入っています。</p>
       )}
-      {catTopics.length > 0 && (
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-sub">
-            <Lightbulb className="h-3.5 w-3.5" />
-            まず基礎（{catTopics.length}項目）
-          </p>
-          <BasicsPanel topics={catTopics} passed={passed} onOpen={onOpenTopic} />
-        </div>
-      )}
-      {groups.map((g) => {
-        const items = catItems.filter((s) => s.group === g);
-        return (
-          <div key={g}>
-            <p className="mb-2 px-1 text-xs font-medium text-sub">
-              {g}（{items.length}件）
-            </p>
-            <TileGrid items={items} passed={passed} onOpen={onOpenItem} />
-          </div>
-        );
-      })}
-      {catItems.length === 0 && !showHeading && (
-        <p className="rounded-card bg-surface p-5 text-center text-xs text-sub shadow-card">この分野のサービスは勉強タブに入っています。</p>
-      )}
-    </section>
-  );
-}
-
-/** サービスの名前入りタイルの格子（スマホ3列・iPad縦4列・iPad横6列） */
-function TileGrid({ items, passed, onOpen }: { items: ServiceItem[]; passed: string[]; onOpen: (id: string) => void }) {
-  // まず基礎と同じ横型：白いパネルの中を細い区切り線で並べる（iPad・PC は2列）
-  return (
-    <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
-      {items.map((s) => (
-        <li key={s.id} className="min-w-0 md:border-b md:border-line md:odd:border-r">
-          <button
-            type="button"
-            onClick={() => onOpen(s.id)}
-            className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-          >
-            <MarkTile item={s} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold text-ink">{s.name}</span>
-              <span className="block truncate text-[11px] text-sub">{s.short}</span>
-            </span>
-            {passed.includes(s.id) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
-          </button>
-        </li>
-      ))}
-    </ul>
+    </TrSection>
   );
 }
 
@@ -498,24 +432,23 @@ export function MarkTile({ item, big = false, huge = false }: { item: ServiceIte
   return <BrandIcon domain={SERVICE_ITEM_DOMAINS[item.id]} size={px} fallback={letter} />;
 }
 
-/** まず基礎：白いパネルの中を細い区切り線で並べる */
+/** まず基礎の一覧（勉強タブの「まず基礎」でも使う） */
 export function BasicsPanel({ topics, passed, onOpen }: { topics: ServiceTopic[]; passed: string[]; onOpen: (id: string) => void }) {
   return (
-    <ul className="grid divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card md:grid-cols-2 md:divide-y-0">
+    <ul className={TR_GRID}>
       {topics.map((t) => (
-        <li key={t.id} className="min-w-0 md:border-b md:border-line md:odd:border-r">
-          <button
-            type="button"
+        <li key={t.id} className="min-w-0">
+          <TrItemCard
+            mark={
+              <TrMarkBox>
+                <Star className="h-6 w-6 fill-current" strokeWidth={0} />
+              </TrMarkBox>
+            }
+            title={t.title}
+            sub={`${t.category} ・ ${t.summary}`}
+            right={passed.includes(t.id) ? <TrDone /> : <ChevronRight className="h-5 w-5 shrink-0 text-sim-sub" />}
             onClick={() => onOpen(t.id)}
-            className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-          >
-            <CategoryTile category={t.category} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold text-ink">{t.title}</span>
-              <span className="block truncate text-[11px] text-sub">{t.summary}</span>
-            </span>
-            {passed.includes(t.id) ? <DoneStamp size={28} /> : <ChevronRight className="h-4 w-4 shrink-0 text-sub" />}
-          </button>
+          />
         </li>
       ))}
     </ul>
@@ -590,7 +523,7 @@ function ServiceLesson({
   };
 
   return (
-    <div id="svc-top" className="mx-auto max-w-6xl scroll-mt-3 space-y-4 pb-24">
+    <div id="svc-top" className="mx-auto max-w-6xl scroll-mt-32 space-y-4 pb-24">
       <button
         type="button"
         onClick={onBack}
@@ -634,7 +567,7 @@ function ServiceLesson({
         {/* 目次：スマホ・iPad縦は横に流す、iPad横・PCは左に固定 */}
         <nav
           aria-label="目次"
-          className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 lg:sticky lg:top-3 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card"
+          className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card"
         >
           {sections.map((s, i) => (
             <button
@@ -876,7 +809,7 @@ function Section({
 }) {
   // レポート型：大きな細い番号・名前・この章の結論・細い区切り線（勉強の研修スライドと同じ DeckHero）
   return (
-    <section id={secId(topicId, id)} className="scroll-mt-3 rounded-[22px] bg-surface px-5 pt-7 pb-10 shadow-card sm:px-8 md:px-11 md:pt-10 md:pb-12">
+    <section id={secId(topicId, id)} className="scroll-mt-28 rounded-[22px] bg-surface px-5 pt-7 pb-10 shadow-card sm:px-8 md:px-11 md:pt-10 md:pb-12">
       <DeckHero no={n} shortLabel={label} title={title} conclusion={conclusion} />
       {children}
     </section>
@@ -1112,7 +1045,7 @@ function ItemLesson({
   const dot = (cls: string) => <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${cls}`} />;
 
   return (
-    <div id="svc-top" className="mx-auto max-w-6xl scroll-mt-3 space-y-4 pb-24">
+    <div id="svc-top" className="mx-auto max-w-6xl scroll-mt-32 space-y-4 pb-24">
       <button
         type="button"
         onClick={onBack}
@@ -1154,7 +1087,7 @@ function ItemLesson({
       <div className="lg:grid lg:grid-cols-[220px_1fr] lg:items-start lg:gap-4">
         <nav
           aria-label="目次"
-          className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 lg:sticky lg:top-3 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card"
+          className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:mb-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card"
         >
           {sections.map((s, i) => (
             <button
