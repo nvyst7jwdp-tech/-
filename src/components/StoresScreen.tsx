@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { applyGeoCache, loadGeoCache } from "../lib/storeGeo";
+import { resolveMissingStoreGeo } from "../services/storeGeoService";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
@@ -357,8 +359,25 @@ export function StoresScreen({
     Promise.all([fetchStores(profile), fetchTeamMembers(profile)])
       .then(([list, members]) => {
         if (!active) return;
-        setStores(list.filter((s) => !deleteQueue.has(`store:${s.id}`)));
+        // 位置のない顧客は、この端末で前に調べた位置で地図に出す。まだのものはあとで調べる（記録は書きかえない）
+        const { stores: withGeo, todo } = applyGeoCache(
+          list.filter((s) => !deleteQueue.has(`store:${s.id}`)),
+          loadGeoCache(typeof window === "undefined" ? null : window.localStorage),
+          Date.now()
+        );
+        setStores(withGeo);
         setTeamMembers(members);
+        if (todo.length > 0) {
+          void resolveMissingStoreGeo(todo, mapsApiKey).then((found) => {
+            if (!active || found.size === 0) return;
+            setStores((prev) =>
+              prev.map((s) => {
+                const pos = found.get(s.id);
+                return pos && (s.lat === null || s.lng === null) ? { ...s, lat: pos.lat, lng: pos.lng } : s;
+              })
+            );
+          });
+        }
       })
       .finally(() => {
         if (active) setLoading(false);

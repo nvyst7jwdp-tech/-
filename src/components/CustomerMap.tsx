@@ -12,6 +12,7 @@ import { useNowTick } from "../lib/useNowTick";
 import { HandlingBadge } from "./HandlingBadge";
 import { getGenreIllust, getGenreMark } from "../lib/genreMark";
 import { genrePinImage } from "../lib/genrePinImage";
+import { spreadOverlapping } from "../lib/pinSpread";
 
 export const REGISTRATION_STATUS_LIST = [
   "キック",
@@ -704,12 +705,17 @@ export function CustomerMap({
     if (totalCount === 0) return;
 
     const bounds = new google.maps.LatLngBounds();
+    // 同じ建物などで重なるピンは少しずつずらして、全部見えるようにする（下に隠れるお店をなくす）
+    const spread = spreadOverlapping([
+      ...customers.map((c) => ({ key: `customer:${c.id}`, lat: c.lat, lng: c.lng })),
+      ...candidates.map((c) => ({ key: `candidate:${c.placeId}`, lat: c.lat, lng: c.lng })),
+    ]);
 
     customers.forEach((customer) => {
       const isSelected = selectedKeyRef.current?.kind === "customer" && selectedKeyRef.current.id === customer.id;
       const isMine = customer.isMine !== false;
       const marker = new google.maps.Marker({
-        position: { lat: customer.lat, lng: customer.lng },
+        position: spread.get(`customer:${customer.id}`) ?? { lat: customer.lat, lng: customer.lng },
         map,
         title: `${customer.name}（${customer.status}）`,
         icon: createCustomerIcon(google, isSelected, isMine, customer.genre, customer.name),
@@ -739,7 +745,7 @@ export function CustomerMap({
       const mark = getGenreMark(cand.genre);
       const ratingStr = typeof cand.rating === "number" ? `★${cand.rating.toFixed(1)}` : "";
       const marker = new google.maps.Marker({
-        position: { lat: cand.lat, lng: cand.lng },
+        position: spread.get(`candidate:${cand.placeId}`) ?? { lat: cand.lat, lng: cand.lng },
         map,
         title: `${mark} ${cand.name}${ratingStr ? ` (${ratingStr})` : ""}${cand.genre ? ` [${cand.genre}]` : ""}`,
         icon: createCandidateIcon(google, isSelected, cand.genre, cand.name),
