@@ -315,7 +315,9 @@ export interface CurrentOption {
 
 /** 今の契約の選択肢（大手電力を先に、そのあと商材の会社） */
 export function currentOptions(cfg: ElecConfig, area: AreaId): CurrentOption[] {
-  const list = [...cfg.offerings].sort((a, b) => Number(!!b.utility) - Number(!!a.utility));
+  // 並び：そのエリアの電力会社 → ほかの新電力（今の契約として選ぶだけ） → 商材の会社
+  const rank = (o: ElecOffering) => (o.utility ? 0 : o.currentOnly ? 1 : 2);
+  const list = [...cfg.offerings].sort((a, b) => rank(a) - rank(b));
   const out: CurrentOption[] = [];
   for (const o of list) {
     const t = o.areas[area];
@@ -333,7 +335,8 @@ export function currentOptions(cfg: ElecConfig, area: AreaId): CurrentOption[] {
         sel: { kind: "plan", offeringId: o.id, planId: p.id },
       });
     }
-    if (!t.light?.length && t.power) {
+    // 動力だけの契約（電灯のない店・動力の検針票だけを比べるとき）。電灯のプランがある会社でも選べる
+    if (t.power) {
       out.push({
         ...base,
         plan: `${t.power.name}（動力だけ）`,

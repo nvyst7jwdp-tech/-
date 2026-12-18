@@ -141,7 +141,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
   for (const o of cfg.offerings) {
     for (const t of [...o.notes, ...o.excluded]) ok(!banned.test(t), `言ってはいけない言葉がない：${o.id}`);
     for (const pid of o.productIds) ok(PRODUCT_MASTER.some((p) => p.id === pid), `商材の id がある：${o.id} ${pid}`);
-    ok(o.utility ? o.productIds.length === 0 : o.productIds.length > 0, `大手電力は商材なし・商材は id あり：${o.id}`);
+    ok(o.utility || o.currentOnly ? o.productIds.length === 0 : o.productIds.length > 0, `大手電力・今の契約だけの会社は商材なし・商材は id あり：${o.id}`);
     for (const x of o.initial ?? []) use(x.sourceIds, `${o.id} の初期費用`);
     for (const [area, t] of Object.entries(o.areas)) {
       ok(AREAS.some((a) => a.id === area), `エリアの id：${o.id} ${area}`);
@@ -217,7 +217,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
       const sel = defaultCurrent(cfg, a.id, kva);
       const cur = calcCurrent(cfg, sel, c, 0);
       ok(cur.monthly > 3000 && cur.monthly < 200000 && cur.parts.length === 2, `今の契約を計算できる：${a.label} ${kva}kVA（${cur.monthly}円）`);
-      for (const o of cfg.offerings.filter((x) => !x.utility)) {
+      for (const o of cfg.offerings.filter((x) => !x.utility && !x.currentOnly)) {
         const r = calcOffering(cfg, o, sel, c);
         ok(!r.available || (Number.isFinite(r.monthly) && r.monthly > 0), `商材を計算できる：${a.label} ${o.id}`);
       }
@@ -333,7 +333,8 @@ ok(fuelMonthKey("") === null, "空は読めない");
     for (const [area, t] of Object.entries(o.areas)) {
       const h = ELEC_CONFIG.fuelHistory?.[o.id]?.[area as keyof typeof o.areas];
       // 調整額の単価が会社の月ごとの単価とちがうプラン（ownFuel。上限のない自由料金など）は比べない
-      const fuels = [...(t?.light ?? []).filter((p) => !p.ownFuel).map((p) => p.fuel), t?.power?.fuel ?? null].filter((f) => !!f);
+      const fuels = [...(t?.light ?? []).filter((p) => !p.ownFuel).map((p) => p.fuel), t?.power && !t.power.ownFuel ? t.power.fuel : null].filter((f) => !!f);
+      if (!h && !fuels.length) continue;
       if (!h) {
         ok(false, `月ごとの単価がある：${o.id} ${area}`);
         continue;
@@ -420,6 +421,29 @@ ok(fuelMonthKey("") === null, "空は読めない");
   ok(calcOffering(fake, pp, sel, { ...cond, fuel: false, segment: "biz" }).parts[0].plan === "法人", "法人向けだけ");
   const none = calcOffering(fake, qq, sel, { ...cond, fuel: false, segment: "biz" });
   ok(!none.available && /法人向け/.test(none.reason ?? ""), "法人向けのない商材は、その向きではくらべない");
+}
+
+// ── 今の契約として選べるだけの会社（クラウドでんき・九州） ──
+{
+  const cloud = ELEC_CONFIG.offerings.find((o) => o.id === "haluene-cloud");
+  ok(!!cloud && !!cloud.currentOnly && cloud.productIds.length === 0, "クラウドでんきは今の契約として選ぶだけ（商材ではない）");
+  const comps = currentCompanies(currentOptions(ELEC_CONFIG, "kyushu"));
+  ok(comps[0].id === "kyuden" && comps[1].id === "haluene-cloud", "会社の並び：電力会社 → ほかの新電力 → 商材の会社");
+  const opts = currentOptions(ELEC_CONFIG, "kyushu");
+  const jc = opts.find((o) => o.value === "haluene-cloud:haluene-cloud-office-jc")!;
+  const pw = opts.find((o) => o.value === "haluene-cloud:power")!;
+  ok(!!jc && !!pw && pw.plan.includes("動力だけ"), "電灯のプランと「動力だけ」を選べる");
+  // 公式の約款の単価どおりに計算する（10kVA・533kWh、調整額と国の値引きは含めない）
+  const c: ElecCond = { area: "kyushu", lightKwh: 533, lightKva: 10, powerKw: 0, powerKwh: 0, season: "other", fuel: false, national: false };
+  const want = Math.floor(297 * 10 + 17.46 * 120 + 23.06 * 180 + 25.41 * 233 + 154 * 10 + ELEC_CONFIG.levy.yen * 533 + 1e-6);
+  ok(Math.abs(calcCurrent(ELEC_CONFIG, jc.sel, c, 0).monthly - want) <= 1, `従量オフィスサポートプランJ（C）の計算：${want}`);
+  const cp: ElecCond = { ...c, lightKwh: 0, lightKva: 0, powerKw: 15, powerKwh: 1711, season: "summer" };
+  const r = calcCurrent(ELEC_CONFIG, pw.sel, cp, 0);
+  const wantP = Math.floor(981.64 * 15 + 17.12 * 1711 + 154 * 15 + ELEC_CONFIG.levy.yen * 1711 + 1e-6);
+  ok(r.parts.length === 1 && r.parts[0].company.startsWith("クラウドでんき") && Math.abs(r.monthly - wantP) <= 1, `動力プランJプラスの計算：${r.monthly} = ${wantP}`);
+  // 過去12か月の平均は、公式の月ごとの電源調達調整費で出せる
+  const avg = calcCurrent(ELEC_CONFIG, pw.sel, { ...cp, fuel: true, fuelBasis: "avg12" }, 0);
+  ok(!avg.parts[0].fuelAvgMissing, "クラウドでんきの調整額は過去12か月の平均を出せる");
 }
 
 console.log(`simElectric: ${passed} OK、${failed} NG`);

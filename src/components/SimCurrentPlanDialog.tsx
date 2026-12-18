@@ -101,7 +101,7 @@ export function SimCurrentPlanDialog({
                       {o.plan}
                       <Tags o={o} />
                     </span>
-                    <span className="block text-[12px] leading-snug text-sim-sub">{o.mode === "calc" ? "料金表で計算" : `請求額を入れてくらべる${o.reason ? `（${o.reason}）` : ""}`}</span>
+                    <span className="block text-[12px] leading-snug text-sim-sub">{o.mode === "calc" ? (o.value.endsWith(":power") ? "料金表で計算（電灯の使用量と契約容量は0にします）" : "料金表で計算") : `請求額を入れてくらべる${o.reason ? `（${o.reason}）` : ""}`}</span>
                   </span>
                 </button>
               </li>

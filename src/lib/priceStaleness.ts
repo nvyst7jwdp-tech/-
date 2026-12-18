@@ -102,7 +102,7 @@ export function simModelRow(model: { productId: string; sources: DatedSource[] }
 /** 電気の試算の料金表を、会社ごとに1行ずつ。大手電力（今の契約）は電気の商材の画面で開く */
 export function electricRows(cfg: {
   sources: DatedSource[];
-  offerings: { id: string; name: string; utility?: boolean; productIds: string[] }[];
+  offerings: { id: string; name: string; utility?: boolean; currentOnly?: boolean; productIds: string[] }[];
 }): PriceDateRow[] {
   const dateOf = new Map(cfg.sources.map((s) => [s.id, s.checkedDate]));
   const fallbackProduct = cfg.offerings.find((o) => o.productIds.length > 0)?.productIds[0] ?? "";
@@ -112,7 +112,7 @@ export function electricRows(cfg: {
       const productId = o.productIds[0] ?? fallbackProduct;
       return {
         key: `elec:${o.id}`,
-        name: o.utility ? `${o.name}（電気の試算・今の契約の料金表）` : `${o.name}（電気の試算の料金）`,
+        name: o.utility || o.currentOnly ? `${o.name}（電気の試算・今の契約の料金表）` : `${o.name}（電気の試算の料金）`,
         kind: "sim" as const,
         date: oldestDate(ids.map((id) => dateOf.get(id))),
         productId,

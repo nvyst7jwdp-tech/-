@@ -161,6 +161,8 @@ export interface ElecOffering {
   name: string;
   /** 大手電力の規制料金（今の契約として選ぶもの）なら true */
   utility?: boolean;
+  /** 今の契約として選べるだけの会社（ほかの新電力など。商材のカードには出さない） */
+  currentOnly?: boolean;
   /** この料金で試算する商材の id（PRODUCT_MASTER）。大手電力は空 */
   productIds: string[];
   areas: Partial<Record<AreaId, ElecAreaTariff>>;
