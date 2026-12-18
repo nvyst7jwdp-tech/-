@@ -50,7 +50,8 @@ export function isCopyFollowUpDue(
 
 /** コピー（＝対応中にする）操作を許可するステータスか */
 export function canCopyForStatus(status: CustomerStatus): boolean {
-  return status === "キック" || status === "再訪問" || status === "失注" || status === "掲載のみ";
+  // 対応中：コピーで自動登録したお店でも、続けて DM・メールをコピーできるように
+  return status === "対応中" || status === "キック" || status === "再訪問" || status === "失注" || status === "掲載のみ";
 }
 
 /** 担当者（オーナーまたは取材担当）か */

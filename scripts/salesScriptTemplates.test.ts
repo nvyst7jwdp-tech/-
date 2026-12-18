@@ -14,6 +14,7 @@ import {
   tidyPointsText,
   aiPointsText,
   pointsProseOf,
+  dmSnsName,
   type IntroOptions,
 } from "../src/lib/salesScriptTemplates.ts";
 
@@ -41,54 +42,34 @@ ok("エリア：住所なし", areaFromAddress("") === "");
 
 // A：SNS
 const a = build({ choice: "sns" });
-ok("名乗りはぐるポ編集部の営業担当名", a.dm.startsWith("はじめまして！突然のご連絡失礼いたします。\nグルメ専用SNS「ぐるポ」編集部の山田と申します！"), a.dm.slice(0, 60));
-ok("A：DMはきっかけの1行のあとに、お店の魅力が入る（魅力が空なら理由1つだけの短い文）", a.dm.includes("貴店のアカウントを拝見し、ご連絡しました！\n炭火で焼くつくねと落ち着いたカウンターを拝見し、炭火 たなか様のこだわりがとても印象的でした。\nぜひ取材させていただきたく、ご連絡いたしました。"), a.dm);
-ok("A：営業担当が直した理由を優先", build({ choice: "sns", highlight: "季節の土鍋ごはん" }).dm.includes("季節の土鍋ごはんを拝見し、"));
-
-// DM は取材のお願いの形（手本の文の流れ）
-ok("DM：取材したいことが入る（営業担当が直したものを優先）", build({ choice: "sns", angle: "炭の火入れ" }).dm.includes("炭の火入れを取材したく、ご連絡いたしました。") && buildSalesScripts({ slots: { ...slots, angle: "備長炭の火入れ。" }, intro: base, salesRepName: "山田", storeName: "店" }).dm.includes("備長炭の火入れを取材したく、ご連絡いたしました。"));
-ok("DM：取材したいことが空なら「ぜひ取材させていただきたく」", a.dm.includes("ぜひ取材させていただきたく、ご連絡いたしました。") && !a.dm.includes("を取材したく"));
-ok("DM：地域密着・無料取材・撮影", a.dm.includes("現在、地域に根ざした飲食店様の魅力を発掘し、より多くの方に届けることを目指す地域密着型のグルメサービスとして、無料取材・撮影活動を行っております。"), a.dm);
-ok("DM：写真・動画の提供と個人のグルメSNS", a.dm.includes("また、撮影した写真・動画素材は店舗様にもご提供しており、個人のグルメSNSでのご紹介も可能です。"));
-ok("DM：成長途中・一緒に作る・結び", a.dm.includes("「ぐるポ」はまだ成長途中のサービスですが、飲食店様と一緒に、より良いグルメサービスを作っていきたいと考えています！") && a.dm.endsWith("もしよろしければ、詳しい取材内容をお送りしてもよろしいでしょうか？"), a.dm);
-ok("DM：エリアや担当者のアカウントには触れない（住所が無くても同じ文）", build({}, "").dm.includes("地域に根ざした飲食店様") && !a.dm.includes("ストーリーズ") && !a.dm.includes("私のアカウント"));
-ok("DM：段落の順（名乗り→理由→取材の理由→無料→結び）", ["突然のご連絡失礼", "拝見し", "無料取材・撮影", "個人のグルメSNS", "成長途中", "お送りしてもよろしい"].map((k) => a.dm.indexOf(k)).every((v, i, arr) => v >= 0 && (i === 0 || v > arr[i - 1])));
+const dmA = "はじめまして。グルメSNS「ぐるポ」編集部の山田と申します。\n\nSNSで炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターを拝見し、ぜひ取材させていただきたくご連絡しました。\n\nぐるポでは、地域のお店の魅力をより多くの方に届けるため、無料で取材・掲載をさせていただいています。\n\nまだ成長中のサービスですが、お店の皆さまと一緒に良い場所にしていきたいと考えています。\n\n少しでも気になりましたら、このメッセージに一言お返事いただけるとうれしいです。";
+ok("DM：決まった文の形（名乗り→きっかけの1文→無料の取材・掲載→成長中→一言お返事）", a.dm === dmA, a.dm);
+ok("DM：きっかけの SNS の名前を入れる", buildSalesScripts({ slots, intro: base, salesRepName: "山田", storeName: "炭火 たなか", snsName: "Instagram" }).dm.split("\n\n")[1].startsWith("Instagramで炭火 たなか様の"));
+ok("DM：ホームページを見た", build({ choice: "sns", snsKind: "website" }).dm.split("\n\n")[1].startsWith("ホームページで炭火 たなか様の"));
+ok("DM：営業担当が直した理由を優先", build({ choice: "sns", highlight: "季節の土鍋ごはん" }).dm.includes("炭火 たなか様の季節の土鍋ごはんを拝見し、"));
+ok("DM：こだわり・取材したいことは入れない（理由1つだけで短く）", !buildSalesScripts({ slots: { ...slots, points: [{ source: "公式サイト", text: "朝びき鶏" }], pointsText: "公式サイトでは朝びき鶏を拝見しました。", angle: "炭の火入れ" }, intro: { ...base, angle: "火入れ", points: "朝びき鶏" }, salesRepName: "山田", storeName: "炭火 たなか" }).dm.match(/朝びき鶏|火入れ/));
+ok("DM：店名はきっかけの1か所だけ", (a.dm.match(/炭火 たなか/g) ?? []).length === 1);
+ok("dmSnsName", dmSnsName(["Instagram https://instagram.com/x", "TikTok https://tiktok.com/@x"]) === "Instagram" && dmSnsName(["TikTok"]) === "TikTok" && dmSnsName([]) === "SNS");
 const pts = [
   { source: "公式サイト", text: "備長炭で一本ずつ焼き上げる朝びき鶏の串" },
   { source: "Googleの口コミ", text: "焼き加減とタレの香ばしさ" },
   { source: "食べログ", text: "店主と話せるカウンター席の落ち着いた空間" },
 ];
-const rich = buildSalesScripts({ slots: { ...slots, points: pts, angle: "備長炭の火入れ" }, intro: { ...base, choice: "review" }, salesRepName: "山田", storeName: "炭火 たなか", address: "福岡県福岡市城南区堤2丁目1-1" });
-const paras = rich.dm.split("\n\n");
-ok("DM：前の形のこだわりは、情報源ごとにまとめた文に組み直す（情報源の名前は1回ずつ）", paras[1].includes("公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串を拝見しました。また、Googleの口コミでも、焼き加減とタレの香ばしさが紹介されていました。さらに、食べログでも、店主と話せるカウンター席の落ち着いた空間が紹介されていました。\nどれも炭火 たなか様ならではのこだわりが感じられ、とても印象的でした。"), paras[1]);
-ok("DM：2段落目の形（きっかけ→こだわり→取材したいこと）", paras[1].startsWith("口コミでお店の評判を拝見し、ご連絡しました！\n") && paras[1].endsWith("\n備長炭の火入れを取材したく、ご連絡いたしました。"), paras[1]);
-ok("DM：2段落目がDMでいちばん長い", paras[1].length === Math.max(...paras.map((x) => x.length)), paras.map((x) => x.length));
-const same = buildSalesScripts({ slots: { ...slots, points: [{ source: "公式サイト", text: "A" }, { source: "公式サイト", text: "B" }, { source: "公式サイト", text: "C" }] }, intro: base, salesRepName: "山田", storeName: "店" }).dm;
-ok("DM：同じ情報源は1回にまとめる", same.includes("公式サイトでは、A、B、そしてCを拝見しました。\nどれも店様ならではの") && (same.match(/公式サイト/g) ?? []).length === 1, same);
-const proseText = "公式サイトでは、朝びき鶏を備長炭で焼いていることを拝見しました。また、口コミでもカウンター席が喜ばれていました。";
-const withProse = buildSalesScripts({ slots: { ...slots, points: pts, pointsText: proseText }, intro: base, salesRepName: "山田", storeName: "店" }).dm;
-ok("DM：AI のこだわりの文をそのまま入れる（前の形より優先）", withProse.includes(`${proseText}\nどれも店様ならではのこだわりが感じられ、とても印象的でした。`) && !withProse.includes("備長炭で一本ずつ"), withProse);
-const edited = buildSalesScripts({ slots: { ...slots, pointsText: proseText }, intro: { ...base, points: "・季節の土鍋ごはんが看板です\n・ひとり席もあります。" }, salesRepName: "山田", storeName: "店" }).dm;
-ok("DM：営業担当が直した文を優先（箇条書きの印と改行は外して1つの段落に）", edited.includes("季節の土鍋ごはんが看板です。ひとり席もあります。\nどれも") && !edited.includes("朝びき鶏"), edited);
-const editedOld = buildSalesScripts({ slots, intro: { ...base, points: "公式サイト：季節の土鍋ごはん\n食べログ：ひとり席" }, salesRepName: "山田", storeName: "店" }).dm;
-ok("DM：前の形で直した欄も文に組み直す", editedOld.includes("公式サイトでは、季節の土鍋ごはんを拝見しました。また、食べログでも、ひとり席が紹介されていました。"), editedOld);
 ok("tidyPointsText：締めの「印象的でした」は外す", tidyPointsText("炭火の串を拝見しました。とても印象的でした。") === "炭火の串を拝見しました。");
 ok("aiPointsText：新しい文が無ければ前の形から作る", aiPointsText({ points: [pts[0]] }) === "公式サイトでは、備長炭で一本ずつ焼き上げる朝びき鶏の串を拝見しました。" && aiPointsText(undefined) === "" && pointsProseOf("") === "");
 ok("formatPoints／parsePoints／tidyPoints", formatPoints(pts) === "公式サイト：備長炭で一本ずつ焼き上げる朝びき鶏の串\nGoogleの口コミ：焼き加減とタレの香ばしさ\n食べログ：店主と話せるカウンター席の落ち着いた空間" && parsePoints(formatPoints(pts)).length === 3 && tidyPoints([{ source: "公式サイトでは", text: "炭火の串が魅力。" }, { source: "", text: "x" }, 5])[0].text === "炭火の串" && tidyPoints("x").length === 0 && tidyPoints(Array.from({ length: 9 }, (_, i) => ({ source: "s", text: `t${i}` }))).length === POINTS_MAX && POINTS_MIN === 3);
-ok("DM：固定の文（3・4・5・6）は、魅力の文が変わっても同じ", paras.slice(2).join("\n\n") === a.dm.split("\n\n").slice(2).join("\n\n"));
-ok("DM：店名は2段落目の「◯◯様のこだわり」の1か所だけ", (a.dm.match(/炭火 たなか/g) ?? []).length === 1 && a.dm.split("\n\n")[1].includes("炭火 たなか様のこだわり"), a.dm);
 ok("tidyAngle", tidyAngle("「お茶と器の組み合わせ方」を取材したく。") === "お茶と器の組み合わせ方" && tidyAngle("火入れのこだわり") === "火入れのこだわり");
 ok("A：メールは SNS／ホームページを選べる", a.emailBody.includes("貴店のSNSで炭火で焼くつくね") && build({ choice: "sns", snsKind: "website" }).emailBody.includes("貴店のホームページで"));
 ok("A：テレアポにも理由", a.teleapo.includes("SNSで炭火 たなかさんの炭火で焼くつくねと落ち着いたカウンターを拝見して"), a.teleapo);
 
 // B：口コミで聞いた
 const b = build({ choice: "word", wordFrom: "地元の方" });
-ok("B：聞いた相手が入る", b.dm.includes("地元の方からお店のことを教えていただき、ご連絡しました！\n炭火で焼くつくねと落ち着いたカウンターを拝見し、炭火 たなか様のこだわりがとても印象的でした。\nぜひ取材させていただきたく、ご連絡いたしました。") && b.emailBody.includes("地元の方から貴店の炭火で焼くつくね"), b.dm);
-ok("B：フォロワーさんから聞いた（私のフォロワーさん）", build({ choice: "word", wordFrom: "フォロワーさん", angle: "炭の火入れ" }).dm.includes("私のフォロワーさんからお店のことを教えていただき、ご連絡しました！") && build({ choice: "word", wordFrom: "フォロワーさん" }).dm.includes("私のフォロワーさんから"));
+ok("B：聞いた相手が入る", b.dm.split("\n\n")[1] === "地元の方から炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターのお話を伺い、ぜひ取材させていただきたくご連絡しました。" && b.emailBody.includes("地元の方から貴店の炭火で焼くつくね"), b.dm);
+ok("B：フォロワーさんから聞いた（私のフォロワーさん）", build({ choice: "word", wordFrom: "フォロワーさん" }).dm.includes("\n\n私のフォロワーさんから炭火 たなか様の"));
 
 // C：ネットの評判
 const c = build({ choice: "review" });
-ok("C：口コミで評判を拝見", c.dm.includes("口コミでお店の評判を拝見し、ご連絡しました！\n炭火で焼くつくねと落ち着いたカウンターを拝見し、") && c.emailBody.includes("高く評価されているのを拝見し"));
+ok("C：口コミで評判を拝見", c.dm.split("\n\n")[1] === "口コミで炭火 たなか様の炭火で焼くつくねと落ち着いたカウンターが評判なのを拝見し、ぜひ取材させていただきたくご連絡しました。" && c.emailBody.includes("高く評価されているのを拝見し"), c.dm);
 
 // どのきっかけでも、どのお店にも言える決まり文句は使わない
 ok("決まり文句を使わない", ![a, b, c].some((x) => /素敵なお店を探して|美味しいお店をリサーチ|お料理や空間づくりへのこだわり/.test(x.dm + x.emailBody + x.teleapo)));

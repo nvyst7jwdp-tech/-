@@ -29,10 +29,9 @@ import {
 import {
   INTRO_CHOICES,
   buildSalesScripts,
-  POINTS_TEXT_MIN,
   aiPointsText,
+  dmSnsName,
   isIntroChosen,
-  pointsProseOf,
   type IntroChoice,
   type IntroOptions,
   vagueWordsIn,
@@ -192,25 +191,10 @@ async function copyText(text: string) {
 function IntroChooser({
   intro,
   aiHighlight,
-  aiAngle,
-  aiPoints,
-  showSnsKind,
-  showAngle,
-  outdated,
-  reanalyzing,
-  onReanalyze,
   onChange,
 }: {
   intro: IntroOptions;
   aiHighlight: string;
-  aiAngle: string;
-  aiPoints: string;
-  showSnsKind: boolean;
-  showAngle: boolean;
-  /** 前の形で作った営業情報（こだわり・取材したいことが無い） */
-  outdated: boolean;
-  reanalyzing: boolean;
-  onReanalyze: () => void;
   onChange: (patch: Partial<IntroOptions>) => void;
 }) {
   const vague = vagueWordsIn(intro.highlight || aiHighlight);
@@ -240,16 +224,12 @@ function IntroChooser({
         })}
       </div>
       {intro.choice === "sns" && (
-        <div className="space-y-2">
-          {showSnsKind && (
-            <div className="flex flex-wrap gap-2">
-              {(["sns", "website"] as const).map((k) => (
-                <button key={k} type="button" aria-pressed={intro.snsKind === k} onClick={() => onChange({ snsKind: k })} className={pill(intro.snsKind === k)}>
-                  {k === "sns" ? "SNSを見た" : "ホームページを見た"}
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="flex flex-wrap gap-2">
+          {(["sns", "website"] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={intro.snsKind === k} onClick={() => onChange({ snsKind: k })} className={pill(intro.snsKind === k)}>
+              {k === "sns" ? "SNSを見た" : "ホームページを見た"}
+            </button>
+          ))}
         </div>
       )}
       {intro.choice === "word" && (
@@ -280,55 +260,6 @@ function IntroChooser({
           )}
         </label>
       )}
-      {intro.choice && showAngle && outdated && (
-        <div className="flex flex-col gap-2 rounded-control bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] leading-relaxed text-sub">
-            前に作った営業情報のままです（自動の作り直しができませんでした）。「作り直す」を押すと、選んだ理由・お店のこだわり・取材したいことを作り直します。
-          </p>
-          <button
-            type="button"
-            disabled={reanalyzing}
-            onClick={onReanalyze}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${reanalyzing ? "animate-spin motion-reduce:animate-none" : ""}`} />
-            <span>作り直す</span>
-          </button>
-        </div>
-      )}
-      {intro.choice && showAngle && (
-        <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-sub">
-            お店のこだわり（DMの2段落目に、そのまま文で入ります。直せます）
-          </span>
-          <textarea
-            rows={7}
-            value={intro.points}
-            placeholder={aiPoints || "例：公式サイトでは、朝びき鶏を備長炭で一本ずつ焼き上げていることを拝見しました。また、Googleの口コミでも、店主さんと話せるカウンター席が喜ばれているのが伝わってきました。"}
-            onChange={(e) => onChange({ points: e.target.value })}
-            className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
-          />
-          {pointsProseOf(intro.points || aiPoints).length < POINTS_TEXT_MIN && (
-            <span className="block text-[11px] font-medium text-warning-text">
-              こだわりの文が短めです。口コミや公式サイトで見つけた料理・作り方・お店の様子を足すと、ちゃんと見てくれたと伝わります。
-            </span>
-          )}
-        </label>
-      )}
-      {intro.choice && showAngle && (
-        <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-sub">
-            取材したいこと（DMの「〇〇を取材したく」に入ります。空ならAIの案、AIの案も空なら「ぜひ取材させていただきたく」）
-          </span>
-          <textarea
-            rows={3}
-            value={intro.angle}
-            placeholder={aiAngle || "例：朝びき鶏を備長炭で焼き上げるまでの仕込みと、カウンターだけのお店にした思い"}
-            onChange={(e) => onChange({ angle: e.target.value.replace(/\n/g, "") })}
-            className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
-          />
-        </label>
-      )}
     </div>
   );
 }
@@ -344,6 +275,7 @@ export function SalesInsightPanel({
   onHandlingClaimed,
   embedded = false,
   links,
+  onCopyUnregistered,
 }: {
   target: SalesInsightTarget;
   mapsApiKey: string;
@@ -361,6 +293,8 @@ export function SalesInsightPanel({
   embedded?: boolean;
   /** 呼び出し元ですでに取った連絡先とリンク（無ければパネルの中で取る） */
   links?: StoreLinksProp;
+  /** 顧客に登録していないお店でコピーしたときに呼ぶ（店舗タブ：「対応中」で顧客に登録する）。1つのお店で1回だけ */
+  onCopyUnregistered?: () => void;
 }) {
   const [handlingNotice, setHandlingNotice] = useState("");
   const [handlingFailed, setHandlingFailed] = useState(false);
@@ -560,6 +494,7 @@ export function SalesInsightPanel({
     setIntroState({ key: linkKey, intro: { ...intro, ...patch }, ai });
   const scripts = insight
     ? buildSalesScripts({
+        snsName: dmSnsName((linkSource.snsLinks ?? []).map((l) => `${l.label} ${l.url}`)),
         slots: { ...insight.slots, highlight: "" },
         intro,
         salesRepName: signature.name?.trim() || salesRepName,
@@ -572,6 +507,7 @@ export function SalesInsightPanel({
   const copyBlocked =
     registeredStoreStatus !== undefined && !canCopyForStatus(registeredStoreStatus);
 
+  const autoRegistered = useRef(false);
   const handleCopy = async (mode: ScriptMode, text: string) => {
     if (copyBlocked) return;
     setHandlingNotice("");
@@ -603,6 +539,11 @@ export function SalesInsightPanel({
       }
     }
     await copyText(text);
+    // 未登録のお店は、コピーしたら「対応中」で顧客に登録する（利用者の依頼。コピーのあとにして、コピーを待たせない）
+    if (!registeredStoreId && onCopyUnregistered && !autoRegistered.current) {
+      autoRegistered.current = true;
+      onCopyUnregistered();
+    }
     setCopiedMode(mode);
     setTimeout(() => setCopiedMode((prev) => (prev === mode ? null : prev)), 2000);
   };
@@ -744,13 +685,6 @@ export function SalesInsightPanel({
                   <IntroChooser
                     intro={intro}
                     aiHighlight={insight.slots.highlight}
-                    aiAngle={insight.slots.angle ?? ""}
-                    aiPoints={aiPointsText(insight.slots)}
-                    showSnsKind={scriptTab !== "dm"}
-                    showAngle={scriptTab === "dm"}
-                    outdated={isOldInsight(insight) && !loading}
-                    reanalyzing={loading}
-                    onReanalyze={reanalyze}
                     onChange={updateIntro}
                   />
                   <div role="tablist" aria-label="営業文の種類" className="relative grid grid-cols-3 rounded-control bg-surface-2 p-1">

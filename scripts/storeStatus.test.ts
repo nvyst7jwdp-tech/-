@@ -56,6 +56,8 @@ check(m.normalizeStoreStatus("???") === "キック", "知らない値はキッ�
 check(m.STORE_STATUS_LIST.includes("失注"), "一覧に失注");
 check(m.getStatusToken("失注").symbol !== m.getStatusToken("キック").symbol, "失注の記号はキックと別");
 check(m.canCopyForStatus("失注") === true, "失注でもコピー可");
+check(m.canCopyForStatus("対応中") === true, "対応中でもコピー可（コピーで自動登録したあとも続けてコピーできる）");
+check(m.canCopyForStatus("アポ獲得") === false && m.canCopyForStatus("契約済み") === false, "アポ獲得・契約済みはコピーできない");
 fs.rmSync(tmp, { recursive: true, force: true });
 if (ng) process.exit(1);
 console.log("storeStatus ok");
