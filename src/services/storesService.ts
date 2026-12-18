@@ -1,4 +1,5 @@
 import { normalizeTerms, type ContractTerm } from "../lib/contractTerms";
+import { readStoreCoords } from "../lib/storeGeo";
 import {
   addDoc,
   arrayRemove,
@@ -172,8 +173,7 @@ export async function fetchStores(profile: UserProfile): Promise<StoreRecord[]> 
         phone: String(data.phone ?? ""),
         status: normalizeStoreStatus(data.status),
         situation: String(data.situation ?? ""),
-        lat: typeof data.lat === "number" ? data.lat : null,
-        lng: typeof data.lng === "number" ? data.lng : null,
+        ...readStoreCoords(data.lat, data.lng),
         placeId: typeof data.placeId === "string" ? data.placeId : undefined,
         genre: typeof data.genre === "string" ? data.genre : "",
         genreInferred: data.genreInferred === true,
