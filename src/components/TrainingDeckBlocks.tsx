@@ -13,6 +13,8 @@ import {
   Info,
   JapaneseYen,
   MapPin,
+  ArrowDown,
+  ArrowRight,
   Megaphone,
   Moon,
   Phone,
@@ -24,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { renderEmphasis } from "./TrainingEmphasis";
 import type { DeckBlock, DeckCell, DeckChecked, DeckIcon, DeckSimulation, DeckSource } from "../data/trainingDeckTypes";
 import { simulateAll } from "../lib/trainingDeckSim";
@@ -54,6 +56,24 @@ const LABEL = "text-xs tracking-[0.14em] text-sub";
 const TITLE = "text-lg font-bold leading-snug text-ink md:text-xl";
 const LATEST = "商談前に公式ページで最新を確認してください";
 
+/**
+ * 章を1つずつ開く資料（白いカードに「図 → 文 → 注記 → 出典」）の中で出すとき true。
+ * 見出しは小さな丸い札、表は見出しのカードつき、手順は線と丸、箇条書きは番号の丸にする（文・数字・出典は同じものを全部出す）。
+ */
+export const DeckDocContext = createContext(false);
+
+/** まとまりの見出し。資料のカードの中では小さな丸い札にする */
+function BlockTitle({ children, className = "" }: { children: string; className?: string }) {
+  const doc = useContext(DeckDocContext);
+  if (doc)
+    return (
+      <h5 className={`mb-4 inline-flex min-h-[28px] items-center rounded-full bg-sim-seg px-3 py-1 text-[13px] leading-snug text-sim-ink ${className}`}>
+        {children}
+      </h5>
+    );
+  return <h5 className={`${TITLE} ${className}`}>{children}</h5>;
+}
+
 const yen = (n: number) => `${Math.round(n).toLocaleString("ja-JP")}円`;
 /** 売上の候補は「30万円」のように短く出す */
 const manYen = (n: number) => (n % 10000 === 0 ? `${(n / 10000).toLocaleString("ja-JP")}万円` : yen(n));
@@ -65,6 +85,7 @@ function fmtDate(ymd: string): string {
 }
 
 function SourceLine({ ids, sources, checked }: { ids?: string[]; sources: DeckSource[]; checked?: DeckChecked[] }) {
+  const doc = useContext(DeckDocContext);
   const list = (ids ?? []).map((id) => sources.find((s) => s.id === id)).filter((s): s is DeckSource => !!s);
   if (list.length === 0 && !checked?.length) return null;
   return (
@@ -78,7 +99,7 @@ function SourceLine({ ids, sources, checked }: { ids?: string[]; sources: DeckSo
               href={s.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[28px] items-center gap-1 underline decoration-line-strong underline-offset-4 [-webkit-tap-highlight-color:transparent]"
+              className={`inline-flex items-center gap-1 underline decoration-line-strong underline-offset-4 [-webkit-tap-highlight-color:transparent] ${doc ? "min-h-[44px]" : "min-h-[28px]"}`}
             >
               {s.label}
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -117,6 +138,26 @@ function Cell({ c }: { c: DeckCell }) {
 
 // ===== 大きな数字（最大3つ。縦の細い線で区切る） =====
 function Kpis({ block, sources }: { block: Extract<DeckBlock, { type: "kpis" }>; sources: DeckSource[] }) {
+  const doc = useContext(DeckDocContext);
+  // 資料のカード：名前 → 大きな数字 → 注記 の順
+  if (doc)
+    return (
+      <div>
+        <div className="grid grid-cols-1 gap-y-5 @md:grid-cols-3 @md:gap-x-6">
+          {block.items.map((k) => (
+            <div key={k.label} className="min-w-0">
+              <p className="text-[14px] leading-snug text-sim-sub">{k.label}</p>
+              <p className="mt-1.5 leading-none text-sim-ink">
+                <span className="text-[38px] font-bold tracking-tight tabular-nums">{k.value}</span>
+                {k.unit && <span className="ml-1 text-[15px] text-sim-sub">{k.unit}</span>}
+              </p>
+              {k.note && <p className="mt-2 text-xs leading-relaxed text-sim-sub">{k.note}</p>}
+            </div>
+          ))}
+        </div>
+        <SourceLine ids={Array.from(new Set(block.items.flatMap((k) => k.sourceIds)))} sources={sources} />
+      </div>
+    );
   return (
     <div>
       <div className="grid grid-cols-1 @md:grid-cols-3">
@@ -140,7 +181,105 @@ function Kpis({ block, sources }: { block: Extract<DeckBlock, { type: "kpis" }>;
 }
 
 // ===== 表（広い画面は表、せまい画面は項目ごとに細い線で区切る） =====
+/** あり・なしだけのマスは、黒い丸にチェック／「—」にする（読み上げには元の文字を残す） */
+const YES = new Set(["○", "◯", "〇", "あり"]);
+const NO = new Set(["×", "✕", "なし", "—", "ー", "-", "－"]);
+function DocCell({ c }: { c: DeckCell }) {
+  const text = typeof c === "string" ? c : c.text;
+  if (YES.has(text.trim()))
+    return (
+      <span role="img" aria-label={text} className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sim-ink text-sim-bg">
+        <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+      </span>
+    );
+  if (NO.has(text.trim()))
+    return (
+      <span role="img" aria-label={text} className="text-sim-sub">
+        —
+      </span>
+    );
+  return <Cell c={c} />;
+}
+
+/** 資料のカードの中の表：見出しのカード・左の項目の列は固定・横にすべらせる。注記 → 最新の確認 → 出典 の順 */
+function DocTable({ block, sources }: { block: Extract<DeckBlock, { type: "table" }>; sources: DeckSource[] }) {
+  const hl = block.highlightCol;
+  const cols = block.columns.slice(1);
+  // 文の長いマスがある表は列を広めにする（スマホでも 12px より小さくしない。入りきらない分は横にすべらせる）
+  const long = block.rows.some((r) => r.cells.some((c) => (typeof c === "string" ? c : c.text).length > 28));
+  const colRem = long ? 13 : 8.5;
+  return (
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <BlockTitle className="!mb-0">{block.title}</BlockTitle>
+        {block.checked.length > 0 && (
+          <p className="ml-auto pt-1 text-right text-xs leading-relaxed text-sim-sub">
+            <span className="mr-2">確認日</span>
+            {block.checked.map((c) => `${c.label} ${fmtDate(c.date)}`).join("　／　")}
+          </p>
+        )}
+      </div>
+      {block.lead && <p className="mt-3 text-[15px] leading-[1.85] text-sim-ink">{block.lead}</p>}
+      <div className="gurupo-hscroll mt-4 overflow-x-auto" tabIndex={0} role="group" aria-label={`${block.title}（横に動かせます）`}>
+        <table className="w-full border-separate border-spacing-0 text-left text-[14px]" style={{ minWidth: `${7 + cols.length * colRem}rem` }}>
+          <thead>
+            <tr>
+              <th scope="col" className="sticky left-0 z-[1] w-[7rem] min-w-[7rem] bg-sim-bg p-0 pr-2 align-bottom text-xs font-normal text-sim-sub shadow-[6px_0_8px_-8px_var(--color-sim-sub)]">
+                <span className="block pb-2">{block.columns[0]}</span>
+              </th>
+              {cols.map((c, i) => (
+                <th key={`${i}-${c}`} scope="col" className="p-0 pl-2 align-bottom font-normal">
+                  <span className="block overflow-hidden rounded-t-[12px] bg-sim-seg/60">
+                    <span className={`block h-2 ${i + 1 === hl ? "bg-sim-ink" : "bg-sim-sub/50"}`} aria-hidden="true" />
+                    <span className={`block px-3 py-2.5 text-[14px] leading-snug text-sim-ink ${i + 1 === hl ? "font-bold" : ""}`}>{c}</span>
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((r, ri) => (
+              <tr key={`${ri}-${r.head}`}>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-[1] w-[7rem] min-w-[7rem] border-t border-sim-line bg-sim-bg py-3 pr-2 align-top text-[13px] font-normal leading-relaxed text-sim-ink shadow-[6px_0_8px_-8px_var(--color-sim-sub)]"
+                >
+                  {r.head}
+                </th>
+                {r.cells.map((c, i) => (
+                  <td key={i} className="border-t border-l-8 border-sim-line border-l-sim-bg bg-sim-seg/60 px-3 py-3 align-top leading-relaxed text-sim-ink">
+                    <DocCell c={c} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {block.notes && block.notes.length > 0 && (
+        <ul className="mt-3 space-y-0.5 text-xs leading-relaxed text-sim-sub">
+          {block.notes.map((n) => (
+            <li key={n}>※ {n}</li>
+          ))}
+        </ul>
+      )}
+      {block.latestNotice && (
+        <div className="mt-3">
+          <LatestNotice />
+        </div>
+      )}
+      <SourceLine ids={block.sourceIds} sources={sources} />
+    </div>
+  );
+}
+
 function Table({ block, sources }: { block: Extract<DeckBlock, { type: "table" }>; sources: DeckSource[] }) {
+  const doc = useContext(DeckDocContext);
+  if (doc) return <DocTable block={block} sources={sources} />;
+  return <FlatTable block={block} sources={sources} />;
+}
+
+function FlatTable({ block, sources }: { block: Extract<DeckBlock, { type: "table" }>; sources: DeckSource[] }) {
   const hl = block.highlightCol;
   const cols = block.columns.slice(1);
   return (
@@ -221,7 +360,47 @@ const STEP_LAYOUT = {
   4: { grid: "@3xl:grid-cols-4", item: "@3xl:py-0 @3xl:pr-5", divider: "border-t border-line @3xl:border-t-0 @3xl:border-l @3xl:pl-5" },
   3: { grid: "@2xl:grid-cols-3", item: "@2xl:py-0 @2xl:pr-5", divider: "border-t border-line @2xl:border-t-0 @2xl:border-l @2xl:pl-5" },
 } as const;
+/** 資料のカードの中の手順：丸を線でつなぎ、「STEP 1」の札・名前・文・だれが／日数 */
+function DocSteps({ block, sources }: { block: Extract<DeckBlock, { type: "steps" }>; sources: DeckSource[] }) {
+  return (
+    <div>
+      {block.title && <BlockTitle>{block.title}</BlockTitle>}
+      <ol>
+        {block.steps.map((s, i) => {
+          const last = i === block.steps.length - 1;
+          return (
+            <li key={`${i}-${s.title}`} className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
+              <span className="flex flex-col items-center" aria-hidden="true">
+                <span className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-[3px] border-sim-ink bg-sim-bg" />
+                {!last && <span className="w-px flex-1 bg-sim-sub/40" />}
+              </span>
+              <div className={last ? "" : "pb-5"}>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="rounded-full bg-sim-seg px-2 py-0.5 text-xs tracking-[0.06em] text-sim-ink">STEP {i + 1}</span>
+                  {s.days && <span className="text-[14px] font-bold text-sim-ink">{s.days === "要確認" ? "日数は要確認" : s.days}</span>}
+                  {s.who && <span className="text-xs text-sim-sub">{s.who}</span>}
+                </p>
+                <p className="mt-1.5 text-[15px] font-semibold leading-snug text-sim-ink">{s.title}</p>
+                <p className="mt-1 text-[15px] leading-[1.85] text-sim-ink">{s.body}</p>
+                {s.say && <p className="mt-1.5 text-[15px] leading-[1.85] text-sim-sub">{s.say}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {block.note && <p className="mt-3 text-xs leading-relaxed text-sim-sub">※ {block.note}</p>}
+      <SourceLine ids={block.sourceIds} sources={sources} />
+    </div>
+  );
+}
+
 function Steps({ block, sources }: { block: Extract<DeckBlock, { type: "steps" }>; sources: DeckSource[] }) {
+  const doc = useContext(DeckDocContext);
+  if (doc) return <DocSteps block={block} sources={sources} />;
+  return <FlatSteps block={block} sources={sources} />;
+}
+
+function FlatSteps({ block, sources }: { block: Extract<DeckBlock, { type: "steps" }>; sources: DeckSource[] }) {
   const n = block.steps.length;
   const L = n >= 5 ? STEP_LAYOUT[5] : n === 4 ? STEP_LAYOUT[4] : STEP_LAYOUT[3];
   return (
@@ -250,7 +429,50 @@ function Steps({ block, sources }: { block: Extract<DeckBlock, { type: "steps" }
   );
 }
 
+/** 資料のカードの中の2つの流れ：箱と矢印でつなぐ（しくみの図）。最初の箱だけ黒い線 */
+function DocStepsPair({ block, sources }: { block: Extract<DeckBlock, { type: "stepsPair" }>; sources: DeckSource[] }) {
+  const side = (title: string, steps: string[]) => (
+    <div className="min-w-0">
+      <BlockTitle>{title}</BlockTitle>
+      <ol className="flex flex-col items-stretch gap-1.5 @3xl:flex-row @3xl:flex-wrap @3xl:items-center">
+        {steps.map((s, i) => (
+          <li key={`${i}-${s}`} className="flex flex-col items-stretch gap-1.5 @3xl:flex-row @3xl:items-center">
+            {i > 0 && (
+              <span className="flex justify-center text-sim-sub" aria-hidden="true">
+                <ArrowDown className="h-4 w-4 @3xl:hidden" />
+                <ArrowRight className="hidden h-4 w-4 @3xl:block" />
+              </span>
+            )}
+            <span
+              className={`block rounded-[12px] px-3.5 py-2.5 text-[15px] leading-relaxed text-sim-ink @3xl:max-w-[16rem] ${
+                i === 0 ? "border-[1.5px] border-sim-ink bg-sim-seg" : "border border-sim-line bg-sim-bg"
+              }`}
+            >
+              {s}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+  return (
+    <div>
+      <div className="grid grid-cols-1 gap-7">
+        {side(block.left.title, block.left.steps)}
+        {side(block.right.title, block.right.steps)}
+      </div>
+      <SourceLine ids={block.sourceIds} sources={sources} />
+    </div>
+  );
+}
+
 function StepsPair({ block, sources }: { block: Extract<DeckBlock, { type: "stepsPair" }>; sources: DeckSource[] }) {
+  const doc = useContext(DeckDocContext);
+  if (doc) return <DocStepsPair block={block} sources={sources} />;
+  return <FlatStepsPair block={block} sources={sources} />;
+}
+
+function FlatStepsPair({ block, sources }: { block: Extract<DeckBlock, { type: "stepsPair" }>; sources: DeckSource[] }) {
   const side = (title: string, steps: string[], Icon: LucideIcon) => (
     <div>
       <h5 className="flex items-center gap-2 border-b-[1.5px] border-ink pb-2.5 text-[15px] font-bold text-ink md:text-base">
@@ -283,7 +505,7 @@ function Cards({ block, sources }: { block: Extract<DeckBlock, { type: "cards" }
   const n = block.items.length;
   return (
     <div>
-      {block.title && <h5 className={`${TITLE} mb-3`}>{block.title}</h5>}
+      {block.title && <BlockTitle className="mb-3">{block.title}</BlockTitle>}
       <ul className={`grid grid-cols-1 gap-x-8 @md:grid-cols-2 ${n % 3 === 0 ? "@3xl:grid-cols-3" : "@3xl:grid-cols-4"}`}>
         {block.items.map((c) => {
           const Icon = ICONS[c.icon];
@@ -304,6 +526,28 @@ function Cards({ block, sources }: { block: Extract<DeckBlock, { type: "cards" }
 }
 
 function Points({ block, sources }: { block: Extract<DeckBlock, { type: "points" }>; sources: DeckSource[] }) {
+  const doc = useContext(DeckDocContext);
+  // 資料のカード：番号の丸 ＋ 15px・行間 1.8
+  if (doc)
+    return (
+      <div>
+        {block.title && <BlockTitle>{block.title}</BlockTitle>}
+        <ol className="space-y-3">
+          {block.items.map((t, i) => (
+            <li key={`${i}-${t}`} className="flex gap-3 text-[15px] leading-[1.8] text-sim-ink">
+              <span
+                className="mt-[3px] flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-sim-seg text-xs tabular-nums text-sim-ink"
+                aria-hidden="true"
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0">{renderEmphasis(t)}</span>
+            </li>
+          ))}
+        </ol>
+        <SourceLine ids={block.sourceIds} sources={sources} />
+      </div>
+    );
   return (
     <div>
       {block.title && <h5 className={`${TITLE} mb-2`}>{block.title}</h5>}
@@ -324,7 +568,7 @@ function Bars({ block, sources }: { block: Extract<DeckBlock, { type: "bars" }>;
   const max = Math.max(...block.items.map((i) => i.value), 1);
   return (
     <div>
-      <h5 className={TITLE}>{block.title}</h5>
+      <BlockTitle className="!mb-0">{block.title}</BlockTitle>
       <p className={`${LABEL} mt-1 mb-4`}>単位　{block.unit}</p>
       <ul className="space-y-3.5">
         {block.items.map((it) => (
@@ -489,7 +733,7 @@ function Simulation({ sim, sources }: { sim: DeckSimulation; sources: DeckSource
   const results = simulateAll(sim, sales);
   return (
     <div>
-      <h5 className={TITLE}>{sim.title}</h5>
+      <BlockTitle className="!mb-0">{sim.title}</BlockTitle>
       <div className="mt-3">
         <p className={LABEL}>計算の前提</p>
         <ul className="mt-1.5 space-y-0.5 text-sm leading-relaxed text-sub">
@@ -599,6 +843,33 @@ function Note({ block, sources }: { block: Extract<DeckBlock, { type: "note" }>;
   );
 }
 
+/** 図になる部品（資料のカードでは文より先に出す） */
+const FIGURES = new Set<DeckBlock["type"]>(["kpis", "table", "steps", "stepsPair", "bars", "images", "simulation"]);
+export const isDeckFigure = (b: DeckBlock): boolean => FIGURES.has(b.type);
+
+function Split({ block, sources }: { block: Extract<DeckBlock, { type: "split" }>; sources: DeckSource[] }) {
+  const doc = useContext(DeckDocContext);
+  // 資料のカードでは「図 → 文」の順にする（左に図が無く、右にだけあるときは右を先に出す）
+  const swap = doc && !block.left.some(isDeckFigure) && block.right.some(isDeckFigure);
+  const first = swap ? block.right : block.left;
+  const second = swap ? block.left : block.right;
+  // 左右に並べる（右が空かないように、図・画像を文の横に置く）。せまい画面は縦
+  return (
+    <div className="grid grid-cols-1 gap-x-10 gap-y-9 @3xl:grid-cols-2">
+      <div className="min-w-0 space-y-9">
+        {first.map((b, i) => (
+          <DeckBlockView key={i} block={b} sources={sources} />
+        ))}
+      </div>
+      <div className="min-w-0 space-y-9">
+        {second.map((b, i) => (
+          <DeckBlockView key={i} block={b} sources={sources} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function DeckBlockView({ block, sources }: { block: DeckBlock; sources: DeckSource[] }) {
   switch (block.type) {
     case "kpis":
@@ -612,21 +883,7 @@ export function DeckBlockView({ block, sources }: { block: DeckBlock; sources: D
     case "cards":
       return <Cards block={block} sources={sources} />;
     case "split":
-      // 左右に並べる（右が空かないように、図・画像を文の横に置く）。せまい画面は縦
-      return (
-        <div className="grid grid-cols-1 gap-x-10 gap-y-9 @3xl:grid-cols-2">
-          <div className="min-w-0 space-y-9">
-            {block.left.map((b, i) => (
-              <DeckBlockView key={i} block={b} sources={sources} />
-            ))}
-          </div>
-          <div className="min-w-0 space-y-9">
-            {block.right.map((b, i) => (
-              <DeckBlockView key={i} block={b} sources={sources} />
-            ))}
-          </div>
-        </div>
-      );
+      return <Split block={block} sources={sources} />;
     case "points":
       return <Points block={block} sources={sources} />;
     case "bars":

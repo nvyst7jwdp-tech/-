@@ -1,7 +1,7 @@
 /* ぐるポ営業ポータルの service worker（ビルドのときに scripts/serviceWorker/plugin.mjs が中身を埋めて dist/sw.js を作る）。
    - 画面（HTML）は電波があればネットから先に読み、だめなら（または NAV_TIMEOUT_MS 待っても返らなければ）端末に残した版を出す。
    - JS・CSS・あとから読む部品・お店のマーク（/brand）・アイコンは、入れたときに端末へ残し、端末から出す。
-   - 研修の写真（/training-visuals）は大きいので、一度開いたものだけ端末へ残す。
+   - 研修の写真（/training-visuals）と章の絵（/training-chapter-art）は大きいので、一度開いたものだけ端末へ残す。
    - 保存の場所は版ごとに名前を分け（gurupo-app-<版> / gurupo-visuals-<版>）、新しい版に切り替わるとき古いものを消す。
    - 新しい版は自分からは切り替えない。画面の「更新する」が押されたときだけ切り替える（SKIP_WAITING）。
    - /api/ と他のサイト（Firebase・Google・地図など）には手を出さない。 */
@@ -131,7 +131,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(navigate(request));
     return;
   }
-  if (url.pathname.startsWith("/training-visuals/")) {
+  if (url.pathname.startsWith("/training-visuals/") || url.pathname.startsWith("/training-chapter-art/")) {
     event.respondWith(fromVisuals(request));
     return;
   }
