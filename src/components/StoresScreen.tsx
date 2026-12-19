@@ -319,6 +319,8 @@ export function StoresScreen({
   const [detailTabMap, setDetailTabMap] = useState<Record<string, "basic" | "sales" | "photos" | "reviews">>({});
   // スマホでは登録の欄を下に固定するので、メモ欄は押したときだけ開く
   const [candNoteOpenMap, setCandNoteOpenMap] = useState<Record<string, boolean>>({});
+  // スマホの下に固定する登録の欄は、ふだんは登録ボタンの1行だけにたたむ（写真や口コミに重なって見にくいため）
+  const [candRegOpenMap, setCandRegOpenMap] = useState<Record<string, boolean>>({});
   const [liveSheetHeight, setLiveSheetHeight] = useState<number | null>(null);
   const [sheetDragStartHeight, setSheetDragStartHeight] = useState<number>(64);
   const [candidateStatusMap, setCandidateStatusMap] = useState<
@@ -1993,6 +1995,9 @@ export function StoresScreen({
                           const registeredStore = registeredByPlace.get(cand.placeId) ?? stores.find((st) => st.placeId === cand.placeId);
                           const activeDetailTab = detailTabMap[cand.placeId] ?? "basic";
                           const chosenStatus = candidateStatusMap[cand.placeId] ?? "キック";
+                          // スマホで下に固定している間だけ、登録の欄を1行にたたむ（「ステータスを選ぶ」で開く）
+                          const regPinned = prospectSheetLevel === 2 && activeDetailTab !== "sales" && !registeredStore;
+                          const regOpen = !regPinned || Boolean(candRegOpenMap[cand.placeId]);
                           const appt = candidateApptMap[cand.placeId] ?? { date: "", time: "" };
                           const candErr = candidateErrorMap[cand.placeId] ?? "";
                           const distLabel = formatTravelTimeLabel(candidateTravelMap[cand.placeId], cand.distanceMeters);
@@ -2222,10 +2227,10 @@ export function StoresScreen({
                                 {/* 右：顧客に登録（スマホは画面の下に固定） */}
                                 <section
                                   aria-label="顧客に登録"
-                                  className={`${Q_CARD} p-4 md:static md:mx-0 md:rounded-b-card md:p-5 md:shadow-card ${
-                                    // スマホで全部の高さまで広げたときだけ、登録の欄を下に固定する。
+                                  className={`${Q_CARD} md:static md:mx-0 md:rounded-b-card md:p-5 md:shadow-card ${regOpen ? "p-4" : "p-2.5"} ${
+                                    // スマホで全部の高さまで広げたときだけ、登録の欄を下に固定する（たたんだ1行。登録済みの店は固定しない）。
                                     // 営業情報では固定しない（営業文に重なって動いて見えるため。コピーすれば「対応中」で登録される）
-                                    prospectSheetLevel === 2 && activeDetailTab !== "sales" ? "sticky bottom-0 z-10 -mx-3 rounded-b-none shadow-raised" : ""
+                                    regPinned ? "sticky bottom-0 z-10 -mx-3 rounded-b-none shadow-raised" : ""
                                   }`}
                                 >
                                   <QDecor tone="main" />
@@ -2238,20 +2243,23 @@ export function StoresScreen({
                                       {registeredStore ? `担当：${registeredStore.ownerName || "担当者"}` : "どこから始める？"}
                                     </span>
                                   </div>
-                                  <StageTrack
-                                    index={0}
-                                    stage={registerStage}
-                                    large
-                                    className="px-1 md:mt-4"
-                                    lost={registeredStore ? isLostStatus(registeredStore.status) : false}
-                                  />
+                                  <div className={regOpen ? "" : "hidden md:block"}>
+                                    <StageTrack
+                                      index={0}
+                                      stage={registerStage}
+                                      large
+                                      className="px-1 md:mt-4"
+                                      lost={registeredStore ? isLostStatus(registeredStore.status) : false}
+                                    />
+                                  </div>
 
                                   {registeredStore ? (
                                     <p className="mt-3 text-xs leading-relaxed text-sub">
                                       このお店はもうステータスが付いているので、店舗検索からは変えられません。変えるときは「顧客」の一覧から開いてください。
                                     </p>
                                   ) : (
-                                    <div className="mt-3 space-y-3 md:mt-4">
+                                    <div className={`space-y-3 md:mt-4 ${regOpen ? "mt-3" : ""}`}>
+                                      <div id={`cand-reg-${cand.placeId}`} className={`space-y-3 ${regOpen ? "" : "hidden md:block"}`}>
                                       <div className="grid grid-cols-3 gap-2" role="group" aria-label="訪問の結果">
                                         {REGISTRATION_STATUS_LIST.map((st) => (
                                           <button
@@ -2367,9 +2375,21 @@ export function StoresScreen({
                                           candNoteOpenMap[cand.placeId] || (candidateNoteMap[cand.placeId] ?? "") ? "" : "hidden md:block"
                                         }`}
                                       />
+                                      </div>
 
                                       {candErr && <p className="text-xs font-semibold text-error-text">{candErr}</p>}
 
+                                      <div className="flex gap-2">
+                                      <button
+                                        type="button"
+                                        aria-expanded={regOpen}
+                                        aria-controls={`cand-reg-${cand.placeId}`}
+                                        onClick={() => setCandRegOpenMap((prev) => ({ ...prev, [cand.placeId]: !regOpen }))}
+                                        className={`min-h-[48px] shrink-0 items-center gap-1 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 md:hidden ${regPinned ? "flex" : "hidden"}`}
+                                      >
+                                        {regOpen ? "たたむ" : "ステータスを選ぶ"}
+                                        {regOpen ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronUp className="h-4 w-4" aria-hidden="true" />}
+                                      </button>
                                       <button
                                         type="button"
                                         disabled={registeringPlaceId === cand.placeId}
@@ -2382,13 +2402,14 @@ export function StoresScreen({
                                             interviewerName: userNameMap.get(ivUid) || profile.name,
                                           });
                                         }}
-                                        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-main-text active:bg-surface-2 disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+                                        className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-main-text active:bg-surface-2 disabled:bg-surface-2 disabled:text-sub motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
                                       >
-                                        <UserPlus className="h-4 w-4" aria-hidden="true" />
+                                        <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
                                         <span>
                                           {registeringPlaceId === cand.placeId ? "登録中..." : `「${chosenStatus}」で顧客に登録`}
                                         </span>
                                       </button>
+                                      </div>
                                     </div>
                                   )}
                                 </section>
