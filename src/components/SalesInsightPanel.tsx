@@ -51,6 +51,8 @@ export interface StoreLinksProp {
   loading?: boolean;
   /** お店の公式サイトに書かれた紹介の文（話のきっかけの材料） */
   siteText?: string;
+  /** グルメサイトのお店のページ・検索に出た説明の文 */
+  webText?: string;
   /** Google・グルメサイトなどの口コミ（話のきっかけの材料） */
   reviewSources?: ExternalReviewSource[];
 }
@@ -368,6 +370,7 @@ export function SalesInsightPanel({
           gourmetLinks: res.gourmetLinks,
           snsLinks: res.snsLinks,
           siteText: res.siteText,
+          webText: res.materialText,
           reviewSources: res.reviewSources,
         };
         linksCache.set(linkKey, v);
@@ -387,6 +390,7 @@ export function SalesInsightPanel({
   const materialRef = useRef<SalesMaterial>({});
   materialRef.current = {
     siteText: linkSource.siteText,
+    webText: linkSource.webText,
     webReviews: (linkSource.reviewSources ?? []).flatMap((rs) =>
       rs.reviews.map((r) => ({ source: rs.source, rating: r.rating, text: r.text }))
     ),

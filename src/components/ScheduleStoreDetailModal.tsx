@@ -294,6 +294,7 @@ export function ScheduleStoreDetailModal({
                 gourmetLinks: rich?.gourmetLinks,
                 snsLinks: rich?.snsLinks,
                 siteText: rich?.siteText,
+                webText: rich?.materialText,
                 reviewSources: rich?.reviewSources,
                 loading: loadingRich,
               }}

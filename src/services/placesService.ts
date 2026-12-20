@@ -607,6 +607,8 @@ export interface StoreRichDetailsResult {
   email?: string;
   /** お店の公式サイトに書かれた紹介の文（話のきっかけの材料。無ければ undefined） */
   siteText?: string;
+  /** グルメサイトのお店のページ・検索に出た説明の文（検索つきの AI が使えないときの材料。無ければ undefined） */
+  materialText?: string;
 }
 
 function classifyPhotoFromHint(
@@ -771,5 +773,6 @@ export async function fetchStoreRichDetails(params: {
     snsLinks,
     email: siteLinks.email || webEmail || undefined,
     siteText: typeof siteLinks.siteText === "string" && siteLinks.siteText.trim() ? siteLinks.siteText.trim() : undefined,
+    materialText: typeof webData.materialText === "string" && webData.materialText.trim() ? webData.materialText.trim() : undefined,
   };
 }

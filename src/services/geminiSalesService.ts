@@ -32,6 +32,8 @@ export interface PlaceSalesDetails {
 /** 話のきっかけを具体的に書くための材料（Google 以外の口コミ・公式サイトの文・SNS のアカウント） */
 export interface SalesMaterial {
   siteText?: string;
+  /** グルメサイトのお店のページ・検索に出た説明の文（出どころの名前つき） */
+  webText?: string;
   webReviews?: { source: string; rating?: string; text: string }[];
   snsAccounts?: string[];
 }
@@ -116,6 +118,7 @@ export async function generateSalesInsight(params: {
       .map((r) => `[${r.source}${r.rating ? ` ★${r.rating}` : ""}] ${r.text.slice(0, 200)}`)
       .join("\n") || "なし";
   const siteText = material.siteText?.trim().slice(0, 1500) || "なし";
+  const webText = material.webText?.trim().slice(0, 2600) || "なし";
   const snsText = (material.snsAccounts ?? []).slice(0, 6).join(" / ") || "なし";
 
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
@@ -135,6 +138,8 @@ ${reviewText}
 ${webReviewText}
 - お店の公式サイトに書かれていること:
 ${siteText}
+- グルメサイトのお店のページ・検索に出た説明（[ ] の中が出どころ。別のお店の話が混じっていたら使わない）:
+${webText}
 - お店の SNS アカウント: ${snsText}
 
 【書くもの】

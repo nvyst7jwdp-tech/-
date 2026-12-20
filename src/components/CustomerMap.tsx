@@ -452,6 +452,7 @@ export function CustomerMap({
           gourmetLinks: res.gourmetLinks,
           snsLinks: res.snsLinks,
           siteText: res.siteText,
+          webText: res.materialText,
           reviewSources: res.reviewSources,
         });
       })
