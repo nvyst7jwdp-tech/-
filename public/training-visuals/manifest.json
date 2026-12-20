@@ -5331,7 +5331,7 @@
           "images": [
             {
               "src": "/training-visuals/overview-delivery/s1_1.png",
-              "caption": "デリバリー市場：2019年1,700億→2022年3,300億→2025年4,100億円（見込）（出前館の公式資料）。",
+              "caption": "デリバリー市場：2019年1,700億→2022年3,300億→2025年4,100億円（見込）（出前館の公式資料）。出前館の公式ページに今出ている図（2025年度は見込みのまま）",
               "sources": [
                 {
                   "label": "ページ",
@@ -7166,7 +7166,7 @@
             },
             {
               "src": "/training-visuals/prod-1-1/s1_2.png",
-              "caption": "市場規模：2019年1,700億→2022年3,300億→2025年4,100億円(見込)",
+              "caption": "市場規模：2019年1,700億→2022年3,300億→2025年4,100億円(見込)。出前館の公式ページに今出ている図（2025年度は見込みのまま）",
               "sources": [
                 {
                   "label": "ページ",
@@ -7201,34 +7201,34 @@
           "title": "差別化・強み・グラフ",
           "images": [
             {
-              "src": "/training-visuals/prod-1-1/s2_1.png",
-              "caption": "加盟店 約2万(2019年)→約11.2万店(2022年)。認知率80%(2021年調査)",
+              "src": "/training-visuals/prod-1-1/s2_1_ir2610.webp",
+              "caption": "注文の数と利用者の数（3か月ごと）：2026年6〜8月は注文1,605万件・利用者272万人。どちらも前の年の同じ時期より多い（2026年8月期の決算説明の資料、2026年10月15日）",
               "sources": [
                 {
                   "label": "ページ",
-                  "url": "https://service.demae-can.co.jp/restaurant/advantage/"
+                  "url": "https://corporate.demae-can.co.jp/ir_information/library/doc01.html"
                 },
                 {
                   "label": "画像",
-                  "url": "https://service.demae-can.co.jp/restaurant/static/image-grapho-5758395f947650891fb55d61144aac5d.svg"
+                  "url": "https://corporate.demae-can.co.jp/assets/lpc/pdfs/meeting/ja_JP/3c12fff5274e4abdaa5010c19321a70b_f8296180.pdf"
                 }
               ],
-              "originalFile": "slide2_graph_加盟店舗数.png"
+              "originalFile": "ir_2026-10-15_p6.webp"
             },
             {
-              "src": "/training-visuals/prod-1-1/s2_2.png",
-              "caption": "DAUシェア57.2%(2020/7)→79.9%(2021/1)",
+              "src": "/training-visuals/prod-1-1/s2_2_ir2610.webp",
+              "caption": "「お店価格で出前館」の参加店：2025年9月 250店 → 2026年8月 約25,000店。2026年3月から全国（2026年8月期の決算説明の資料、2026年10月15日）",
               "sources": [
                 {
                   "label": "ページ",
-                  "url": "https://service.demae-can.co.jp/restaurant/advantage/"
+                  "url": "https://corporate.demae-can.co.jp/ir_information/library/doc01.html"
                 },
                 {
                   "label": "画像",
-                  "url": "https://service.demae-can.co.jp/restaurant/static/image-chart-survice-be4d55d4c43907f93e7a34808c723dc0.svg"
+                  "url": "https://corporate.demae-can.co.jp/assets/lpc/pdfs/meeting/ja_JP/3c12fff5274e4abdaa5010c19321a70b_f8296180.pdf"
                 }
               ],
-              "originalFile": "slide2_graph_DAUシェア.png"
+              "originalFile": "ir_2026-10-15_p5.webp"
             },
             {
               "src": "/training-visuals/prod-1-1/s2_3.png",

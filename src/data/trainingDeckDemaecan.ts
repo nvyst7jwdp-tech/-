@@ -8,6 +8,8 @@ import type { TrainingDeck } from "./trainingDeckTypes";
 const D = "2026-12-13";
 const OTHER = "2026-11-29";
 const PR = "2026-12-15";
+// 2026-12-20：公式ページの図（加盟店の数は2022年まで）より新しい、決算説明の資料（2026年10月15日）の数字を足した。
+const IR = "2026-12-20";
 
 export const DEMAECAN_DECK: TrainingDeck = {
   productId: "prod-1-1",
@@ -16,6 +18,7 @@ export const DEMAECAN_DECK: TrainingDeck = {
     { id: "dc-cost", label: "出前館 出店費用（公式）", url: "https://service.demae-can.co.jp/restaurant/cost/", checkedDate: D },
     { id: "dc-adv", label: "出前館 当社の強み（公式）", url: "https://service.demae-can.co.jp/restaurant/advantage/", checkedDate: D },
     { id: "dc-plan", label: "出前館 選べる配達プラン（公式）", url: "https://service.demae-can.co.jp/restaurant/advantage/plan/", checkedDate: D },
+    { id: "dc-ir", label: "出前館 2026年8月期 通期 決算説明会資料（2026年10月15日。公式のIR資料）", url: "https://corporate.demae-can.co.jp/ir_information/library/doc01.html", checkedDate: IR },
     { id: "dc-merit", label: "出前館 フードデリバリーのメリット（公式）", url: "https://service.demae-can.co.jp/restaurant/merit/", checkedDate: D },
     { id: "dc-start", label: "出前館 出店の流れ（公式）", url: "https://service.demae-can.co.jp/restaurant/start-guide/", checkedDate: D },
     { id: "dc-faq", label: "出前館 よくある質問（公式）", url: "https://service.demae-can.co.jp/restaurant/faq/", checkedDate: D },
@@ -65,6 +68,23 @@ export const DEMAECAN_DECK: TrainingDeck = {
             { value: "0", unit: "円", label: "初期制作費用・月額運営費用", note: "基本料金は一部有料の場合あり", sourceIds: ["dc-cost"] },
             { value: "11万", unit: "店舗以上", label: "加盟店の数", note: "2022年12月末時点", sourceIds: ["dc-adv"] },
             { value: "1", unit: "年", label: "契約は自動更新・違約金なし", note: "更新費・更新手続きもなし", sourceIds: ["dc-faq"] },
+          ],
+        },
+        {
+          type: "bars",
+          title: "3か月の間に1回以上注文した利用者の数",
+          unit: "万人",
+          items: [
+            { label: "2025年6〜8月", value: 264 },
+            { label: "2025年9〜11月", value: 248 },
+            { label: "2025年12月〜2026年2月", value: 245 },
+            { label: "2026年3〜5月", value: 283 },
+            { label: "2026年6〜8月", value: 272 },
+          ],
+          sourceIds: ["dc-ir"],
+          notes: [
+            "出前館の決算説明の資料（2026年10月15日）の「四半期アクティブユーザー数」。出前館の年度は9月から8月",
+            "同じ資料で、2026年6〜8月の注文の数は1,605万件（前の年の同じ時期の108%）",
           ],
         },
         {
@@ -446,8 +466,8 @@ export const DEMAECAN_DECK: TrainingDeck = {
               what: "加盟店が多く、名前が知られている",
               why: "加盟店11万店舗以上、国内の認知率80%（2021年の自社調査）。注文するお客さんに名前が届いている",
               pitch: "「名前を知っているお客さんが多いサービスです」",
-              evidence: "当社の強みのページ（加盟店数は2022年12月末時点）",
-              sourceIds: ["dc-adv"],
+              evidence: "当社の強みのページ（加盟店数は2022年12月末時点）。決算説明の資料（2026年10月15日）では、2026年6〜8月に注文した利用者は272万人",
+              sourceIds: ["dc-adv", "dc-ir"],
             },
             {
               what: "始めやすく、手伝いがある",
