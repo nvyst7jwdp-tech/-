@@ -30,7 +30,7 @@ export type ChapterArt = (typeof CHAPTER_ART_FILES)[number];
  * 絵のファイルを置いたら true にする（置く前に読みに行って、開けない絵を出さないため）。
  * 確かめ（scripts/trainingChapterArt.test.ts）：true のときは15枚がそろっていること。
  */
-export const CHAPTER_ART_READY: boolean = false;
+export const CHAPTER_ART_READY: boolean = true;
 export const CHAPTER_ART_EXT = "jpg";
 
 /** 種類だけで決まる章 */
