@@ -10,6 +10,8 @@ import {
   isIntroChosen,
   limitSentences,
   tidyHighlight,
+  aiHighlight,
+  isNotAReason,
   vagueWordsIn,
   tidyPointsText,
   aiPointsText,
@@ -105,6 +107,10 @@ ok("tidyHighlight", tidyHighlight("「炭火のつくね」がとても魅力的
 
 // どのお店にも言える言葉を見つける
 ok("あいまいな言葉を見つける", vagueWordsIn("ケーキ屋さん並みに美味しいケーキと、種類豊富で満足感のある食事").join(",") === "美味しい,種類豊富,満足感,並み");
+ok("魅力になっていない案を見分ける（利用者の画面で出た文）", isNotAReason("ハローデイ井尻店店内で営業するInstagramアカウントが見つかること"));
+ok("アカウント・情報が「ある」だけの文も見分ける", isNotAReason("公式サイトがあること") && isNotAReason("口コミが少ない") && isNotAReason("営業時間が不明"));
+ok("お店の魅力の文ははじかない", !isNotAReason("朝びき鶏を備長炭で焼く串と、カウンター8席だけの店内") && !isNotAReason("ハローデイ井尻店の中で毎朝焼くドイツパンと、石窯のバゲット") && !isNotAReason(""));
+ok("AI の案は、魅力になっていなければ空にする", aiHighlight("ハローデイ井尻店店内で営業するInstagramアカウントが見つかること") === "" && aiHighlight("「炭火のつくね」がとても魅力的です。") === "炭火のつくね");
 ok("具体的な文には何も出さない", vagueWordsIn("朝びき鶏を備長炭で焼く串と、カウンター8席だけの店内").length === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
