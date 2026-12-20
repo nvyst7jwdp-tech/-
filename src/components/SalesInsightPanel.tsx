@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { fetchPlaceSalesDetails, fetchStoreRichDetails, type ExternalReviewSource, type StoreLinkItem } from "../services/placesService";
 import { buildContactLinks, type ContactKind } from "../lib/storeContactLinks";
+import { ClaudeResearchCard } from "./ClaudeResearchCard";
 import { canCopyForStatus, type HandlingInfo } from "../lib/contactHandling";
 import type { CustomerStatus } from "./CustomerMap";
 import { claimStoreHandling } from "../services/storesService";
@@ -33,6 +34,7 @@ import {
   dmSnsName,
   isIntroChosen,
   type IntroChoice,
+  type InsightFields,
   type IntroOptions,
   isNotAReason,
   vagueWordsIn,
@@ -124,7 +126,8 @@ const autoRefreshed = new Set<string>();
 
 /** 前の指示で作った文か（選んだ理由・こだわり・取材したいことの書き方が古い） */
 function isOldInsight(insight: SalesInsightResult): boolean {
-  return (insight.promptVersion ?? 1) < SALES_PROMPT_VERSION;
+  // claude.ai で調べて取り込んだものは、自動では作り直さない
+  return !insight.viaClaude && (insight.promptVersion ?? 1) < SALES_PROMPT_VERSION;
 }
 
 /**
@@ -503,6 +506,18 @@ export function SalesInsightPanel({
     };
   }, [cacheKey, target.name, target.address, target.placeId, mapsApiKey, geminiApiKey, reloadNonce, linksReady]);
 
+  // claude.ai で調べた答えを取り込む（この端末のお店ごとの保存にも入れる）
+  const importFromClaude = (fields: InsightFields) => {
+    const d: PlaceSalesDetails =
+      details ?? { placeId: target.placeId, name: target.name, address: target.address, types: [], weekdayText: [], reviews: [], attributes: [], photoCount: 0 };
+    const next: SalesInsightResult = { ...fields, promptVersion: SALES_PROMPT_VERSION, viaClaude: true };
+    setDetails(d);
+    setInsight(next);
+    setError("");
+    insightCache.set(cacheKey, { details: d, insight: next });
+    saveInsight(cacheKey, d, next);
+  };
+
   // AI の案（選んだ理由・取材したいこと・こだわり）
   const ai: AiFields = {
     highlight: insight?.slots.highlight ?? "",
@@ -669,6 +684,15 @@ export function SalesInsightPanel({
           ))}
         </div>
       )}
+
+      <ClaudeResearchCard
+        key={cacheKey}
+        storeName={target.name}
+        address={target.address}
+        links={contactLinks.filter((l) => l.href.startsWith("http") && !/\/search\?|google\.[a-z.]+\/maps/i.test(l.href)).map((l) => l.href)}
+        hasInsight={Boolean(insight)}
+        onImport={importFromClaude}
+      />
 
       {loading && !insight ? (
         <div role="status" aria-live="polite" className="overflow-hidden rounded-control bg-surface shadow-card">
