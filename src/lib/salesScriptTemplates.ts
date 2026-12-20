@@ -389,3 +389,24 @@ export function isIntroChosen(intro: IntroOptions, slots?: ScriptSlots): boolean
   if (intro.choice === null) return false;
   return Boolean(tidyHighlight(intro.highlight || slots?.highlight || ""));
 }
+
+/**
+ * AI の答えから JSON の部分だけを取り出して読む。前後に説明の文や ``` が付いていても読めるようにする
+ * （「分析結果の解析に失敗しました」で止まる回数を減らすため。読めないときは null）。
+ */
+export function parseAiJson(raw: string): Record<string, unknown> | null {
+  const text = raw.replace(/^\uFEFF/, "").trim();
+  const tries = [text, text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim()];
+  const a = text.indexOf("{");
+  const b = text.lastIndexOf("}");
+  if (a >= 0 && b > a) tries.push(text.slice(a, b + 1));
+  for (const t of tries) {
+    try {
+      const v: unknown = JSON.parse(t);
+      if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, unknown>;
+    } catch {
+      // 次の読み方を試す
+    }
+  }
+  return null;
+}
