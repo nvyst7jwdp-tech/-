@@ -373,10 +373,8 @@ ${siteText}
         .slice(0, 3)
     : [];
 
-  // 「選んだ理由」が空でも止めない（営業担当が自分で書ける。強みや根拠は読める）。何も返ってこなかったときだけ失敗にする
-  if (!slots.goodPoints && !slots.highlight && strengths.length === 0 && reasons.length === 0) {
-    throw new Error("十分な分析結果を取得できませんでした。再分析をお試しください。");
-  }
+  // 口コミや公式サイトの材料が少ないお店では、理由も強みも空で返ることがある。そのときも止めない
+  // （営業文のひな形は出せる。「選んだ理由」は営業担当が自分で書く。画面の欄の下に案内が出る）
 
   return { strengths, challenges, slots, reasons, promptVersion: SALES_PROMPT_VERSION };
 }

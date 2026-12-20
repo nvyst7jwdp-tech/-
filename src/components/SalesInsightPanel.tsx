@@ -843,6 +843,11 @@ export function SalesInsightPanel({
               {/* 強み一覧 */}
               <div className="gurupo-card-stagger rounded-control bg-surface p-3 shadow-card" style={{ animationDelay: "120ms" }}>
                 <p className="text-xs font-semibold text-ink">お店の強み（{insight.strengths.length}件）</p>
+                {insight.strengths.length === 0 && (
+                  <p className="mt-2 text-xs leading-relaxed text-sub">
+                    口コミや公式サイトの材料が少なく、強みを見つけられませんでした。お店の写真やメニューを見て、気になったことを「このお店を選んだ理由」に書いてください。
+                  </p>
+                )}
                 <ul className="mt-2 space-y-1.5">
                   {insight.strengths.map((s, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-xs font-medium leading-relaxed text-sub">
