@@ -11,6 +11,7 @@ import {
   limitSentences,
   tidyHighlight,
   aiHighlight,
+  parseAiJson,
   isNotAReason,
   vagueWordsIn,
   tidyPointsText,
@@ -111,6 +112,8 @@ ok("魅力になっていない案を見分ける（利用者の画面で出た�
 ok("アカウント・情報が「ある」だけの文も見分ける", isNotAReason("公式サイトがあること") && isNotAReason("口コミが少ない") && isNotAReason("営業時間が不明"));
 ok("お店の魅力の文ははじかない", !isNotAReason("朝びき鶏を備長炭で焼く串と、カウンター8席だけの店内") && !isNotAReason("ハローデイ井尻店の中で毎朝焼くドイツパンと、石窯のバゲット") && !isNotAReason(""));
 ok("AI の案は、魅力になっていなければ空にする", aiHighlight("ハローデイ井尻店店内で営業するInstagramアカウントが見つかること") === "" && aiHighlight("「炭火のつくね」がとても魅力的です。") === "炭火のつくね");
+ok("AI の答えは、前後に文や ``` が付いていても読む", parseAiJson('```json\n{"highlight":"a"}\n```')?.highlight === "a" && parseAiJson('はい、こちらです。\n{"highlight":"b"}\n以上です')?.highlight === "b" && parseAiJson('{"highlight":"c"}')?.highlight === "c");
+ok("読めない答えは null", parseAiJson("すみません") === null && parseAiJson('{"highlight":"途中で') === null && parseAiJson("[1,2]") === null);
 ok("具体的な文には何も出さない", vagueWordsIn("朝びき鶏を備長炭で焼く串と、カウンター8席だけの店内").length === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);

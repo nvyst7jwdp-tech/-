@@ -5,7 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { limitSentences, tidyAngle, aiHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { limitSentences, parseAiJson, tidyAngle, aiHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
 import { ensureOnline } from "../lib/network";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
@@ -340,16 +340,11 @@ ${siteText}
   }
 
   const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-  const cleaned = rawText
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-
-  let parsed: { highlight?: unknown; angle?: unknown; points?: unknown; pointsText?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown };
-  try {
-    parsed = JSON.parse(cleaned) as typeof parsed;
-  } catch {
+  // 前後に説明の文や ``` が付いていても、JSON の部分だけを取り出して読む
+  const parsed = parseAiJson(rawText) as {
+    highlight?: unknown; angle?: unknown; points?: unknown; pointsText?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown;
+  } | null;
+  if (!parsed) {
     throw new Error("分析結果の解析に失敗しました。もう一度お試しください。");
   }
 
@@ -368,10 +363,6 @@ ${siteText}
     contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
   };
 
-  if (!slots.goodPoints && !slots.highlight) {
-    throw new Error("十分な分析結果を取得できませんでした。再分析をお試しください。");
-  }
-
   const reasons: SalesReason[] = Array.isArray(parsed.reasons)
     ? parsed.reasons
         .map((r) => {
@@ -381,6 +372,9 @@ ${siteText}
         .filter((r) => r.text)
         .slice(0, 3)
     : [];
+
+  // 口コミや公式サイトの材料が少ないお店では、理由も強みも空で返ることがある。そのときも止めない
+  // （営業文のひな形は出せる。「選んだ理由」は営業担当が自分で書く。画面の欄の下に案内が出る）
 
   return { strengths, challenges, slots, reasons, promptVersion: SALES_PROMPT_VERSION };
 }
