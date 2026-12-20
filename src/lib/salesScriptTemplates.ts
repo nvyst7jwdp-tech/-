@@ -124,6 +124,32 @@ export function tidyHighlight(text: string): string {
     .slice(0, 60);
 }
 
+/**
+ * お店の魅力ではなく、「見つけた・載っている」ことそのものを書いた言い方（AI の案が材料の少ないお店でこうなることがある）。
+ * 例：「〇〇店内で営業するInstagramアカウントが見つかること」。営業文に入れるとおかしいので、AI の案としては使わない。
+ */
+const NOT_A_REASON = [
+  /アカウント/u,
+  /フォロワー/u,
+  /(見つか|見付か|みつか)(る|った|ります|りました)/u,
+  /(検索|ヒット)(できる|される|する|に出る|で出る)/u,
+  /(ホームページ|公式サイト|ウェブサイト|SNS|Instagram|インスタグラム|インスタ|TikTok|口コミ|レビュー|情報|掲載)(が|も)?(ある|あり|ない|少ない|多い|載って|確認でき|公開され)/iu,
+  /(営業時間|定休日|電話番号|住所)(が|は|も)/u,
+  /(不明|情報なし|特記なし|分からない|わからない)/u,
+];
+
+/** AI の案がお店の魅力になっていないか（見つけたこと・載っていることだけを書いている） */
+export function isNotAReason(text: string): boolean {
+  const t = text.replace(/\s+/g, "");
+  return t.length > 0 && NOT_A_REASON.some((re) => re.test(t));
+}
+
+/** AI の「このお店を選んだ理由」を整える。お店の魅力になっていない案は空にして、営業担当に書いてもらう */
+export function aiHighlight(text: string): string {
+  const t = tidyHighlight(text);
+  return isNotAReason(t) ? "" : t;
+}
+
 /** どのお店にも言えてしまう言葉。「このお店を選んだ理由」に入っていたら、具体的なことに直すよう知らせる */
 const VAGUE_WORDS = [
   "美味しい",

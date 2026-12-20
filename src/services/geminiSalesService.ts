@@ -5,7 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { limitSentences, tidyAngle, tidyHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { limitSentences, tidyAngle, aiHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
 import { ensureOnline } from "../lib/network";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
@@ -145,6 +145,8 @@ ${siteText}
    - 口コミだけでなく、公式サイトに書かれていることも使う。いくつもの口コミで同じことが褒められていれば、それを優先する。
    - 次のような、どのお店にも言える言葉は使わない：美味しい・おいしい・絶品・本格的・こだわりの・種類豊富・品数が多い・満足感・ボリューム・コスパ・素敵な雰囲気・おしゃれ・居心地の良さ・丁寧な接客・〜並み・〜顔負け・〜に負けない。
    - 書いたあと、店名を伏せて読んでも「あのお店のことだ」と分かるかを確かめる。同じ地域の同じジャンルのお店にも言えてしまうなら、材料からもっと固有のことを探して書き直す。
+   - お店の魅力（料理・食材・作り方・お店の形・お店の人）だけを書く。次のことは理由にしない：SNS のアカウントやホームページ・口コミが「ある」「見つかる」こと、アカウントの名前、営業時間・定休日・電話番号・住所そのもの、情報が少ないこと。「お店の SNS アカウント」の欄は、理由の材料に使わない。
+   - 材料にお店ならではのことが1つも書かれていないときは、無理に作らず highlight を空文字 "" にする（営業担当が自分で書く）。
    - 口コミをそのまま引用しない（かぎかっこで抜き出さない）。最後に「。」「です」「が魅力」は付けない。
    - 形の見本（中身はまねしない。〔 〕には材料に書かれた、このお店だけのことばが入る）：「〔産地〕の〔食材〕を〔作り方〕で仕上げる〔料理名〕と、〔お店の形〕」「〔数〕種類並ぶ〔料理名〕と、〔店主のこと〕」
 2. goodPoints（いいところ）：電話で話す、お店のいいところを、です・ます調で1〜2文。highlight と同じ内容は避ける。必ず上の口コミ・紹介文に書かれている内容だけを書く。書かれていない料理名・人数・歴史・こだわりは作らない。悪いところ・改善点・課題は絶対に書かない。
@@ -358,7 +360,7 @@ ${siteText}
     ? parsed.challenges.map((c) => String(c).trim()).filter(Boolean)
     : [];
   const slots: ScriptSlots = {
-    highlight: tidyHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
+    highlight: aiHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
     angle: tidyAngle(typeof parsed.angle === "string" ? parsed.angle : ""),
     points: tidyPoints(parsed.points),
     pointsText: tidyPointsText(typeof parsed.pointsText === "string" ? parsed.pointsText : ""),

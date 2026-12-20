@@ -34,6 +34,7 @@ import {
   isIntroChosen,
   type IntroChoice,
   type IntroOptions,
+  isNotAReason,
   vagueWordsIn,
 } from "../lib/salesScriptTemplates";
 import { loadMailSignature, onMailSignatureChange } from "../services/mailSignatureStore";
@@ -165,6 +166,10 @@ function loadSavedInsight(key: string): SavedEntry | null {
   const e = readSaved()[key];
   if (!e || !e.insight || !Array.isArray(e.insight.strengths) || !e.insight.slots || typeof e.insight.slots.highlight !== "string") return null;
   if (Date.now() - e.savedAt > SAVED_DAYS * 86_400_000) return null;
+  // 前に作った案が「アカウントが見つかること」のようにお店の魅力になっていないときは、空にして書いてもらう
+  if (isNotAReason(e.insight.slots.highlight)) {
+    return { ...e, insight: { ...e.insight, slots: { ...e.insight.slots, highlight: "" } } };
+  }
   return e;
 }
 
@@ -270,6 +275,16 @@ function IntroChooser({
             onChange={(e) => onChange({ highlight: e.target.value.replace(/\n/g, "") })}
             className="min-h-[44px] w-full resize-none rounded-control border border-line bg-surface px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-sub sm:text-sm"
           />
+          {!intro.highlight && !aiHighlight && (
+            <span className="block text-[11px] font-medium text-warning-text">
+              このお店ならではのことを見つけられませんでした。お店の写真やメニューを見て、気になった料理やお店の形を書いてください。
+            </span>
+          )}
+          {isNotAReason(intro.highlight) && (
+            <span className="block text-[11px] font-medium text-warning-text">
+              アカウントや情報が「ある・見つかる」ことは、お店を選んだ理由になりません。料理の名前・食材・作り方・お店の形など、お店の魅力に直してください。
+            </span>
+          )}
           {vague.length > 0 && (
             <span className="block text-[11px] font-medium text-warning-text">
               「{vague.join("」「")}」はどのお店にも言える言葉です。料理の名前・食材・作り方・お店の形など、このお店だけのことに直すと伝わります。
