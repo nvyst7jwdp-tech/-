@@ -18,6 +18,9 @@ import {
   aiPointsText,
   pointsProseOf,
   dmSnsName,
+  readInsightFields,
+  hasInsightContent,
+  buildClaudeResearchPrompt,
   type IntroOptions,
 } from "../src/lib/salesScriptTemplates.ts";
 
@@ -115,6 +118,20 @@ ok("AI の案は、魅力になっていなければ空にする", aiHighlight("
 ok("AI の答えは、前後に文や ``` が付いていても読む", parseAiJson('```json\n{"highlight":"a"}\n```')?.highlight === "a" && parseAiJson('はい、こちらです。\n{"highlight":"b"}\n以上です')?.highlight === "b" && parseAiJson('{"highlight":"c"}')?.highlight === "c");
 ok("読めない答えは null", parseAiJson("すみません") === null && parseAiJson('{"highlight":"途中で') === null && parseAiJson("[1,2]") === null);
 ok("具体的な文には何も出さない", vagueWordsIn("朝びき鶏を備長炭で焼く串と、カウンター8席だけの店内").length === 0);
+
+// claude.ai で調べて取り込む
+const claudeAnswer = 'ウェブで調べました。\n```json\n{"highlight":"国産牛の小腸をつぎ足しのスープで炊く牛もつ鍋と、座敷のある店内","angle":"","pointsText":"","goodPoints":"創業からの製法を守っています。","contactName":" 店主の田中 ","strengths":["国産のもつ"," ",3],"challenges":[],"reasons":[{"text":"つぎ足しのスープ","source":"公式サイト"},{"text":"","source":"x"},{"text":"a"},{"text":"b"},{"text":"c"}]}\n```\n以上です。';
+const cf = readInsightFields(claudeAnswer);
+ok("Claude の答えから中身を読み取る（前後の文・``` つき）", !!cf && cf.slots.highlight.startsWith("国産牛の小腸") && cf.slots.contactName === "店主の田中" && cf.strengths.length === 2 && cf.strengths[1] === "3", cf);
+ok("理由の根拠は中身のあるものを3件まで", !!cf && cf.reasons.length === 3 && cf.reasons[0].source === "公式サイト" && cf.reasons[1].source === "");
+ok("中身があれば取り込める", !!cf && hasInsightContent(cf));
+const emptyF = readInsightFields('{"highlight":"Instagramアカウントが見つかること","strengths":[],"reasons":[]}');
+ok("理由にならない案だけの答えは、空として取り込まない", !!emptyF && emptyF.slots.highlight === "" && !hasInsightContent(emptyF));
+ok("JSON の無い答えは null", readInsightFields("調べましたが分かりませんでした") === null);
+const cp = buildClaudeResearchPrompt({ name: "牛もつ鍋 たま木", address: "福岡県大野城市上大利4丁目5-17", links: ["https://motsunabe-tamaki.com/", " ", "https://www.instagram.com/motsunabe.tamaki/"] });
+ok("依頼文に店名・住所・リンクと返す形が入る", cp.includes("店名: 牛もつ鍋 たま木") && cp.includes("住所: 福岡県大野城市上大利4丁目5-17") && cp.includes("  - https://motsunabe-tamaki.com/") && cp.includes("  - https://www.instagram.com/motsunabe.tamaki/") && cp.includes('"highlight"') && cp.includes('"reasons"') && cp.includes("ウェブ検索"), cp);
+ok("リンクが無いときは手がかりの行を出さない・住所が無ければ不明", (() => { const x = buildClaudeResearchPrompt({ name: "A店" }); return !x.includes("手がかりのリンク") && x.includes("住所: 不明"); })());
+ok("依頼文の返す形は、そのまま読み取れる形", (() => { const m = cp.slice(cp.lastIndexOf("{\n  \"highlight\"")); return readInsightFields(m) !== null; })());
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

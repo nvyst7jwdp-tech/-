@@ -307,7 +307,7 @@ export function StoresScreen({
   const [sheetTouchStartY, setSheetTouchStartY] = useState<number | null>(null);
   const [sheetTouchStartTime, setSheetTouchStartTime] = useState<number>(0);
   const [recenterUserTick, setRecenterUserTick] = useState<number>(0);
-  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; email?: string; siteText?: string; loading: boolean }>>({});
+  const [candidateRichMap, setCandidateRichMap] = useState<Record<string, { photos: CategorizedStorePhoto[]; reviewSources: ExternalReviewSource[]; phone?: string; websiteUrl?: string; gourmetLinks?: StoreLinkItem[]; snsLinks?: StoreLinkItem[]; email?: string; siteText?: string; materialText?: string; loading: boolean }>>({});
   const [candidateTravelMap, setCandidateTravelMap] = useState<Record<string, number>>({});
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [focusCandidateTarget, setFocusCandidateTarget] = useState<{
@@ -834,7 +834,7 @@ export function StoresScreen({
       .then((res) => {
         setCandidateRichMap((prev) => ({
           ...prev,
-          [key]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, siteText: res.siteText, loading: false },
+          [key]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, siteText: res.siteText, materialText: res.materialText, loading: false },
         }));
       })
       .catch(() => {
@@ -1554,6 +1554,7 @@ export function StoresScreen({
                               gourmetLinks: r?.gourmetLinks,
                               snsLinks: r?.snsLinks,
                               siteText: r?.siteText,
+                              webText: r?.materialText,
                               reviewSources: r?.reviewSources,
                               loading: Boolean(r?.loading),
                             };
@@ -2165,6 +2166,7 @@ export function StoresScreen({
                                             gourmetLinks: rich?.gourmetLinks,
                                             snsLinks: rich?.snsLinks,
                                             siteText: rich?.siteText,
+                                            webText: rich?.materialText,
                                             reviewSources: rich?.reviewSources,
                                             loading: Boolean(rich?.loading),
                                           }}

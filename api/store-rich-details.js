@@ -7,6 +7,21 @@ import {
 import { instagramHandlesFromGrounding, pickStoreHandle } from "./_lib/groundedInstagram.js";
 import { findInstagramHandle, findTiktokHandle } from "./_lib/siteLinks.js";
 import { checkInstagram, checkTiktok } from "./_lib/profileCheck.js";
+import { gatherWebMaterial } from "./_lib/webMaterial.js";
+
+/** 検索つきの AI が使えないとき：Yahoo! の検索で公式サイト・グルメサイトのページと説明の文を集める（AI は使わない） */
+async function withoutAi(name, address) {
+  const m = await gatherWebMaterial({ name, address }).catch(() => null);
+  return {
+    websiteUrl: m?.websiteUrl || "",
+    gourmetLinks: m?.gourmetLinks || [],
+    snsLinks: [],
+    email: "",
+    photos: [],
+    reviewSources: [],
+    materialText: m?.materialText || "",
+  };
+}
 
 // 1回のAI呼び出しの上限。検索連携つきなので少し長め。Vercel の既定上限より前に自分で切る
 const PER_CALL_TIMEOUT_MS = 45 * 1000;
@@ -27,7 +42,7 @@ export default async function handler(req, res) {
 
     const key = String(process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
     if (!key) {
-      return res.status(200).json({ photos: [], reviewSources: [] });
+      return res.status(200).json(await withoutAi(name, address));
     }
 
     const prompt = `飲食店「${name}」（住所: ${address || "日本"}）について、Google検索・Yahoo!・食べログ・ホットペッパー・公式HP・Instagram・TikTokなどから以下の3点を調査し、JSONのみで出力してください。
@@ -108,7 +123,8 @@ export default async function handler(req, res) {
       if (resp.ok) break;
     }
     if (!resp.ok) {
-      return res.status(200).json({ photos: [], reviewSources: [] });
+      // 無料枠では検索つきの AI が断られることがある。そのときは検索で材料を集める
+      return res.status(200).json(await withoutAi(name, address));
     }
 
     const cleaned = stripJsonFence(resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || "");

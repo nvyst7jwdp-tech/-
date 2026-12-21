@@ -410,3 +410,84 @@ export function parseAiJson(raw: string): Record<string, unknown> | null {
   }
   return null;
 }
+
+/** AI の答え（JSON）から読み取った、営業情報の中身 */
+export interface InsightFields {
+  strengths: string[];
+  challenges: string[];
+  slots: ScriptSlots;
+  reasons: { text: string; source: string }[];
+}
+
+/** AI の答えの文（前後に説明や ``` が付いていてもよい）から、営業情報の中身を読み取る。JSON が無ければ null */
+export function readInsightFields(rawText: string): InsightFields | null {
+  const parsed = parseAiJson(rawText) as {
+    highlight?: unknown; angle?: unknown; points?: unknown; pointsText?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown;
+  } | null;
+  if (!parsed) return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v.map((s) => String(s).trim()).filter(Boolean) : []);
+  const reasons = Array.isArray(parsed.reasons)
+    ? parsed.reasons
+        .map((r) => {
+          const o = (r && typeof r === "object" ? r : {}) as { text?: unknown; source?: unknown };
+          return { text: String(o.text ?? "").trim(), source: String(o.source ?? "").trim() };
+        })
+        .filter((r) => r.text)
+        .slice(0, 3)
+    : [];
+  return {
+    strengths: list(parsed.strengths),
+    challenges: list(parsed.challenges),
+    slots: {
+      highlight: aiHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
+      angle: tidyAngle(typeof parsed.angle === "string" ? parsed.angle : ""),
+      points: tidyPoints(parsed.points),
+      pointsText: tidyPointsText(typeof parsed.pointsText === "string" ? parsed.pointsText : ""),
+      goodPoints: limitSentences(typeof parsed.goodPoints === "string" ? parsed.goodPoints : ""),
+      contactName: typeof parsed.contactName === "string" ? parsed.contactName.trim() : "",
+    },
+    reasons,
+  };
+}
+
+/** 読み取った中身に、使えるものが1つでもあるか（全部空なら取り込まない） */
+export function hasInsightContent(f: InsightFields): boolean {
+  return Boolean(f.slots.highlight || f.slots.pointsText || f.slots.goodPoints || f.slots.angle || f.strengths.length > 0 || f.reasons.length > 0);
+}
+
+/**
+ * claude.ai に貼る依頼文（お店をネットで調べて、営業情報の中身を JSON で返してもらう）。
+ * 店名・住所と、アプリが見つけたリンクだけを入れる（Google のお店の情報や顧客のメモは入れない）。
+ */
+export function buildClaudeResearchPrompt(store: { name: string; address?: string; links?: string[] }): string {
+  const links = (store.links ?? []).map((l) => l.trim()).filter(Boolean).slice(0, 8);
+  return `次の飲食店をウェブで調べて、営業の連絡に使う材料をまとめてください。必ずウェブ検索を使ってください。
+
+【お店】
+- 店名: ${store.name}
+- 住所: ${store.address?.trim() || "不明"}
+${links.length > 0 ? `- 手がかりのリンク:\n${links.map((l) => `  - ${l}`).join("\n")}\n` : ""}
+【調べる所】
+お店の公式サイト、Instagram・TikTok（お店の投稿とお客さんの投稿）、Google マップの口コミ、食べログ・ホットペッパー・Retty などのグルメサイト、地域のニュースやブログ。
+同じ名前の別のお店と取りちがえないよう、住所で確かめてください。
+
+【決まり】
+- 調べて実際に書かれていたことだけを書く。書かれていない料理名・数・歴史・人の名前は作らない。
+- 「美味しい」「こだわりの」「雰囲気が良い」「コスパ」のような、どのお店にも言える言葉は使わない。料理やメニューの名前・食材や産地・作り方・お店の形・お店の人のことなど、このお店ならではのことを書く。
+- 口コミをそのまま引用しない。金額・悪いところは highlight・pointsText・goodPoints・angle に書かない。
+- 「アカウントがあること」「口コミが多いこと」は理由にしない。
+- 調べても分からない項目は空文字 "" または空の配列 [] にする。
+
+【返す形】
+説明の文は付けず、次の JSON だけを1つのコードブロックで返してください。
+{
+  "highlight": "このお店を選んだ理由。「〇〇を拝見し、」の〇〇に入る名詞で終わる言い方（25〜50文字）。このお店ならではのことを2つ以上つなげる",
+  "angle": "取材したいこと。「〇〇を取材したく、」の〇〇に入る名詞で終わる言い方（25〜50文字）",
+  "pointsText": "お店のこだわりを紹介する文。です・ます調で2〜4文（120〜250文字）。店名と締めくくりの感想は書かない",
+  "goodPoints": "電話で話す、お店のいいところ。です・ます調で1〜2文",
+  "contactName": "口コミやサイトに名前が出ているお店の人（例：店主の田中）。出ていなければ空文字",
+  "strengths": ["営業担当が読むメモ用の強み（3〜8個）"],
+  "challenges": ["口コミの指摘や集客の伸びしろ（0〜4個。営業文には入れない）"],
+  "reasons": [{ "text": "このお店を選んだ具体的な理由（30〜60文字）", "source": "書かれていた所（公式サイト・Instagram・Googleマップの口コミ・食べログ など）" }]
+}`;
+}

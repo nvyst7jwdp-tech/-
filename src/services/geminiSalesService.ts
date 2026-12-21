@@ -5,7 +5,7 @@ import {
   isUsableDiscoveredModel,
   markModelQuotaExhausted,
 } from "../lib/geminiFailover";
-import { limitSentences, parseAiJson, tidyAngle, aiHighlight, tidyPoints, tidyPointsText, type ScriptSlots } from "../lib/salesScriptTemplates";
+import { readInsightFields, type ScriptSlots } from "../lib/salesScriptTemplates";
 import { ensureOnline } from "../lib/network";
 // 1回のAI呼び出しの上限。混んでいるモデルは長く待たずに次のモデルへ回す（短い文だけを書かせるので15秒で足りる）
 const CALL_TIMEOUT_MS = 15_000;
@@ -32,6 +32,8 @@ export interface PlaceSalesDetails {
 /** 話のきっかけを具体的に書くための材料（Google 以外の口コミ・公式サイトの文・SNS のアカウント） */
 export interface SalesMaterial {
   siteText?: string;
+  /** グルメサイトのお店のページ・検索に出た説明の文（出どころの名前つき） */
+  webText?: string;
   webReviews?: { source: string; rating?: string; text: string }[];
   snsAccounts?: string[];
 }
@@ -51,6 +53,8 @@ export interface SalesInsightResult {
   strengths: string[];
   /** 悪いところ・改善点。営業文には入れず、黄色いメモ欄にだけ出す */
   challenges: string[];
+  /** claude.ai で調べた答えを取り込んだもの（自動の作り直しをしない） */
+  viaClaude?: boolean;
   /** どの指示で作ったか。古い指示で作った保存は、開いたときに自動で作り直す */
   promptVersion?: number;
   /** AI が書いた3カ所（魅力に感じたところ・いいところ・担当者名）。文はパネルで、選んだきっかけと合わせて組み立てる */
@@ -116,6 +120,7 @@ export async function generateSalesInsight(params: {
       .map((r) => `[${r.source}${r.rating ? ` ★${r.rating}` : ""}] ${r.text.slice(0, 200)}`)
       .join("\n") || "なし";
   const siteText = material.siteText?.trim().slice(0, 1500) || "なし";
+  const webText = material.webText?.trim().slice(0, 2600) || "なし";
   const snsText = (material.snsAccounts ?? []).slice(0, 6).join(" / ") || "なし";
 
   const prompt = `あなたは飲食店向けグルメSNS「ぐるポ」の営業アシスタントです。
@@ -135,6 +140,8 @@ ${reviewText}
 ${webReviewText}
 - お店の公式サイトに書かれていること:
 ${siteText}
+- グルメサイトのお店のページ・検索に出た説明（[ ] の中が出どころ。別のお店の話が混じっていたら使わない）:
+${webText}
 - お店の SNS アカウント: ${snsText}
 
 【書くもの】
@@ -341,40 +348,13 @@ ${siteText}
 
   const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
   // 前後に説明の文や ``` が付いていても、JSON の部分だけを取り出して読む
-  const parsed = parseAiJson(rawText) as {
-    highlight?: unknown; angle?: unknown; points?: unknown; pointsText?: unknown; goodPoints?: unknown; contactName?: unknown; strengths?: unknown; challenges?: unknown; reasons?: unknown;
-  } | null;
-  if (!parsed) {
+  const fields = readInsightFields(rawText);
+  if (!fields) {
     throw new Error("分析結果の解析に失敗しました。もう一度お試しください。");
   }
-
-  const strengths = Array.isArray(parsed.strengths)
-    ? parsed.strengths.map((s) => String(s).trim()).filter(Boolean)
-    : [];
-  const challenges = Array.isArray(parsed.challenges)
-    ? parsed.challenges.map((c) => String(c).trim()).filter(Boolean)
-    : [];
-  const slots: ScriptSlots = {
-    highlight: aiHighlight(typeof parsed.highlight === "string" ? parsed.highlight : ""),
-    angle: tidyAngle(typeof parsed.angle === "string" ? parsed.angle : ""),
-    points: tidyPoints(parsed.points),
-    pointsText: tidyPointsText(typeof parsed.pointsText === "string" ? parsed.pointsText : ""),
-    goodPoints: limitSentences(typeof parsed.goodPoints === "string" ? parsed.goodPoints : ""),
-    contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
-  };
-
-  const reasons: SalesReason[] = Array.isArray(parsed.reasons)
-    ? parsed.reasons
-        .map((r) => {
-          const o = (r && typeof r === "object" ? r : {}) as { text?: unknown; source?: unknown };
-          return { text: String(o.text ?? "").trim(), source: String(o.source ?? "").trim() };
-        })
-        .filter((r) => r.text)
-        .slice(0, 3)
-    : [];
 
   // 口コミや公式サイトの材料が少ないお店では、理由も強みも空で返ることがある。そのときも止めない
   // （営業文のひな形は出せる。「選んだ理由」は営業担当が自分で書く。画面の欄の下に案内が出る）
 
-  return { strengths, challenges, slots, reasons, promptVersion: SALES_PROMPT_VERSION };
+  return { ...fields, promptVersion: SALES_PROMPT_VERSION };
 }
