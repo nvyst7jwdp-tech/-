@@ -8,6 +8,7 @@ import {
   isLevelOpen,
   isSummaryLevel,
   nextLevel,
+  levelTopic,
   pickLevelRun,
   questionsByLevel,
   type LevelRecord,
@@ -28,26 +29,16 @@ const NUM_FONT: CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
 type NodeState = { level: number; mix: boolean; done: boolean; isCurrent: boolean; open: boolean; name: string; note: string };
 
-function nodeStates(cleared: number[], mixCleared: boolean, current: number | null, summary: boolean, best: Record<string, number>): NodeState[] {
+function nodeStates(cleared: number[], mixCleared: boolean, current: number | null, topics: string[]): NodeState[] {
   return Array.from({ length: MIX_LEVEL }, (_, i) => {
     const level = i + 1;
     const mix = level === MIX_LEVEL;
     const done = mix ? mixCleared : cleared.includes(level);
     const isCurrent = level === current || (mix && current === null && !mixCleared);
     const open = isLevelOpen(level, cleared);
-    const b = best[String(level)];
-    const note = done
-      ? "クリア"
-      : isCurrent
-        ? b !== undefined
-          ? `つぎはここ ・ ベスト ${b} / ${LEVEL_RUN_SIZE}`
-          : "つぎはここ"
-        : !open
-          ? mix
-            ? `レベル${LEVEL_COUNT}のあとに開きます`
-            : "前のレベルをクリアすると開きます"
-          : "挑戦できます";
-    const name = mix ? "ごちゃまぜ" : `レベル ${level}${level === LEVEL_COUNT && summary ? "（総まとめ）" : ""}`;
+    // 行の下には「どの部分の問題か」だけを出す（「つぎはここ」「1回10問」は出さない＝利用者の依頼）
+    const note = topics[i] ?? "";
+    const name = mix ? "ごちゃまぜ" : `レベル ${level}`;
     return { level, mix, done, isCurrent, open, name, note };
   });
 }
@@ -89,7 +80,7 @@ function RoadList({ nodes, onPick, className }: { nodes: NodeState[]; onPick: (l
             </span>
             <span className="min-w-0 flex-1">
               <span className={`block text-[16px] ${n.isCurrent ? "font-bold text-sim-ink" : n.open ? "text-sim-ink" : "text-sim-sub"}`}>{n.name}</span>
-              <span className="mt-0.5 block text-[13px] text-sim-sub">{n.note}</span>
+              {n.note && <span className="mt-0.5 block text-[13px] text-sim-sub">{n.note}</span>}
             </span>
             {n.open && <ChevronRight className="h-5 w-5 shrink-0 text-sim-sub" aria-hidden="true" />}
           </button>
@@ -212,7 +203,7 @@ export function QuizLevelRoad({
   cleared,
   mixCleared,
   best,
-  summary,
+  topics,
   onStart,
   onBack,
   onReadAgain,
@@ -224,8 +215,8 @@ export function QuizLevelRoad({
   mixCleared: boolean;
   /** レベルごとの、1回でいちばん多く正解した数 */
   best: Record<string, number>;
-  /** レベル10が総まとめ（レベル1〜9から出す）か */
-  summary: boolean;
+  /** レベル1〜10とごちゃまぜの「どの部分の問題か」（長さ11） */
+  topics: string[];
   onStart: (level: number) => void;
   onBack: () => void;
   onReadAgain: () => void;
@@ -234,10 +225,10 @@ export function QuizLevelRoad({
   const shown = next ?? LEVEL_COUNT;
   const target = next ?? MIX_LEVEL;
   const targetName = target === MIX_LEVEL ? "ごちゃまぜ" : `レベル ${target}`;
-  const targetNote = target === LEVEL_COUNT && summary ? " ・ 総まとめ" : "";
+  const targetTopic = topics[target - 1] ?? "";
   const bestNow = best[String(target)];
-  const nodes = nodeStates(cleared, mixCleared, next, summary, best);
-  const arcNote = `${cleared.length} / ${LEVEL_COUNT} クリア${bestNow !== undefined ? ` ・ ベスト ${bestNow} / ${LEVEL_RUN_SIZE}` : ""}`;
+  const nodes = nodeStates(cleared, mixCleared, next, topics);
+  const arcNote = `${targetTopic ? `${targetTopic} ・ ` : ""}${cleared.length} / ${LEVEL_COUNT} クリア${bestNow !== undefined ? ` ・ ベスト ${bestNow} / ${LEVEL_RUN_SIZE}` : ""}`;
   const stat = (label: string, value: string, unit?: string) => (
     <div className="min-w-0 border-sim-line lg:flex lg:flex-1 lg:items-center lg:justify-between lg:border-b">
       <p className="text-[12px] text-sim-sub lg:text-[14px]">{label}</p>
@@ -271,7 +262,7 @@ export function QuizLevelRoad({
           <section className="flex flex-col lg:flex-1" aria-label="レベルの進み具合">
             <p className="flex items-center justify-between gap-3 text-[12px] text-sim-sub">
               <span className="min-w-0 truncate">{fieldName}</span>
-              <span className="shrink-0">{next === null ? "ぜんぶクリア" : `つぎのレベル${targetNote}`}</span>
+              <span className="shrink-0">{next === null ? "ぜんぶクリア" : "つぎのレベル"}</span>
             </p>
             <p className="mt-2 flex items-baseline gap-2.5 lg:mt-5" aria-label={`レベル ${shown}、全部で ${LEVEL_COUNT}`}>
               <span className="text-[13px] tracking-[0.14em] text-sim-sub" aria-hidden="true">
@@ -288,11 +279,16 @@ export function QuizLevelRoad({
               <div className="h-full rounded-full bg-sim-accent" style={{ width: `${(cleared.length / LEVEL_COUNT) * 100}%` }} />
             </div>
             <p className="mt-3 text-[13px] leading-relaxed text-sim-sub lg:mt-4">
-              1回{LEVEL_RUN_SIZE}問。そのレベルの問題からまぜて出します。全問正解でクリアです。
+              {targetTopic && (
+                <>
+                  出るところ：<span className="font-semibold text-sim-ink">{targetTopic}</span>
+                  <br />
+                </>
+              )}
+              全問正解でクリアです。
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-sim-line pt-3.5 lg:mt-6 lg:flex lg:flex-1 lg:flex-col lg:gap-0 lg:pt-0">
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-sim-line pt-3.5 lg:mt-6 lg:flex lg:flex-1 lg:flex-col lg:gap-0 lg:pt-0">
               {stat("クリア", String(cleared.length), `/ ${LEVEL_COUNT}`)}
-              {stat("1回", String(LEVEL_RUN_SIZE), "問")}
               {bestNow !== undefined ? stat("ベスト", String(bestNow), `/ ${LEVEL_RUN_SIZE}`) : stat("ベスト", "—")}
             </div>
           </section>
@@ -332,7 +328,7 @@ export function QuizLevelRoad({
         </div>
       </div>
 
-      <TrBottomBar label="つぎはここ" sub={`${targetName} ・ ${LEVEL_RUN_SIZE}問${targetNote}`} action={{ label: "はじめる", onClick: () => onStart(target) }} />
+      <TrBottomBar label="つぎはここ" sub={targetTopic ? `${targetName} ・ ${targetTopic}` : targetName} action={{ label: "はじめる", onClick: () => onStart(target) }} />
     </div>
   );
 }
@@ -593,6 +589,7 @@ export function LevelQuizView({
 }) {
   const byLevel = useMemo(() => questionsByLevel(questions ?? []), [questions]);
   const summary = isSummaryLevel(byLevel);
+  const topics = useMemo(() => Array.from({ length: MIX_LEVEL }, (_, i) => levelTopic(byLevel, i + 1)), [byLevel]);
   const [run, setRun] = useState<{ level: number; n: number; list: TrainingQuizQuestion[] } | null>(null);
   const start = (level: number) => {
     if (!questions || !isLevelOpen(level, cleared)) return;
@@ -632,7 +629,7 @@ export function LevelQuizView({
       cleared={cleared}
       mixCleared={record?.mix ?? false}
       best={record?.best ?? {}}
-      summary={summary}
+      topics={topics}
       onStart={start}
       onBack={onBack}
       onReadAgain={onReadAgain}

@@ -15,6 +15,7 @@ import {
   nextLevel,
   parseLevelMap,
   pickLevelRun,
+  levelTopic,
   questionsByLevel,
   recordLevelRun,
   serviceLevelKey,
@@ -112,13 +113,24 @@ ok(same(parsed.a.cleared, [1, 2]) && parsed.a.mix && same(parsed.a.best, { "1": 
 ok(serviceLevelKey("airpay") === "svc:airpay", "その他サービスの記録は商材と重ならない名前");
 
 // ── 今の問題集：どれも90問で、レベル1〜9に10問ずつ（レベル10は総まとめ）。id は並びのとおり
+// 出るところ：多い順に2つまで。総まとめ・ごちゃまぜは決まった言葉
+{
+  const lv = questionsByLevel(Array.from({ length: 90 }, (_, i) => ({ id: `t-q${i}`, aspect: i < 10 ? (i < 6 ? "料金" : i < 9 ? "初期費用" : "注意点") : "概要" })));
+  ok(levelTopic(lv, 1) === "料金・初期費用", "出るところ：多い順に2つ");
+  ok(levelTopic(lv, 2) === "概要", "出るところ：1つだけならそのまま");
+  ok(levelTopic(lv, 10) === "総まとめ" && levelTopic(lv, 11) === "全部のレベルから", "出るところ：総まとめ・ごちゃまぜ");
+  ok(levelTopic(questionsByLevel([{ id: "x" }]), 1) === "", "出るところ：印のない問題は空");
+}
+
 const check = (dir: string, idOf: (file: string) => string) => {
   const base = new URL(dir, import.meta.url);
   for (const f of readdirSync(base).filter((x) => x.endsWith(".json"))) {
-    const list = JSON.parse(readFileSync(new URL(f, base), "utf8")) as { id: string; quizLevel?: number }[];
+    const list = JSON.parse(readFileSync(new URL(f, base), "utf8")) as { id: string; quizLevel?: number; aspect?: string }[];
     const lv = questionsByLevel(list);
     ok(lv.slice(0, 9).every((l) => l.length === 10), `${f}：レベル1〜9に10問ずつ`);
     ok(lv.flat().length === list.length, `${f}：問題が欠けない`);
+    // どのレベルにも「どの部分の問題か」が出せる（行の下に出す）
+    ok(Array.from({ length: 11 }, (_, i) => levelTopic(lv, i + 1)).every((t) => t.length > 0 && t.length <= 30), `${f}：どのレベルにも出るところの名前がある`);
     ok(lv[0][0]?.id === `${idOf(f)}-q01` && lv[8][9]?.id === `${idOf(f)}-q90`, `${f}：並びのまま`);
   }
 };
