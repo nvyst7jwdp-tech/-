@@ -56,6 +56,26 @@ export function levelPool<T>(byLevel: readonly T[][], level: number): T[] {
   return [...(byLevel[level - 1] ?? [])];
 }
 
+/**
+ * そのレベルがどの部分の問題か（問題集の aspect から、多い順に2つまで）。
+ * 総まとめ・ごちゃまぜは決まった言葉。aspect の無い問題だけのレベルは空。
+ */
+export function levelTopic(byLevel: readonly { aspect?: string }[][], level: number): string {
+  if (level === MIX_LEVEL) return "全部のレベルから";
+  if (level === LEVEL_COUNT && isSummaryLevel(byLevel)) return "総まとめ";
+  const count = new Map<string, number>();
+  for (const q of byLevel[level - 1] ?? []) {
+    const a = q.aspect?.trim();
+    if (a) count.set(a, (count.get(a) ?? 0) + 1);
+  }
+  // 多い順（同じ数なら先に出てきた順＝Map の並び）
+  return [...count.entries()]
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, 2)
+    .map(([a]) => a)
+    .join("・");
+}
+
 /** 1回ぶんの問題：そのレベルの問題をまぜて10問（10問より少ないレベルはあるだけ） */
 export function pickLevelRun<T>(byLevel: readonly T[][], level: number, rand: () => number = Math.random): T[] {
   return shuffled(levelPool(byLevel, level), rand).slice(0, LEVEL_RUN_SIZE);
