@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { SERVICE_TOPICS } from "../src/data/trainingServices.ts";
 import { SERVICE_DEEP } from "../src/data/trainingServiceDeep.ts";
 import { SERVICE_ITEMS } from "../src/data/trainingServiceItems.ts";
+import { LEVEL_COUNT, isSummaryLevel, questionsByLevel } from "../src/lib/quizLevels.ts";
 
 const SIZE = 90;
 const dir = new URL("../src/data/serviceQuizBank/", import.meta.url);
@@ -39,8 +40,15 @@ for (const id of targets) {
     ok(false, `${id} の問題集が正しい形（JSON）`);
     continue;
   }
-  ok(Array.isArray(list) && list.length === SIZE, `${id} は${SIZE}問（${Array.isArray(list) ? list.length : "?"}問）`);
+  ok(Array.isArray(list) && list.length >= SIZE, `${id} は${SIZE}問以上（${Array.isArray(list) ? list.length : "?"}問）`);
   if (!Array.isArray(list)) continue;
+  // レベルの形：レベル1〜9に10問以上ずつ。レベル10の問題が無い間は総まとめ（レベル1〜9から出す）
+  const levels = questionsByLevel(list as { id: string; quizLevel?: number }[]);
+  ok(levels.length === LEVEL_COUNT && levels.slice(0, LEVEL_COUNT - 1).every((l) => l.length >= 10), `${id} はレベル1〜9に10問以上ずつ`);
+  ok(isSummaryLevel(levels) || levels[LEVEL_COUNT - 1].length >= 10, `${id} のレベル10は、総まとめか10問以上`);
+  // 今の90問（レベルの印のない問題）は、並びのままレベル1〜9に入る
+  const plain = (list as { id: string; quizLevel?: number }[]).filter((q) => q.quizLevel === undefined);
+  ok(plain.length === SIZE, `${id} の今の問題集は${SIZE}問（${plain.length}問）`);
   const seen = new Set<string>();
   const answers = [0, 0, 0, 0];
   list.forEach((q: Record<string, unknown>, i: number) => {

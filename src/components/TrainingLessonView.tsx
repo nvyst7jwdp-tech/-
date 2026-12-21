@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Calculator, Check, ChevronLeft, ChevronRight, ClipboardList, HelpCircle, ListChecks, X } from "lucide-react";
+import { BookOpen, Calculator, Check, ChevronLeft, ChevronRight, ClipboardList, HelpCircle, Lightbulb, ListChecks, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { TrainingCheatSheet } from "./TrainingCheatSheet";
 import { formatCheckedDate, getFieldSheet } from "../data/trainingField";
@@ -13,13 +13,15 @@ import type { Chapter, TrainingLesson } from "../data/trainingLessonTypes";
 import { ChapterDocCards, DOC_CARD } from "./TrainingChapterDoc";
 import { QUIZ_BANK_SIZE, hasQuizBank } from "../data/quizBank";
 import { useTrainingVisualSlides } from "./TrainingVisualSlide";
-import { quizSetCount, usesQuizSets } from "../lib/quizProgress";
+import { usesQuizSets } from "../lib/quizProgress";
 import { TrBar, TrBottomBar, TrTabs, fieldIcon } from "./TrainingKit";
 import { CHAPTER_ART_SIZE, chapterArtSrc } from "../data/trainingChapterArt";
 import { studyFieldOf } from "../data/studyFields";
 import { addReadChapter, loadReadChapters, nextUnreadIndex, saveReadChapters } from "../lib/trainingRead";
 import { canSimulate } from "../data/simCategories";
 import { requestSim } from "../lib/simRequest";
+import { ServiceLesson } from "./TrainingServices";
+import type { ServiceTopic } from "../data/trainingServices";
 
 // チェックリストの記録は端末の localStorage にユーザーごとに保存する（サーバー保存はしない）
 const CHECKS_STORAGE_KEY = "gurupo_training_checks_v1";
@@ -173,7 +175,13 @@ type LessonViewProps = {
   jumpTo?: { chapterId: string; n: number } | null;
   /** 章のあとに出すもの（この商材のワードへの入口） */
   footer?: ReactNode;
+  /** ジャンルまとめだけ：そのジャンルの「まず基礎」。章の一覧の先頭に章として並べる（中身はその他サービスのまま） */
+  basics?: { topics: ServiceTopic[]; passed: string[]; onQuiz: (topicId: string) => void; onOpenWord: (wordId: string) => void };
 };
+
+/** 「まず基礎」を章として並べるときの章の id（読んだ章の記録にもこの id で残す） */
+const BASICS_PREFIX = "basics:";
+const isBasicsChapter = (c: { id: string }) => c.id.startsWith(BASICS_PREFIX);
 
 /** 資料型の研修スライドがある商材は、その資料を読み込んでから開く（読み込み中は短い案内だけ出す） */
 export function TrainingLessonView(props: LessonViewProps) {
@@ -197,18 +205,33 @@ function LessonBody({
   jumpTo,
   footer,
   deck,
+  basics,
 }: LessonViewProps & { deck: TrainingDeck | undefined }) {
   const lesson = useMemo(() => buildTrainingLesson(material, deck), [material, deck]);
   const visualSlides = useTrainingVisualSlides(material.productId);
   // 資料型の研修スライドは「お店に見せる／営業用」で章をしぼれる（だれにでも出す章は両方に出る）
   const hasAudience = lesson.chapters.some((c) => c.audience === "store" || c.audience === "sales");
   const [audience, setAudience] = useState<AudienceFilter>("all");
+  // ジャンルまとめ：「まず基礎」を先に、そのあと今までの章（しぼりこみに関係なく出す）
+  const basicsChapters = useMemo<Chapter[]>(
+    () =>
+      (basics?.topics ?? []).map((t) => ({
+        id: `${BASICS_PREFIX}${t.id}`,
+        kind: "overview" as const,
+        title: t.title,
+        shortLabel: "まず基礎",
+        conclusion: t.summary,
+        blocks: [],
+      })),
+    [basics?.topics],
+  );
+  const allChapters = useMemo(() => [...basicsChapters, ...lesson.chapters], [basicsChapters, lesson.chapters]);
   const chapters = useMemo(
     () =>
       audience === "all"
-        ? lesson.chapters
-        : lesson.chapters.filter((c) => !c.audience || c.audience === "both" || c.audience === audience),
-    [lesson, audience],
+        ? allChapters
+        : allChapters.filter((c) => isBasicsChapter(c) || !c.audience || c.audience === "both" || c.audience === audience),
+    [allChapters, audience],
   );
   const total = chapters.length;
 
@@ -264,18 +287,18 @@ function LessonBody({
   };
 
   // 実践チェックの「章N」は、しぼりこみに関係なく資料の中の番号で出す
-  const chapterNo = (id: string) => lesson.chapters.findIndex((c) => c.id === id) + 1;
+  const chapterNo = (id: string) => allChapters.findIndex((c) => c.id === id) + 1;
   // クイズは研修タブの「クイズ」で解く。ここでは入口に出す問題の数だけ使う
   const quizCount = hasQuizBank(material.productId) ? QUIZ_BANK_SIZE : (lesson.quizzes?.length ?? 0) || material.quizzes.length;
 
   /** その章を開く（しぼりこみで隠れている章なら「すべて」に戻す） */
   const openChapter = useCallback(
     (id: string) => {
-      if (!lesson.chapters.some((c) => c.id === id)) return;
+      if (!allChapters.some((c) => c.id === id)) return;
       if (!chapters.some((c) => c.id === id)) setAudience("all");
       setOpenId(id);
     },
-    [lesson.chapters, chapters],
+    [allChapters, chapters],
   );
 
   // メニューの「金額の確認日」から来たとき、その表のある章を開く
@@ -330,7 +353,7 @@ function LessonBody({
   const quizSub = material.isGenreOverview
     ? "20・50・100問から選ぶ"
     : usesQuizSets(quizCount)
-      ? `${quizCount}問 ・ 10問ずつ${quizSetCount(quizCount)}セット`
+      ? `${quizCount}問 ・ 1回10問のレベル`
       : `${quizCount}問`;
   const quizLabel = material.isGenreOverview ? "ジャンルまとめクイズ" : "この商材のクイズ";
   const field = studyFieldOf(material.productId);
@@ -400,6 +423,9 @@ function LessonBody({
   // ───────── 章を開いた資料 ─────────
   if (open) {
     const next = chapters[openIdx + 1];
+    // 「前の章」は読んだ印を変えない（開くだけ）。最初の章では出さない
+    const prev = openIdx > 0 ? chapters[openIdx - 1] : null;
+    const openTopic = isBasicsChapter(open) ? basics?.topics.find((t) => `${BASICS_PREFIX}${t.id}` === open.id) : undefined;
     return (
       <div className="gurupo-lesson-wide flex flex-1 flex-col">
         {overlays}
@@ -431,58 +457,74 @@ function LessonBody({
           </div>
         </header>
 
-        <article className="mx-auto w-full max-w-[1280px] pt-5 pb-6">
-          <div className="px-1 pb-5 md:px-2">
-            <p className="inline-flex min-h-[28px] items-center rounded-full bg-sim-seg px-3 py-1 text-[13px] text-sim-ink">
-              <span className="sr-only">第{openIdx + 1}章　</span>
-              <span aria-hidden="true" className="tabular-nums">{pad2(openIdx + 1)}</span>
-              <span aria-hidden="true">・</span>
-              {open.shortLabel}
-              {open.audience ? `　／　${AUDIENCE_NAME[open.audience]}` : ""}
-            </p>
-            <h3 className="mt-3 text-[24px] font-bold leading-snug text-sim-ink md:text-[30px]">{open.title}</h3>
-            {open.conclusion ? (
-              <p className="mt-2 max-w-[44em] text-[15px] leading-[1.85] text-sim-sub">
-                <span className="sr-only">この章の結論：</span>
-                {open.conclusion}
-              </p>
-            ) : (
-              open.lead && <p className="mt-2 max-w-[44em] text-[15px] leading-[1.85] text-sim-sub">{open.lead}</p>
-            )}
-            {open.kind === "plans" && fieldSheet && (
-              <p className="mt-2 text-[12px] text-sim-sub">料金確認日：{formatCheckedDate(priceDate)}</p>
-            )}
+        {openTopic && basics ? (
+          <div className="pt-4">
+            <ServiceLesson
+              embedded
+              topic={openTopic}
+              passed={basics.passed.includes(openTopic.id)}
+              onQuiz={() => basics.onQuiz(openTopic.id)}
+              onBack={() => setOpenId(null)}
+              onOpen={() => undefined}
+              onOpenWord={basics.onOpenWord}
+            />
           </div>
-          <ChapterDocCards chapter={open} material={material} visualSlides={visualSlides} sources={lesson.sources}>
-            {/* まとめ：クイズと実践チェックの入口（クイズは研修タブの「クイズ」で解く） */}
-            {open.kind === "summary" && ((quizCount > 0 && onOpenQuiz) || checkTotal > 0) && (
-              <section className={`${DOC_CARD} trl:col-span-2 trp:col-span-2 lg:col-span-2`}>
-                <ul className="divide-y divide-sim-line">
-                  {quizCount > 0 && onOpenQuiz && (
-                    <li>
-                      <EntryRow icon={HelpCircle} label={`${quizLabel}　クイズタブで挑戦`} sub={quizSub} onClick={onOpenQuiz} />
-                    </li>
-                  )}
-                  {checkTotal > 0 && (
-                    <li>
-                      <EntryRow
-                        icon={ListChecks}
-                        label="実践チェック　できるようになったかを確かめる"
-                        sub={`${checkDone} / ${checkTotal}`}
-                        onClick={() => setPracticeOpen(true)}
-                      />
-                    </li>
-                  )}
-                </ul>
-              </section>
-            )}
-          </ChapterDocCards>
-        </article>
+        ) : (
+          <article className="mx-auto w-full max-w-[1280px] pt-5 pb-6">
+            <div className="px-1 pb-5 md:px-2">
+              <p className="inline-flex min-h-[28px] items-center rounded-full bg-sim-seg px-3 py-1 text-[13px] text-sim-ink">
+                <span className="sr-only">第{openIdx + 1}章　</span>
+                <span aria-hidden="true" className="tabular-nums">{pad2(openIdx + 1)}</span>
+                <span aria-hidden="true">・</span>
+                {open.shortLabel}
+                {open.audience ? `　／　${AUDIENCE_NAME[open.audience]}` : ""}
+              </p>
+              <h3 className="mt-3 text-[24px] font-bold leading-snug text-sim-ink md:text-[30px]">{open.title}</h3>
+              {open.conclusion ? (
+                <p className="mt-2 max-w-[44em] text-[15px] leading-[1.85] text-sim-sub">
+                  <span className="sr-only">この章の結論：</span>
+                  {open.conclusion}
+                </p>
+              ) : (
+                open.lead && <p className="mt-2 max-w-[44em] text-[15px] leading-[1.85] text-sim-sub">{open.lead}</p>
+              )}
+              {open.kind === "plans" && fieldSheet && (
+                <p className="mt-2 text-[12px] text-sim-sub">料金確認日：{formatCheckedDate(priceDate)}</p>
+              )}
+            </div>
+            <ChapterDocCards chapter={open} material={material} visualSlides={visualSlides} sources={lesson.sources}>
+              {/* まとめ：クイズと実践チェックの入口（クイズは研修タブの「クイズ」で解く） */}
+              {open.kind === "summary" && ((quizCount > 0 && onOpenQuiz) || checkTotal > 0) && (
+                <section className={`${DOC_CARD} trl:col-span-2 trp:col-span-2 lg:col-span-2`}>
+                  <ul className="divide-y divide-sim-line">
+                    {quizCount > 0 && onOpenQuiz && (
+                      <li>
+                        <EntryRow icon={HelpCircle} label={`${quizLabel}　クイズタブで挑戦`} sub={quizSub} onClick={onOpenQuiz} />
+                      </li>
+                    )}
+                    {checkTotal > 0 && (
+                      <li>
+                        <EntryRow
+                          icon={ListChecks}
+                          label="実践チェック　できるようになったかを確かめる"
+                          sub={`${checkDone} / ${checkTotal}`}
+                          onClick={() => setPracticeOpen(true)}
+                        />
+                      </li>
+                    )}
+                  </ul>
+                </section>
+              )}
+            </ChapterDocCards>
+          </article>
+
+        )}
 
         <TrBottomBar
           label={next ? "つぎの章" : "さいごの章"}
           sub={next ? `${pad2(openIdx + 2)} ${next.title}` : "読んだら章の一覧へ戻ります"}
           action={{ label: next ? "読んだ・つぎへ" : "読んだ・一覧へ", onClick: readAndNext }}
+          back={prev ? { label: "前の章", onClick: () => setOpenId(prev.id) } : undefined}
         />
       </div>
     );
@@ -539,7 +581,8 @@ function LessonBody({
                       <span className="tabular-nums">{i + 1}. </span>
                       {c.title}
                     </span>
-                    {isNext && <span className="mt-0.5 block text-[12px] text-sim-down">つぎはここ</span>}
+                    {isBasicsChapter(c) && !isNext && <span className="mt-0.5 block text-[12px] text-sim-sub">まず基礎</span>}
+                    {isNext && <span className="mt-0.5 block text-[12px] text-sim-down">{isBasicsChapter(c) ? "まず基礎 ・ つぎはここ" : "つぎはここ"}</span>}
                     {done && <span className="sr-only">（読んだ）</span>}
                   </span>
                   {done ? (
@@ -609,7 +652,9 @@ function LessonBody({
 
 /** 章の絵（左の角丸の四角）。絵のない章は生成りの面と分野のアイコン */
 function ChapterArtTile({ chapter, Fallback }: { chapter: Chapter; Fallback: LucideIcon }) {
-  const src = chapterArtSrc(chapter);
+  // 「まず基礎」の章は絵を決めていないので、生成りの面と電球の印
+  const basicsRow = isBasicsChapter(chapter);
+  const src = basicsRow ? null : chapterArtSrc(chapter);
   const [failed, setFailed] = useState(false);
   return (
     <span
@@ -628,7 +673,7 @@ function ChapterArtTile({ chapter, Fallback }: { chapter: Chapter; Fallback: Luc
           className="h-full w-full object-cover"
         />
       ) : (
-        <Fallback className="h-6 w-6" strokeWidth={1.7} />
+        basicsRow ? <Lightbulb className="h-6 w-6" strokeWidth={1.7} /> : <Fallback className="h-6 w-6" strokeWidth={1.7} />
       )}
     </span>
   );

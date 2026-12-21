@@ -102,7 +102,9 @@ export function rootDomain(domain: string): string {
  */
 const LOCAL_ICONS: Record<string, "png" | "svg"> = Object.fromEntries([
   ...["arcana-energy.co.jp", "au.com", "bbiq.jp", "commufa.jp", "daikin.co.jp", "demae-can.co.jp", "docomo.ne.jp", "enepal.co.jp", "eonet.jp", "flets-w.com", "flets.com", "hoken-mammoth.com", "lvnmatch.jp", "mitsubishielectric.co.jp", "netbk.co.jp", "pocket-research.jp", "premium-water.net", "re-guide.jp", "saisoncard.co.jp", "sm-mn.jp", "softbank.jp", "sumikamatch.jp", "t-com.ne.jp", "toshiba-carrier.co.jp", "u-power.jp", "usen.com", "wifigo.jp"].map((d) => [d, "png" as const]),
+  ["usen-networks.ne.jp", "png" as const],
   ["iekatu-life.com", "svg" as const],
+  ["openguild.jp", "svg" as const],
 ]);
 
 /**

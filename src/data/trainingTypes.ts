@@ -38,6 +38,8 @@ export interface TrainingQuizQuestion {
   /** この問題が関わる章。あれば解説の下に「章3 基本料金より」を出し、タップでその章へ移動する */
   chapterKind?: import("./trainingLessonTypes").ChapterKind;
   level?: 1 | 2 | 3;
+  /** クイズのレベル（1〜10）。あとから足す問題に付ける。無い問題は並びのまま10問ずつレベル1〜9（src/lib/quizLevels.ts） */
+  quizLevel?: number;
   sourceIds?: string[];
   checkedDate?: string;
 }

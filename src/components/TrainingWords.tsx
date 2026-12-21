@@ -1,73 +1,40 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import {
-  AirVent,
-  Building2,
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
-  Layers,
-  CreditCard,
-  FileText,
-  Handshake,
-  Megaphone,
-  Search,
-  Shuffle,
-  Sparkles,
-  UtensilsCrossed,
-  Wifi,
-  X,
-  Zap,
-} from "lucide-react";
-import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, wordOfTheDay, type Word, type WordCategory } from "../data/trainingWords";
-import { PRODUCT_FIELD, STUDY_FIELDS } from "../data/studyFields";
-import {
-  TR_FIELD,
-  TR_GRID,
-  TR_ITEM,
-  TR_PILL,
-  TrActions,
-  TrBottomBar,
-  TrFieldTiles,
-  TrHero,
-  TrItemCard,
-  TrLayout,
-  TrMarkBox,
-  TrSection,
-  fieldIcon,
-  initialOf,
-  type TrField,
-} from "./TrainingKit";
-import { loadStreakBest, loadWeak } from "./WordQuizRun";
-import { TRAINING_MATERIALS } from "../data/trainingMaterials";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { BookOpen, ChevronDown, ChevronUp, Search, Shuffle, Sparkles, X } from "lucide-react";
+import { WORDS, WORD_CATEGORIES, WORDS_BY_ID, searchWords, type Word, type WordCategory } from "../data/trainingWords";
+import { FIELD_PRODUCTS, PRODUCT_FIELD, STUDY_FIELDS } from "../data/studyFields";
+import type { ServiceCategory } from "../data/trainingServices";
+import { essentialWords } from "../lib/wordEssentials";
+import { TR_FIELD, TR_ITEM, TR_PILL, TrFieldTiles, TrSection, fieldIcon } from "./TrainingKit";
+import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
 
 /** 商材ごとのワードの数（選ぶ所に出す） */
 const WORD_COUNT_BY_PRODUCT: Record<string, number> = {};
 for (const w of WORDS) for (const p of w.products ?? []) WORD_COUNT_BY_PRODUCT[p] = (WORD_COUNT_BY_PRODUCT[p] ?? 0) + 1;
 
 /**
- * 研修タブ「ワード」：営業でよく出てくる専門用語の辞典。
- * 上に「今日のワード」、ワードの意味あてクイズ、その下に探す・分類・一覧（押すと説明が開く）。
- * 「その他サービス」の関係するワードから来たときは、そのワードを開いて見える所までスクロールする。
+ * 研修タブ「ワード」：営業でよく出てくる専門用語の辞典（利用者の依頼で並びを直した）。
+ * 上にジャンルの札（「すべて」は無い。選んだジャンルは端末に覚える）、その下に「言葉をさがす」と「ワードのクイズ」。
+ * つぎに「◯◯で まず押さえる◯語」（そのジャンルの商材にいちばん多く出てくる言葉。選び方は src/lib/wordEssentials.ts）、
+ * そのあと「◯◯のほかの言葉」を分類ごとに細い線の行で並べる（押すと説明が開く。「もっと見る」「たたむ」）。
+ * さがすときは全部のジャンルから探す。意味あてクイズ・苦手の入口はクイズタブにある。
  */
 
-const WORD_CATEGORY_STYLE: Record<WordCategory, { icon: ComponentType<{ className?: string }>; tile: string }> = {
-  営業: { icon: Handshake, tile: "bg-sim-seg text-sim-ink" },
-  "回線・ネット": { icon: Wifi, tile: "bg-sim-seg text-sim-ink" },
-  "電気・ガス": { icon: Zap, tile: "bg-sim-seg text-sim-ink" },
-  "お金・決済": { icon: CreditCard, tile: "bg-sim-seg text-sim-ink" },
-  "集客・ネット": { icon: Megaphone, tile: "bg-sim-seg text-sim-ink" },
-  飲食店の数字: { icon: UtensilsCrossed, tile: "bg-sim-seg text-sim-ink" },
-  "契約・お店": { icon: FileText, tile: "bg-sim-seg text-sim-ink" },
-  "設備・機器": { icon: AirVent, tile: "bg-sim-seg text-sim-ink" },
-  "保険・不動産": { icon: Building2, tile: "bg-sim-seg text-sim-ink" },
-};
+/** 選んだジャンルの保存場所（端末にユーザーごと） */
+const fieldKey = (uid: string) => `gurupo_word_field_v1:${uid}`;
+function loadField(uid: string): ServiceCategory {
+  try {
+    const v = localStorage.getItem(fieldKey(uid));
+    if (v && (STUDY_FIELDS as string[]).includes(v)) return v as ServiceCategory;
+  } catch {
+    // ignore storage errors
+  }
+  return STUDY_FIELDS[0];
+}
 
-const chip = (on: boolean) =>
-  `inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] transition-none [-webkit-tap-highlight-color:transparent] ${
-    on ? "border-2 border-sim-accent bg-sim-accent-soft font-bold text-sim-ink" : "border border-sim-line bg-sim-bg text-sim-ink active:bg-sim-seg"
-  }`;
+/** その言葉が出てくるジャンル（商材の分野）。商材の付いていない言葉は空 */
+const fieldsOfWord = (w: Word): ServiceCategory[] => [...new Set((w.products ?? []).map((id) => PRODUCT_FIELD[id]).filter(Boolean))];
 
-/** 1つの分類で、最初に見せる数（しぼっていないとき／しぼっているとき） */
+/** 1つの分類で、最初に見せる数（ジャンルの一覧／さがしているとき） */
 const FIRST_SHOW = 12;
 const FIRST_SHOW_NARROWED = 30;
 /** 「もっと見る」1回で増やす数（一度に全部出すと長くなりすぎて重いため） */
@@ -78,47 +45,46 @@ export function TrainingWords({
   focusRequest,
   productRequest,
   onOpenQuiz,
-  onOpenMeaningQuiz,
   tabs,
 }: {
   uid: string;
   focusRequest?: { id: string; n: number } | null;
   /** 勉強の商材から来たとき、その商材のワードにしぼる */
   productRequest?: { id: string; n: number } | null;
-  /** 研修タブの「クイズ」で、ワードのクイズを開く（いまのしぼりこみ＝商材・分類、または苦手） */
-  onOpenQuiz: (range: { product?: string; category?: WordCategory; weak?: boolean }) => void;
-  /** 研修タブの「クイズ」で、意味あてクイズを開く */
-  onOpenMeaningQuiz: () => void;
+  /** 研修タブの「クイズ」で、ワードのクイズを開く（いまのしぼりこみ＝商材、または選んでいるジャンル） */
+  onOpenQuiz: (range: { product?: string; field?: ServiceCategory }) => void;
   /** スマホ横で右の列の上に出す切り替え */
   tabs?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
-  // 分野の札（8分野）。言葉が出てくる商材の分野でしぼる（商材の付いていない言葉は「すべて」だけに出る）
-  const [field, setField] = useState<TrField>("すべて");
-  const [panel, setPanel] = useState<"search" | "category" | null>(null);
-  const [category, setCategory] = useState<WordCategory | null>(null);
+  const [field, setFieldState] = useState<ServiceCategory>(() => loadField(uid));
+  const setField = (f: ServiceCategory) => {
+    setFieldState(f);
+    try {
+      localStorage.setItem(fieldKey(uid), f);
+    } catch {
+      // ignore storage errors
+    }
+  };
+  const [searchOpen, setSearchOpen] = useState(false);
   const [product, setProduct] = useState<string>("");
   const [openId, setOpenId] = useState<string | null>(null);
-  // 分類ごとに、いま何語まで見せているか（なければ最初の数）
-  // しぼりこみ（探す・分類・商材）が変わったら、見せる数は最初にもどす
+  // 分類ごとに、いま何語まで見せているか（なければ最初の数）。しぼりこみが変わったら最初にもどす
   type Shown = Partial<Record<WordCategory, number>>;
-  const [shownState, setShownState] = useState<{ key: string; map: Shown }>({ key: "|||すべて", map: {} });
-  const today = useMemo(() => wordOfTheDay(), []);
+  const [shownState, setShownState] = useState<{ key: string; map: Shown }>({ key: "", map: {} });
 
-  const list = useMemo(
-    () =>
-      searchWords(query).filter(
-        (w) =>
-          (!category || w.category === category) &&
-          (!product || (w.products ?? []).includes(product)) &&
-          (field === "すべて" || (w.products ?? []).some((id) => PRODUCT_FIELD[id] === field))
-      ),
-    [query, category, product, field]
-  );
-  // しぼりこんでいるとき（探す・分類・商材）は全部見せる
-  const narrowed = Boolean(query.trim() || category || product);
+  // さがす・商材でしぼっているときは、全部のジャンルから
+  const searching = query.trim().length > 0;
+  const narrowed = searching || Boolean(product);
+  // まず押さえる言葉（そのジャンルの商材にいちばん多く出てくる言葉）
+  const essentials = useMemo(() => essentialWords(WORDS, FIELD_PRODUCTS[field]), [field]);
+  const list = useMemo(() => {
+    if (narrowed) return searchWords(query).filter((w) => !product || (w.products ?? []).includes(product));
+    const top = new Set(essentials.map((w) => w.id));
+    return WORDS.filter((w) => !top.has(w.id) && (w.products ?? []).some((id) => PRODUCT_FIELD[id] === field));
+  }, [query, product, field, narrowed, essentials]);
   const firstShow = narrowed ? FIRST_SHOW_NARROWED : FIRST_SHOW;
-  const filterKey = `${query.trim()}|${category ?? ""}|${product}|${field}`;
+  const filterKey = `${query.trim()}|${product}|${narrowed ? "" : field}`;
   const shown: Shown = shownState.key === filterKey ? shownState.map : {};
   const setShown = (fn: (prev: Shown) => Shown, key = filterKey) =>
     setShownState((prev) => ({ key, map: fn(prev.key === key ? prev.map : {}) }));
@@ -126,10 +92,6 @@ export function TrainingWords({
     setShown((prev) => ({ ...prev, [c]: undefined }));
     window.setTimeout(() => document.getElementById(`word-cat-${c}`)?.scrollIntoView({ block: "start" }), 30);
   };
-  // クイズは研修タブの「クイズ」で解く。ここでは入口だけ（苦手の数と自己ベストを見せる）
-  const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid]);
-  const best = useMemo(() => loadStreakBest(uid), [uid]);
-  const rangeKey = product ? `p:${product}` : category ? `c:${category}` : "all";
 
   const grouped = useMemo(
     () =>
@@ -139,17 +101,29 @@ export function TrainingWords({
     [list]
   );
 
-  // 外（その他サービス）や関係するワードから開く：絞り込みを外して、その行を開いて見える所へ
+  // 外（その他サービス・クイズ）や関係するワードから開く：その言葉のジャンルに切り替え、その行を開いて見える所へ。
+  // 商材の付いていない言葉はどのジャンルにも出ないので、さがす欄にその言葉を入れて出す
   const rowRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const jumpTo = (id: string) => {
-    setQuery("");
-    setCategory(null);
+    const w = WORDS_BY_ID[id];
+    if (!w) return;
     setProduct("");
-    setField("すべて");
-    const c = WORDS_BY_ID[id]?.category;
-    if (c) {
-      const idx = WORDS.filter((w) => w.category === c).findIndex((w) => w.id === id);
-      setShown((prev) => ({ ...prev, [c]: Math.max(prev[c] ?? FIRST_SHOW, idx + 6) }), "|||すべて");
+    const fs = fieldsOfWord(w);
+    if (fs.length === 0) {
+      setQuery(w.term);
+      setSearchOpen(true);
+    } else {
+      const f = fs.includes(field) ? field : fs[0];
+      setQuery("");
+      if (f !== field) setField(f);
+      const top = essentialWords(WORDS, FIELD_PRODUCTS[f]);
+      if (!top.some((x) => x.id === id)) {
+        const topIds = new Set(top.map((x) => x.id));
+        const idx = WORDS.filter(
+          (x) => x.category === w.category && !topIds.has(x.id) && (x.products ?? []).some((p) => PRODUCT_FIELD[p] === f),
+        ).findIndex((x) => x.id === id);
+        setShown((prev) => ({ ...prev, [w.category]: Math.max(prev[w.category] ?? FIRST_SHOW, idx + 6) }), `||${f}`);
+      }
     }
     setOpenId(id);
     window.setTimeout(() => rowRefs.current[id]?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
@@ -159,59 +133,69 @@ export function TrainingWords({
     if (!focusRequest || focusRequest.n === handled.current) return;
     handled.current = focusRequest.n;
     jumpTo(focusRequest.id);
-  }, [focusRequest]);
+  }, [focusRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   const handledProduct = useRef(0);
   useEffect(() => {
     if (!productRequest || productRequest.n === handledProduct.current) return;
     handledProduct.current = productRequest.n;
     setQuery("");
-    setCategory(null);
     setOpenId(null);
-    setField("すべて");
-    setPanel("search");
+    setSearchOpen(true);
     setProduct(productRequest.id);
+    const f = PRODUCT_FIELD[productRequest.id];
+    if (f) setField(f);
     window.setTimeout(() => document.getElementById("word-list-top")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
-  }, [productRequest]);
+  }, [productRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const quizLabel = product ? "この商材の言葉で挑戦" : category ? `「${category}」で挑戦` : "ワードのクイズ";
+  const toggle = (id: string) => setOpenId(openId === id ? null : id);
+  const productName = product ? TRAINING_MATERIALS_BY_ID[product]?.productName ?? "" : "";
+
   return (
     <div className="tr-scope flex flex-1 flex-col">
-      <TrLayout
-        trlTabs={tabs}
-        hero={
-          <TrHero
-            label={`今日のワード ・ ${today.category}`}
-            title={today.reading}
-            titleSub="読み方"
-            big={today.term}
-            bigSize="word"
-            lines={[today.short]}
-            onClick={() => jumpTo(today.id)}
-            ariaLabel={`今日のワード「${today.term}」をくわしく見る`}
-            stats={[
-              { label: "辞典", value: `約${(Math.round(WORDS.length / 100) * 100).toLocaleString()}`, unit: "語" },
-              { label: "苦手", value: weakCount, unit: "語", onClick: weakCount > 0 ? () => onOpenQuiz({ weak: true }) : undefined, ariaLabel: `苦手のワード ${weakCount}語のクイズ` },
-              { label: "連続正解", value: best[rangeKey] ?? 0, unit: "回" },
-            ]}
-          />
-        }
-        side={
-          <TrActions
-            left={{ icon: Search, label: "探す", onClick: () => setPanel(panel === "search" ? null : "search"), pressed: panel === "search" || Boolean(query.trim() || product) }}
-            center={{ icon: Sparkles, label: quizLabel, onClick: () => onOpenQuiz({ product: product || undefined, category: category ?? undefined }) }}
-            right={{ icon: Layers, label: "分類", onClick: () => setPanel(panel === "category" ? null : "category"), pressed: panel === "category" || category !== null }}
-          />
-        }
-      >
-        {/* 探す：言葉・商材から */}
-        {(panel === "search" || query.trim() || product) && (
+      <div className="mx-auto w-full max-w-[1600px] space-y-5 pt-3 trl:pt-2 md:px-2 lg:pt-4">
+        {tabs && <div className="hidden border-b border-sim-line trl:block">{tabs}</div>}
+        <TrFieldTiles
+          noAll
+          value={field}
+          onChange={(f) => {
+            if (f === "すべて") return;
+            setField(f);
+            setQuery("");
+            setProduct("");
+            setOpenId(null);
+          }}
+        />
+
+        {/* 言葉をさがす（白地に細い線）・ワードのクイズ（ミント） */}
+        <div className="grid grid-cols-2 gap-2.5 md:max-w-[560px]">
+          <button
+            type="button"
+            aria-expanded={searchOpen || narrowed}
+            onClick={() => setSearchOpen((v) => !v)}
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-sim-line bg-sim-bg px-4 text-[15px] text-sim-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-sim-seg"
+          >
+            <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+            言葉をさがす
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenQuiz(product ? { product } : { field })}
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-sim-accent px-4 text-[15px] font-bold text-sim-bg motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          >
+            <Sparkles className="h-5 w-5 shrink-0" aria-hidden="true" />
+            ワードのクイズ
+          </button>
+        </div>
+
+        {/* さがす：言葉（全部のジャンルから）・商材から */}
+        {(searchOpen || narrowed) && (
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             <label className={TR_FIELD}>
               <Search className="h-5 w-5 shrink-0 text-sim-sub" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="ワードを探す（例：転用、kWh、客単価）"
+                placeholder="全部のジャンルから探す（例：転用、kWh、客単価）"
                 className="min-w-0 flex-1 self-stretch bg-transparent py-2 text-ink outline-none placeholder:text-sim-sub"
               />
               {query && (
@@ -252,30 +236,47 @@ export function TrainingWords({
             </label>
           </div>
         )}
-        {/* 分類（言葉の種類） */}
-        {(panel === "category" || category !== null) && (
-          <div className="-mx-3 flex gap-2 overflow-x-auto gurupo-hscroll px-3 pb-1 md:mx-0 md:flex-wrap md:px-0">
-            <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)} className={chip(category === null)}>
-              すべての分類
-            </button>
-            {WORD_CATEGORIES.map((c) => {
-              const Icon = WORD_CATEGORY_STYLE[c].icon;
-              return (
-                <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)} className={chip(category === c)}>
-                  <Icon className="h-4 w-4" />
-                  {c}
-                </button>
-              );
-            })}
-          </div>
+
+        {/* まず押さえる言葉（さがしている間は出さない） */}
+        {!narrowed && essentials.length > 0 && (
+          <TrSection title={`${field}で まず押さえる${essentials.length}語`} sub="このジャンルの商材に、いちばん多く出てくる言葉" icon={fieldIcon(field)}>
+            <ol className="grid grid-cols-1 gap-3 trl:grid-cols-2 md:grid-cols-2 lg:grid-cols-3">
+              {essentials.map((w, i) => {
+                const open = openId === w.id;
+                return (
+                  <li
+                    key={w.id}
+                    ref={(el) => {
+                      rowRefs.current[w.id] = el;
+                    }}
+                    className={`min-w-0 overflow-hidden rounded-[16px] border-2 border-sim-ink bg-sim-bg ${open ? "col-span-full" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggle(w.id)}
+                      aria-expanded={open}
+                      className="flex min-h-[76px] w-full items-start gap-3 px-4 py-3.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-sim-seg/60"
+                    >
+                      <span className="w-7 shrink-0 text-[20px] leading-tight font-bold text-sim-ink tabular-nums">{i + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-[17px] leading-snug font-bold text-sim-ink">{w.term}</span>
+                        <span className="mt-1 block text-[13px] leading-relaxed text-sim-sub">{w.short}</span>
+                      </span>
+                      <ChevronDown className={`mt-1 h-5 w-5 shrink-0 text-sim-sub ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+                    </button>
+                    {open && <WordDetail word={w} onJump={jumpTo} showShort={false} />}
+                  </li>
+                );
+              })}
+            </ol>
+          </TrSection>
         )}
-        <TrFieldTiles value={field} onChange={setField} />
 
         <TrSection
           id="word-list-top"
-          title={field === "すべて" ? "すべての言葉" : `${field}の言葉`}
-          sub={`商材からしぼる ・ 分類ごとに${firstShow}語ずつ ・ ${narrowed || field !== "すべて" ? `${list.length}語` : `全部で ${WORDS.length}語`}`}
-          icon={fieldIcon(field)}
+          title={searching ? "さがした結果" : product ? `${productName}の言葉` : `${field}のほかの言葉`}
+          sub={searching ? `全部のジャンルから ・ ${list.length}語` : `分類ごとに${firstShow}語ずつ ・ ${list.length}語`}
+          icon={narrowed ? Search : undefined}
         >
           {grouped.length === 0 ? (
             <p className={`${TR_ITEM} p-6 text-center text-sm text-sim-sub`}>見つかりませんでした。ひらがなや別の言い方でも探せます。</p>
@@ -285,17 +286,17 @@ export function TrainingWords({
                 const now = Math.min(shown[g.category] ?? firstShow, g.words.length);
                 const rest = g.words.length - now;
                 return (
-                  <section key={g.category} id={`word-cat-${g.category}`} className="scroll-mt-28 space-y-3">
+                  <section key={g.category} id={`word-cat-${g.category}`} className="scroll-mt-28 space-y-1">
                     <p className="px-1 text-[13px] text-sim-sub">
                       <span className="font-semibold text-sim-ink">{g.category}</span> ・ {g.words.length}語
                     </p>
-                    <ul className={TR_GRID}>
+                    <ul className="grid grid-cols-1 gap-x-8 border-t border-sim-line trl:grid-cols-2 md:grid-cols-2">
                       {g.words.slice(0, now).map((w) => (
                         <WordRow
                           key={w.id}
                           word={w}
                           open={openId === w.id}
-                          onToggle={() => setOpenId(openId === w.id ? null : w.id)}
+                          onToggle={() => toggle(w.id)}
                           onJump={jumpTo}
                           refFn={(el) => {
                             rowRefs.current[w.id] = el;
@@ -304,7 +305,7 @@ export function TrainingWords({
                       ))}
                     </ul>
                     {(rest > 0 || now > firstShow) && (
-                      <div className="flex gap-2.5">
+                      <div className="flex gap-2.5 pt-2">
                         {rest > 0 && (
                           <button type="button" onClick={() => setShown((prev) => ({ ...prev, [g.category]: now + MORE_STEP }))} className={TR_PILL}>
                             もっと見る（あと{rest}語）
@@ -325,12 +326,46 @@ export function TrainingWords({
             </div>
           )}
         </TrSection>
-      </TrLayout>
-      <TrBottomBar label="意味あてクイズ" sub="すべてのワードから ・ 4つから選ぶ" action={{ label: "挑戦する", onClick: onOpenMeaningQuiz }} />
+      </div>
     </div>
   );
 }
 
+/** 言葉のくわしい説明（説明・使い方・関係する言葉） */
+function WordDetail({ word, onJump, showShort = true }: { word: Word; onJump: (id: string) => void; showShort?: boolean }) {
+  return (
+    <div className="gurupo-sim-fade space-y-2.5 border-t border-sim-line px-4 py-4">
+      <p className="text-[13px] text-sim-sub">{word.reading}</p>
+      {showShort && <p className="text-[14px] font-semibold leading-relaxed text-sim-ink">{word.short}</p>}
+      <p className="text-[14px] leading-relaxed text-sim-ink">{word.detail}</p>
+      {word.example && (
+        <p className="rounded-[12px] bg-sim-seg p-3 text-[13px] leading-relaxed text-sim-ink">
+          <span className="mr-1.5 text-[12px] font-semibold text-sim-sub">使い方</span>
+          {word.example}
+        </p>
+      )}
+      {word.related && word.related.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] text-sim-sub">関係する：</span>
+          {word.related.map((id) =>
+            WORDS_BY_ID[id] ? (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onJump(id)}
+                className="inline-flex min-h-[44px] items-center rounded-full border border-sim-line bg-sim-bg px-3.5 text-[13px] text-sim-ink transition-none active:bg-sim-seg"
+              >
+                {WORDS_BY_ID[id].term}
+              </button>
+            ) : null
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 一覧の1行（細い線で区切る）：言葉・意味1行・右に開く印。押すと説明が開く */
 function WordRow({
   word,
   open,
@@ -345,46 +380,20 @@ function WordRow({
   refFn: (el: HTMLLIElement | null) => void;
 }) {
   return (
-    <li ref={refFn} className={`min-w-0 ${open ? "col-span-full" : ""}`}>
-      <TrItemCard
-        mark={<TrMarkBox>{initialOf(word.term)}</TrMarkBox>}
-        title={word.term}
-        sub={open ? word.reading : word.short}
-        right={<ChevronDown className={`h-5 w-5 shrink-0 text-sim-sub ${open ? "rotate-180" : ""}`} />}
+    <li ref={refFn} className={`min-w-0 border-b border-sim-line ${open ? "col-span-full" : ""}`}>
+      <button
+        type="button"
         onClick={onToggle}
-        ariaExpanded={open}
-        expanded={
-          open ? (
-            <div className="gurupo-sim-fade space-y-2.5 border-t border-sim-line px-4 py-4">
-              <p className="text-[14px] font-semibold leading-relaxed text-sim-ink">{word.short}</p>
-              <p className="text-[14px] leading-relaxed text-sim-ink">{word.detail}</p>
-              {word.example && (
-                <p className="rounded-[12px] bg-sim-seg p-3 text-[13px] leading-relaxed text-sim-ink">
-                  <span className="mr-1.5 text-[12px] font-semibold text-sim-sub">使い方</span>
-                  {word.example}
-                </p>
-              )}
-              {word.related && word.related.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[12px] text-sim-sub">関係する：</span>
-                  {word.related.map((id) =>
-                    WORDS_BY_ID[id] ? (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onJump(id)}
-                        className="inline-flex min-h-[44px] items-center rounded-full border border-sim-line bg-sim-bg px-3.5 text-[13px] text-sim-ink transition-none active:bg-sim-seg"
-                      >
-                        {WORDS_BY_ID[id].term}
-                      </button>
-                    ) : null
-                  )}
-                </div>
-              )}
-            </div>
-          ) : undefined
-        }
-      />
+        aria-expanded={open}
+        className="flex min-h-[60px] w-full items-center gap-3 px-1 py-2.5 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-sim-seg/60"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-[16px] leading-snug text-sim-ink">{word.term}</span>
+          <span className="mt-0.5 block truncate text-[13px] text-sim-sub">{word.short}</span>
+        </span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-sim-sub ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && <WordDetail word={word} onJump={onJump} />}
     </li>
   );
 }

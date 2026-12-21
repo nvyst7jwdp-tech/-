@@ -328,7 +328,10 @@ export function TrFieldTiles({
   onChange,
   fields = STUDY_FIELDS,
   label = "分野",
+  noAll = false,
 }: {
+  /** 「すべて」の札を出さない（ワード） */
+  noAll?: boolean;
   value: TrField;
   onChange: (f: TrField) => void;
   fields?: readonly ServiceCategory[];
@@ -336,7 +339,7 @@ export function TrFieldTiles({
 }) {
   return (
     <div role="tablist" aria-label={label} className="-mx-3 flex gap-2.5 overflow-x-auto gurupo-hscroll px-3 pt-0.5 pb-1 md:mx-0 md:px-0">
-      {(["すべて", ...fields] as const).map((f) => {
+      {((noAll ? fields : ["すべて", ...fields]) as readonly TrField[]).map((f) => {
         const on = f === value;
         const I: Icon = f === "すべて" ? Layers : GENRE_ICON[f];
         return (
@@ -501,16 +504,37 @@ export function TrBottomBar({
   label,
   sub,
   action,
+  back,
 }: {
   label: ReactNode;
   sub?: ReactNode;
   action?: { label: string; onClick: () => void; disabled?: boolean };
+  /** 左に置く戻るボタン（白地に細い線）。あるときは、名前と説明を2行に重ねて場所をあける */
+  back?: { label: string; onClick: () => void };
 }) {
   return (
     <div className="sticky -bottom-4 z-20 -mx-3 mt-auto -mb-4 border-t border-sim-line bg-sim-bg">
       <div className="mx-auto flex min-h-[64px] max-w-[1600px] items-center gap-3 px-4 py-2 md:px-5" aria-live="polite">
-        <p className="shrink-0 text-[16px] font-bold text-sim-ink">{label}</p>
-        <p className="min-w-0 flex-1 truncate text-[14px] text-sim-sub">{sub}</p>
+        {back && (
+          <button
+            type="button"
+            onClick={back.onClick}
+            className="flex min-h-[44px] shrink-0 items-center rounded-full border border-sim-line bg-sim-bg px-4 text-[15px] font-medium text-sim-ink transition-none active:bg-sim-seg [-webkit-tap-highlight-color:transparent]"
+          >
+            {back.label}
+          </button>
+        )}
+        {back ? (
+          <div className="min-w-0 flex-1 md:flex md:items-center md:gap-3">
+            <p className="truncate text-[13px] font-bold text-sim-ink md:shrink-0 md:text-[16px]">{label}</p>
+            <p className="truncate text-[13px] text-sim-sub md:min-w-0 md:flex-1 md:text-[14px]">{sub}</p>
+          </div>
+        ) : (
+          <>
+            <p className="shrink-0 text-[16px] font-bold text-sim-ink">{label}</p>
+            <p className="min-w-0 flex-1 truncate text-[14px] text-sim-sub">{sub}</p>
+          </>
+        )}
         {action && (
           <button
             type="button"
