@@ -68,7 +68,7 @@ function NodeMark({ n }: { n: NodeState }) {
 /** スマホ縦：上から下へ。左に丸と線、右にレベルの名前と今の様子。行ぜんたいが押せる */
 function RoadList({ nodes, onPick, className }: { nodes: NodeState[]; onPick: (level: number) => void; className: string }) {
   return (
-    <ol className={`-mx-3 px-3 py-2 ${className}`} style={DOT_GRID}>
+    <ol className={className}>
       {nodes.map((n, i) => (
         <li key={n.level} className="relative">
           {i < nodes.length - 1 && (
@@ -99,82 +99,108 @@ function RoadList({ nodes, onPick, className }: { nodes: NodeState[]; onPick: (l
   );
 }
 
-/** 道のまわりの模様：細かい点の格子（色は決まった色の名前から。動かさない） */
-const DOT_GRID: CSSProperties = {
-  backgroundImage: "radial-gradient(color-mix(in srgb, var(--color-sim-sub) 26%, transparent) 1px, transparent 1.4px)",
-  backgroundSize: "20px 20px",
+/**
+ * 半分の輪（利用者が選んだ形）：左下の「START」から弧を登って、右下の「ごちゃまぜ」まで。
+ * 弧の上に丸を11個、真ん中に今のレベルを大きく出す。飾りは細い点線の弧と下の細い線だけ（動かさない）。
+ * 置き場の幅と高さのどちらにも収まる大きさにする（決まった縦横の比のまま）。
+ */
+const ARC = { w: 1000, h: 580, cx: 500, cy: 470, r: 400 };
+const arcPos = (i: number) => {
+  const a = Math.PI + (i * Math.PI) / (MIX_LEVEL - 1);
+  return { x: ARC.cx + ARC.r * Math.cos(a), y: ARC.cy + ARC.r * Math.sin(a) };
+};
+const arcPath = (r: number, upTo = MIX_LEVEL - 1) => {
+  const a = Math.PI + (upTo * Math.PI) / (MIX_LEVEL - 1);
+  return `M ${ARC.cx - r} ${ARC.cy} A ${r} ${r} 0 0 1 ${ARC.cx + r * Math.cos(a)} ${ARC.cy + r * Math.sin(a)}`;
 };
 
-/** 横向きの道：上の段に1〜6（左→右）、下の段に7〜10と「ごちゃまぜ」（右→左）。置き場の高さいっぱいに広げる */
-const WIDE_STEP = 88 / 5;
-const widePos = (i: number) => (i < 6 ? { x: 6 + i * WIDE_STEP, y: 27 } : { x: 94 - (i - 6) * WIDE_STEP, y: 73 });
-
-function RoadWide({
+function RoadArc({
   nodes,
   onPick,
   className,
   shown,
+  clearedCount,
+  note,
+  compact = false,
 }: {
   nodes: NodeState[];
   onPick: (level: number) => void;
   className: string;
-  /** 真ん中に薄く出す、今のレベルの数字 */
+  /** 真ん中に出す、今のレベルの数字 */
   shown: number;
+  clearedCount: number;
+  /** 真ん中の数字の下の1行 */
+  note: string;
+  /** スマホ縦：小さく出すだけ（押すのは下の行）。丸は小さな印にする */
+  compact?: boolean;
 }) {
+  // ミントの弧は、クリアした所まで（つぎのレベルの丸まで）
+  const reach = Math.min(clearedCount, MIX_LEVEL - 1);
+  const pct = (n: number, of: number) => `${(n / of) * 100}%`;
   return (
-    <div className={`relative w-full overflow-hidden rounded-[20px] ${className}`} style={DOT_GRID}>
-      {/* 飾り：上の段と下の段の間に、今のレベルを大きく薄く */}
-      <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-baseline justify-center gap-4 text-sim-ink/[0.07] select-none" aria-hidden="true">
-        <span className="text-[15px] tracking-[0.5em] lg:text-[20px]">LEVEL</span>
-        <span className="text-[84px] leading-none font-light lg:text-[150px]" style={NUM_FONT}>
-          {String(shown).padStart(2, "0")}
-        </span>
-        <span className="text-[15px] tracking-[0.3em] lg:text-[20px]">/ {LEVEL_COUNT}</span>
-      </div>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
-        {nodes.slice(0, -1).map((n, i) => {
-          const a = widePos(i);
-          const b = widePos(i + 1);
+    <div className={`flex w-full items-center justify-center [container-type:size] ${className}`}>
+      <div
+        className="relative [container-type:inline-size]"
+        style={{ width: `min(100cqw, calc(100cqh * ${ARC.w} / ${ARC.h}))`, aspectRatio: `${ARC.w} / ${ARC.h}` }}
+      >
+        <svg viewBox={`0 0 ${ARC.w} ${ARC.h}`} className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
+          {[ARC.r + 52, ARC.r - 56, ARC.r - 108].map((r) => (
+            <path key={r} d={arcPath(r)} fill="none" stroke="var(--color-sim-line)" strokeWidth={1.5} strokeDasharray="2 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          ))}
+          <line x1={ARC.cx - ARC.r - 70} x2={ARC.cx + ARC.r + 70} y1={ARC.cy} y2={ARC.cy} stroke="var(--color-sim-line)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          <path d={arcPath(ARC.r)} fill="none" stroke="var(--color-sim-line)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          {reach > 0 && <path d={arcPath(ARC.r, reach)} fill="none" stroke="var(--color-sim-accent)" strokeWidth={3} vectorEffect="non-scaling-stroke" />}
+        </svg>
+
+        {/* 真ん中：今のレベル */}
+        <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center" style={{ top: pct(ARC.cy - 285, ARC.h) }} aria-hidden="true">
+          <span className="text-[max(12px,1.5cqw)] tracking-[0.4em] text-sim-sub">LEVEL</span>
+          <span className="text-[19cqw] leading-[1.02] font-light text-sim-ink" style={NUM_FONT}>
+            {String(shown).padStart(2, "0")}
+          </span>
+          <span className="mt-[0.4cqw] text-[max(12px,1.7cqw)] text-sim-sub">{note}</span>
+        </div>
+
+        {nodes.map((n, i) => {
+          const p = arcPos(i);
+          const style = { left: pct(p.x, ARC.w), top: pct(p.y, ARC.h) };
+          if (compact) {
+            return (
+              <span
+                key={n.level}
+                className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-semibold ${n.isCurrent ? "h-8 w-8 text-[13px]" : "h-6 w-6 text-[12px]"} ${nodeTone(n)}`}
+                style={{ ...style, ...NUM_FONT }}
+                aria-hidden="true"
+              >
+                {n.done ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /> : n.mix ? <Shuffle className="h-3 w-3" strokeWidth={2} aria-hidden="true" /> : n.isCurrent ? n.level : null}
+              </span>
+            );
+          }
+          const size = n.isCurrent ? "h-[60px] w-[60px] text-[21px] lg:h-[72px] lg:w-[72px] lg:text-[24px]" : "h-[46px] w-[46px] text-[16px] lg:h-[56px] lg:w-[56px] lg:text-[18px]";
           return (
-            <line
-              key={n.level}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              stroke={n.done ? "var(--color-sim-accent)" : "var(--color-sim-line)"}
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
-          );
-        })}
-      </svg>
-      {nodes.map((n, i) => {
-        const p = widePos(i);
-        const size = n.isCurrent ? "h-[72px] w-[72px] text-[24px]" : "h-[56px] w-[56px] text-[18px]";
-        return (
-          <div
-            key={n.level}
-            className="absolute flex w-[8.5rem] -translate-x-1/2 flex-col items-center"
-            style={{ left: `${p.x}%`, top: `${p.y}%`, marginTop: n.isCurrent ? -36 : -28 }}
-          >
             <button
+              key={n.level}
               type="button"
               onClick={() => onPick(n.level)}
               disabled={!n.open}
               aria-label={`${n.name}（${n.note}）`}
               aria-current={n.isCurrent ? "step" : undefined}
-              className={`flex shrink-0 items-center justify-center rounded-full font-semibold transition-none [-webkit-tap-highlight-color:transparent] ${size} ${nodeTone(n)}`}
-              style={NUM_FONT}
+              className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-semibold transition-none [-webkit-tap-highlight-color:transparent] ${size} ${nodeTone(n)}`}
+              style={{ ...style, ...NUM_FONT }}
             >
               <NodeMark n={n} />
             </button>
-            <span className={`mt-2 text-center text-[12px] leading-tight ${n.isCurrent ? "font-bold text-sim-ink" : "text-sim-sub"}`} aria-hidden="true">
-              {n.mix ? "ごちゃまぜ" : n.isCurrent ? "つぎはここ" : n.done ? "クリア" : n.level === LEVEL_COUNT && n.name.includes("総まとめ") ? "総まとめ" : ""}
-            </span>
-          </div>
-        );
-      })}
+          );
+        })}
+
+        {/* 弧の両はしの名前 */}
+        <span className="absolute -translate-x-1/2 text-[12px] tracking-[0.12em] text-sim-sub" style={{ left: pct(ARC.cx - ARC.r, ARC.w), top: pct(ARC.cy + (compact ? 34 : 62), ARC.h) }} aria-hidden="true">
+          START
+        </span>
+        <span className="absolute -translate-x-1/2 whitespace-nowrap text-[12px] text-sim-sub" style={{ left: pct(ARC.cx + ARC.r, ARC.w), top: pct(ARC.cy + (compact ? 34 : 62), ARC.h) }} aria-hidden="true">
+          ごちゃまぜ
+        </span>
+      </div>
     </div>
   );
 }
@@ -211,6 +237,7 @@ export function QuizLevelRoad({
   const targetNote = target === LEVEL_COUNT && summary ? " ・ 総まとめ" : "";
   const bestNow = best[String(target)];
   const nodes = nodeStates(cleared, mixCleared, next, summary, best);
+  const arcNote = `${cleared.length} / ${LEVEL_COUNT} クリア${bestNow !== undefined ? ` ・ ベスト ${bestNow} / ${LEVEL_RUN_SIZE}` : ""}`;
   const stat = (label: string, value: string, unit?: string) => (
     <div className="min-w-0 border-sim-line lg:flex lg:flex-1 lg:items-center lg:justify-between lg:border-b">
       <p className="text-[12px] text-sim-sub lg:text-[14px]">{label}</p>
@@ -291,12 +318,16 @@ export function QuizLevelRoad({
         </div>
 
         <div className="min-w-0">
+          {/* スマホ縦：上に小さな半分の輪、下に押せる行の並び */}
+          <RoadArc nodes={nodes} onPick={onStart} shown={shown} clearedCount={cleared.length} note={arcNote} compact className="h-[210px] trl:hidden md:hidden" />
           <RoadList nodes={nodes} onPick={onStart} className="trl:hidden md:hidden" />
-          <RoadWide
-            shown={shown}
+          <RoadArc
             nodes={nodes}
             onPick={onStart}
-            className="hidden h-[300px] trl:block md:block trp:h-[380px] lg:h-full lg:max-h-[680px] lg:min-h-[420px]"
+            shown={shown}
+            clearedCount={cleared.length}
+            note={arcNote}
+            className="hidden h-[300px] trl:flex md:flex trp:h-[440px] lg:h-full lg:max-h-[720px] lg:min-h-[420px]"
           />
         </div>
       </div>
