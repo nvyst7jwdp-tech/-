@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, HelpCircle, Play, RotateCcw, Sparkles, Star, X } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, HelpCircle, Play, Sparkles, Star, X } from "lucide-react";
 import { QDecor, Q_CARD } from "./QDecor";
+import type { LevelRecord } from "../lib/quizLevels";
 import { STUDY_FIELDS } from "../data/studyFields";
 import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID, type ProductTrainingMaterial } from "../data/trainingMaterials";
 import { buildTrainingLesson, quizzesFor } from "../data/trainingLessons";
 import type { ChapterKind } from "../data/trainingLessonTypes";
-import { useQuizBank } from "../data/quizBank";
+import { hasQuizBank, useQuizBank } from "../data/quizBank";
 import { useTrainingDeck } from "../data/trainingDecks";
 import { SERVICE_BANK_SIZE, hasServiceBank, serviceBankIds, useServiceBank } from "../data/serviceQuizBank";
 import {
   allCorrect,
   cleanProgress,
   isAnsweredId,
-  isQuizPassed,
   loadQuizProgress,
   questionsOfSet,
-  quizSetCount,
   saveQuizProgress,
   SERVICE_QUIZ_PROGRESS_KEY,
   setStatus,
@@ -23,9 +22,22 @@ import {
   type QuizProgress,
   type QuizProgressMap,
 } from "../lib/quizProgress";
-import { loadPassedIds, quizIdsFor, savePassedIds } from "../lib/trainingPassed";
+import { isMaterialPassed, loadPassedIds, materialClearedLevels, quizIdsFor, savePassedIds } from "../lib/trainingPassed";
+import {
+  LEVEL_COUNT,
+  allLevelsCleared,
+  clearedLevels,
+  legacyClearedLevels,
+  loadLevelMap,
+  recordLevelRun,
+  saveLevelMap,
+  serviceLevelKey,
+  type LevelMap,
+} from "../lib/quizLevels";
+import { LevelQuizView } from "./QuizLevels";
+import { FIELD_PRODUCTS } from "../data/studyFields";
 import { QuizPanel, type QuizState } from "./TrainingPractice";
-import { QuizSetsPanel, useQuizSets, type ChapterLink } from "./TrainingQuizSets";
+import { useQuizSets, type ChapterLink } from "./TrainingQuizSets";
 import { BrandIcon } from "./BrandIcon";
 import { materialDomain } from "../data/brandIcons";
 import { DoneStamp, GENRE_ICON } from "./TrainingFun";
@@ -48,12 +60,10 @@ import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import {
   TR_GRID,
   TR_ITEM,
-  TrBottomBar,
   TrDone,
   TrFieldTiles,
   TrHero,
   TrItemCard,
-  TrLayout,
   TrMark,
   TrMarkBox,
   TrSection,
@@ -72,7 +82,7 @@ import {
 export type QuizTarget =
   | { kind: "product"; id: string }
   | { kind: "service"; serviceKind: "topic" | "item"; id: string }
-  | { kind: "words"; product?: string; category?: WordCategory; weak?: boolean }
+  | { kind: "words"; product?: string; category?: WordCategory; field?: ServiceCategory; weak?: boolean }
   /** 意味あてクイズ（クイズの一覧の「ワードのクイズ」の所へ） */
   | { kind: "meaning" };
 export type QuizRequest = QuizTarget & { n: number };
@@ -127,8 +137,29 @@ export function TrainingQuiz({
   const [progressMap, setProgressMap] = useState<QuizProgressMap>(() => loadQuizProgress(uid));
   const [passedServices, setPassedServices] = useState<string[]>(() => loadPassedServices(uid));
   // その他サービスの問題集（90問）の進み具合（勉強の商材とは別の保存場所）
-  const [svcProgressMap, setSvcProgressMap] = useState<QuizProgressMap>(() => loadQuizProgress(uid, SERVICE_QUIZ_PROGRESS_KEY));
+  const [svcProgressMap] = useState<QuizProgressMap>(() => loadQuizProgress(uid, SERVICE_QUIZ_PROGRESS_KEY));
   const [wordTick, setWordTick] = useState(0);
+  // レベルの記録（新しい保存場所。今までの進み具合は読むだけ）
+  const [levelMap, setLevelMap] = useState<LevelMap>(() => loadLevelMap(uid));
+  // 「すべて」の下の小さな行で開くもの（ワードのクイズの範囲・意味あてクイズ）
+  const [wordPanel, setWordPanel] = useState<"range" | "meaning" | null>(null);
+
+  /** その他サービスでクリアしたレベル（新しい記録＋今までのセットからの引きつぎ。「済」は全部クリア） */
+  const serviceCleared = (id: string) =>
+    clearedLevels(levelMap[serviceLevelKey(id)], legacyClearedLevels(svcProgressMap[id], serviceBankIds(id)), passedServices.includes(id));
+
+  /** レベル1回の結果を残す。レベル1〜10が全部そろったら「済」（今までと同じ「済」の記録にも足す） */
+  const recordLevel = (key: string, level: number, right: number, total: number, before: number[], onAll: () => void) => {
+    const next = recordLevelRun(levelMap[key], level, right, total);
+    const map = { ...levelMap, [key]: next };
+    setLevelMap(map);
+    saveLevelMap(uid, map);
+    const after = Array.from(new Set([...before, ...next.cleared]));
+    if (!allLevelsCleared(before) && allLevelsCleared(after)) {
+      onAll();
+      notify(`レベル${LEVEL_COUNT}までクリア！「済」が付きました`);
+    }
+  };
 
   const markProductPassed = (productId: string) =>
     setPassedIds((prev) => {
@@ -149,18 +180,6 @@ export function TrainingQuiz({
     const after = cleanProgress(next, qs);
     // 全問が正解済みになったら「済」（記録は今までと同じ）
     if (usesQuizSets(qs.length) && allCorrect(after, qs)) markProductPassed(productId);
-    notifySets(qs, before, after, next);
-  };
-
-  // その他サービスの90問：保存と「済」（全問正解で、今までと同じ「済」の記録に足す）
-  const saveServiceProgress = (id: string, next: QuizProgress) => {
-    const map = { ...svcProgressMap, [id]: next };
-    setSvcProgressMap(map);
-    saveQuizProgress(uid, map, SERVICE_QUIZ_PROGRESS_KEY);
-    const qs = serviceBankIds(id);
-    const before = cleanProgress(svcProgressMap[id], qs);
-    const after = cleanProgress(next, qs);
-    if (allCorrect(after, qs)) markServicePassed(id);
     notifySets(qs, before, after, next);
   };
 
@@ -188,7 +207,8 @@ export function TrainingQuiz({
       return next;
     });
 
-  const isPassedMaterial = (m: ProductTrainingMaterial) => isQuizPassed(passedIds, m.productId, quizIdsFor(m), progressMap[m.productId]);
+  const isPassedMaterial = (m: ProductTrainingMaterial) => isMaterialPassed(m, passedIds, progressMap[m.productId], levelMap[m.productId]);
+  const productCleared = (m: ProductTrainingMaterial) => materialClearedLevels(m, passedIds, progressMap[m.productId], levelMap[m.productId]);
   const weakCount = useMemo(() => loadWeak(uid).filter((id) => WORDS_BY_ID[id]).length, [uid, wordTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mixLen, setMixLen] = useState<MixLen>(() => loadMixLen(uid));
   const pickMixLen = (n: MixLen) => {
@@ -197,20 +217,26 @@ export function TrainingQuiz({
   };
   const mixBest = useMemo(() => loadMixBest(uid, mixLen), [uid, mixLen, mixOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startWords = (range: { product?: string; category?: WordCategory; weak?: boolean }) => {
+  const startWords = (range: { product?: string; category?: WordCategory; field?: ServiceCategory; weak?: boolean }) => {
     if (range.weak) {
       const pool = loadWeak(uid).map((id) => WORDS_BY_ID[id]).filter((w): w is Word => Boolean(w));
       if (pool.length > 0) setWordRun({ pool, key: "weak", label: "苦手のワード", weak: true });
       return;
     }
+    // ワードの画面で選んだジャンル：そのジャンルの商材に出てくる言葉
+    const inField = range.field && !range.product ? new Set(FIELD_PRODUCTS[range.field]) : null;
     const pool = WORDS.filter(
-      (w) => (!range.category || w.category === range.category) && (!range.product || (w.products ?? []).includes(range.product)),
+      (w) =>
+        (!range.category || w.category === range.category) &&
+        (!range.product || (w.products ?? []).includes(range.product)) &&
+        (!inField || (w.products ?? []).some((id) => inField.has(id))),
     );
     const name = range.product ? TRAINING_MATERIALS_BY_ID[range.product]?.productName ?? "" : "";
+    const usePool = pool.length >= 4;
     setWordRun({
-      pool: pool.length >= 4 ? pool : WORDS,
-      key: range.product ? `p:${range.product}` : range.category ? `c:${range.category}` : "all",
-      label: range.product ? name : range.category ? range.category : "すべてのワード",
+      pool: usePool ? pool : WORDS,
+      key: !usePool ? "all" : range.product ? `p:${range.product}` : inField && range.field ? `f:${range.field}` : range.category ? `c:${range.category}` : "all",
+      label: !usePool ? "すべてのワード" : range.product ? name : inField && range.field ? `${range.field}の言葉` : range.category ? range.category : "すべてのワード",
     });
   };
 
@@ -224,6 +250,8 @@ export function TrainingQuiz({
       setOpenProduct(null);
       setOpenService(null);
       setWordRun(null);
+      setField("すべて");
+      setWordPanel("meaning");
       window.setTimeout(() => document.getElementById("tr-meaning-quiz")?.scrollIntoView({ block: "center" }), 80);
       return;
     }
@@ -282,6 +310,25 @@ export function TrainingQuiz({
     );
   }
 
+  if (openProduct && TRAINING_MATERIALS_BY_ID[openProduct] && hasQuizBank(openProduct)) {
+    const m = TRAINING_MATERIALS_BY_ID[openProduct];
+    const cleared = productCleared(m);
+    return (
+      <div id="quiz-top" className="tr-scope tr-view-in flex flex-1 scroll-mt-28 flex-col">
+        <ProductLevelView
+          key={m.productId}
+          material={m}
+          cleared={cleared}
+          record={levelMap[m.productId]}
+          onRecord={(level, right, total) => recordLevel(m.productId, level, right, total, cleared, () => markProductPassed(m.productId))}
+          onBack={() => setOpenProduct(null)}
+          onOpenStudy={() => onOpenStudy(m.productId)}
+        />
+        <Toast message={toast} />
+      </div>
+    );
+  }
+
   if (openProduct && TRAINING_MATERIALS_BY_ID[openProduct]) {
     const m = TRAINING_MATERIALS_BY_ID[openProduct];
     return (
@@ -306,6 +353,26 @@ export function TrainingQuiz({
     const topic = openService.kind === "topic" ? SERVICE_TOPICS_BY_ID[openService.id] : undefined;
     const item = openService.kind === "item" ? SERVICE_ITEMS_BY_ID[openService.id] : undefined;
     const quizzes = topic ? SERVICE_DEEP[topic.id]?.quizzes ?? [] : item?.quizzes ?? [];
+    if ((topic || item) && hasServiceBank((topic?.id ?? item?.id) as string)) {
+      const id = (topic?.id ?? item?.id) as string;
+      const cleared = serviceCleared(id);
+      return (
+        <div id="quiz-top" className="tr-scope tr-view-in flex flex-1 scroll-mt-28 flex-col">
+          <ServiceLevelView
+            key={id}
+            id={id}
+            name={(item?.name ?? topic?.title) as string}
+            fieldName={item ? item.category : topic ? `まず基礎 ・ ${topic.category}` : ""}
+            cleared={cleared}
+            record={levelMap[serviceLevelKey(id)]}
+            onRecord={(level, right, total) => recordLevel(serviceLevelKey(id), level, right, total, cleared, () => markServicePassed(id))}
+            onBack={() => setOpenService(null)}
+            onReadAgain={() => onOpenService(openService.kind, id)}
+          />
+          <Toast message={toast} />
+        </div>
+      );
+    }
     if ((topic || item) && quizzes.length > 0) {
       const id = (topic?.id ?? item?.id) as string;
       return (
@@ -322,20 +389,14 @@ export function TrainingQuiz({
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-sub">{item ? `${item.category} ・ ${item.group}` : topic ? `まず基礎 ・ ${topic.category}` : ""}</p>
                 <h2 className="text-xl leading-snug font-bold text-ink md:text-2xl">{item?.name ?? topic?.title}</h2>
-                <p className="mt-0.5 text-[13px] text-sub">
-                  {hasServiceBank(id) ? `${SERVICE_BANK_SIZE}問（10問ずつ）` : `${quizzes.length}問`}・全問正解で「済」
-                </p>
+                <p className="mt-0.5 text-[13px] text-sub">{quizzes.length}問・全問正解で「済」</p>
               </div>
               {passedServices.includes(id) && <DoneStamp size={48} />}
             </div>
             <ReadAgain onClick={() => onOpenService(openService.kind, id)} />
           </header>
           <section className="rounded-[22px] bg-surface px-5 py-6 shadow-card sm:px-8 md:px-11 md:py-8">
-            {hasServiceBank(id) ? (
-              <ServiceBankQuiz key={id} id={id} progress={svcProgressMap[id]} onSave={(next) => saveServiceProgress(id, next)} />
-            ) : (
-              <ServiceQuizBox key={id} quizzes={quizzes} passed={passedServices.includes(id)} onPassed={() => markServicePassed(id)} />
-            )}
+            <ServiceQuizBox key={id} quizzes={quizzes} passed={passedServices.includes(id)} onPassed={() => markServicePassed(id)} />
             <Toast message={toast} />
           </section>
         </div>
@@ -365,7 +426,6 @@ export function TrainingQuiz({
   }
 
   const share = mixShares(mixLen);
-  const fields = field === "すべて" ? STUDY_FIELDS : [field];
   const startButton = (
     <div className="text-center">
       <button
@@ -381,58 +441,80 @@ export function TrainingQuiz({
     </div>
   );
 
+  const smallRow = "flex min-h-[52px] w-full items-center gap-3 px-4 text-left transition-none [-webkit-tap-highlight-color:transparent] active:bg-sim-seg/60 disabled:opacity-50";
   return (
     <div id="quiz-top" className="tr-scope flex flex-1 scroll-mt-28 flex-col">
-      <TrLayout
-        trlTabs={tabs}
-        hero={
-          <TrHero
-            label="クイズ"
-            title="ごちゃまぜ"
-            titleSub="なんでもクイズ"
-            big={mixLen}
-            unit="問"
-            lines={["勉強・その他サービス・ワードからまぜて出します。"]}
-            wideLines={["まちがえた問題は結果で見直せます。"]}
-            extra={
-              <div className="mt-3 flex justify-center">
-                <LenPicker value={mixLen} onPick={pickMixLen} />
-              </div>
-            }
-            stats={[
-              { label: "勉強", value: share.product, unit: "問" },
-              { label: "その他サービス", value: share.service, unit: "問" },
-              { label: "ワード", value: share.word, unit: "問" },
-            ]}
-          />
-        }
-        side={startButton}
-      >
+      <div className="mx-auto w-full max-w-[1600px] space-y-5 pt-3 trl:pt-2 md:px-2 lg:pt-4">
+        {tabs && <div className="hidden border-b border-sim-line trl:block">{tabs}</div>}
         <TrFieldTiles value={field} onChange={setField} />
-        <div key={field} className="gurupo-drop-reveal space-y-7 pb-6">
-          {fields.map((f) => (
+        {field === "すべて" ? (
+          /* 「すべて」は、ごちゃまぜなんでもクイズと「はじめる」だけ（商材の一覧は出さない。iPad・PC は中央に） */
+          <div key="all" className="gurupo-drop-reveal mx-auto w-full max-w-[520px] space-y-5 pb-6">
+            <TrHero
+              label="クイズ"
+              title="ごちゃまぜ"
+              titleSub="なんでもクイズ"
+              big={mixLen}
+              unit="問"
+              lines={["勉強・その他サービス・ワードからまぜて出します。"]}
+              extra={
+                <div className="mt-3 flex justify-center">
+                  <LenPicker value={mixLen} onPick={pickMixLen} />
+                </div>
+              }
+              stats={[
+                { label: "勉強", value: share.product, unit: "問" },
+                { label: "その他サービス", value: share.service, unit: "問" },
+                { label: "ワード", value: share.word, unit: "問" },
+              ]}
+            />
+            {startButton}
+            <ul className="divide-y divide-sim-line overflow-hidden rounded-[18px] border border-sim-line bg-sim-bg">
+              <li>
+                <button type="button" aria-expanded={wordPanel === "range"} onClick={() => setWordPanel(wordPanel === "range" ? null : "range")} className={smallRow}>
+                  <span className="min-w-0 flex-1 text-[15px] text-sim-ink">ワードのクイズ</span>
+                  <span className="shrink-0 text-[13px] text-sim-sub">範囲を選ぶ</span>
+                  <ChevronRight className={`h-5 w-5 shrink-0 text-sim-sub ${wordPanel === "range" ? "rotate-90" : ""}`} aria-hidden="true" />
+                </button>
+              </li>
+              <li>
+                <button type="button" aria-expanded={wordPanel === "meaning"} onClick={() => setWordPanel(wordPanel === "meaning" ? null : "meaning")} className={smallRow}>
+                  <span className="min-w-0 flex-1 text-[15px] text-sim-ink">意味あてクイズ</span>
+                  <span className="shrink-0 text-[13px] text-sim-sub">4つから選ぶ</span>
+                  <ChevronRight className={`h-5 w-5 shrink-0 text-sim-sub ${wordPanel === "meaning" ? "rotate-90" : ""}`} aria-hidden="true" />
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => startWords({ weak: true })} disabled={weakCount === 0} className={smallRow}>
+                  <span className="min-w-0 flex-1 text-[15px] text-sim-ink">苦手</span>
+                  <span className="shrink-0 text-[13px] text-sim-sub tabular-nums">{weakCount}語</span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-sim-sub" aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
+            {wordPanel === "range" && <WordsSection uid={uid} tick={wordTick} onStart={startWords} />}
+            {wordPanel === "meaning" && (
+              <div id="tr-meaning-quiz" className="scroll-mt-28">
+                <WordQuiz />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div key={field} className="gurupo-drop-reveal space-y-7 pb-6">
             <FieldQuizzes
-              key={f}
               uid={uid}
-              field={f}
+              field={field}
               passedOf={isPassedMaterial}
-              progressMap={progressMap}
+              clearedOf={productCleared}
               passedServices={passedServices}
-              svcProgress={svcProgressMap}
+              serviceCleared={serviceCleared}
               onOpenProduct={setOpenProduct}
               onOpenService={(kind, id) => setOpenService({ kind, id })}
             />
-          ))}
-          <TrSection title="ワードのクイズ" sub="問題数を決めず、好きなときに終わる" icon={Sparkles}>
-            <WordsSection uid={uid} weakCount={weakCount} tick={wordTick} onStart={startWords} />
-          </TrSection>
-        </div>
-      </TrLayout>
-      <TrBottomBar
-        label="苦手"
-        sub={weakCount > 0 ? `${weakCount}語 ・ まちがえた言葉だけで出題します` : "0語 ・ まちがえた言葉がここに入ります"}
-        action={{ label: "見る", onClick: () => startWords({ weak: true }), disabled: weakCount === 0 }}
-      />
+          </div>
+        )}
+      </div>
+      <Toast message={toast} />
     </div>
   );
 }
@@ -453,31 +535,24 @@ function ReadAgain({ onClick }: { onClick: () => void }) {
 
 /* ───────── 分野ごとのクイズの一覧（勉強の商材・その他サービス） ───────── */
 
-/** 10問ずつのセットの進み具合（全問正解したセットの数） */
-function setsOf(ids: { id: string }[], progress: QuizProgress | undefined) {
-  const p = cleanProgress(progress, ids);
-  const count = quizSetCount(ids.length);
-  let done = 0;
-  for (let k = 1; k <= count; k += 1) if (setStatus(p, questionsOfSet(ids, k)) === "done") done += 1;
-  return { done, count };
-}
-
 function FieldQuizzes({
   uid,
   field,
   passedOf,
-  progressMap,
+  clearedOf,
   passedServices,
-  svcProgress,
+  serviceCleared,
   onOpenProduct,
   onOpenService,
 }: {
   uid: string;
   field: ServiceCategory;
   passedOf: (m: ProductTrainingMaterial) => boolean;
-  progressMap: QuizProgressMap;
+  /** 勉強の商材でクリアしたレベル */
+  clearedOf: (m: ProductTrainingMaterial) => number[];
   passedServices: string[];
-  svcProgress: QuizProgressMap;
+  /** その他サービスでクリアしたレベル */
+  serviceCleared: (id: string) => number[];
   onOpenProduct: (id: string) => void;
   onOpenService: (kind: "topic" | "item", id: string) => void;
 }) {
@@ -487,12 +562,12 @@ function FieldQuizzes({
   if (materials.length + topics.length + items.length === 0) return null;
   const genreLen = loadMixLen(uid, "genre");
 
-  const setsRow = (ids: { id: string }[], progress: QuizProgress | undefined, passed: boolean) => {
-    if (!usesQuizSets(ids.length)) return { sub: `${ids.length}問`, progress: { pct: passed ? 100 : 0, label: passed ? "全問正解" : "まだ" } };
-    const st = setsOf(ids, progress);
-    const done = passed ? st.count : st.done;
-    return { sub: `${ids.length}問 ・ 10問ずつ${st.count}セット`, progress: { pct: (done / st.count) * 100, label: `${done}/${st.count} セット` } };
-  };
+  // 右の数字は「◯ / 10 レベル」（クリアしたレベルの数）
+  const levelRow = (count: number, cleared: number[]) => ({
+    sub: `${count}問 ・ 1回10問`,
+    progress: { pct: (cleared.length / LEVEL_COUNT) * 100, label: `${cleared.length} / ${LEVEL_COUNT} レベル` },
+  });
+  const plainRow = (count: number, passed: boolean) => ({ sub: `${count}問`, progress: { pct: passed ? 100 : 0, label: passed ? "全問正解" : "まだ" } });
 
   return (
     <TrSection
@@ -525,7 +600,8 @@ function FieldQuizzes({
               </li>
             );
           }
-          const row = setsRow(quizIdsFor(m), progressMap[m.productId], passed);
+          const count = quizIdsFor(m).length;
+          const row = hasQuizBank(m.productId) ? levelRow(count, clearedOf(m)) : plainRow(count, passed);
           return (
             <li key={m.productId} className="min-w-0">
               <TrItemCard
@@ -544,9 +620,7 @@ function FieldQuizzes({
         )}
         {topics.map((t) => {
           const passed = passedServices.includes(t.id);
-          const row = hasServiceBank(t.id)
-            ? setsRow(serviceBankIds(t.id), svcProgress[t.id], passed)
-            : { sub: `${SERVICE_DEEP[t.id]?.quizzes.length ?? 0}問`, progress: { pct: passed ? 100 : 0, label: passed ? "全問正解" : "まだ" } };
+          const row = hasServiceBank(t.id) ? levelRow(SERVICE_BANK_SIZE, serviceCleared(t.id)) : plainRow(SERVICE_DEEP[t.id]?.quizzes.length ?? 0, passed);
           return (
             <li key={t.id} className="min-w-0">
               <TrItemCard
@@ -566,9 +640,7 @@ function FieldQuizzes({
         })}
         {items.map((x) => {
           const passed = passedServices.includes(x.id);
-          const row = hasServiceBank(x.id)
-            ? setsRow(serviceBankIds(x.id), svcProgress[x.id], passed)
-            : { sub: `${x.quizzes.length}問`, progress: { pct: passed ? 100 : 0, label: passed ? "全問正解" : "まだ" } };
+          const row = hasServiceBank(x.id) ? levelRow(SERVICE_BANK_SIZE, serviceCleared(x.id)) : plainRow(x.quizzes.length, passed);
           return (
             <li key={x.id} className="min-w-0">
               <TrItemCard
@@ -801,26 +873,29 @@ function ProductQuizView({
 
 /* ───────── その他サービス ───────── */
 
-/** その他サービスの90問（10問ずつのセット）。問題集は開いたときに読み込む */
-function ServiceBankQuiz({ id, progress, onSave }: { id: string; progress: QuizProgress | undefined; onSave: (next: QuizProgress) => void }) {
+type LevelViewProps = {
+  cleared: number[];
+  record: LevelRecord | undefined;
+  onRecord: (level: number, right: number, total: number) => void;
+  onBack: () => void;
+};
+
+/** 勉強の商材のレベルのクイズ。問題集は開いたときに読み込む（読めなかったときは問題なしで道だけ出す） */
+function ProductLevelView({ material, onOpenStudy, ...rest }: LevelViewProps & { material: ProductTrainingMaterial; onOpenStudy: () => void }) {
+  const bank = useQuizBank(material.productId);
+  return <LevelQuizView name={material.productName} fieldName={material.genre} questions={bank === undefined ? [] : bank} onReadAgain={onOpenStudy} {...rest} />;
+}
+
+/** その他サービス（まず基礎・サービス1つずつ）のレベルのクイズ */
+function ServiceLevelView({
+  id,
+  name,
+  fieldName,
+  onReadAgain,
+  ...rest
+}: LevelViewProps & { id: string; name: string; fieldName: string; onReadAgain: () => void }) {
   const bank = useServiceBank(id);
-  const questions = useMemo(() => bank ?? [], [bank]);
-  const quizSets = useQuizSets(questions, { progress, save: onSave });
-  if (bank === null) {
-    return (
-      <p role="status" className="py-6 text-center text-sm text-sub">
-        クイズを読み込んでいます
-      </p>
-    );
-  }
-  if (questions.length === 0) {
-    return (
-      <p role="status" className="py-6 text-center text-sm text-sub">
-        クイズを読み込めませんでした。通信のよい所でもう一度開いてください。
-      </p>
-    );
-  }
-  return <QuizSetsPanel quizSets={quizSets} chapterByKind={() => undefined} onGoChapter={() => undefined} />;
+  return <LevelQuizView name={name} fieldName={fieldName} questions={bank === undefined ? [] : bank} onReadAgain={onReadAgain} {...rest} />;
 }
 
 /** 一覧に出す「◯問・正解 x/90」 */
@@ -828,12 +903,10 @@ function ServiceBankQuiz({ id, progress, onSave }: { id: string; progress: QuizP
 
 function WordsSection({
   uid,
-  weakCount,
   tick,
   onStart,
 }: {
   uid: string;
-  weakCount: number;
   tick: number;
   onStart: (range: { product?: string; category?: WordCategory; weak?: boolean }) => void;
 }) {
@@ -845,7 +918,7 @@ function WordsSection({
   const label = product ? TRAINING_MATERIALS_BY_ID[product]?.productName ?? "" : category ? category : "すべてのワード";
   const wordCount = (id: string) => WORDS.filter((w) => (w.products ?? []).includes(id)).length;
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <>
       <section className={`${TR_ITEM} p-4 md:p-5`}>
         <p className="text-[13px] leading-relaxed text-sim-sub">
           {label}（{pool.length}語から）ランダムに出します。正解すると次の問題へ進み、好きなだけ続けられます
@@ -891,7 +964,7 @@ function WordsSection({
             </button>
           )}
         </label>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3">
           <button
             type="button"
             onClick={() => onStart({ product: product || undefined, category: category ?? undefined })}
@@ -901,20 +974,8 @@ function WordsSection({
             <Play className="h-4 w-4" />
             挑戦する
           </button>
-          <button
-            type="button"
-            onClick={() => onStart({ weak: true })}
-            disabled={weakCount === 0}
-            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-full border border-sim-line bg-sim-bg px-4 text-[15px] text-sim-ink disabled:opacity-50"
-          >
-            <RotateCcw className="h-4 w-4" />
-            苦手のワード（{weakCount}語）
-          </button>
         </div>
       </section>
-      <div id="tr-meaning-quiz" className="scroll-mt-28">
-        <WordQuiz />
-      </div>
-    </div>
+    </>
   );
 }

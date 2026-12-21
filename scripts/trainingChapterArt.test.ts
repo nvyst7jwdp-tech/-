@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import {
   CHAPTER_ART_EXT,
   CHAPTER_ART_FILES,
+  CHAPTER_ART_LATER,
   CHAPTER_ART_READY,
   chapterArtOf,
   chapterArtSrc,
@@ -43,16 +44,18 @@ ok(art("flow", "申込〜開始") === "04-moshikomi" && art("sales_flow", "商�
 ok(art("store_flow", "注文〜売上") === "03-shikumi", "お店での動きは、言葉で決まらなければ「しくみ」");
 ok(art("bundle_discount", "オプション・機器") === "08-option", "オプション・機器");
 // どれにも当たらない章は絵なし（生成りの面と分野のアイコン）
-ok(art("fit_and_pitch", "向いているお店") === null, "当てはまらない章は絵なし");
-ok(art("sales_talk", "場面ごとの一言") === null, "場面ごとの一言は絵なし");
-ok(art("fit_and_pitch", "向いているお店", "切り替えに向いているお店・申込の条件") === null, "向いているお店は、名前の文の中の言葉で絵を決めない");
+ok(art("fit_and_pitch", "向いているお店") === "16-muiteiru", "向いているお店は、あとから届く絵の場所");
+ok(art("sales_talk", "場面ごとの一言") === "17-hitokoto", "場面ごとの一言は、あとから届く絵の場所");
+ok(art("fit_and_pitch", "向いているお店", "切り替えに向いているお店・申込の条件") === "16-muiteiru", "向いているお店は、名前の文の中の言葉で絵を決めない");
+ok(art("fit_and_pitch", "向いている人") === null, "当てはまらない章は絵なし");
+ok(CHAPTER_ART_LATER.length === 2 && CHAPTER_ART_LATER.every((f) => !(CHAPTER_ART_FILES as readonly string[]).includes(f)), "あとから届く絵は2枚で、15枚と名前が重ならない");
 
 // 資料型の全部の章：絵は15枚のどれか、または絵なし。種類で決まる章は商材がちがっても同じ絵
 const byKind = new Map<string, Set<string | null>>();
 for (const d of ALL_TRAINING_DECKS) {
   for (const c of d.chapters) {
     const a = chapterArtOf(c);
-    ok(a === null || (CHAPTER_ART_FILES as readonly string[]).includes(a), `${d.productId} ${c.id}：15枚のどれか`);
+    ok(a === null || ([...CHAPTER_ART_FILES, ...CHAPTER_ART_LATER] as readonly string[]).includes(a), `${d.productId} ${c.id}：15枚かあとから届く2枚のどれか`);
     if (!byKind.has(c.kind)) byKind.set(c.kind, new Set());
     byKind.get(c.kind)?.add(a);
   }

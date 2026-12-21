@@ -40,7 +40,8 @@ import { SERVICE_DEEP, searchLinksFor, type ServiceDeep, type ServiceQuiz } from
 import { WORDS_BY_ID } from "../data/trainingWords";
 import { SERVICE_ITEMS, SERVICE_ITEMS_BY_ID, type ServiceItem } from "../data/trainingServiceItems";
 import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID } from "../data/trainingMaterials";
-import { SERVICE_QUIZ_PROGRESS_KEY, cleanProgress, correctCountOf, isQuizPassed, loadQuizProgress, type QuizProgressMap } from "../lib/quizProgress";
+import { SERVICE_QUIZ_PROGRESS_KEY, isQuizPassed, loadQuizProgress, type QuizProgressMap } from "../lib/quizProgress";
+import { LEVEL_COUNT, clearedLevels, legacyClearedLevels, loadLevelMap, serviceLevelKey, type LevelMap } from "../lib/quizLevels";
 import { loadPassedIds, quizIdsFor } from "../lib/trainingPassed";
 import { SERVICE_ITEM_DOMAINS } from "../data/brandIcons";
 import { BrandIcon } from "./BrandIcon";
@@ -122,6 +123,7 @@ export function TrainingServices({
   const [searchOpen, setSearchOpen] = useState(false);
   // 90問のクイズの進み具合（読むだけ。クイズタブで付く）
   const svcProgress = useMemo(() => loadQuizProgress(uid, SERVICE_QUIZ_PROGRESS_KEY), [uid]);
+  const svcLevels = useMemo(() => loadLevelMap(uid), [uid]);
   const [opened, setOpened] = useState<OpenRef | null>(null);
   const [viewDir, setViewDir] = useState<"in" | "back" | null>(null);
   // 「済」はクイズタブで付く。ここでは読むだけ
@@ -219,7 +221,7 @@ export function TrainingServices({
   const basicsPool = category === "すべて" ? SERVICE_TOPICS : SERVICE_TOPICS.filter((t) => t.category === category);
   const nextBasic = basicsPool.find((t) => !passed.includes(t.id)) ?? basicsPool[0];
   const searching = q.length > 0;
-  const listProps = { passed, progress: svcProgress, onOpenTopic: (id: string) => open({ kind: "topic", id }), onOpenItem: (id: string) => open({ kind: "item", id }) };
+  const listProps = { passed, progress: svcProgress, levels: svcLevels, onOpenTopic: (id: string) => open({ kind: "topic", id }), onOpenItem: (id: string) => open({ kind: "item", id }) };
 
   return (
     <div key="list" className={`tr-scope flex flex-1 flex-col ${viewDir === "back" ? "tr-view-back" : ""}`}>
@@ -311,21 +313,22 @@ export function TrainingServices({
 type ListProps = {
   passed: string[];
   progress: QuizProgressMap;
+  levels: LevelMap;
   onOpenTopic: (id: string) => void;
   onOpenItem: (id: string) => void;
 };
 
-/** クイズの進み具合（90問の問題集があれば正解した数、なければ「済」かどうか） */
-function quizProgressOf(id: string, fallback: number, passed: boolean, progress: QuizProgressMap) {
+/** クイズの進み具合（90問の問題集があればクリアしたレベルの数、なければ「済」かどうか） */
+function quizProgressOf(id: string, fallback: number, passed: boolean, progress: QuizProgressMap, levels: LevelMap) {
   if (hasServiceBank(id)) {
-    const ids = serviceBankIds(id);
-    const ok = passed ? ids.length : correctCountOf(cleanProgress(progress[id], ids), ids);
-    return { pct: (ok / ids.length) * 100, label: `クイズ ${ok}/${ids.length}` };
+    // 問題集のある項目は、クリアしたレベルの数（今までのセットからの引きつぎも合わせる。「済」は全部クリア）
+    const n = clearedLevels(levels[serviceLevelKey(id)], legacyClearedLevels(progress[id], serviceBankIds(id)), passed).length;
+    return { pct: (n / LEVEL_COUNT) * 100, label: `${n} / ${LEVEL_COUNT} レベル` };
   }
   return { pct: passed ? 100 : 0, label: `クイズ ${passed ? fallback : 0}/${fallback}` };
 }
 
-function TopicCard({ topic, passed, progress, onOpenTopic }: { topic: ServiceTopic } & ListProps) {
+function TopicCard({ topic, passed, progress, levels, onOpenTopic }: { topic: ServiceTopic } & ListProps) {
   const done = passed.includes(topic.id);
   const count = SERVICE_DEEP[topic.id]?.quizzes.length ?? 0;
   return (
@@ -338,7 +341,7 @@ function TopicCard({ topic, passed, progress, onOpenTopic }: { topic: ServiceTop
         }
         title={topic.title}
         sub={`まず基礎 ・ ${topic.summary}`}
-        progress={count > 0 ? quizProgressOf(topic.id, count, done, progress) : undefined}
+        progress={count > 0 ? quizProgressOf(topic.id, count, done, progress, levels) : undefined}
         right={done ? <TrDone /> : undefined}
         onClick={() => onOpenTopic(topic.id)}
       />
@@ -346,7 +349,7 @@ function TopicCard({ topic, passed, progress, onOpenTopic }: { topic: ServiceTop
   );
 }
 
-function ItemCard({ item, passed, progress, onOpenItem }: { item: ServiceItem } & ListProps) {
+function ItemCard({ item, passed, progress, levels, onOpenItem }: { item: ServiceItem } & ListProps) {
   const done = passed.includes(item.id);
   return (
     <li className="min-w-0">
@@ -354,7 +357,7 @@ function ItemCard({ item, passed, progress, onOpenItem }: { item: ServiceItem } 
         mark={<TrMark domain={SERVICE_ITEM_DOMAINS[item.id]} fallback={item.mark} />}
         title={item.name}
         sub={item.short}
-        progress={quizProgressOf(item.id, item.quizzes.length, done, progress)}
+        progress={quizProgressOf(item.id, item.quizzes.length, done, progress, levels)}
         right={done ? <TrDone /> : undefined}
         onClick={() => onOpenItem(item.id)}
       />
@@ -490,7 +493,10 @@ function sectionsFor(t: ServiceTopic, d: ServiceDeep | undefined): SectionDef[] 
 
 const secId = (topicId: string, id: string) => `svc-${topicId}-${id}`;
 
-function ServiceLesson({
+/**
+ * まず基礎の詳しい画面。embedded＝勉強のジャンルまとめの章として出すとき（戻る・前後の項目は章の側の帯に任せる）。
+ */
+export function ServiceLesson({
   topic,
   passed,
   onQuiz,
@@ -499,7 +505,9 @@ function ServiceLesson({
   next,
   onOpen,
   onOpenWord,
+  embedded = false,
 }: {
+  embedded?: boolean;
   topic: ServiceTopic;
   passed: boolean;
   onQuiz: () => void;
@@ -523,15 +531,17 @@ function ServiceLesson({
   };
 
   return (
-    <div id="svc-top" className="mx-auto max-w-6xl scroll-mt-32 space-y-4 pb-24">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-3.5 text-sm text-ink transition-none active:bg-surface-2"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        その他サービス一覧
-      </button>
+    <div id="svc-top" className={`mx-auto max-w-6xl scroll-mt-32 space-y-4 ${embedded ? "w-full pb-6" : "pb-24"}`}>
+      {!embedded && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-3.5 text-sm text-ink transition-none active:bg-surface-2"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          その他サービス一覧
+        </button>
+      )}
 
       {/* 上：項目の名前・ひとこと・ゴール */}
       <header className={`${Q_CARD} p-4 md:p-6`}>
@@ -752,7 +762,7 @@ function ServiceLesson({
           </Section>
 
           {/* 前・次 */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className={embedded ? "hidden" : "grid grid-cols-2 gap-2"}>
             {prev ? (
               <button
                 type="button"

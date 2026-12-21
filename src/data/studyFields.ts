@@ -1,7 +1,7 @@
 // 研修タブ（勉強・クイズ・ジャンルまとめ）と試算タブの分け方。
 // 利用者の依頼で、勉強の商材も「その他サービス」と同じ8分野に分ける（USEN関連・その他は各分野に振り分けた）。
 // 商材の id とお客さま側のジャンル（PRODUCT_MASTER の genre）は変えない＝保存した記録や顧客のデータに影響しない。
-import type { ServiceCategory } from "./trainingServices";
+import type { ServiceCategory } from "./trainingServices.ts";
 
 export const STUDY_FIELDS: ServiceCategory[] = [
   "回線・ネット",

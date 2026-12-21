@@ -24,7 +24,12 @@ export const CHAPTER_ART_FILES = [
   "14-matome",
   "15-shutten",
 ] as const;
-export type ChapterArt = (typeof CHAPTER_ART_FILES)[number];
+/**
+ * あとから届く絵（「向いているお店」「場面ごとの一言」）。ファイルを同じ場所に置くだけで出る。
+ * 置くまでは開けないので、章の一覧は今までどおり生成りの面と分野のアイコンを出す（ChapterArtTile が開けない絵を外す）。
+ */
+export const CHAPTER_ART_LATER = ["16-muiteiru", "17-hitokoto"] as const;
+export type ChapterArt = (typeof CHAPTER_ART_FILES)[number] | (typeof CHAPTER_ART_LATER)[number];
 
 /**
  * 絵のファイルを置いたら true にする（置く前に読みに行って、開けない絵を出さないため）。
@@ -62,6 +67,8 @@ const BY_WORD: [RegExp, ChapterArt][] = [
   [/断り文句|よくある質問/, "11-kotowari"],
   [/注意|言ってはいけない/, "12-chui"],
   [/確認|チェック/, "13-kakunin"],
+  [/向いているお店/, "16-muiteiru"],
+  [/場面ごとの一言/, "17-hitokoto"],
 ];
 
 /** 名前の言葉でも決まらないときの、種類ごとの絵 */

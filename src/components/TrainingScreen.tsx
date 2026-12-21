@@ -25,17 +25,19 @@ import {
   type TrView,
 } from "./TrainingKit";
 import { STUDY_FIELDS } from "../data/studyFields";
+import { groupByCompany } from "../data/studyCompanies";
 import {
   TRAINING_MATERIALS,
   TRAINING_MATERIALS_BY_ID,
   type ProductTrainingMaterial,
 } from "../data/trainingMaterials";
-import { cleanProgress, correctCountOf, isQuizPassed, loadQuizProgress, usesQuizSets } from "../lib/quizProgress";
-import { loadPassedIds, quizIdsFor } from "../lib/trainingPassed";
+import { loadQuizProgress } from "../lib/quizProgress";
+import { isMaterialPassed, loadPassedIds, materialClearedLevels } from "../lib/trainingPassed";
+import { LEVEL_COUNT, loadLevelMap } from "../lib/quizLevels";
 import { TrainingQuiz, type QuizRequest, type QuizTarget } from "./TrainingQuiz";
 import { TrainingLessonView } from "./TrainingLessonView";
 import { Toast, useToast } from "./Toast";
-import { BasicsPanel, TrainingServices } from "./TrainingServices";
+import { TrainingServices } from "./TrainingServices";
 import { materialDomain } from "../data/brandIcons";
 import { SERVICE_TOPICS, loadPassedServices, type ServiceCategory } from "../data/trainingServices";
 
@@ -68,16 +70,19 @@ export type StudyRequest = { id: string; n: number; chapterId?: string };
 function TrainingStudy({
   uid,
   openRequest,
-  onOpenBasics,
   onOpenProductWords,
   onOpenQuiz,
+  onOpenTopicQuiz,
+  onOpenWord,
   tabs,
 }: {
   uid: string;
   /** スマホ横で右の列の上に出す切り替え */
   tabs: ReactNode;
   openRequest?: StudyRequest | null;
-  onOpenBasics: (topicId: string) => void;
+  /** ジャンルまとめの中の「まず基礎」から、その基礎のクイズ・ワードを開く */
+  onOpenTopicQuiz: (topicId: string) => void;
+  onOpenWord: (wordId: string) => void;
   onOpenProductWords: (productId: string) => void;
   /** 研修タブの「クイズ」で、その商材のクイズを開く */
   onOpenQuiz: (productId: string) => void;
@@ -85,7 +90,9 @@ function TrainingStudy({
   const [selectedGenre, setSelectedGenre] = useState<ServiceCategory | "すべて">("すべて");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [basicsOpen, setBasicsOpen] = useState(false);
+  // 「まず基礎」はジャンルまとめに混ぜた。「すべて」のときは、上のジャンルまとめのまとまりへ動かす
+  const overviewsRef = useRef<HTMLDivElement>(null);
+  const passedTopics = useMemo(() => loadPassedServices(uid), [uid]);
   // null のときは一覧（項目の選択）。選ぶとレッスン画面になり、「＜ 研修一覧」で戻る
   const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(null);
   // 「済」の記録はクイズタブで付く。ここでは読むだけ（タブを切り替えると読み直す）
@@ -127,8 +134,9 @@ function TrainingStudy({
   const [progressMap] = useState(() => loadQuizProgress(uid));
 
   // 「済」か。11 問以上の商材は、古い「済」の記録を消さずに、今の進捗で全問が正解済みのときだけ済として数える
-  const isPassedMaterial = (m: ProductTrainingMaterial) =>
-    isQuizPassed(passedIds, m.productId, quizIdsFor(m), progressMap[m.productId]);
+  // クイズのレベルの記録（読むだけ）
+  const [levelMap] = useState(() => loadLevelMap(uid));
+  const isPassedMaterial = (m: ProductTrainingMaterial) => isMaterialPassed(m, passedIds, progressMap[m.productId], levelMap[m.productId]);
 
   const passedCount = TRAINING_MATERIALS.filter(isPassedMaterial).length;
 
@@ -151,6 +159,14 @@ function TrainingStudy({
       return Number(!!b.isGenreOverview) - Number(!!a.isGenreOverview);
     });
   }, [selectedGenre, searchQuery]);
+  /** 1つのジャンルの商材を、同じ会社が続くように分ける（ジャンルまとめは入れない） */
+  const companyGroups = (items: ProductTrainingMaterial[]) => {
+    const byId = new Map(items.map((m) => [m.productId, m]));
+    return groupByCompany(items.filter((m) => !m.isGenreOverview).map((m) => m.productId)).map((g) => ({
+      company: g.company,
+      items: g.ids.flatMap((id) => byId.get(id) ?? []),
+    }));
+  };
 
   const material: ProductTrainingMaterial | undefined = selectedMaterialId
     ? TRAINING_MATERIALS_BY_ID[selectedMaterialId]
@@ -172,6 +188,16 @@ function TrainingStudy({
           onOpenQuiz={() => onOpenQuiz(material.productId)}
           onNotify={notify}
           jumpTo={jumpTo}
+          basics={
+            material.isGenreOverview
+              ? {
+                  topics: SERVICE_TOPICS.filter((t) => t.category === material.genre),
+                  passed: passedTopics,
+                  onQuiz: onOpenTopicQuiz,
+                  onOpenWord,
+                }
+              : undefined
+          }
           footer={
             (WORD_COUNT[material.productId] ?? 0) > 0 ? (
               <TrItemCard
@@ -227,18 +253,26 @@ function TrainingStudy({
     });
   };
 
-  // 進み具合（0〜100）：90問の商材は正解した数、ほかは「済」かどうか
+  // 進み具合（0〜100）：クリアしたレベルの数（10レベルで100）。ジャンルまとめは「済」かどうか
   const pctOf = (m: ProductTrainingMaterial) => {
     if (isPassedMaterial(m)) return 100;
-    const ids = quizIdsFor(m);
-    if (m.isGenreOverview || !usesQuizSets(ids.length)) return 0;
-    return Math.round((correctCountOf(cleanProgress(progressMap[m.productId], ids), ids) / ids.length) * 100);
+    return Math.round((materialClearedLevels(m, passedIds, progressMap[m.productId], levelMap[m.productId]).length / LEVEL_COUNT) * 100);
   };
   const fieldCount = (f: ServiceCategory) => {
     const items = TRAINING_MATERIALS.filter((m) => m.genre === f);
     return { done: items.filter(isPassedMaterial).length, total: items.length };
   };
   const searching = searchQuery.trim().length > 0;
+  const overviews = filteredMaterials.filter((m) => m.isGenreOverview);
+  /** 「まず基礎」の丸いボタン：選んでいるジャンルのジャンルまとめを開く。「すべて」のときは上のジャンルまとめへ動かす */
+  const openBasics = () => {
+    if (selectedGenre === "すべて") {
+      overviewsRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+      return;
+    }
+    const ov = TRAINING_MATERIALS.find((m) => m.isGenreOverview && m.genre === selectedGenre);
+    if (ov) handleSelectMaterial(ov.productId);
+  };
   const fields = selectedGenre === "すべて" ? STUDY_FIELDS.filter((f) => filteredMaterials.some((m) => m.genre === f)) : [selectedGenre];
 
   const card = (item: ProductTrainingMaterial) => {
@@ -289,7 +323,7 @@ function TrainingStudy({
           <TrActions
             left={{ icon: Search, label: "検索", onClick: () => setSearchOpen((v) => !v), pressed: searchOpen || searching }}
             center={{ icon: Shuffle, label: "おまかせ", onClick: startSpin, disabled: spin.spinning || pool.length < 2 }}
-            right={{ icon: Lightbulb, label: "まず基礎", onClick: () => setBasicsOpen((v) => !v), pressed: basicsOpen }}
+            right={{ icon: Lightbulb, label: "まず基礎", onClick: openBasics }}
           />
         }
       >
@@ -307,9 +341,6 @@ function TrainingStudy({
         )}
         <TrFieldTiles value={selectedGenre} onChange={setSelectedGenre} />
 
-        {/* まず基礎（その他サービスの分野の基礎。押すとその他サービスで開く） */}
-        {basicsOpen && <StudyBasics key={selectedGenre} uid={uid} genre={selectedGenre} onOpen={onOpenBasics} />}
-
         {/* 一覧（レッスンは選ぶと別画面） */}
         <div key={`${selectedGenre}|${searchQuery}`} className="gurupo-drop-reveal space-y-7 pb-6">
           {searching ? (
@@ -317,21 +348,44 @@ function TrainingStudy({
               <ul className={TR_GRID}>{filteredMaterials.map(card)}</ul>
             </TrSection>
           ) : (
-            fields.map((f) => {
-              const items = filteredMaterials.filter((m) => m.genre === f);
-              const c = fieldCount(f);
-              const overview = items.find((m) => m.isGenreOverview);
-              return (
-                <TrSection key={f} title={f} sub={
-                    <>
-                      {overview?.tagline && <span className="min-w-0 truncate">{overview.tagline}</span>}
-                      <span className="shrink-0 whitespace-pre">{overview?.tagline ? " ・ " : ""}{c.done}/{c.total}</span>
-                    </>
-                  } icon={fieldIcon(f)}>
-                  <ul className={TR_GRID}>{items.map(card)}</ul>
-                </TrSection>
-              );
-            })
+            <>
+              {selectedGenre === "すべて" && overviews.length > 0 && (
+                <div ref={overviewsRef} className="scroll-mt-28">
+                  <TrSection title="ジャンルまとめ" sub="まず基礎から、ジャンルごとにまとめて読む" icon={Star}>
+                    <ul className={TR_GRID}>{overviews.map(card)}</ul>
+                  </TrSection>
+                </div>
+              )}
+              {fields.map((f) => {
+                const items = filteredMaterials.filter((m) => m.genre === f);
+                const c = fieldCount(f);
+                const overview = items.find((m) => m.isGenreOverview);
+                return (
+                  <TrSection
+                    key={f}
+                    title={f}
+                    sub={
+                      <>
+                        {overview?.tagline && <span className="min-w-0 truncate">{overview.tagline}</span>}
+                        <span className="shrink-0 whitespace-pre">{overview?.tagline ? " ・ " : ""}{c.done}/{c.total}</span>
+                      </>
+                    }
+                    icon={fieldIcon(f)}
+                  >
+                    <div className="space-y-4">
+                      {/* ジャンルを選んでいるときは、ジャンルまとめを先頭に。「すべて」では上にまとめてある */}
+                      {selectedGenre !== "すべて" && overview && <ul className={TR_GRID}>{card(overview)}</ul>}
+                      {companyGroups(items).map((g) => (
+                        <div key={g.company ?? g.items[0]?.productId}>
+                          {g.company && <p className="mb-1.5 px-1 text-[13px] text-sim-sub">{g.company}</p>}
+                          <ul className={TR_GRID}>{g.items.map(card)}</ul>
+                        </div>
+                      ))}
+                    </div>
+                  </TrSection>
+                );
+              })}
+            </>
           )}
           {filteredMaterials.length === 0 && (
             <p className={`${TR_ITEM} p-6 text-center text-sm text-sim-sub`}>当てはまる研修項目がありません。キーワードを変えてみてください。</p>
@@ -344,19 +398,6 @@ function TrainingStudy({
         action={pick ? { label: "これを学ぶ", onClick: () => handleSelectMaterial(pick.productId), disabled: spin.spinning } : undefined}
       />
     </div>
-  );
-}
-
-/** 勉強タブの「まず基礎」（操作の「まず基礎」を押すと出る）。押すとその他サービスで開く */
-function StudyBasics({ uid, genre, onOpen }: { uid: string; genre: ServiceCategory | "すべて"; onOpen: (id: string) => void }) {
-  const passed = useMemo(() => loadPassedServices(uid), [uid]);
-  const topics = genre === "すべて" ? SERVICE_TOPICS : SERVICE_TOPICS.filter((t) => t.category === genre);
-  if (topics.length === 0) return <p className={`${TR_ITEM} p-5 text-center text-sm text-sim-sub`}>この分野の「まず基礎」はまだありません。</p>;
-  const done = topics.filter((t) => passed.includes(t.id)).length;
-  return (
-    <TrSection title="まず基礎" sub={`${genre === "すべて" ? "全分野" : genre} ・ ${topics.length}項目 ・ 済 ${done}`} icon={Lightbulb}>
-      <BasicsPanel topics={topics} passed={passed} onOpen={onOpen} />
-    </TrSection>
   );
 }
 
@@ -393,10 +434,6 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
   const openProductWords = (id: string) => {
     changeMode("words");
     setProductWordsRequest((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
-  };
-  const openServiceTopic = (id: string) => {
-    changeMode("services");
-    setServiceRequest((prev) => ({ kind: "topic", id, n: (prev?.n ?? 0) + 1 }));
   };
   const openService = (kind: "topic" | "item", id: string) => {
     changeMode("services");
@@ -444,7 +481,6 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
           focusRequest={wordRequest}
           productRequest={productWordsRequest}
           onOpenQuiz={(range) => openQuiz({ kind: "words", ...range })}
-          onOpenMeaningQuiz={() => openQuiz({ kind: "meaning" })}
           tabs={tabs}
         />
       ) : mode === "quiz" ? (
@@ -460,9 +496,10 @@ export function TrainingScreen({ uid, openRequest }: { uid: string; openRequest?
         <TrainingStudy
           uid={uid}
           openRequest={studyRequest}
-          onOpenBasics={openServiceTopic}
           onOpenProductWords={openProductWords}
           onOpenQuiz={(id) => openQuiz({ kind: "product", id })}
+          onOpenTopicQuiz={(id) => openQuiz({ kind: "service", serviceKind: "topic", id })}
+          onOpenWord={openWord}
           tabs={tabs}
         />
       )}
