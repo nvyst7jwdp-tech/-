@@ -8,7 +8,7 @@ import { buildTrainingLesson, quizzesFor } from "../data/trainingLessons";
 import type { ChapterKind } from "../data/trainingLessonTypes";
 import { hasQuizBank, useQuizBank } from "../data/quizBank";
 import { useTrainingDeck } from "../data/trainingDecks";
-import { SERVICE_BANK_SIZE, hasServiceBank, serviceBankIds, useServiceBank } from "../data/serviceQuizBank";
+import { hasServiceBank, serviceBankIds, useServiceBank } from "../data/serviceQuizBank";
 import {
   allCorrect,
   cleanProgress,
@@ -563,8 +563,8 @@ function FieldQuizzes({
   const genreLen = loadMixLen(uid, "genre");
 
   // 右の数字は「◯ / 10 レベル」（クリアしたレベルの数）
-  const levelRow = (count: number, cleared: number[]) => ({
-    sub: `${count}問 ・ 1回10問`,
+  const levelRow = (cleared: number[]) => ({
+    sub: "1回10問 ・ 全10レベル",
     progress: { pct: (cleared.length / LEVEL_COUNT) * 100, label: `${cleared.length} / ${LEVEL_COUNT} レベル` },
   });
   const plainRow = (count: number, passed: boolean) => ({ sub: `${count}問`, progress: { pct: passed ? 100 : 0, label: passed ? "全問正解" : "まだ" } });
@@ -601,7 +601,7 @@ function FieldQuizzes({
             );
           }
           const count = quizIdsFor(m).length;
-          const row = hasQuizBank(m.productId) ? levelRow(count, clearedOf(m)) : plainRow(count, passed);
+          const row = hasQuizBank(m.productId) ? levelRow(clearedOf(m)) : plainRow(count, passed);
           return (
             <li key={m.productId} className="min-w-0">
               <TrItemCard
@@ -620,7 +620,7 @@ function FieldQuizzes({
         )}
         {topics.map((t) => {
           const passed = passedServices.includes(t.id);
-          const row = hasServiceBank(t.id) ? levelRow(SERVICE_BANK_SIZE, serviceCleared(t.id)) : plainRow(SERVICE_DEEP[t.id]?.quizzes.length ?? 0, passed);
+          const row = hasServiceBank(t.id) ? levelRow(serviceCleared(t.id)) : plainRow(SERVICE_DEEP[t.id]?.quizzes.length ?? 0, passed);
           return (
             <li key={t.id} className="min-w-0">
               <TrItemCard
@@ -640,7 +640,7 @@ function FieldQuizzes({
         })}
         {items.map((x) => {
           const passed = passedServices.includes(x.id);
-          const row = hasServiceBank(x.id) ? levelRow(SERVICE_BANK_SIZE, serviceCleared(x.id)) : plainRow(x.quizzes.length, passed);
+          const row = hasServiceBank(x.id) ? levelRow(serviceCleared(x.id)) : plainRow(x.quizzes.length, passed);
           return (
             <li key={x.id} className="min-w-0">
               <TrItemCard

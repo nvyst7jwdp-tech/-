@@ -353,7 +353,7 @@ function LessonBody({
   const quizSub = material.isGenreOverview
     ? "20・50・100問から選ぶ"
     : usesQuizSets(quizCount)
-      ? `${quizCount}問 ・ 1回10問のレベル`
+      ? "1回10問 ・ 全10レベル"
       : `${quizCount}問`;
   const quizLabel = material.isGenreOverview ? "ジャンルまとめクイズ" : "この商材のクイズ";
   const field = studyFieldOf(material.productId);

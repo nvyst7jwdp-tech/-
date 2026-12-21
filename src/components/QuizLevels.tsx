@@ -12,256 +12,141 @@ import {
   questionsByLevel,
   type LevelRecord,
 } from "../lib/quizLevels";
-import { Burst, prefersReducedMotion } from "./TrainingFun";
+import { Burst } from "./TrainingFun";
 import { TrBottomBar, TrViewMark } from "./TrainingKit";
 
 /**
- * クイズの「レベルの道」（利用者が画像で決めた形）。
+ * クイズの「レベルの道」（利用者の指摘で、20〜30代向けの落ち着いた形に直した）。
  * 1つの商材・サービスにレベル1〜10と「ごちゃまぜ」。1回10問で、全問正解するとクリア。クリアすると次のレベルが開く。
- * 上に大きなカード（LEVEL・10本の短い線・クリア／問題／ベスト）、下に点線でつないだ丸の道。
- * スマホ縦は上から下へ1本の道、それ以外は横向き（左から右へ6つ、折り返して右から左へ5つ）。
- * 草と小さな花はゆっくりゆれる（利用者の希望。SVG の中で動かし、動きを減らす設定では止める）。
+ * 上（iPad・PC は左）に進み具合（地に直接置く。白いカードや影は使わない）、下（右）に細い線でつないだ道。
+ * スマホ縦は上から下への行の並び（行ぜんたいが押せる）、それ以外は横向き（左から右へ6つ、折り返して右から左へ5つ）で、
+ * 画面の高さいっぱいに広げる。草や花の飾り・丸い書体・立体のふちは使わない。
  */
 
-/** 丸とカードの数字だけ、端末の丸い書体にする（無ければ今の書体。書体のファイルは足さない） */
-const NUM_FONT: CSSProperties = { fontFamily: "ui-rounded, var(--font-sans)" };
-/** 丸の下のふち・点線・小石の色（生成りを少し濃くしたもの） */
-const EDGE = "color-mix(in srgb, var(--color-sim-seg) 78%, var(--color-sim-sub))";
-const ACCENT_EDGE = "color-mix(in srgb, var(--color-sim-accent) 82%, var(--color-sim-ink))";
-const FLOWER_CORE = "color-mix(in srgb, var(--color-warning) 50%, var(--color-warning-soft))";
+/** 数字は幅をそろえるだけ（丸い書体はやめた） */
+const NUM_FONT: CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
-type Pt = { x: number; y: number };
-type Decor = { kind: "grass" | "flower" | "pebble"; x: number; y: number; s?: number };
-type RoadShape = { w: number; h: number; r: number; nodes: Pt[]; decor: Decor[] };
+type NodeState = { level: number; mix: boolean; done: boolean; isCurrent: boolean; open: boolean; name: string; note: string };
 
-/** スマホ縦：上から下へ、左右にゆれながら1本の道 */
-const TALL: RoadShape = {
-  w: 360,
-  h: 1240,
-  r: 30,
-  nodes: [
-    { x: 180, y: 62 },
-    { x: 252, y: 172 },
-    { x: 274, y: 284 },
-    { x: 234, y: 394 },
-    { x: 157, y: 504 },
-    { x: 96, y: 614 },
-    { x: 93, y: 724 },
-    { x: 150, y: 834 },
-    { x: 228, y: 944 },
-    { x: 274, y: 1054 },
-    { x: 256, y: 1164 },
-  ],
-  decor: [
-    { kind: "grass", x: 38, y: 170 },
-    { kind: "grass", x: 318, y: 286, s: 0.85 },
-    { kind: "flower", x: 68, y: 398 },
-    { kind: "pebble", x: 276, y: 398 },
-    { kind: "grass", x: 322, y: 512, s: 1.15 },
-    { kind: "grass", x: 44, y: 638, s: 0.9 },
-    { kind: "flower", x: 294, y: 752 },
-    { kind: "grass", x: 54, y: 866 },
-    { kind: "grass", x: 316, y: 978, s: 0.9 },
-    { kind: "pebble", x: 86, y: 1092 },
-    { kind: "flower", x: 46, y: 1180 },
-    { kind: "grass", x: 304, y: 1156, s: 1.1 },
-  ],
-};
-
-/** それ以外：左から右へ6つ、折り返して右から左へ5つ */
-const WIDE: RoadShape = {
-  w: 720,
-  h: 430,
-  r: 40,
-  nodes: [
-    { x: 54, y: 96 },
-    { x: 176, y: 124 },
-    { x: 296, y: 118 },
-    { x: 417, y: 90 },
-    { x: 538, y: 62 },
-    { x: 660, y: 70 },
-    { x: 660, y: 330 },
-    { x: 523, y: 330 },
-    { x: 386, y: 296 },
-    { x: 249, y: 270 },
-    { x: 112, y: 290 },
-  ],
-  decor: [
-    { kind: "flower", x: 236, y: 26 },
-    { kind: "grass", x: 474, y: 24, s: 1.05 },
-    { kind: "grass", x: 112, y: 186 },
-    { kind: "grass", x: 354, y: 186, s: 0.9 },
-    { kind: "pebble", x: 284, y: 172 },
-    { kind: "flower", x: 614, y: 184 },
-    { kind: "grass", x: 36, y: 398, s: 0.9 },
-    { kind: "grass", x: 178, y: 420, s: 0.9 },
-    { kind: "flower", x: 320, y: 424 },
-    { kind: "grass", x: 446, y: 420, s: 1.15 },
-    { kind: "pebble", x: 680, y: 414 },
-  ],
-};
-
-/** 丸の中心を、少しふくらませた線でつなぐ */
-function roadPath(nodes: Pt[]): string {
-  let d = `M ${nodes[0].x} ${nodes[0].y}`;
-  for (let i = 1; i < nodes.length; i += 1) {
-    const a = nodes[i - 1];
-    const b = nodes[i];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const bulge = (i % 2 === 0 ? 1 : -1) * 0.12;
-    const nx = -dy * bulge;
-    const ny = dx * bulge;
-    d += ` C ${(a.x + dx / 3 + nx).toFixed(1)} ${(a.y + dy / 3 + ny).toFixed(1)} ${(a.x + (dx * 2) / 3 + nx).toFixed(1)} ${(a.y + (dy * 2) / 3 + ny).toFixed(1)} ${b.x} ${b.y}`;
-  }
-  return d;
+function nodeStates(cleared: number[], mixCleared: boolean, current: number | null, summary: boolean, best: Record<string, number>): NodeState[] {
+  return Array.from({ length: MIX_LEVEL }, (_, i) => {
+    const level = i + 1;
+    const mix = level === MIX_LEVEL;
+    const done = mix ? mixCleared : cleared.includes(level);
+    const isCurrent = level === current || (mix && current === null && !mixCleared);
+    const open = isLevelOpen(level, cleared);
+    const b = best[String(level)];
+    const note = done
+      ? "クリア"
+      : isCurrent
+        ? b !== undefined
+          ? `つぎはここ ・ ベスト ${b} / ${LEVEL_RUN_SIZE}`
+          : "つぎはここ"
+        : !open
+          ? mix
+            ? `レベル${LEVEL_COUNT}のあとに開きます`
+            : "前のレベルをクリアすると開きます"
+          : "挑戦できます";
+    const name = mix ? "ごちゃまぜ" : `レベル ${level}${level === LEVEL_COUNT && summary ? "（総まとめ）" : ""}`;
+    return { level, mix, done, isCurrent, open, name, note };
+  });
 }
 
-/** ゆっくりゆれる動き（1回 3〜4 秒・小さなゆれ・ease-in-out）。根元を中心に少しだけ傾ける */
-function Sway({ x, y, dur, deg }: { x: number; y: number; dur: number; deg: number }) {
+/** 丸の見た目：クリア＝ミントにチェック、つぎ＝黒地に白い数字、まだ＝白地に細い線 */
+function nodeTone(n: NodeState): string {
+  if (n.done) return "bg-sim-accent text-sim-bg";
+  if (n.isCurrent) return "bg-sim-ink text-sim-bg";
+  return n.open ? "border border-sim-sub/50 bg-sim-bg text-sim-ink" : "border border-sim-line bg-sim-bg text-sim-sub/70";
+}
+
+function NodeMark({ n }: { n: NodeState }) {
+  if (n.done) return <Check className="h-[40%] w-[40%]" strokeWidth={2.6} aria-hidden="true" />;
+  if (n.mix) return <Shuffle className="h-[40%] w-[40%]" strokeWidth={2} aria-hidden="true" />;
+  return <>{n.level}</>;
+}
+
+/** スマホ縦：上から下へ。左に丸と線、右にレベルの名前と今の様子。行ぜんたいが押せる */
+function RoadList({ nodes, onPick, className }: { nodes: NodeState[]; onPick: (level: number) => void; className: string }) {
   return (
-    <animateTransform
-      attributeName="transform"
-      type="rotate"
-      values={`${-deg} ${x} ${y}; ${deg} ${x} ${y}; ${-deg} ${x} ${y}`}
-      keyTimes="0; 0.5; 1"
-      calcMode="spline"
-      keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
-      dur={`${dur}s`}
-      repeatCount="indefinite"
-    />
+    <ol className={className}>
+      {nodes.map((n, i) => (
+        <li key={n.level} className="relative">
+          {i < nodes.length - 1 && (
+            <span
+              className={`absolute top-[50%] left-[21px] h-full w-[2px] ${n.done ? "bg-sim-accent" : "bg-sim-line"}`}
+              aria-hidden="true"
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onPick(n.level)}
+            disabled={!n.open}
+            aria-current={n.isCurrent ? "step" : undefined}
+            className="relative flex min-h-[68px] w-full items-center gap-4 py-2 text-left transition-none [-webkit-tap-highlight-color:transparent] enabled:active:bg-sim-seg/60"
+          >
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${nodeTone(n)}`} style={NUM_FONT}>
+              <NodeMark n={n} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={`block text-[16px] ${n.isCurrent ? "font-bold text-sim-ink" : n.open ? "text-sim-ink" : "text-sim-sub"}`}>{n.name}</span>
+              <span className="mt-0.5 block text-[13px] text-sim-sub">{n.note}</span>
+            </span>
+            {n.open && <ChevronRight className="h-5 w-5 shrink-0 text-sim-sub" aria-hidden="true" />}
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-function DecorMark({ d, i, still }: { d: Decor; i: number; still: boolean }) {
-  const s = d.s ?? 1;
-  if (d.kind === "pebble") return <ellipse cx={d.x} cy={d.y} rx={7} ry={3.4} fill={EDGE} opacity={0.75} />;
-  // ゆれの長さは 3〜4 秒の中で少しずつずらす（全部が同じ向きにそろって動かないように）
-  const dur = 3 + ((i * 7) % 10) / 10;
-  if (d.kind === "flower") {
-    return (
-      <g>
-        {!still && <Sway x={d.x} y={d.y} dur={dur} deg={3.5} />}
-        <path d={`M ${d.x} ${d.y} L ${d.x + 2} ${d.y - 17}`} stroke="var(--color-sim-accent)" strokeWidth={2.6} strokeLinecap="round" fill="none" />
-        <circle cx={d.x + 2.4} cy={d.y - 20} r={5.2} fill="var(--color-sim-bg)" stroke={FLOWER_CORE} strokeWidth={1.4} />
-        <circle cx={d.x + 2.4} cy={d.y - 20} r={2.1} fill={FLOWER_CORE} />
-      </g>
-    );
-  }
-  const blade = (dx: number, tx: number, ty: number, o: number) => (
-    <path
-      d={`M ${d.x + dx * s} ${d.y} L ${d.x + tx * s} ${d.y - ty * s}`}
-      stroke="var(--color-sim-accent)"
-      strokeWidth={5 * s}
-      strokeLinecap="round"
-      opacity={o}
-      fill="none"
-    />
-  );
-  return (
-    <g>
-      {!still && <Sway x={d.x} y={d.y} dur={dur} deg={4} />}
-      {blade(-8, -11, 19, 0.5)}
-      {blade(0, 0, 28, 0.8)}
-      {blade(8, 12, 21, 0.5)}
-    </g>
-  );
-}
+/** 横向きの道：上の段に1〜6（左→右）、下の段に7〜10と「ごちゃまぜ」（右→左）。置き場の高さいっぱいに広げる */
+const WIDE_STEP = 88 / 5;
+const widePos = (i: number) => (i < 6 ? { x: 6 + i * WIDE_STEP, y: 27 } : { x: 94 - (i - 6) * WIDE_STEP, y: 73 });
 
-function Road({
-  shape,
-  cleared,
-  mixCleared,
-  current,
-  onPick,
-  className,
-}: {
-  shape: RoadShape;
-  cleared: number[];
-  mixCleared: boolean;
-  /** つぎに進むレベル（全部クリアなら null） */
-  current: number | null;
-  onPick: (level: number) => void;
-  className: string;
-}) {
-  const still = useMemo(() => prefersReducedMotion(), []);
-  const { w, h, r, nodes, decor } = shape;
-  const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+function RoadWide({ nodes, onPick, className }: { nodes: NodeState[]; onPick: (level: number) => void; className: string }) {
   return (
-    <div className={`relative mx-auto w-full [container-type:inline-size] ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
-      <svg viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
-        <path d={roadPath(nodes)} fill="none" stroke={EDGE} strokeWidth={5} strokeLinecap="round" strokeDasharray="0.1 13" opacity={0.7} />
-        {decor.map((d, i) => (
-          <DecorMark key={i} d={d} i={i} still={still} />
-        ))}
+    <div className={`relative w-full ${className}`}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
+        {nodes.slice(0, -1).map((n, i) => {
+          const a = widePos(i);
+          const b = widePos(i + 1);
+          return (
+            <line
+              key={n.level}
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              stroke={n.done ? "var(--color-sim-accent)" : "var(--color-sim-line)"}
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+            />
+          );
+        })}
       </svg>
-      {nodes.map((p, i) => {
-        const level = i + 1;
-        const mix = level === MIX_LEVEL;
-        const done = mix ? mixCleared : cleared.includes(level);
-        const isCurrent = level === current;
-        const open = isLevelOpen(level, cleared);
-        const rr = isCurrent ? r * 1.2 : r;
-        const tone = done
-          ? "bg-sim-accent text-sim-bg"
-          : isCurrent
-            ? "border-[5px] border-sim-accent bg-sim-bg text-sim-ink"
-            : "bg-sim-seg text-sim-sub";
-        const edge = done
-          ? `0 ${Math.round(r / 8)}px 0 ${ACCENT_EDGE}`
-          : isCurrent
-            ? "0 10px 22px -6px var(--color-sim-accent)"
-            : `0 ${Math.round(r / 8)}px 0 ${EDGE}`;
-        const name = mix ? "ごちゃまぜ" : `レベル${level}`;
-        const state = done ? "クリア" : isCurrent ? "つぎはここ" : open ? "挑戦できます" : "前のレベルをクリアすると開きます";
+      {nodes.map((n, i) => {
+        const p = widePos(i);
+        const size = n.isCurrent ? "h-[72px] w-[72px] text-[24px]" : "h-[56px] w-[56px] text-[18px]";
         return (
-          <div key={level}>
-            {isCurrent && (
-              <div
-                className="pointer-events-none absolute flex justify-center"
-                style={{ left: pct(p.x - rr * 2, w), width: pct(rr * 4, w), top: pct(p.y - rr, h), marginTop: -34 }}
-                aria-hidden="true"
-              >
-                <span className="relative rounded-full bg-sim-ink px-3 py-1 text-[12px] font-bold tracking-[0.08em] text-sim-bg">
-                  スタート
-                  <span className="absolute -bottom-[3px] left-1/2 -ml-1 h-2 w-2 rotate-45 bg-sim-ink" />
-                </span>
-              </div>
-            )}
+          <div
+            key={n.level}
+            className="absolute flex w-[8.5rem] -translate-x-1/2 flex-col items-center"
+            style={{ left: `${p.x}%`, top: `${p.y}%`, marginTop: n.isCurrent ? -36 : -28 }}
+          >
             <button
               type="button"
-              onClick={() => onPick(level)}
-              disabled={!open}
-              aria-label={`${name}（${state}）`}
-              aria-current={isCurrent ? "step" : undefined}
-              className={`absolute flex aspect-square items-center justify-center rounded-full font-bold tabular-nums transition-none [-webkit-tap-highlight-color:transparent] ${tone}`}
-              style={{
-                left: pct(p.x - rr, w),
-                top: pct(p.y - rr, h),
-                width: pct(rr * 2, w),
-                minWidth: 44,
-                boxShadow: edge,
-                fontSize: `${((rr * 0.78) / w) * 100}cqw`,
-                ...NUM_FONT,
-              }}
+              onClick={() => onPick(n.level)}
+              disabled={!n.open}
+              aria-label={`${n.name}（${n.note}）`}
+              aria-current={n.isCurrent ? "step" : undefined}
+              className={`flex shrink-0 items-center justify-center rounded-full font-semibold transition-none [-webkit-tap-highlight-color:transparent] ${size} ${nodeTone(n)}`}
+              style={NUM_FONT}
             >
-              {done ? (
-                <Check className="h-[42%] w-[42%]" strokeWidth={3.2} aria-hidden="true" />
-              ) : mix ? (
-                <Shuffle className="h-[44%] w-[44%]" strokeWidth={2.4} aria-hidden="true" />
-              ) : (
-                level
-              )}
+              <NodeMark n={n} />
             </button>
-            {mix && (
-              <div
-                className="pointer-events-none absolute flex justify-center"
-                style={{ left: pct(p.x - r * 2, w), width: pct(r * 4, w), top: pct(p.y + r, h), marginTop: 10 }}
-                aria-hidden="true"
-              >
-                <span className="whitespace-nowrap text-[12px] text-sim-sub">ごちゃまぜ</span>
-              </div>
-            )}
+            <span className={`mt-2 text-center text-[12px] leading-tight ${n.isCurrent ? "font-bold text-sim-ink" : "text-sim-sub"}`} aria-hidden="true">
+              {n.mix ? "ごちゃまぜ" : n.isCurrent ? "つぎはここ" : n.done ? "クリア" : n.level === LEVEL_COUNT && n.name.includes("総まとめ") ? "総まとめ" : ""}
+            </span>
           </div>
         );
       })}
@@ -269,13 +154,12 @@ function Road({
   );
 }
 
-/** レベルの道の画面（カード・道・はじめるボタン） */
+/** レベルの道の画面（進み具合・道・はじめるボタン） */
 export function QuizLevelRoad({
   name,
   fieldName,
   cleared,
   mixCleared,
-  questionCount,
   best,
   summary,
   onStart,
@@ -287,8 +171,6 @@ export function QuizLevelRoad({
   /** クリアしたレベル（1〜10） */
   cleared: number[];
   mixCleared: boolean;
-  /** この商材・サービスの問題の数（今のデータの数） */
-  questionCount: number;
   /** レベルごとの、1回でいちばん多く正解した数 */
   best: Record<string, number>;
   /** レベル10が総まとめ（レベル1〜9から出す）か */
@@ -303,12 +185,13 @@ export function QuizLevelRoad({
   const targetName = target === MIX_LEVEL ? "ごちゃまぜ" : `レベル ${target}`;
   const targetNote = target === LEVEL_COUNT && summary ? " ・ 総まとめ" : "";
   const bestNow = best[String(target)];
+  const nodes = nodeStates(cleared, mixCleared, next, summary, best);
   const stat = (label: string, value: string, unit?: string) => (
-    <div className="min-w-0 text-center">
-      <p className="text-[12px] tracking-[0.1em] text-sim-sub">{label}</p>
-      <p className="mt-1 text-[19px] leading-none font-bold text-sim-ink tabular-nums" style={NUM_FONT}>
+    <div className="min-w-0">
+      <p className="text-[12px] text-sim-sub">{label}</p>
+      <p className="mt-1 text-[17px] leading-none font-semibold text-sim-ink" style={NUM_FONT}>
         {value}
-        {unit && <span className="ml-0.5 text-[12px] font-normal text-sim-sub">{unit}</span>}
+        {unit && <span className="ml-1 text-[12px] font-normal text-sim-sub">{unit}</span>}
       </p>
     </div>
   );
@@ -330,39 +213,32 @@ export function QuizLevelRoad({
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-5 pt-4 pb-6 trl:grid-cols-[minmax(0,19.5rem)_minmax(0,1fr)] trl:items-start lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-2 lg:pt-5">
-        <div className="min-w-0 space-y-4 trp:mx-auto trp:w-full trp:max-w-[520px]">
-          <section className="rounded-[22px] bg-sim-bg px-5 pt-4 pb-5 shadow-[0_12px_32px_-20px_var(--color-sim-sub)]" aria-label="レベルの進み具合">
-            <div className="flex items-center justify-between gap-3 text-[12px] tracking-[0.08em] text-sim-sub">
-              <span className="min-w-0 truncate">{fieldName}</span>
-              <span className="shrink-0">{next === null ? "ぜんぶクリア" : `つぎのレベル${targetNote}`}</span>
-            </div>
-            <p className="mt-2 flex items-baseline justify-center gap-3" aria-label={`レベル ${shown}、全部で ${LEVEL_COUNT}`}>
-              <span className="text-[13px] font-bold tracking-[0.3em] text-sim-sub" aria-hidden="true">
+      <div className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-6 px-1 pt-5 pb-6 trl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] trl:gap-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-10 lg:px-3 lg:pt-7">
+        <div className="min-w-0 space-y-5 trp:max-w-[560px]">
+          {/* 進み具合：地に直接置く（白いカード・影・大きな数字はやめた） */}
+          <section aria-label="レベルの進み具合">
+            <p className="text-[12px] text-sim-sub">{fieldName}</p>
+            <p className="mt-1.5 flex items-baseline gap-2" aria-label={`レベル ${shown}、全部で ${LEVEL_COUNT}`}>
+              <span className="text-[13px] tracking-[0.14em] text-sim-sub" aria-hidden="true">
                 LEVEL
               </span>
-              <span className="text-[64px] leading-none font-bold text-sim-ink tabular-nums lg:text-[84px]" style={NUM_FONT} aria-hidden="true">
+              <span className="text-[34px] leading-none font-semibold text-sim-ink" style={NUM_FONT} aria-hidden="true">
                 {shown}
               </span>
-              <span className="text-[17px] text-sim-sub/70 tabular-nums" style={NUM_FONT} aria-hidden="true">
+              <span className="text-[15px] text-sim-sub" style={NUM_FONT} aria-hidden="true">
                 / {LEVEL_COUNT}
               </span>
+              <span className="ml-auto text-[12px] text-sim-sub">{next === null ? "ぜんぶクリア" : `つぎのレベル${targetNote}`}</span>
             </p>
-            <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
-              {Array.from({ length: LEVEL_COUNT }, (_, i) => {
-                const lv = i + 1;
-                return (
-                  <span
-                    key={lv}
-                    className={`h-[5px] w-[18px] rounded-full ${cleared.includes(lv) ? "bg-sim-accent" : lv === next ? "bg-sim-ink" : "bg-sim-seg"}`}
-                  />
-                );
-              })}
+            <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-sim-seg" aria-hidden="true">
+              <div className="h-full rounded-full bg-sim-accent" style={{ width: `${(cleared.length / LEVEL_COUNT) * 100}%` }} />
             </div>
-            <p className="mt-3 text-center text-[13px] text-sim-ink">1回{LEVEL_RUN_SIZE}問。全問正解でクリアです。</p>
-            <div className="mt-4 grid grid-cols-3 border-t border-sim-line pt-4">
+            <p className="mt-3 text-[13px] leading-relaxed text-sim-sub">
+              1回{LEVEL_RUN_SIZE}問。そのレベルの問題からまぜて出します。全問正解でクリアです。
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-sim-line pt-3.5">
               {stat("クリア", String(cleared.length), `/ ${LEVEL_COUNT}`)}
-              {stat("問題", String(questionCount), "問")}
+              {stat("1回", String(LEVEL_RUN_SIZE), "問")}
               {bestNow !== undefined ? stat("ベスト", String(bestNow), `/ ${LEVEL_RUN_SIZE}`) : stat("ベスト", "—")}
             </div>
           </section>
@@ -370,14 +246,14 @@ export function QuizLevelRoad({
           <button
             type="button"
             onClick={() => onStart(target)}
-            className="hidden min-h-[56px] w-full items-center justify-center rounded-full bg-sim-accent px-6 text-[16px] font-bold tracking-[0.08em] text-sim-bg shadow-[0_12px_24px_-12px_var(--color-sim-accent)] motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] md:flex trl:hidden"
+            className="hidden min-h-[52px] w-full items-center justify-center rounded-full bg-sim-accent px-6 text-[15px] font-bold text-sim-bg motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97] trw:flex"
           >
             {targetName} をはじめる
           </button>
           <button
             type="button"
             onClick={onReadAgain}
-            className="mx-auto flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[13px] text-sim-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-sim-seg"
+            className="-ml-2 flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-[13px] text-sim-sub transition-none [-webkit-tap-highlight-color:transparent] active:bg-sim-seg"
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             資料で読み直す
@@ -385,9 +261,13 @@ export function QuizLevelRoad({
           </button>
         </div>
 
-        <div className="min-w-0">
-          <Road shape={TALL} cleared={cleared} mixCleared={mixCleared} current={next} onPick={onStart} className="max-w-[420px] trl:hidden md:hidden" />
-          <Road shape={WIDE} cleared={cleared} mixCleared={mixCleared} current={next} onPick={onStart} className="hidden max-w-[860px] trl:block md:block" />
+        <div className="min-w-0 border-sim-line trl:border-l trl:pl-4 lg:border-l lg:pl-6">
+          <RoadList nodes={nodes} onPick={onStart} className="trl:hidden md:hidden" />
+          <RoadWide
+            nodes={nodes}
+            onPick={onStart}
+            className="hidden h-[300px] trl:block md:block trp:h-[380px] lg:h-full lg:max-h-[680px] lg:min-h-[420px]"
+          />
         </div>
       </div>
 
@@ -690,7 +570,6 @@ export function LevelQuizView({
       fieldName={fieldName}
       cleared={cleared}
       mixCleared={record?.mix ?? false}
-      questionCount={questions.length}
       best={record?.best ?? {}}
       summary={summary}
       onStart={start}
