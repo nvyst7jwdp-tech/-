@@ -44,6 +44,12 @@ for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
     ok(new Set((q.choices ?? []).map(norm)).size === 4, `${where}：選択肢が重ならない`);
     ok(Number.isInteger(q.answerIndex) && q.answerIndex >= 0 && q.answerIndex <= 3, `${where}：正解の番号`);
     ok(typeof q.explanation === "string" && q.explanation.trim().length >= 8, `${where}：解説がある`);
+    // その他サービスは、もとの問題集と同じく金額・率の数字と根拠のない言い切りを書かない
+    if (key.startsWith("svc-")) {
+      const text = JSON.stringify(q);
+      ok(!/[0-9０-９][0-9０-９,，.．]*\s*(円|％|%|割|パーセント|ポイント還元)/.test(text), `${where}：金額・率の数字がない`);
+      ok(!/(一番安い|いちばん安い|最安|業界(No|ナンバー|一位|1位|最大)|日本一|必ず安く|絶対に安く)/.test(text), `${where}：根拠のない言い切りがない`);
+    }
     // 出るところの名前は、そのレベルのもとの問題と同じもの（行の下の「出るところ」が変わらないように）
     ok(!!q.aspect && (aspectsOf[(q.quizLevel ?? 1) - 1]?.has(q.aspect) ?? false), `${where}：aspect がそのレベルのもとの問題と同じ（${q.aspect}）`);
   }
