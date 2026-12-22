@@ -24,6 +24,15 @@
   --color-sim-line: #EDEDED;
   /* 研修タブの地（ごく薄い生成り。試算タブと同じ世界観で研修タブの中だけに使う） */
   --color-sim-canvas: #F9F8F4;
+  /* 取材タブだけの色（取材予定・取材一覧・取材の詳細。利用者が画像で決めた形） */
+  --color-shz-bg: #F0EEEC;
+  --color-shz-card: #FFFFFF;
+  --color-shz-ink: #111111;
+  --color-shz-sub: #77726D;
+  --color-shz-seg: #E2DFDB;
+  --color-shz-line: #DEDAD6;
+  --color-shz-line-soft: #EFECE8;
+  --color-shz-track: #E6E2DD;
   --color-surface: #FFFDF9;
   --color-surface-2: #EFE8DE;
   --color-line: #E8E0D5;
@@ -246,6 +255,15 @@ html.gurupo-app-lock #root {
 }
 .gurupo-bar-grow {
   animation: gurupoBarGrow 300ms var(--ease-standard) backwards;
+}
+/* 縦の棒が下から伸びる（高さだけ。transform は使わない） */
+@keyframes gurupoBarGrowY {
+  from {
+    height: 0;
+  }
+}
+.gurupo-bar-grow-y {
+  animation: gurupoBarGrowY 300ms var(--ease-standard) backwards;
 }
 
 /* アコーディオン：行の高さを 0fr→1fr に（grid-template-rows だけ。transform は使わない）。
@@ -974,6 +992,7 @@ details[open] > .sd-notes {
   .gurupo-shake,
   .gurupo-quote-flash,
   .gurupo-bar-grow,
+  .gurupo-bar-grow-y,
   .gurupo-accordion-body,
   .gurupo-toast[data-visible="true"],
   .gurupo-fade-in-late,
@@ -1143,4 +1162,228 @@ details[open] > .sd-notes {
 /* 研修タブでは Q 案の飾り（上の色のにじみ・右下の大きな絵）を出さない */
 .tr-theme [data-qdecor] {
   display: none;
+}
+
+/* ---------- 取材タブ（取材予定・取材一覧・取材の詳細）の見た目 ----------
+   その中だけ、アプリの色の名前を取材タブの色に読みかえる（主なボタンと選択中だけ黒）。
+   取材中のステップ・取材を始める確認・Claude の取り込みには付けない。transform は使わない。 */
+.shz-theme {
+  --color-canvas: var(--color-shz-bg);
+  --color-surface: var(--color-shz-card);
+  --color-surface-2: var(--color-shz-seg);
+  --color-line: var(--color-shz-line);
+  --color-line-strong: var(--color-shz-sub);
+  --color-ink: var(--color-shz-ink);
+  --color-sub: var(--color-shz-sub);
+  --color-main: var(--color-shz-ink);
+  --color-main-soft: var(--color-shz-bg);
+  --color-main-text: var(--color-shz-ink);
+  --color-main-glow: var(--color-shz-sub);
+  --color-accent: var(--color-shz-ink);
+  --color-accent-soft: var(--color-shz-bg);
+  --color-accent-text: var(--color-shz-ink);
+  --color-appo: var(--color-shz-ink);
+  --color-appo-soft: var(--color-shz-bg);
+  --color-appo-text: var(--color-shz-ink);
+  --color-listing: var(--color-shz-ink);
+  --color-listing-soft: var(--color-shz-bg);
+  --color-listing-text: var(--color-shz-ink);
+  --color-contract: var(--color-shz-ink);
+  --color-contract-soft: var(--color-shz-bg);
+  --color-contract-text: var(--color-shz-ink);
+  --color-success: var(--color-shz-ink);
+  --color-success-soft: var(--color-shz-bg);
+  --color-success-text: var(--color-shz-ink);
+  color: var(--color-shz-ink);
+  background: var(--color-shz-bg);
+  letter-spacing: 0.03em;
+}
+.shz-theme [data-qdecor] {
+  display: none;
+}
+/* 太字は使わない：見出し・店名は 500、本文は 400 */
+.shz-theme .font-bold,
+.shz-theme .font-semibold {
+  font-weight: 500;
+}
+.shz-theme .font-medium {
+  font-weight: 400;
+}
+.shz-h {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.shz-name {
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+.shz-note {
+  font-weight: 300;
+  letter-spacing: 0.03em;
+  color: var(--color-shz-sub);
+}
+.shz-num {
+  font-weight: 200;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.shz-num-s {
+  font-weight: 300;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* 取材予定の並べ方 */
+.shz-plan {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "cal" "today" "pick";
+}
+.shz-recs {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "tiles" "flow" "imp" "filter" "list";
+}
+.shz-a-head { grid-area: head; min-width: 0; }
+.shz-a-cal { grid-area: cal; min-width: 0; }
+.shz-a-today { grid-area: today; min-width: 0; }
+.shz-a-next { grid-area: next; min-width: 0; display: none; }
+.shz-a-pick { grid-area: pick; min-width: 0; }
+.shz-a-tiles { grid-area: tiles; min-width: 0; }
+.shz-a-flow { grid-area: flow; min-width: 0; }
+.shz-a-imp { grid-area: imp; min-width: 0; }
+.shz-a-filter { grid-area: filter; min-width: 0; }
+.shz-a-list { grid-area: list; min-width: 0; }
+.shz-tiles {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shz-flow-bars {
+  height: 96px;
+}
+/* スマホ横：左にカレンダーと入口、右に取材 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .shz-plan {
+    column-gap: 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "head today" "cal today" "pick today";
+  }
+  .shz-recs {
+    column-gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "head filter" "tiles list" "flow list" "imp list";
+  }
+}
+/* iPad縦：「きょう｜このあと」の2列、その下に店の一覧 */
+@media (min-width: 768px) and (min-height: 501px) {
+  .shz-plan {
+    column-gap: 32px;
+    row-gap: 28px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-areas: "head head" "cal cal" "today next" "pick pick";
+  }
+  .shz-a-next { display: block; }
+  .shz-recs {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-areas: "head head" "tiles tiles" "flow imp" "filter filter" "list list";
+  }
+  .shz-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .shz-flow-bars {
+    height: 110px;
+  }
+}
+/* iPad横・PC：「カレンダー｜きょう｜このあと」の3列／左に数字、右に表 */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .shz-plan {
+    column-gap: 36px;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "head today next" "cal today next" "pick pick pick";
+  }
+  .shz-recs {
+    column-gap: 32px;
+    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: "head filter" "tiles list" "flow list" "imp list" ". list";
+  }
+  .shz-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shz-recs .shz-tile {
+    min-height: clamp(96px, calc((100dvh - 640px) / 2), 150px);
+  }
+  .shz-flow-bars {
+    height: clamp(120px, calc(100dvh - 640px), 300px);
+  }
+}
+/* 取材の詳細の段組み */
+.shz-detail {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .shz-detail {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .shz-detail > .shz-d-left,
+  .shz-detail > .shz-d-right {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+}
+@media (min-width: 768px) and (min-height: 501px) {
+  .shz-detail {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+  .shz-detail > .shz-d-left,
+  .shz-detail > .shz-d-right {
+    display: contents;
+  }
+  .shz-d-score { grid-column: span 5; }
+  .shz-d-items { grid-column: span 7; }
+  .shz-d-tabs { grid-column: span 7; }
+  .shz-d-trans { grid-column: span 5; }
+  .shz-d-wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) and (min-height: 501px) {
+  .shz-d-score { grid-column: span 4; }
+  .shz-d-items { grid-column: span 8; }
+}
+.shz-d-left, .shz-d-right { display: grid; gap: 12px; min-width: 0; }
+.shz-d-score, .shz-d-items, .shz-d-tabs, .shz-d-trans { min-width: 0; }
+/* 点数の流れがないとき（iPad縦）：取り込むカードを横いっぱいに */
+@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 501px) {
+  .shz-recs.shz-noflow {
+    grid-template-areas: "head head" "tiles tiles" "imp imp" "filter filter" "list list";
+  }
+}
+/* 取材の詳細：切り替えの中のカードは白い面・小さな角丸・枠なし、中の囲みは細い線だけ */
+.shz-theme .shz-d-tabs .rounded-card {
+  border-width: 0;
+  border-radius: 6px;
+  padding: 20px;
+  box-shadow: none;
+}
+.shz-theme .shz-d-tabs .rounded-control {
+  border-width: 1px;
+  border-color: var(--color-shz-line);
+  border-radius: 6px;
+  background-color: transparent;
+}
+.shz-theme .shz-d-tabs h3 {
+  font-size: 15px;
+}
+.shz-theme .shz-d-tabs .text-\[11px\] {
+  font-size: 12px;
 }
