@@ -1,0 +1,1442 @@
+[
+ {
+  "id": "prod-3-4-s001",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "USEN PAYの端末のレシートについて、正しいものはどれですか。",
+  "choices": [
+   "別売りのプリンタを必ず買う",
+   "プリンタが端末に入っている",
+   "レシートは出せず手書きで渡す",
+   "レジのプリンタにつないで出す"
+  ],
+  "answerIndex": 1,
+  "explanation": "レシートを出すプリンタが端末に入っていて、ほかの機械を足さなくて済みます。"
+ },
+ {
+  "id": "prod-3-4-s002",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "USEN PAYを使うために、お店で用意するものはどれですか。",
+  "choices": [
+   "専用の光回線",
+   "有線の電話回線",
+   "専用のパソコン",
+   "Wi-Fiだけ"
+  ],
+  "answerIndex": 3,
+  "explanation": "お店で用意するのは Wi-Fi だけです。設置や審査の書類の確認も USEN が手伝います。"
+ },
+ {
+  "id": "prod-3-4-s003",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "USEN PAYで使えない電子マネーはどれですか。",
+  "choices": [
+   "PiTaPa",
+   "QUICPay",
+   "nanaco",
+   "楽天Edy"
+  ],
+  "answerIndex": 0,
+  "explanation": "交通系・QUICPay・iD・nanaco・WAON・楽天Edy などが使えますが、PiTaPa は使えません。"
+ },
+ {
+  "id": "prod-3-4-s004",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "タッチ決済の説明として、正しいものはどれですか。",
+  "choices": [
+   "かざしたあと、必ず暗証番号を入れる",
+   "カードを差しこんで、必ずサインをもらう",
+   "かざすだけで、暗証番号やサインがいらない",
+   "スマホでは使えず、カードだけで使える"
+  ],
+  "answerIndex": 2,
+  "explanation": "タッチ決済のマークがあるカードや Apple Pay・Google Pay のスマホをかざすだけで、暗証番号やサインがいりません。"
+ },
+ {
+  "id": "prod-3-4-s005",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "コード決済を読み取るときの説明として、正しいものはどれですか。",
+  "choices": [
+   "店員が種類を毎回ボタンで選ぶ",
+   "種類ごとに別の端末で読み取る",
+   "1日に1種類だけ切り替えて使う",
+   "読み取ると種類を自動で見分ける"
+  ],
+  "answerIndex": 3,
+  "explanation": "コード決済は、読み取ると種類を自動で見分けます。"
+ },
+ {
+  "id": "prod-3-4-s006",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "USEN PAYで使えないものの組み合わせとして、正しいものはどれですか。",
+  "choices": [
+   "JCB・Diners Club・Discover",
+   "J-Debit・Visaギフトカード・PiTaPa",
+   "QUICPay・iD・WAON",
+   "Alipay+・WeChat Pay・交通系"
+  ],
+  "answerIndex": 1,
+  "explanation": "銀行のキャッシュカードと一体の J-Debit、Visa ギフトカード、PiTaPa は使えません。"
+ },
+ {
+  "id": "prod-3-4-s007",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "USENレジTAB FOODとつなぐと、会計はどうなりますか。",
+  "choices": [
+   "レジの金額を端末にもう一度打ちこむ",
+   "端末のかわりにレジでカードを読みとる",
+   "レジで入れた金額がそのまま端末に送られる",
+   "レジと端末の売上が別々に二重で記録される"
+  ],
+  "answerIndex": 2,
+  "explanation": "USENレジTAB FOOD とつなぐと、レジで入れた金額がそのまま端末に送られ、打ち間違いがありません。"
+ },
+ {
+  "id": "prod-3-4-s008",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "訪日のお客さんが使うコード決済として、資料にあるのはどれですか。",
+  "choices": [
+   "Alipay+・WeChat Pay",
+   "J-Debit・PiTaPa",
+   "QUICPay・iD",
+   "nanaco・WAON"
+  ],
+  "answerIndex": 0,
+  "explanation": "国内のコード決済のほかに、訪日のお客さんが使う Alipay+・WeChat Pay を受けられます。"
+ },
+ {
+  "id": "prod-3-4-s009",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "決済したときのカード情報の扱いとして、正しいものはどれですか。",
+  "choices": [
+   "お店に残らず、送るデータは暗号化される",
+   "端末の中に1年分がそのまま残る",
+   "レシートにカード番号が全部印字される",
+   "お店のWi-Fiの中に暗号化せず保存される"
+  ],
+  "answerIndex": 0,
+  "explanation": "カード情報はお店に残らず、送るデータは暗号化されます（PCI DSS に準拠）。"
+ },
+ {
+  "id": "prod-3-4-s010",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 3,
+  "question": "クレジットカードの分割・リボ・ボーナス払いについて、正しいものはどれですか。",
+  "choices": [
+   "どの業種でも一切使えない",
+   "Visaだけが対応している",
+   "対応しているが、業種による",
+   "電子マネーでも選べる"
+  ],
+  "answerIndex": 2,
+  "explanation": "分割・リボ・ボーナス払いにも対応していますが、業種によります。"
+ },
+ {
+  "id": "prod-3-4-s011",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "訪日のお客さんが来るお店にUSEN PAYが向いている理由はどれですか。",
+  "choices": [
+   "外国のお客さんの決済だけ手数料が0%になる",
+   "Alipay+・WeChat Payを3.0%で受けられる",
+   "外貨の現金を端末が自動で日本円に両替する",
+   "通訳のできるスタッフを無料で派遣してもらえる"
+  ],
+  "answerIndex": 1,
+  "explanation": "Alipay+・WeChat Pay を手数料3.0%で受けられます。"
+ },
+ {
+  "id": "prod-3-4-s012",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "医療機関にUSEN PAYが向いている理由として、資料にあるのはどれですか。",
+  "choices": [
+   "審査なしで、すべての払い方が0%になる",
+   "診療報酬の請求まで端末で済ませられる",
+   "月額利用料がどの月でも0円と決まっている",
+   "審査で認められると、カードの率が1.9%〜になる"
+  ],
+  "answerIndex": 3,
+  "explanation": "審査で医療機関と認められると、カードの手数料率が1.9%〜になります。"
+ },
+ {
+  "id": "prod-3-4-s013",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "月の決済額が50万円以上のお店が向いている理由はどれですか。",
+  "choices": [
+   "決済手数料がどの払い方でも0%になる",
+   "月額利用料が0円になる条件に届きやすい",
+   "初期費用が戻ってくる条件に届きやすい",
+   "審査なしで電子マネーをすぐ使える"
+  ],
+  "answerIndex": 1,
+  "explanation": "その月の決済額が50万円以上なら、月額利用料は0円です。"
+ },
+ {
+  "id": "prod-3-4-s014",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "USENのレジを使っているお店に、USEN PAYを勧める理由として資料にあるのはどれですか。",
+  "choices": [
+   "レジとつなぐと打ち間違いが減る",
+   "レジの月額がずっと0円になる",
+   "レジの審査がいらなくなる",
+   "レジの画面が今より大きくなる"
+  ],
+  "answerIndex": 0,
+  "explanation": "USENレジ・BGM・回線と窓口をまとめられ、レジとつなぐと打ち間違いが減ります。"
+ },
+ {
+  "id": "prod-3-4-s015",
+  "quizLevel": 2,
+  "aspect": "向いていない人",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "回数券やコースメニュー（期間・回数）の前払いを扱うお店は、どうなりますか。",
+  "choices": [
+   "月額が2倍になる",
+   "電子マネーだけ使える",
+   "審査なしで申し込める",
+   "申し込めない"
+  ],
+  "answerIndex": 3,
+  "explanation": "回数券やコースメニュー（期間・回数）を扱うお店は申し込めません。"
+ },
+ {
+  "id": "prod-3-4-s016",
+  "quizLevel": 2,
+  "aspect": "向いていない人",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "移動販売やデリバリーで使うときの制限として、正しいものはどれですか。",
+  "choices": [
+   "カードだけ使えない",
+   "コード決済だけ使えない",
+   "電子マネーだけ使えない",
+   "どの払い方も使えない"
+  ],
+  "answerIndex": 2,
+  "explanation": "移動販売・デリバリーでは電子マネーだけ使えません。ほかの払い方は使えます。"
+ },
+ {
+  "id": "prod-3-4-s017",
+  "quizLevel": 2,
+  "aspect": "向いていない人",
+  "chapterKind": "fit_and_pitch",
+  "level": 3,
+  "question": "キャッシュレスが月10万円未満のお店に、先に伝えることはどれですか。",
+  "choices": [
+   "決済額が少ないお店は審査に必ず落ちてしまう",
+   "月10万円未満の月は決済手数料が2倍になる",
+   "月額3,980円（税抜）がかかる月が続くかもしれない",
+   "決済額が少ないお店は端末代が65,000円かかる"
+  ],
+  "answerIndex": 2,
+  "explanation": "月10万円未満の月は月額利用料3,980円（税抜）がかかります（最初の3か月目までは0円）。"
+ },
+ {
+  "id": "prod-3-4-s018",
+  "quizLevel": 2,
+  "aspect": "解決できる課題",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "「カードは使えますか」と聞かれて断っているお店の課題に、USEN PAYはどう応えますか。",
+  "choices": [
+   "約70種の払い方をまとめて受けられる",
+   "現金の値引きを自動でつけられる",
+   "カードの客を別の店に案内できる",
+   "現金の会計だけを速くできる"
+  ],
+  "answerIndex": 0,
+  "explanation": "現金だけ・一部だけのお店は、約70種をまとめて受けられるようになります。"
+ },
+ {
+  "id": "prod-3-4-s019",
+  "quizLevel": 2,
+  "aspect": "導入事例",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "既存の飲食店が手数料を見直した事例を、似たお店に話すときの進め方はどれですか。",
+  "choices": [
+   "事例と同じ額が必ず下がると約束する",
+   "明細を見ずに下がる額を伝える",
+   "一番安い端末ですと言い切る",
+   "お店の月の決済額と払い方の割合で試算する"
+  ],
+  "answerIndex": 3,
+  "explanation": "根拠のない言い切りはせず、お店の払い方の割合と月の決済額で試算して見せます。"
+ },
+ {
+  "id": "prod-3-4-s020",
+  "quizLevel": 2,
+  "aspect": "導入事例",
+  "chapterKind": "fit_and_pitch",
+  "level": 3,
+  "question": "新規開業の事例をオープン前のお店に話すとき、申込について添える注意はどれですか。",
+  "choices": [
+   "オープン前のお店は審査なしで申し込める",
+   "お店があることを示す書類がないと申し込めない",
+   "オープン前は電子マネーから先に使える",
+   "オープンの1年後からしか申し込めない"
+  ],
+  "answerIndex": 1,
+  "explanation": "オープン前で、お店があることを示す書類（営業許可証など）がないと申し込めません。"
+ },
+ {
+  "id": "prod-3-4-s021",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "JCB・American Express・Diners・Discoverのカードの決済手数料率はどれですか。",
+  "choices": [
+   "2.99%",
+   "3.24%",
+   "3.74%",
+   "1.9%"
+  ],
+  "answerIndex": 1,
+  "explanation": "Visa・Mastercard は2.99%、JCB・American Express・Diners・Discover は3.24%です。"
+ },
+ {
+  "id": "prod-3-4-s022",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "交通系電子マネー・QUICPayの決済手数料率はどれですか。",
+  "choices": [
+   "2.99%",
+   "3.0%",
+   "3.74%",
+   "3.24%"
+  ],
+  "answerIndex": 3,
+  "explanation": "電子マネーのうち、交通系・QUICPay は3.24%です。"
+ },
+ {
+  "id": "prod-3-4-s023",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "iD・nanaco・WAON・楽天Edyなど、そのほかの電子マネーの決済手数料率はどれですか。",
+  "choices": [
+   "3.74%",
+   "3.24%",
+   "2.99%",
+   "3.0%"
+  ],
+  "answerIndex": 0,
+  "explanation": "交通系・QUICPay 以外の電子マネー（iD・nanaco・WAON・楽天Edy など）は3.74%です。"
+ },
+ {
+  "id": "prod-3-4-s024",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "その月の決済額が50万円以上のとき、USEN PAYの月額利用料はいくらですか。",
+  "choices": [
+   "980円",
+   "1,980円",
+   "0円",
+   "3,980円"
+  ],
+  "answerIndex": 2,
+  "explanation": "その月の決済額が50万円以上なら、月額利用料は0円です。"
+ },
+ {
+  "id": "prod-3-4-s025",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "その月の決済額が10万円〜50万円未満のとき、月額利用料（税抜）はいくらですか。",
+  "choices": [
+   "0円",
+   "980円",
+   "3,980円",
+   "1,980円"
+  ],
+  "answerIndex": 3,
+  "explanation": "10万円〜50万円未満の月は1,980円（税抜）です。"
+ },
+ {
+  "id": "prod-3-4-s026",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "その月の決済額が10万円未満のとき、月額利用料（税抜）はいくらですか。",
+  "choices": [
+   "1,980円",
+   "3,980円",
+   "2,980円",
+   "5,980円"
+  ],
+  "answerIndex": 1,
+  "explanation": "10万円未満の月は3,980円（税抜）です。"
+ },
+ {
+  "id": "prod-3-4-s027",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "月額利用料が、決済額に関係なく0円になるのはいつまでですか。",
+  "choices": [
+   "納品月を含む12か月目まで",
+   "契約した最初の2年の間",
+   "納品月を含む3か月目まで",
+   "最初の更新の月まで"
+  ],
+  "answerIndex": 2,
+  "explanation": "納品月を含む3か月目までは、決済額に関係なく0円です。"
+ },
+ {
+  "id": "prod-3-4-s028",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "USEN PAYの月額利用料は、何ごとにかかりますか。",
+  "choices": [
+   "端末1台ごと",
+   "契約1つごと",
+   "会社1つごと",
+   "決済1回ごと"
+  ],
+  "answerIndex": 0,
+  "explanation": "月額利用料はその月の決済額で決まり、端末1台ごとにかかります。"
+ },
+ {
+  "id": "prod-3-4-s029",
+  "quizLevel": 3,
+  "aspect": "セット提案",
+  "chapterKind": "plans",
+  "level": 3,
+  "question": "ENTRY・QRで使うUSEN専用のAndroid端末の費用について、正しいものはどれですか。",
+  "choices": [
+   "USENのほかの商材を契約していれば無償",
+   "どのお店でも無償で2台まで借りられる",
+   "USENのほかの商材があると22,000円",
+   "どのお店でも月500円のレンタルになる"
+  ],
+  "answerIndex": 0,
+  "explanation": "USEN のほかの商材を契約していれば無償、なければ22,000円（税別）です。"
+ },
+ {
+  "id": "prod-3-4-s030",
+  "quizLevel": 3,
+  "aspect": "オプション",
+  "chapterKind": "plans",
+  "level": 3,
+  "question": "USEN PAY+のカスタマーディスプレイの料金として、資料にあるのはどれですか。",
+  "choices": [
+   "月額に含まれて0円",
+   "月1,980円のオプション",
+   "月500円のオプション",
+   "買い切りで19,500円"
+  ],
+  "answerIndex": 2,
+  "explanation": "USEN PAY+ のカスタマーディスプレイは月500円のオプションです。"
+ },
+ {
+  "id": "prod-3-4-s031",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 1,
+  "question": "USEN PAYの初期費用として、正しいものはどれですか。",
+  "choices": [
+   "30,000円〜／台",
+   "0円／台（適用には条件あり）",
+   "22,000円／台（税別）",
+   "65,000円／台（税別）"
+  ],
+  "answerIndex": 1,
+  "explanation": "USEN PAY の初期費用は0円／台で、適用には条件があります。"
+ },
+ {
+  "id": "prod-3-4-s032",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "USEN PAY+の初期費用について、正しいものはどれですか。",
+  "choices": [
+   "0円／台で、条件なしでだれでも適用される",
+   "19,500円（税別）で、プリンタ代が含まれる",
+   "65,000円（税別）で、端末の買い取りになる",
+   "30,000円〜で、内訳は公式に記載がなく要確認"
+  ],
+  "answerIndex": 3,
+  "explanation": "USEN PAY+ の初期費用は30,000円〜で、販売・レンタルの内訳は公式に記載がなく要確認です。"
+ },
+ {
+  "id": "prod-3-4-s033",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "USEN PAY ENTRYで使うレシートプリンタの費用（税別）はいくらですか。",
+  "choices": [
+   "3,000円",
+   "19,500円",
+   "22,000円",
+   "65,000円"
+  ],
+  "answerIndex": 1,
+  "explanation": "ENTRY では、iPhone・iPad か USEN の Android 端末のほかに、レシートプリンタ19,500円（税別）が要ります。"
+ },
+ {
+  "id": "prod-3-4-s034",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "2年の間の解約で、こわした・なくした端末を返せないときの修理交換費用（税別）はいくらですか。",
+  "choices": [
+   "65,000円",
+   "19,500円",
+   "22,000円",
+   "30,000円"
+  ],
+  "answerIndex": 0,
+  "explanation": "2年の間の解約で、こわした・なくした端末（A920・A920MAX）の修理交換費用は65,000円（税別）です。"
+ },
+ {
+  "id": "prod-3-4-s035",
+  "quizLevel": 4,
+  "aspect": "入金",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "カード決済で、1日〜15日の売上はいつ振り込まれますか。",
+  "choices": [
+   "その月の20日",
+   "翌月の15日",
+   "翌月の末日",
+   "その月の末日"
+  ],
+  "answerIndex": 3,
+  "explanation": "カード決済は、1日〜15日の売上がその月の末日、16日〜月末の売上が翌月15日に振り込まれます。"
+ },
+ {
+  "id": "prod-3-4-s036",
+  "quizLevel": 4,
+  "aspect": "入金",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "振込手数料について、正しいものはどれですか。",
+  "choices": [
+   "どの銀行でも無料で、振込の回数にも決まりは特にない",
+   "どの銀行でも同じで、1回180円（税別）が必ずかかる",
+   "みずほ銀行・ドコモSMTBネット銀行は無料、ほかは180円（税別）",
+   "ゆうちょ銀行だけ無料で、ほかは1回500円（税別）"
+  ],
+  "answerIndex": 2,
+  "explanation": "振込手数料は1回ごとにかかり、みずほ銀行・ドコモSMTBネット銀行は無料、ほかは180円（税別）です。"
+ },
+ {
+  "id": "prod-3-4-s037",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "「中小企業特別料率」の対象になるお店はどれですか。",
+  "choices": [
+   "USEN PAY ENTRYを新しく申し込むお店",
+   "USEN PAY QRを新しく申し込むお店",
+   "USEN PAYかUSEN PAY+を新しく申し込むお店",
+   "すでに5年以上使い続けているお店"
+  ],
+  "answerIndex": 2,
+  "explanation": "USEN PAY か USEN PAY+ を新しく申し込むお店だけが対象で、ENTRY・QR は対象外です。"
+ },
+ {
+  "id": "prod-3-4-s038",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "「中小企業特別料率」の具体的な率を聞かれました。適切な答えはどれですか。",
+  "choices": [
+   "公式に率の記載がないので、確かめて伝える",
+   "どのカードも1.9%ですと伝える",
+   "どのカードも2.5%ですと伝える",
+   "Visaだけ0%ですと伝える"
+  ],
+  "answerIndex": 0,
+  "explanation": "特別料率の率は公式に記載がなく要確認です。予告なく変更・終了することもあります。"
+ },
+ {
+  "id": "prod-3-4-s039",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "「中小企業特別料率」の条件として、資料にあるのはどれですか。",
+  "choices": [
+   "月のキャッシュレス決済が税込50万円以上",
+   "年間のキャッシュレス決済が税込1億円以上",
+   "月のキャッシュレス決済が税込10万円未満",
+   "年間のキャッシュレス決済が税込3,000万円未満"
+  ],
+  "answerIndex": 3,
+  "explanation": "条件は、上場企業や企業グループに入っていない・中小企業者の定義に合う・年間のキャッシュレス決済が税込3,000万円未満です。"
+ },
+ {
+  "id": "prod-3-4-s040",
+  "quizLevel": 4,
+  "aspect": "縛り条件",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "USEN PAYの契約期間と、やめるときの知らせ方として正しいものはどれですか。",
+  "choices": [
+   "1年の自動更新で、前の日までに電話で知らせる",
+   "2年の自動更新で、1か月前までに書面で知らせる",
+   "3年の自動更新で、半年前までに書面で知らせる",
+   "期間の決まりはなく、端末を返せばその日に終わる"
+  ],
+  "answerIndex": 1,
+  "explanation": "契約期間は2年（自動で2年ずつ更新）。やめたい月の1か月前までに書面で知らせ、月の末で終わります。"
+ },
+ {
+  "id": "prod-3-4-s041",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 1,
+  "question": "他社の決済サービスの数字を話すときの決まりはどれですか。",
+  "choices": [
+   "覚えている数字でそのまま話す",
+   "他社の公式で確かめてから話す",
+   "USEN PAYより高めに言って話す",
+   "お店から聞いた数字を広めて話す"
+  ],
+  "answerIndex": 1,
+  "explanation": "他社の数字は公式で確かめてから話します。資料には他社の数字を入れていません。"
+ },
+ {
+  "id": "prod-3-4-s042",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 1,
+  "question": "他社と比べるとき、手数料のほかにそろえて見るものはどれですか。",
+  "choices": [
+   "社員の数と本社の場所",
+   "広告の量と知名度",
+   "端末の色と形",
+   "月額・入金・端末・窓口"
+  ],
+  "answerIndex": 3,
+  "explanation": "手数料だけでなく、月額・入金・端末・窓口をそろえて比べます。"
+ },
+ {
+  "id": "prod-3-4-s043",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "他社の「端末」について確かめることとして、資料にあるのはどれですか。",
+  "choices": [
+   "買うのか借りるのか、手持ちのスマホを使うのか",
+   "端末の色が何色から選べるのか、何色あるのか",
+   "端末を作った工場がどこの国にあるのか",
+   "端末の箱の大きさと重さがどのくらいか"
+  ],
+  "answerIndex": 0,
+  "explanation": "他社の端末は、買うのか借りるのか、手持ちのスマホを使うのかを確かめます。"
+ },
+ {
+  "id": "prod-3-4-s044",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "他社の「月額の費用」について確かめることとして、資料にあるのはどれですか。",
+  "choices": [
+   "社員割引があるか",
+   "年払いの特典があるか",
+   "0円になる条件があるか",
+   "家族割引があるか"
+  ],
+  "answerIndex": 2,
+  "explanation": "USEN PAY は決済額で0円・1,980円・3,980円（税抜）。他社は0円の条件があるかを確かめます。"
+ },
+ {
+  "id": "prod-3-4-s045",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "他社と比べるときの話し方として、資料がすすめているのはどれですか。",
+  "choices": [
+   "「うちがどこよりも安い」と最初に言い切る",
+   "他社の悪い所を調べて、それを先に伝える",
+   "手数料の率が低い払い方だけを選んで見せる",
+   "手元に残る金額と手間を、お店の数字で一緒に見る"
+  ],
+  "answerIndex": 3,
+  "explanation": "「どこが安いか」を言い切らず、お店の払い方の割合と月の決済額で、手元に残る金額と手間を一緒に見ます。"
+ },
+ {
+  "id": "prod-3-4-s046",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "USEN PAYシリーズのうち、現金の管理もまとめたいお店に合うものはどれですか。",
+  "choices": [
+   "USEN PAY QR",
+   "USEN PAY+",
+   "USEN PAY ENTRY",
+   "翌日入金サービス"
+  ],
+  "answerIndex": 1,
+  "explanation": "USEN PAY+ は簡単なレジ機能つきの決済端末で、現金も管理できます。"
+ },
+ {
+  "id": "prod-3-4-s047",
+  "quizLevel": 5,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 3,
+  "question": "USEN PAYとUSEN PAY ENTRYのカードの手数料の違いとして、正しいものはどれですか。",
+  "choices": [
+   "USEN PAYはどのカードも3.74%、ENTRYは2.99%",
+   "USEN PAYもENTRYも、どのカードも1.9%",
+   "USEN PAYはVisa・Mastercardが2.99%、ENTRYは3.24%",
+   "USEN PAYはVisa・Mastercardが3.24%、ENTRYは2.99%"
+  ],
+  "answerIndex": 2,
+  "explanation": "USEN PAY は Visa・Mastercard 2.99%／ほか3.24%、ENTRY のカードは3.24%です。"
+ },
+ {
+  "id": "prod-3-4-s048",
+  "quizLevel": 5,
+  "aspect": "強み",
+  "chapterKind": "comparison",
+  "level": 1,
+  "question": "端末が故障したときの強みとして、資料にあるのはどれですか。",
+  "choices": [
+   "故障は無償交換で、全国約140か所の拠点がある",
+   "故障は半額で交換でき、拠点は東京に1か所ある",
+   "故障はお店が買い直し、拠点は全国に約10か所ある",
+   "故障は郵送だけで受け付け、拠点は持っていない"
+  ],
+  "answerIndex": 0,
+  "explanation": "レンタルなので故障は無償交換（わざと・不注意を除く）。全国約140か所の拠点から駆けつけます。"
+ },
+ {
+  "id": "prod-3-4-s049",
+  "quizLevel": 5,
+  "aspect": "強み",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "電話の受付について、正しいものはどれですか。",
+  "choices": [
+   "24時間受付で、22時〜翌9時は受付のみ",
+   "平日の10時〜18時だけ受け付ける",
+   "24時間、いつでも修理の人が来る",
+   "9時〜22時だけで、夜は受け付けない"
+  ],
+  "answerIndex": 0,
+  "explanation": "電話は24時間受付で、22時〜翌9時は受付のみです。"
+ },
+ {
+  "id": "prod-3-4-s050",
+  "quizLevel": 5,
+  "aspect": "強み",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "無料の出張修理の対象として、正しいものはどれですか。",
+  "choices": [
+   "お店が買ったどの機器でも",
+   "他社のレジやプリンタも",
+   "USENでレンタルした機器だけ",
+   "お店のWi-Fiのルーターも"
+  ],
+  "answerIndex": 2,
+  "explanation": "出張修理は日本全国で無料ですが、USEN でレンタルした機器だけが対象です。"
+ },
+ {
+  "id": "prod-3-4-s051",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "USEN PAYは、最短でどのくらいで使い始められますか。",
+  "choices": [
+   "最短の翌日",
+   "最短10営業日",
+   "最短3か月",
+   "最短半年"
+  ],
+  "answerIndex": 1,
+  "explanation": "最短10営業日で使い始められます（カードの審査は通常1〜2週間）。"
+ },
+ {
+  "id": "prod-3-4-s052",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "電子マネーが使えるようになるのは、いつごろですか。",
+  "choices": [
+   "申込の当日からすぐ",
+   "カードの審査より2週間前",
+   "納品の日から約1年",
+   "カードの審査のあと約2か月"
+  ],
+  "answerIndex": 3,
+  "explanation": "電子マネーの審査はカードの審査が終わってからで、約2か月かかります。"
+ },
+ {
+  "id": "prod-3-4-s053",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "個人のお店が申込で出す本人確認書類はどれですか。",
+  "choices": [
+   "家族全員の住民票の原本",
+   "顔写真つきの本人確認書類のコピー",
+   "前の年の確定申告書の原本",
+   "印鑑登録の証明書の原本"
+  ],
+  "answerIndex": 1,
+  "explanation": "個人のお店は、顔写真つきの本人確認書類のコピー（運転免許証・パスポート・住民基本台帳カードのどれか）を出します。"
+ },
+ {
+  "id": "prod-3-4-s054",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "法人が申し込むときの本人確認書類について、正しいものはどれですか。",
+  "choices": [
+   "いらない（法人番号で確かめる）",
+   "代表者の運転免許証の原本がいる",
+   "全役員のパスポートの写しがいる",
+   "社員全員の住民票の写しがいる"
+  ],
+  "answerIndex": 0,
+  "explanation": "法人は本人確認書類はいりません。国税庁の法人番号で確かめます。"
+ },
+ {
+  "id": "prod-3-4-s055",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "審査のとき、使いたいブランドの選び方として正しいものはどれですか。",
+  "choices": [
+   "使いたいブランドを3つまで選んで出す",
+   "Visaだけ先に選び、ほかは1年後に足す",
+   "選んだブランドは、審査なしで必ず使える",
+   "選ばなくてよく、通ったブランドだけ使える"
+  ],
+  "answerIndex": 3,
+  "explanation": "ブランドは選ばなくてよく、使える全ブランドを審査し、通ったものだけ使えます。"
+ },
+ {
+  "id": "prod-3-4-s056",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "売上の振込先の口座を書くとき、多いまちがいはどれですか。",
+  "choices": [
+   "銀行の色のまちがい",
+   "通帳の表紙のまちがい",
+   "名義のまちがい",
+   "印鑑の向きのまちがい"
+  ],
+  "answerIndex": 2,
+  "explanation": "振込先の口座は通帳どおりの名義で書きます。名義のまちがいが多いとあります。"
+ },
+ {
+  "id": "prod-3-4-s057",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "申込書にお店の電話番号を書くときの注意はどれですか。",
+  "choices": [
+   "審査に通りやすいよう、店主個人の携帯番号だけを書く",
+   "番号は公開されないので、どんな番号を書いてもよい",
+   "売上票や地図に出るので、出したくない番号は書かない",
+   "番号は書かずに空けておき、納品のあとで知らせる"
+  ],
+  "answerIndex": 2,
+  "explanation": "お店の電話番号は売上票に印字され、地図にも出るので、出したくない携帯番号は書きません。"
+ },
+ {
+  "id": "prod-3-4-s058",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "飲食店が申込で足す書類として、資料にあるのはどれですか。",
+  "choices": [
+   "食品衛生責任者／営業許可証",
+   "古物商許可証",
+   "美容所の登録書",
+   "医師免許"
+  ],
+  "answerIndex": 0,
+  "explanation": "飲食店は、食品衛生責任者／食品衛生法に基づく営業許可証を足します。"
+ },
+ {
+  "id": "prod-3-4-s059",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 3,
+  "question": "コード決済の審査にかかる日数として、資料にあるのはどれですか。",
+  "choices": [
+   "最短の翌日",
+   "約2か月",
+   "約半年",
+   "最短2週間"
+  ],
+  "answerIndex": 3,
+  "explanation": "コード決済の審査は最短2週間です。混んでいるとさらに延びることがあります。"
+ },
+ {
+  "id": "prod-3-4-s060",
+  "quizLevel": 6,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 3,
+  "question": "審査や納品の日数を伝えるときの注意はどれですか。",
+  "choices": [
+   "日数は公式の約束なので、遅れたら返金される",
+   "日数は目安で、納品日を約束するものではない",
+   "日数は営業担当がその場で短くできる",
+   "日数はどのお店でも必ず10営業日になる"
+  ],
+  "answerIndex": 1,
+  "explanation": "日数はあくまで目安で、納品日を約束するものではないと公式にあります。"
+ },
+ {
+  "id": "prod-3-4-s061",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 1,
+  "question": "「月額がかかるんでしょう？」への返しとして、正しいものはどれですか。",
+  "choices": [
+   "月額はずっと0円なので心配ないと伝える",
+   "月の決済額が50万円以上なら0円と、条件を伝える",
+   "月額は一律5,980円と決まっていると伝える",
+   "月額は最初の1年だけかかると伝える"
+  ],
+  "answerIndex": 1,
+  "explanation": "50万円以上なら0円、10万〜50万円未満は1,980円、10万円未満は3,980円（税抜）で、納品月を含む3か月目までは0円です。"
+ },
+ {
+  "id": "prod-3-4-s062",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 1,
+  "question": "「壊れたら修理代がかかるでしょう？」への返しとして、正しいものはどれですか。",
+  "choices": [
+   "どんな壊れ方でも必ず無償で新品に交換",
+   "修理代は毎回お店が半額を負担する",
+   "壊れたら65,000円で買い直しになる",
+   "わざと・不注意で壊したとき以外は無償で交換"
+  ],
+  "answerIndex": 3,
+  "explanation": "レンタルなので、わざと・不注意で壊したとき以外は無償で交換します。全国の出張修理も無料です。"
+ },
+ {
+  "id": "prod-3-4-s063",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 1,
+  "question": "「審査とか面倒くさい」への返しとして、資料にあるのはどれですか。",
+  "choices": [
+   "書類の確認は担当が手伝うと伝える",
+   "審査はなく、すぐ使えると伝える",
+   "審査は必ず通りますと伝える",
+   "書類は1枚もいりませんと伝える"
+  ],
+  "answerIndex": 0,
+  "explanation": "店名・住所・業種がわかる書類があれば審査でき、書類の確認は担当が対面や電話で手伝います。"
+ },
+ {
+  "id": "prod-3-4-s064",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「すぐ使いたいんだけど」と言われたとき、あわせてすることはどれですか。",
+  "choices": [
+   "使いたい日を聞かず、来週から使えると言う",
+   "電子マネーも10営業日で使えると言う",
+   "使いたい日を聞き、間に合わないなら正直に言う",
+   "審査を飛ばして先に端末を渡すと言う"
+  ],
+  "answerIndex": 2,
+  "explanation": "最短10営業日ですが、電子マネーは約2か月かかります。使いたい日を聞き、間に合わない場合は正直に言います。"
+ },
+ {
+  "id": "prod-3-4-s065",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「オープン前だから、今は無理だよね？」への返しとして、資料にあるのはどれですか。",
+  "choices": [
+   "オープンして1年たたないと、申し込めないと伝える",
+   "オープン前は書類なしで、今日申し込めると伝える",
+   "オープン前は電子マネーだけ、先に使えると伝える",
+   "書類がそろえば申し込めるので、先に書類の一覧を渡す"
+  ],
+  "answerIndex": 3,
+  "explanation": "お店があることを示す書類（営業許可証など）がそろえば申し込めます。先に書類の一覧を渡します。"
+ },
+ {
+  "id": "prod-3-4-s066",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "飲食業のお店に「入金が遅いと困る」と言われました。資料にある返しはどれですか。",
+  "choices": [
+   "どの払い方も、決済したその日のうちに現金で届けられる",
+   "カードと交通系を次の日に振り込む翌日入金サービスがある",
+   "入金は月1回だけで、早める方法は用意されていない",
+   "翌日入金サービスが、どの業種でも無料で使える"
+  ],
+  "answerIndex": 1,
+  "explanation": "飲食業なら、カードと交通系を次の日に振り込む翌日入金サービスがあります（有料・振込先はドコモSMTBネット銀行だけ）。"
+ },
+ {
+  "id": "prod-3-4-s067",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「機械が苦手なスタッフでも使える？」に電話の受付を案内するとき、添える点はどれですか。",
+  "choices": [
+   "電話は平日の昼だけになる",
+   "電話は1回ごとに料金がかかる",
+   "22時〜翌9時は受付だけになる",
+   "電話は店主だけがかけられる"
+  ],
+  "answerIndex": 2,
+  "explanation": "24時間電話で受け付けていますが、22時〜翌9時は受付だけです。"
+ },
+ {
+  "id": "prod-3-4-s068",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「もう別の決済端末を使っている」お店の明細の扱いとして、正しいものはどれですか。",
+  "choices": [
+   "お店が見せてくれる範囲で比べる",
+   "全部の明細を必ず出してもらう",
+   "明細を黙って写真に撮っておく",
+   "明細がないと話を進めない"
+  ],
+  "answerIndex": 0,
+  "explanation": "他社の明細をむりやり見せてもらうことはせず、お店が見せてくれる範囲で比べます。"
+ },
+ {
+  "id": "prod-3-4-s069",
+  "quizLevel": 7,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "「手数料を取られるなら現金のほうが得」と言うお店に、資料がすすめる考え方はどれですか。",
+  "choices": [
+   "月の決済額で試算し、手元に残る額で考える",
+   "手数料は気にせず、まず契約してから考える",
+   "手数料の話は避け、端末の見た目で考える",
+   "現金の客を断り、キャッシュレスだけにする"
+  ],
+  "answerIndex": 0,
+  "explanation": "手数料は払い方ごとに決まっています。月の決済額で試算して、手元に残る額で考えます。"
+ },
+ {
+  "id": "prod-3-4-s070",
+  "quizLevel": 7,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「どのカードでも使えます」と言ってはいけない理由はどれですか。",
+  "choices": [
+   "JCB・Diners Club・Discoverは使えないから",
+   "Visa・Mastercardは審査なしでは使えないから",
+   "J-Debit・Visaギフトカード・PiTaPaは使えないから",
+   "交通系・QUICPay・iDは使えないから"
+  ],
+  "answerIndex": 2,
+  "explanation": "J-Debit・Visa ギフトカード・PiTaPa は使えません。「約70種に対応。使えないものもあります」と伝えます。"
+ },
+ {
+  "id": "prod-3-4-s071",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 1,
+  "question": "USEN PAYを一言で言うとき、確認リストにある言い方はどれですか。",
+  "choices": [
+   "約70種を1台で、手数料0円、月額はずっと0円",
+   "約70種を1台で、端末0円、手数料は払い方ごと",
+   "コード決済だけを、アプリで、審査なしで",
+   "現金だけを、レジ機能で、端末は買い取りで"
+  ],
+  "answerIndex": 1,
+  "explanation": "「約70種を1台で、端末0円、手数料は払い方ごと」と一言で言えることが目標です。"
+ },
+ {
+  "id": "prod-3-4-s072",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 1,
+  "question": "商談で分からないことを聞かれたときの答え方として、資料にあるのはどれですか。",
+  "choices": [
+   "「たぶん大丈夫だと思います」",
+   "「どこでも同じですよ」",
+   "「それは決まっていません」",
+   "「確認してお返事します」"
+  ],
+  "answerIndex": 3,
+  "explanation": "手数料・審査・入金は公式で最新を確かめ、分からないことは「確認してお返事します」と答えます。"
+ },
+ {
+  "id": "prod-3-4-s073",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 1,
+  "question": "次のうち、言ってはいけない言い方はどれですか。",
+  "choices": [
+   "「Visa・Mastercardは2.99%です」",
+   "「月額はずっと0円です」",
+   "「約70種に対応しています」",
+   "「端末はレンタルで0円です」"
+  ],
+  "answerIndex": 1,
+  "explanation": "決済額が50万円未満の月は1,980円・3,980円（税抜）かかるので、「ずっと0円」とは言いません。"
+ },
+ {
+  "id": "prod-3-4-s074",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "商談の流れで、費用を見せる前に先に聞くことはどれですか。",
+  "choices": [
+   "今の払い方と月の決済額",
+   "店主の年齢と家族の人数",
+   "お店の家賃と契約の年数",
+   "スタッフの時給と人数"
+  ],
+  "answerIndex": 0,
+  "explanation": "今の払い方と決済額を先に聞き、手数料と月額の条件を表で見せてから申込へ進みます。"
+ },
+ {
+  "id": "prod-3-4-s075",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "商談に行く前に公式で最新を確かめるものとして、資料にあるのはどれですか。",
+  "choices": [
+   "他社の社員の人数と拠点",
+   "お店の前の年の売上の額",
+   "近くのお店の客単価の平均",
+   "手数料率と月額利用料の条件"
+  ],
+  "answerIndex": 3,
+  "explanation": "手数料率・月額利用料の条件・中小企業特別料率が続いているか・翌日入金サービスの上乗せを確かめます。"
+ },
+ {
+  "id": "prod-3-4-s076",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "「業界最安です」の代わりに言うこととして、資料にあるのはどれですか。",
+  "choices": [
+   "「他社より必ず1%は安いです」と差の数字を言う",
+   "「どこよりもお得な端末です」と言いかえる",
+   "「Visa・Mastercardは2.99%です」と率を見せる",
+   "「手数料は実質0円になります」と言いかえる"
+  ],
+  "answerIndex": 2,
+  "explanation": "他社と同じ条件で比べた根拠を示せないので、「Visa・Mastercard は2.99%です」と率そのものを見せます。"
+ },
+ {
+  "id": "prod-3-4-s077",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "商談の流れの順番として、正しいものはどれですか。",
+  "choices": [
+   "申込→審査と日数→費用を見せる→シリーズを選ぶ→今を聞く",
+   "費用を見せる→申込→今を聞く→審査と日数→シリーズを選ぶ",
+   "今を聞く→シリーズを選ぶ→費用を見せる→審査と日数→申込",
+   "審査と日数→今を聞く→申込→費用を見せる→シリーズを選ぶ"
+  ],
+  "answerIndex": 2,
+  "explanation": "最初の一言のあと、今を聞き、合うシリーズを選び、費用を見せ、審査と日数を伝えて、申込へ進みます。"
+ },
+ {
+  "id": "prod-3-4-s078",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "「審査は必ず通ります」の代わりに言うこととして、資料にあるのはどれですか。",
+  "choices": [
+   "「書類をそろえて申し込み、通ったブランドから使えます」",
+   "「審査はほとんど形だけなので、心配はいりません」",
+   "「落ちたときは、私がカード会社に話をつけます」",
+   "「審査の基準を、あとでこっそりお教えします」"
+  ],
+  "answerIndex": 0,
+  "explanation": "審査の基準は公開されておらず、通ったブランドだけ使えます。"
+ },
+ {
+  "id": "prod-3-4-s079",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "商談前の確認リストの「申込の条件」に当てはまらないものはどれですか。",
+  "choices": [
+   "店舗を構えているか",
+   "回数券・コースの前払いがないか",
+   "1台を複数店舗で使おうとしていないか",
+   "お店の席数が30席以上あるか"
+  ],
+  "answerIndex": 3,
+  "explanation": "確認するのは、店舗を構えているか・回数券やコースの前払いがないか・業種・1台を複数店舗で使わないかです。席数の条件はありません。"
+ },
+ {
+  "id": "prod-3-4-s080",
+  "quizLevel": 8,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "QRだけ入れているお店への一言で、気をつけることはどれですか。",
+  "choices": [
+   "今のQRをやめてもらう",
+   "今の仕組みを否定しない",
+   "QRの悪い所から話す",
+   "QRの手数料を言い当てる"
+  ],
+  "answerIndex": 1,
+  "explanation": "「今の QR はそのままに、カードや交通系もこの1台で受けられます」と伝え、今の仕組みを否定しません。"
+ },
+ {
+  "id": "prod-3-4-s081",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "fit_and_pitch",
+  "level": 3,
+  "question": "キッチンカーで営業するお店が「交通系の電子マネーも受けたい」と言います。正しい説明はどれですか。",
+  "choices": [
+   "移動販売では、どの払い方も問題なく使える",
+   "移動販売では電子マネーだけ使えず、ほかは使える",
+   "移動販売では、カードだけ使えず電子マネーは使える",
+   "移動販売では、交通系だけは特別に使える"
+  ],
+  "answerIndex": 1,
+  "explanation": "移動販売・デリバリーでは電子マネーだけ使えません（ほかの払い方は使えます）。"
+ },
+ {
+  "id": "prod-3-4-s082",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "fit_and_pitch",
+  "level": 3,
+  "question": "2店舗を持つオーナーが「1台を2つの店で使い回したい」と言います。正しい説明はどれですか。",
+  "choices": [
+   "届け出をすれば、1台を2店舗まで使い回せる",
+   "同じオーナーなら、何店舗でも自由に使い回せる",
+   "月額を2倍払えば、1台を2店舗で使い回せる",
+   "1台を複数の店舗では使えず、店舗ごとに申込と審査"
+  ],
+  "answerIndex": 3,
+  "explanation": "1台を複数の店舗で使うことはできません。店舗ごとに申込と審査が必要です。"
+ },
+ {
+  "id": "prod-3-4-s083",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "飲食店が「翌日入金を、今使っている地方銀行の口座で受けたい」と言います。正しい説明はどれですか。",
+  "choices": [
+   "振込先はドコモSMTBネット銀行だけで、有料と伝える",
+   "どの銀行の口座でも、無料で翌日に入ると伝える",
+   "地方銀行の口座なら、手数料180円で使えると伝える",
+   "みずほ銀行の口座に変えれば、使えると伝える"
+  ],
+  "answerIndex": 0,
+  "explanation": "翌日入金サービスの振込先はドコモSMTBネット銀行だけで、今の口座は使えません。2026年11月1日から有料です。"
+ },
+ {
+  "id": "prod-3-4-s084",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "「来週のオープンに、カードも電子マネーも全部間に合わせたい」と言われました。適切な答えはどれですか。",
+  "choices": [
+   "来週から全部使えますと答え、申込を急いでもらう",
+   "電子マネーだけなら、来週に間に合いますと答える",
+   "審査は最短10営業日、電子マネーは約2か月と正直に言う",
+   "審査を飛ばして、端末だけ先に届けますと答える"
+  ],
+  "answerIndex": 2,
+  "explanation": "審査は最短10営業日で、電子マネーはさらに約2か月かかります。間に合わない場合は正直に言います。"
+ },
+ {
+  "id": "prod-3-4-s085",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "新人が「月額はずっと0円です」と説明していました。正しく直すとどうなりますか。",
+  "choices": [
+   "どの月も0円で、手数料も最初の3か月は0円",
+   "最初の3か月は3,980円で、そのあとはずっと0円",
+   "どの月も1,980円で、50万円以上なら半額になる",
+   "50万円以上の月は0円、少ない月は1,980円か3,980円"
+  ],
+  "answerIndex": 3,
+  "explanation": "月額利用料は決済額で変わります。条件と、納品月を含む3か月目までは0円であることをセットで言います。"
+ },
+ {
+  "id": "prod-3-4-s086",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "comparison",
+  "level": 3,
+  "question": "他社と迷っているお店に、新人が「うちが一番安いです」と言っていました。正しい進め方はどれですか。",
+  "choices": [
+   "「業界最安です」と言い直し、契約を急いでもらう",
+   "他社の公式で数字を確かめ、同じ項目をそろえて比べる",
+   "他社の明細を出すまで、話を進めないと伝える",
+   "他社の端末の悪い評判を伝え、不安にさせる"
+  ],
+  "answerIndex": 1,
+  "explanation": "根拠のない「一番安い」は言いません。他社の数字は公式で確かめ、手数料・月額・入金・端末・窓口をそろえて比べます。"
+ },
+ {
+  "id": "prod-3-4-s087",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "comparison",
+  "level": 3,
+  "question": "「現金の売上も、同じ端末でまとめて管理したい」というお店です。合うシリーズと月額の説明はどれですか。",
+  "choices": [
+   "USEN PAY QRで、月額なし・決済手数料だけで現金も管理",
+   "USEN PAY ENTRYで、月10万円以上なら月額0円で現金も管理",
+   "USEN PAY+で、販売プラン2,980円かレンタルプラン5,980円",
+   "USEN PAYで、どの月も月額0円のまま現金も管理"
+  ],
+  "answerIndex": 2,
+  "explanation": "現金もまとめたいなら USEN PAY+。月額利用料は販売プラン2,980円／レンタルプラン5,980円（1台ごと）です。"
+ },
+ {
+  "id": "prod-3-4-s088",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "これから申し込むお店に「2年たつ前にやめたら、解約の費用は？」と聞かれました。USEN PAYの答えはどれですか。",
+  "choices": [
+   "2025年9月1日以降の申込は、解約の費用は0円",
+   "どの申込でも、残りの月数×3,980円がかかる",
+   "どの申込でも、一律で65,000円がかかる",
+   "2年たつ前は、どんな理由でもやめられない"
+  ],
+  "answerIndex": 0,
+  "explanation": "2025年9月1日以降の申込は解約の費用が0円です。それより前の申込は、2年の間の解約で残りの月数×1,980円（税別）です。"
+ },
+ {
+  "id": "prod-3-4-s089",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "使い始めて半年のお店。今月のキャッシュレス決済は合わせて30万円でした。今月の月額利用料（税抜）はどれですか。",
+  "choices": [
+   "1,980円",
+   "0円",
+   "980円",
+   "3,980円"
+  ],
+  "answerIndex": 0,
+  "explanation": "10万円〜50万円未満の月は1,980円（税抜）です。0円になるのは50万円以上の月と、納品月を含む3か月目までです。"
+ },
+ {
+  "id": "prod-3-4-s090",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "お客さんから「PiTaPaとJ-Debitは使える？」と聞かれたお店に、どう伝えてもらいますか。",
+  "choices": [
+   "どちらも使えると、そのまま伝える",
+   "PiTaPaだけ使えると、伝えてもらう",
+   "どちらも使えないと、正直に伝える",
+   "J-Debitだけ使えると、伝えてもらう"
+  ],
+  "answerIndex": 2,
+  "explanation": "J-Debit・Visa ギフトカード・PiTaPa は使えません。お客さんに聞かれたら正直に伝えます。"
+ }
+]

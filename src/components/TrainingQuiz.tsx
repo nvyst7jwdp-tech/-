@@ -7,6 +7,7 @@ import { TRAINING_MATERIALS, TRAINING_MATERIALS_BY_ID, type ProductTrainingMater
 import { buildTrainingLesson, quizzesFor } from "../data/trainingLessons";
 import type { ChapterKind } from "../data/trainingLessonTypes";
 import { hasQuizBank, useQuizBank } from "../data/quizBank";
+import { useQuizStock, withStock } from "../data/quizStock";
 import { useTrainingDeck } from "../data/trainingDecks";
 import { hasServiceBank, serviceBankIds, useServiceBank } from "../data/serviceQuizBank";
 import {
@@ -883,7 +884,9 @@ type LevelViewProps = {
 /** 勉強の商材のレベルのクイズ。問題集は開いたときに読み込む（読めなかったときは問題なしで道だけ出す） */
 function ProductLevelView({ material, onOpenStudy, ...rest }: LevelViewProps & { material: ProductTrainingMaterial; onOpenStudy: () => void }) {
   const bank = useQuizBank(material.productId);
-  return <LevelQuizView name={material.productName} fieldName={material.genre} questions={bank === undefined ? [] : bank} onReadAgain={onOpenStudy} {...rest} />;
+  const stock = useQuizStock(material.productId);
+  const questions = useMemo(() => withStock(bank === undefined ? [] : bank, stock), [bank, stock]);
+  return <LevelQuizView name={material.productName} fieldName={material.genre} questions={questions} onReadAgain={onOpenStudy} {...rest} />;
 }
 
 /** その他サービス（まず基礎・サービス1つずつ）のレベルのクイズ */
@@ -895,7 +898,9 @@ function ServiceLevelView({
   ...rest
 }: LevelViewProps & { id: string; name: string; fieldName: string; onReadAgain: () => void }) {
   const bank = useServiceBank(id);
-  return <LevelQuizView name={name} fieldName={fieldName} questions={bank === undefined ? [] : bank} onReadAgain={onReadAgain} {...rest} />;
+  const stock = useQuizStock(`svc-${id}`);
+  const questions = useMemo(() => withStock(bank === undefined ? [] : bank, stock), [bank, stock]);
+  return <LevelQuizView name={name} fieldName={fieldName} questions={questions} onReadAgain={onReadAgain} {...rest} />;
 }
 
 /** 一覧に出す「◯問・正解 x/90」 */

@@ -1,0 +1,1442 @@
+[
+ {
+  "id": "prod-4-18-s001",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "eo光を展開している会社はどれですか。",
+  "choices": [
+   "QTnet",
+   "ソフトバンク",
+   "オプテージ",
+   "NTT西日本"
+  ],
+  "answerIndex": 2,
+  "explanation": "eo光は、関西エリアで独自の光ファイバー網を展開するオプテージのサービスです。"
+ },
+ {
+  "id": "prod-4-18-s002",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "概要にある、eo光の高速プランの組み合わせはどれですか。",
+  "choices": [
+   "1ギガ・5ギガ・10ギガ",
+   "10ギガの1種類だけ",
+   "1ギガ・2ギガ・20ギガ",
+   "1ギガ・2.5ギガ・10ギガ"
+  ],
+  "answerIndex": 0,
+  "explanation": "概要に「1G/5G/10Gの高速プラン」とあります。"
+ },
+ {
+  "id": "prod-4-18-s003",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "「回線とプロバイダの請求を1つにまとめたい」お店に合う、eo光の特徴はどれですか。",
+  "choices": [
+   "回線とプロバイダーを別々に契約する型",
+   "独自の光回線とプロバイダーが一体型",
+   "工事不要でコンセントに挿すだけの型",
+   "NTTの回線を借りる光コラボの型"
+  ],
+  "answerIndex": 1,
+  "explanation": "eo光は、eo独自の光回線＋プロバイダー一体型（戸建て向け）です。"
+ },
+ {
+  "id": "prod-4-18-s004",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "概要で、eo光とセット割を組めるスマホとして挙がっているのはどれですか。",
+  "choices": [
+   "楽天モバイル・LINEMO",
+   "ドコモ・ahamo・irumo",
+   "ソフトバンク・ワイモバイル",
+   "au・UQ mobile・mineo"
+  ],
+  "answerIndex": 3,
+  "explanation": "セット割は、auスマートバリュー、UQ mobile 自宅セット割、eo×mineoセット割があります。"
+ },
+ {
+  "id": "prod-4-18-s005",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "申し込みの前の相談について、資料にあるのはどれですか。",
+  "choices": [
+   "相談できる窓口はない",
+   "相談はWebのチャットだけ",
+   "相談は申し込みの後だけ",
+   "電話・対面で相談できる"
+  ],
+  "answerIndex": 3,
+  "explanation": "申し込みはWebまたは電話で、申し込み前に電話・対面での相談もできます。"
+ },
+ {
+  "id": "prod-4-18-s006",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "他社の違約金・撤去費用の還元は、どうすれば受けられますか。",
+  "choices": [
+   "開通の前に、店頭で受け取る",
+   "申し込み時に、自動で適用される",
+   "開通後に、別途申請する",
+   "工事の日に、作業員へ伝える"
+  ],
+  "answerIndex": 2,
+  "explanation": "他社の違約金・撤去費用の還元（最大60,000円）は、開通後に別途申請します。"
+ },
+ {
+  "id": "prod-4-18-s007",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "申し込みに必要な契約者情報として、挙がっていないものはどれですか。",
+  "choices": [
+   "運転免許証の番号",
+   "電話番号",
+   "メールアドレス",
+   "氏名と住所"
+  ],
+  "answerIndex": 0,
+  "explanation": "契約者情報は、氏名・住所・電話番号・メールアドレスです。"
+ },
+ {
+  "id": "prod-4-18-s008",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 1,
+  "question": "概要で、ネットとあわせてまとめられるガスのサービスとして挙がっているのはどれですか。",
+  "choices": [
+   "西部ガス",
+   "関電ガス",
+   "東邦ガス",
+   "東京ガス"
+  ],
+  "answerIndex": 1,
+  "explanation": "概要に、eo光テレビ・eo光電話・eo電気・関電ガスが挙がっています。"
+ },
+ {
+  "id": "prod-4-18-s009",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 2,
+  "question": "auひかりと比べたときの、eo光の違いとして資料にあるのはどれですか。",
+  "choices": [
+   "auひかりと同じ回線を借りているので速度も同じ",
+   "auひかりが原則エリア外の関西の戸建てでも導入できる",
+   "auひかりと違い、全国どこの戸建てでも導入できる",
+   "auひかりと違い、auスマートバリューは組めない"
+  ],
+  "answerIndex": 1,
+  "explanation": "auひかりが原則エリア外の関西の戸建てでもeo光なら導入でき、auスマートバリューも組めます。"
+ },
+ {
+  "id": "prod-4-18-s010",
+  "quizLevel": 1,
+  "aspect": "概要",
+  "chapterKind": "overview",
+  "level": 3,
+  "question": "福井県のお店から「うちは近畿じゃないけど使える？」と聞かれました。合う答えはどれですか。",
+  "choices": [
+   "福井県の一部はエリアなので、住所で確かめる",
+   "福井県はエリアの外なので、使えないと伝える",
+   "近畿に本店があれば、どこでも使えると伝える",
+   "福井県は全域がエリアなので、使えると伝える"
+  ],
+  "answerIndex": 0,
+  "explanation": "エリアは近畿2府4県＋福井県の一部です。住所がエリアに入っているかを確かめます。"
+ },
+ {
+  "id": "prod-4-18-s011",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "eo光が向いていない場合として、挙がっているのはどれですか。",
+  "choices": [
+   "電話もまとめたいお店",
+   "戸建てタイプのお店",
+   "エリアの外にあるお店",
+   "auのスマホを使うお店"
+  ],
+  "answerIndex": 2,
+  "explanation": "向いていない場合は、エリアの外にあるお店と、開業までの日数が短く開通を待てないお店です。"
+ },
+ {
+  "id": "prod-4-18-s012",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "「ネットとあわせて電話・テレビもまとめたい」お店として、向いているとされる建物のタイプはどれですか。",
+  "choices": [
+   "地下街の中にあるお店",
+   "戸建てタイプのお店",
+   "屋台や移動販売のお店",
+   "エリアの外にあるお店"
+  ],
+  "answerIndex": 1,
+  "explanation": "戸建てタイプのお店で、ネットとあわせて電話・テレビもまとめたいお店が向いています。"
+ },
+ {
+  "id": "prod-4-18-s013",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "1年以内に引っ越すことが決まっているお店。資料ではどう考えますか。",
+  "choices": [
+   "特に向いている場合に当たる",
+   "シンプルプランなら向いている",
+   "引っ越しは判断に関係しない",
+   "おすすめしにくい場合に当たる"
+  ],
+  "answerIndex": 3,
+  "explanation": "1年以内の短期の引っ越しが確定している方は、おすすめしにくいとされています。"
+ },
+ {
+  "id": "prod-4-18-s014",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "eo光が入っておらず、個別の引き込みもできない賃貸マンションのお店。資料ではどう考えますか。",
+  "choices": [
+   "おすすめしにくい場合に当たる",
+   "10ギガなら向いている場合に当たる",
+   "建物の状況は判断に関係しない",
+   "即割なしなら向いている場合に当たる"
+  ],
+  "answerIndex": 0,
+  "explanation": "賃貸マンションでeo光未導入かつ個別引き込み不可の物件は、おすすめしにくいとされています。"
+ },
+ {
+  "id": "prod-4-18-s015",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 3,
+  "question": "和歌山の戸建てのお店。開店は3カ月後で、電話もまとめたいそうです。どう考えますか。",
+  "choices": [
+   "和歌山はエリアの外なので、向いていない",
+   "開通に半年かかるので、向いていない",
+   "電話はまとめられないので、向いていない",
+   "エリア内で開通も待てるので、向いている"
+  ],
+  "answerIndex": 3,
+  "explanation": "近畿2府4県のお店で、開通まで約1〜2カ月待てて、電話もまとめたい戸建てのお店は向いています。"
+ },
+ {
+  "id": "prod-4-18-s016",
+  "quizLevel": 2,
+  "aspect": "向いている人",
+  "chapterKind": "fit_and_pitch",
+  "level": 3,
+  "question": "大阪の戸建てのお店。スマホはmineoで、電気もまとめて管理したいそうです。どう考えますか。",
+  "choices": [
+   "mineoは対象外なので、向いていない",
+   "大阪はエリアの外なので、向いていない",
+   "向いている例に当たり、セット割も確かめる",
+   "電気はまとめられないので、向いていない"
+  ],
+  "answerIndex": 2,
+  "explanation": "au・UQ mobile・mineoのユーザーや、eo電気もまとめて管理したい方に向いています。"
+ },
+ {
+  "id": "prod-4-18-s017",
+  "quizLevel": 2,
+  "aspect": "提案",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "提案トークで、ネットだけの「eo光シンプルプラン」の速度はどう説明されていますか。",
+  "choices": [
+   "100メガ",
+   "5ギガ",
+   "10ギガ",
+   "1ギガ"
+  ],
+  "answerIndex": 2,
+  "explanation": "トーク例は「ネットだけの『eo光シンプルプラン（10ギガ）』」です。"
+ },
+ {
+  "id": "prod-4-18-s018",
+  "quizLevel": 2,
+  "aspect": "提案",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "提案のときに、言ってはいけないことはどれですか。",
+  "choices": [
+   "「開通までは、約1〜2カ月かかります」",
+   "「今日は、聞くだけでも大丈夫です」",
+   "「eo光は、独自回線のサービスです」",
+   "「今の回線は、先に解約しておいてください」"
+  ],
+  "answerIndex": 3,
+  "explanation": "開通まで約1〜2カ月で、それまで今の回線は解約しないよう伝えます。"
+ },
+ {
+  "id": "prod-4-18-s019",
+  "quizLevel": 2,
+  "aspect": "提案",
+  "chapterKind": "fit_and_pitch",
+  "level": 1,
+  "question": "提案トークの例で、話の最初にお店へ伝えていることはどれですか。",
+  "choices": [
+   "「他社より必ず速いです」",
+   "「聞くだけでも大丈夫です」",
+   "「今日中に契約できます」",
+   "「工事はすぐ終わります」"
+  ],
+  "answerIndex": 1,
+  "explanation": "提案トークは「少しお話を聞かせていただけますか。聞くだけでも大丈夫です。」から始まります。"
+ },
+ {
+  "id": "prod-4-18-s020",
+  "quizLevel": 2,
+  "aspect": "最初に聞くこと",
+  "chapterKind": "fit_and_pitch",
+  "level": 2,
+  "question": "「最初に聞くこと」に入っていないものはどれですか。",
+  "choices": [
+   "「住所はeo光のエリアに入っていますか」",
+   "「スタッフは何人いらっしゃいますか」",
+   "「今のネットはどこの回線ですか」",
+   "「電話やテレビもまとめたいですか」"
+  ],
+  "answerIndex": 1,
+  "explanation": "最初に聞くのは、今の回線・住所がエリアか・電話やテレビもまとめたいか、の3つです。"
+ },
+ {
+  "id": "prod-4-18-s021",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "eo光ネット 5ギガコースの、即割ありの月額はいくらですか。",
+  "choices": [
+   "5,960円",
+   "5,500円",
+   "6,065円",
+   "6,530円"
+  ],
+  "answerIndex": 0,
+  "explanation": "5ギガコースの即割ありは5,960円/月です。"
+ },
+ {
+  "id": "prod-4-18-s022",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "eo光ネット 10ギガコースの、即割なし 1年目の月額はいくらですか。",
+  "choices": [
+   "6,635円",
+   "6,582円",
+   "6,530円",
+   "6,065円"
+  ],
+  "answerIndex": 0,
+  "explanation": "10ギガコースの即割なしは、1年目6,635円、2年目6,582円、3年目以降6,530円です。"
+ },
+ {
+  "id": "prod-4-18-s023",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 1,
+  "question": "eo光ネット 1ギガコースの、即割なし 2年目の月額はいくらですか。",
+  "choices": [
+   "5,610円",
+   "5,500円",
+   "5,555円",
+   "5,329円"
+  ],
+  "answerIndex": 2,
+  "explanation": "1ギガコースの即割なしは、1年目5,610円、2年目5,555円、3年目以降5,500円です。"
+ },
+ {
+  "id": "prod-4-18-s024",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "即割なしの月額が、即割ありと同じ金額になるのはいつからですか。",
+  "choices": [
+   "同じにはならない",
+   "6年目以降",
+   "2年目以降",
+   "3年目以降"
+  ],
+  "answerIndex": 3,
+  "explanation": "即割なしは1〜2年目が高く、3年目以降は即割ありと同じ金額です。"
+ },
+ {
+  "id": "prod-4-18-s025",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "長割の3年目〜5年目で、10ギガコースの月額はいくらですか。",
+  "choices": [
+   "5,971円",
+   "6,530円",
+   "6,303円",
+   "5,762円"
+  ],
+  "answerIndex": 2,
+  "explanation": "長割の3年目〜5年目は、10ギガ6,303円／5ギガ5,762円／1ギガ5,329円です。"
+ },
+ {
+  "id": "prod-4-18-s026",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "長割を使うための条件として、正しいものはどれですか。",
+  "choices": [
+   "シンプルプランで、申し込みが必要",
+   "3年目以降で、自動で適用される",
+   "1年目から、自動で適用される",
+   "3年目以降で、申し込みが必要"
+  ],
+  "answerIndex": 3,
+  "explanation": "長割は3年目以降で、申し込みが必要です。eo光シンプルプランは対象外です。"
+ },
+ {
+  "id": "prod-4-18-s027",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "「即割」とは、どんな制度ですか。",
+  "choices": [
+   "スマホとセットで申し込むと2年間だけ月額が割引",
+   "加入時に2年間の利用を条件に申し込むと月額が割引",
+   "加入時に工事費を一括で支払うと月額が割引",
+   "3年目以降に申し込むと、長く使うほど月額が割引"
+  ],
+  "answerIndex": 1,
+  "explanation": "即割は、加入時に2年間の利用を条件に申し込むと月額が割引になる制度です（最低利用期間2年）。"
+ },
+ {
+  "id": "prod-4-18-s028",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 2,
+  "question": "最低利用期間内に解約したときの「解約精算金」の金額は、資料ではどうなっていますか。",
+  "choices": [
+   "一律29,700円",
+   "月額の1カ月分",
+   "公式で確認する",
+   "一律3,300円"
+  ],
+  "answerIndex": 2,
+  "explanation": "解約精算金の金額は「公式で確認」とされています。"
+ },
+ {
+  "id": "prod-4-18-s029",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 3,
+  "question": "1ギガコースを即割ありで使い続け、長割を申し込んだお店。6年目からの月額は、即割ありの5,500円よりいくら安いですか。",
+  "choices": [
+   "451円",
+   "171円",
+   "559円",
+   "229円"
+  ],
+  "answerIndex": 0,
+  "explanation": "長割の6年目〜の1ギガは5,049円で、5,500円との差は451円です。"
+ },
+ {
+  "id": "prod-4-18-s030",
+  "quizLevel": 3,
+  "aspect": "料金",
+  "chapterKind": "plans",
+  "level": 3,
+  "question": "マンションのお店に「この料金表のとおりに使える？」と聞かれました。合う答えはどれですか。",
+  "choices": [
+   "表は戸建て向けで、マンションは料金・特典が異なる",
+   "マンションでは、eo光を申し込むことができない",
+   "マンションも戸建ても、料金と特典はまったく同じ",
+   "マンションは戸建てより、必ず月1,100円安くなる"
+  ],
+  "answerIndex": 0,
+  "explanation": "料金表は戸建て向けで、マンション向けは料金・特典が異なります。"
+ },
+ {
+  "id": "prod-4-18-s031",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 1,
+  "question": "契約事務手数料は、eo光ネットとeo光シンプルプランで違いますか。",
+  "choices": [
+   "シンプルプランだけ5,500円",
+   "どちらも同じ29,700円",
+   "eo光ネットだけ0円",
+   "どちらも同じ3,300円"
+  ],
+  "answerIndex": 3,
+  "explanation": "契約事務手数料は、eo光ネット・シンプルプランとも3,300円です。"
+ },
+ {
+  "id": "prod-4-18-s032",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 1,
+  "question": "標準工事費29,700円は、何回の分割払いですか。",
+  "choices": [
+   "36回",
+   "24回",
+   "30回",
+   "12回"
+  ],
+  "answerIndex": 1,
+  "explanation": "標準工事費29,700円は24回の分割払いです。"
+ },
+ {
+  "id": "prod-4-18-s033",
+  "quizLevel": 4,
+  "aspect": "初期費用",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "工事費について、設備の状況によって起こりうることはどれですか。",
+  "choices": [
+   "標準工事費が半額になる場合がある",
+   "事務手数料が無料になる場合がある",
+   "追加の工事費がかかる場合がある",
+   "分割の回数が36回に延びる場合がある"
+  ],
+  "answerIndex": 2,
+  "explanation": "設備状況により追加工事費の場合がある、と書かれています。"
+ },
+ {
+  "id": "prod-4-18-s034",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "10ギガの「つづく割」の月額3,980円は、即割ありの通常の月額6,530円よりいくら安いですか。",
+  "choices": [
+   "3,300円",
+   "2,550円",
+   "2,980円",
+   "1,550円"
+  ],
+  "answerIndex": 1,
+  "explanation": "6,530円と3,980円の差は2,550円です。最大30カ月間で、割引総額は76,500円です。"
+ },
+ {
+  "id": "prod-4-18-s035",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "「eoの10ギガはじめ割」は、どの割引の総称ですか。",
+  "choices": [
+   "標準工事費の割引・他社違約金補填・事務手数料の割引",
+   "即割・長割・eoの10ギガつづく割という3つの割引",
+   "auスマートバリュー・eo×mineoセット割・自宅セット割",
+   "eo暮らしスタート割・eoの10ギガ割・eoの10ギガトクトク割"
+  ],
+  "answerIndex": 3,
+  "explanation": "はじめ割は、eo暮らしスタート割・eoの10ギガ割・eoの10ギガトクトク割の総称です。"
+ },
+ {
+  "id": "prod-4-18-s036",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "eo光シンプルプランの1〜6カ月目が0円/月になる条件はどれですか。",
+  "choices": [
+   "即割の申し込みと、長割の申し込みの両方",
+   "auスマートバリューと、eo光電話の契約",
+   "eoアプリ登録者限定のキャンペーンと500円割引特典",
+   "平日の工事と、標準工事費の一括払い"
+  ],
+  "answerIndex": 2,
+  "explanation": "1〜6カ月目は、eoアプリ登録者限定スタートキャンペーン＋500円割引特典が条件です。"
+ },
+ {
+  "id": "prod-4-18-s037",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 1,
+  "question": "キャンペーン適用時、eo光シンプルプランの7〜12カ月目の月額はいくらですか。",
+  "choices": [
+   "3,980円",
+   "500円",
+   "5,500円",
+   "0円"
+  ],
+  "answerIndex": 1,
+  "explanation": "1〜6カ月目0円/月、7〜12カ月目500円/月、2年目以降5,500円/月です。"
+ },
+ {
+  "id": "prod-4-18-s038",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "他社違約金補填の条件について、資料にある注意はどれですか。",
+  "choices": [
+   "2026/12/1で受け付けが終わっている",
+   "申請は開通の前にしなければならない",
+   "5ギガ・1ギガコースは対象外になった",
+   "2026/7/1以降の手続きで条件が変わっている"
+  ],
+  "answerIndex": 3,
+  "explanation": "他社違約金補填は、2026/7/1以降の手続きで条件が変わっています。"
+ },
+ {
+  "id": "prod-4-18-s039",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 2,
+  "question": "10ギガの「はじめ割」と「つづく割」で、割引総額が大きいのはどちらですか。",
+  "choices": [
+   "つづく割（76,500円）",
+   "どちらも同じ（58,680円）",
+   "はじめ割（58,680円）",
+   "はじめ割（76,500円）"
+  ],
+  "answerIndex": 0,
+  "explanation": "割引総額は、はじめ割が58,680円、つづく割が76,500円です。"
+ },
+ {
+  "id": "prod-4-18-s040",
+  "quizLevel": 4,
+  "aspect": "キャンペーン",
+  "chapterKind": "initial_campaign",
+  "level": 3,
+  "question": "5ギガコースを考えるお店に「はじめ割は使える？」と聞かれました。合う答えはどれですか。",
+  "choices": [
+   "10ギガコース限定なので、5ギガでは使えない",
+   "5ギガは、つづく割だけが使える",
+   "5ギガでも、申し込めば必ず使える",
+   "シンプルプランにすれば、5ギガでも使える"
+  ],
+  "answerIndex": 0,
+  "explanation": "はじめ割・つづく割は、eo光ネット【ホームタイプ】【メゾンタイプ】10ギガコース限定です。"
+ },
+ {
+  "id": "prod-4-18-s041",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 1,
+  "question": "auスマートバリューの割引は、いつから始まりますか。",
+  "choices": [
+   "翌月から",
+   "申し込みの当月から",
+   "3年目から",
+   "開通の半年後から"
+  ],
+  "answerIndex": 0,
+  "explanation": "auスマートバリューは「翌月から 1,100円/月割引（対象プラン）」です。"
+ },
+ {
+  "id": "prod-4-18-s042",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 1,
+  "question": "auスマートバリューの対象プランの例として、資料にあるのはどれですか。",
+  "choices": [
+   "シンプル2 M/L",
+   "マイそく スーパーライト",
+   "auバリューリンクプラン",
+   "トクトクプラン2"
+  ],
+  "answerIndex": 2,
+  "explanation": "対象プランの例は、auバリューリンクプラン、使い放題MAX＋ 5G などです。"
+ },
+ {
+  "id": "prod-4-18-s043",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 2,
+  "question": "eo光シンプルプランで、auスマートバリューは使えますか。",
+  "choices": [
+   "対象外なので使えない",
+   "対象で、550円/月の割引",
+   "電話なしでも対象になる",
+   "対象で、1,100円/月の割引"
+  ],
+  "answerIndex": 0,
+  "explanation": "eo光シンプルプラン・eo光ネット100Mライトコース・eo光ネット(type N)は対象外です。"
+ },
+ {
+  "id": "prod-4-18-s044",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 2,
+  "question": "eo × mineoセット割の割引を受けるために、必要なことはどれですか。",
+  "choices": [
+   "eoアプリからの10ギガの申し込み",
+   "au Styleの店頭での手続き",
+   "「eo × mineoセット割」の申請",
+   "eo光電話とeo光テレビの契約"
+  ],
+  "answerIndex": 2,
+  "explanation": "割引の適用には「eo × mineoセット割」の申請が必要です。"
+ },
+ {
+  "id": "prod-4-18-s045",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 2,
+  "question": "UQ mobile 自宅セット割で、くりこしプランS/M +5Gの割引額はいくらですか。",
+  "choices": [
+   "858円/月",
+   "1,100円/月",
+   "330円/月",
+   "638円/月"
+  ],
+  "answerIndex": 3,
+  "explanation": "くりこしプランS/M +5Gは638円/月、L +5Gは858円/月です。"
+ },
+ {
+  "id": "prod-4-18-s046",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 2,
+  "question": "UQ mobile 自宅セット割で、くりこしプランL +5Gの割引額はいくらですか。",
+  "choices": [
+   "550円/月",
+   "858円/月",
+   "638円/月",
+   "1,100円/月"
+  ],
+  "answerIndex": 1,
+  "explanation": "くりこしプランL +5Gは858円/月です。トクトクプラン2などは1,100円/月です。"
+ },
+ {
+  "id": "prod-4-18-s047",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 2,
+  "question": "eo光でUQ mobile 自宅セット割を申し込むときの窓口はどれですか。",
+  "choices": [
+   "ぐるポの担当が代わりに申請する",
+   "au Style／auショップ・UQスポット・電話",
+   "eoアプリの中の申し込みページだけ",
+   "My UQ mobile（Webのマイページ）だけ"
+  ],
+  "answerIndex": 1,
+  "explanation": "eo光の場合はMy UQ mobileでは申し込めず、au Style／auショップ・UQスポット・電話で手続きします。"
+ },
+ {
+  "id": "prod-4-18-s048",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 1,
+  "question": "UQ mobile 自宅セット割の割引は、いつから始まりますか。",
+  "choices": [
+   "開通から6カ月目から",
+   "申し込みの当月から",
+   "申し込みの翌年から",
+   "申し込みの翌月から"
+  ],
+  "answerIndex": 3,
+  "explanation": "UQ mobile 自宅セット割は、申し込み翌月から割引されます。"
+ },
+ {
+  "id": "prod-4-18-s049",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 3,
+  "question": "eo光ネットだけを契約し、電話は付けていないお店。スマホはUQ mobileです。自宅セット割はどうなりますか。",
+  "choices": [
+   "eo光テレビを付ければ、電話なしでも使える",
+   "UQ mobileは対象外なので、どうしても使えない",
+   "eo光電話の契約も必要なので、今のままでは使えない",
+   "ネットだけの契約でも、申し込めばそのまま使える"
+  ],
+  "answerIndex": 2,
+  "explanation": "UQ mobile 自宅セット割は、eo光ネットとeo光電話の契約が必要です。"
+ },
+ {
+  "id": "prod-4-18-s050",
+  "quizLevel": 5,
+  "aspect": "セット割",
+  "chapterKind": "bundle_discount",
+  "level": 3,
+  "question": "auの対象プランのスマホが3台、U18バリュープランが1台のお店。auスマートバリューの毎月の割引の合計はどれですか。",
+  "choices": [
+   "2,200円",
+   "3,850円",
+   "3,300円",
+   "4,400円"
+  ],
+  "answerIndex": 1,
+  "explanation": "対象プランは1,100円/月、U18バリュープランは550円/月なので、1,100円×3＋550円＝3,850円です。"
+ },
+ {
+  "id": "prod-4-18-s051",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 1,
+  "question": "利用者が測った速さで、eo光の上りの平均はどれですか。",
+  "choices": [
+   "795.95Mbps",
+   "920.29Mbps",
+   "975.04Mbps",
+   "867.84Mbps"
+  ],
+  "answerIndex": 3,
+  "explanation": "eo光は下り975.04Mbps・上り867.84Mbpsです。"
+ },
+ {
+  "id": "prod-4-18-s052",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "速さの一覧で、eo光より下りの平均が速い回線として載っているのはどれですか。",
+  "choices": [
+   "NURO光",
+   "BBIQ",
+   "コミュファ光",
+   "auひかり"
+  ],
+  "answerIndex": 0,
+  "explanation": "NURO光は下り981.97Mbpsで、eo光の975.04Mbpsより上に載っています。"
+ },
+ {
+  "id": "prod-4-18-s053",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 1,
+  "question": "近畿の利用者満足度（総合得点）で、eo光の次に載っているのはどれですか。",
+  "choices": [
+   "ドコモ光",
+   "J:COM NET",
+   "KCN（近鉄ケーブルネットワーク）",
+   "BBIQ（QTnet）"
+  ],
+  "answerIndex": 2,
+  "explanation": "近畿は、eo光68.7点、KCN67.7点、ドコモ光66.6点の順です。"
+ },
+ {
+  "id": "prod-4-18-s054",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "近畿の満足度調査の規模として、正しいものはどれですか。",
+  "choices": [
+   "近畿の利用者1,857人、26社を調査",
+   "近畿の利用者5,151人、26社を調査",
+   "近畿の利用者1,857人、20社を調査",
+   "全国の利用者5,151人、20社を調査"
+  ],
+  "answerIndex": 1,
+  "explanation": "近畿の利用者5,151人の調査で、26社を調査し、上位3社だけを載せています。"
+ },
+ {
+  "id": "prod-4-18-s055",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "近畿の満足度調査で、ドコモ光の総合得点はどれですか。",
+  "choices": [
+   "66.6点",
+   "67.7点",
+   "68.3点",
+   "68.7点"
+  ],
+  "answerIndex": 0,
+  "explanation": "近畿のドコモ光は66.6点です。68.7点はeo光、67.7点はKCNです。"
+ },
+ {
+  "id": "prod-4-18-s056",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "フレッツ光・光コラボと比べたときの、eo光の違いはどれですか。",
+  "choices": [
+   "NTTの回線を借りる光コラボ",
+   "au 5G回線を使うホームルーター",
+   "ケーブルテレビの同軸ケーブル回線",
+   "NTT網から独立した独自の光回線"
+  ],
+  "answerIndex": 3,
+  "explanation": "eo光は、NTT網から独立した関西電力グループの独自光回線です。"
+ },
+ {
+  "id": "prod-4-18-s057",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 2,
+  "question": "比較の章で、即割なしの月額はどう説明されていますか。",
+  "choices": [
+   "1〜2年目が高い",
+   "毎年ずっと同じ金額",
+   "3年目以降が高い",
+   "1〜2年目が安い"
+  ],
+  "answerIndex": 0,
+  "explanation": "即割ありは毎年同じ金額で、即割なしは1〜2年目が高い、と書かれています。"
+ },
+ {
+  "id": "prod-4-18-s058",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 3,
+  "question": "セット割の比較として、誤っているものはどれですか。",
+  "choices": [
+   "eo×mineoセット割は、回線側から330円/月引かれる",
+   "auスマートバリューは、スマホ側から対象プランで1,100円/月",
+   "eo×mineoセット割は、スマホ側から1,100円/月引かれる",
+   "UQ mobile自宅セット割は、トクトクプラン2などで1,100円/月"
+  ],
+  "answerIndex": 2,
+  "explanation": "eo×mineoセット割は330円/月で、回線側から引かれます。"
+ },
+ {
+  "id": "prod-4-18-s059",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 1,
+  "question": "戸建て・1ギガの月額のグラフで、eo光はどの金額で載っていますか。",
+  "choices": [
+   "シンプルプラン1年目の月額（プロバイダー別）",
+   "即割なし1年目の月額（プロバイダー別）",
+   "長割6年目からの月額（プロバイダー込み）",
+   "即割ありの月額（プロバイダー込み）"
+  ],
+  "answerIndex": 3,
+  "explanation": "グラフのeo光は「即割あり・プロバイダー込み」の金額です。"
+ },
+ {
+  "id": "prod-4-18-s060",
+  "quizLevel": 6,
+  "aspect": "比較",
+  "chapterKind": "comparison",
+  "level": 3,
+  "question": "マンション・1ギガの月額のグラフに、eo光が入っていない理由はどれですか。",
+  "choices": [
+   "マンションでは申し込めないため",
+   "料金が公式に公開されていないため",
+   "1ギガのコースがマンションにないため",
+   "建物の契約数で料金が変わるため"
+  ],
+  "answerIndex": 3,
+  "explanation": "BBIQ・eo光・フレッツ光ネクストのマンションは、建物の契約数で料金が変わるため入れていません。"
+ },
+ {
+  "id": "prod-4-18-s061",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "宅内工事の日の立ち会いは、どのくらいの時間ですか。",
+  "choices": [
+   "半日程度",
+   "立ち会いは不要",
+   "1〜2時間程度",
+   "20分程度"
+  ],
+  "answerIndex": 2,
+  "explanation": "宅内工事は、工事日に1〜2時間程度立ち会います。20分程度は遠隔宅外調査です。"
+ },
+ {
+  "id": "prod-4-18-s062",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "公式の流れ（戸建て・eo光ネット）のStep.3は何ですか。",
+  "choices": [
+   "お申し込み",
+   "調査",
+   "ご利用開始",
+   "宅内工事"
+  ],
+  "answerIndex": 1,
+  "explanation": "Step.1 情報の確認、Step.2 お申し込み、Step.3 調査、Step.4 宅内工事、Step.5 ご利用開始です。"
+ },
+ {
+  "id": "prod-4-18-s063",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "公式の流れのStep.1ですることはどれですか。",
+  "choices": [
+   "委託会社と、工事の日程を調整する",
+   "申し込みの前に、必要な情報を確認する",
+   "eoアプリに登録して、調査を待つ",
+   "今の回線を解約して、撤去を頼む"
+  ],
+  "answerIndex": 1,
+  "explanation": "Step.1は、お申し込みの前に必要な情報（お支払い情報・ご契約者さま情報）の確認です。"
+ },
+ {
+  "id": "prod-4-18-s064",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "申し込みの前に確認する「お支払い情報」の例はどれですか。",
+  "choices": [
+   "クレジットカード番号・口座番号",
+   "お店の売上・営業時間",
+   "運転免許証の番号・有効期限",
+   "今の回線の契約番号・解約日"
+  ],
+  "answerIndex": 0,
+  "explanation": "お支払い情報は、クレジットカード番号・口座番号などです。"
+ },
+ {
+  "id": "prod-4-18-s065",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "「遠隔宅外調査」があるのは、どんな場合ですか。",
+  "choices": [
+   "即割なしで申し込む場合",
+   "土日祝に工事をする場合",
+   "今の住まいで使う場合",
+   "新築・引っ越しの場合"
+  ],
+  "answerIndex": 3,
+  "explanation": "新築・引っ越しの場合は遠隔宅外調査です。今のお住まいで利用の場合は、宅内調査と宅内工事を同日に行います。"
+ },
+ {
+  "id": "prod-4-18-s066",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "eo光シンプルプランの申し込み方法として、公式にあるのはどれですか。",
+  "choices": [
+   "電話限定",
+   "Web限定",
+   "店頭限定",
+   "郵送限定"
+  ],
+  "answerIndex": 1,
+  "explanation": "シンプルプランの流れは「Web限定お申し込み」から始まります。"
+ },
+ {
+  "id": "prod-4-18-s067",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 2,
+  "question": "シンプルプランの公式の流れで、「宅内外の調査」の次に来るのはどれですか。",
+  "choices": [
+   "開通工事",
+   "eoアプリ登録",
+   "Webで申し込み",
+   "ご利用開始"
+  ],
+  "answerIndex": 0,
+  "explanation": "Web限定お申し込み→eoアプリ登録→宅内外の調査→開通工事→ご利用開始の順です。"
+ },
+ {
+  "id": "prod-4-18-s068",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 3,
+  "question": "取次でeo光シンプルプランを申し込みたいお店がいます。先にすることはどれですか。",
+  "choices": [
+   "電話でも申し込めるので、そのまま電話で進める",
+   "eo光ネットに変えるように、強くすすめる",
+   "取次では申し込めないと伝えて、あきらめてもらう",
+   "公式は「Web限定」なので、取次での手順を確かめる"
+  ],
+  "answerIndex": 3,
+  "explanation": "シンプルプランは公式では「Web限定お申し込み」です。取次で申し込むときの手順を確かめます。"
+ },
+ {
+  "id": "prod-4-18-s069",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 3,
+  "question": "3週間後に開店するお店から「今申し込めば開店に間に合う？」と聞かれました。合う答えはどれですか。",
+  "choices": [
+   "利用開始まで約1年なので、難しいと伝える",
+   "利用開始まで約1週間なので、間に合うと伝える",
+   "利用開始まで約1〜2カ月なので、難しいと伝える",
+   "工事は当日に終わるので、必ず間に合うと伝える"
+  ],
+  "answerIndex": 2,
+  "explanation": "光回線はご利用開始まで約1〜2カ月程度です。"
+ },
+ {
+  "id": "prod-4-18-s070",
+  "quizLevel": 7,
+  "aspect": "申込の流れ",
+  "chapterKind": "flow",
+  "level": 1,
+  "question": "建物の持ち主などの承諾が必要な場合がある建物の例はどれですか。",
+  "choices": [
+   "自分の土地の店舗",
+   "新築の持ち家",
+   "借家・公共住宅",
+   "承諾はどの建物でも不要"
+  ],
+  "answerIndex": 2,
+  "explanation": "借家・公共住宅などは、建物所有者などの承諾が必要な場合があります。"
+ },
+ {
+  "id": "prod-4-18-s071",
+  "quizLevel": 8,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「今の回線で困っていない」と言われたとき、返しとして合わないものはどれですか。",
+  "choices": [
+   "「他社の回線は混雑しますよ」",
+   "「今日は聞くだけでも大丈夫です」",
+   "「使いやすいのはどんなところですか」",
+   "「そうなんですね」と受け止める"
+  ],
+  "answerIndex": 0,
+  "explanation": "ほかの回線を「混雑する」と悪く言いません。返しの例は、今の回線の使いやすいところを聞きます。"
+ },
+ {
+  "id": "prod-4-18-s072",
+  "quizLevel": 8,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "「工事が2回あるって聞いた」と言われました。資料に合う説明はどれですか。",
+  "choices": [
+   "工事は必ず3回あり、毎回半日かかる",
+   "宅内調査と開通工事が分かれることもある",
+   "工事はなく、機器が届くだけで使える",
+   "工事は必ず1回で、調査は行われない"
+  ],
+  "answerIndex": 1,
+  "explanation": "戸建ての場合は宅内調査と開通工事が分かれることもある、と説明します。"
+ },
+ {
+  "id": "prod-4-18-s073",
+  "quizLevel": 8,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "「1ギガと5ギガ・10ギガ、どれがいい？」と聞かれたとき、比べて見せるとよいものはどれですか。",
+  "choices": [
+   "ほかの会社の回線の混雑のぐあい",
+   "契約事務手数料のコースごとの差",
+   "キャンペーンが終わった後の月額の差",
+   "それぞれのコースの工事の所要時間"
+  ],
+  "answerIndex": 2,
+  "explanation": "確認ポイントは「キャンペーン終了後の月額差額も比較提示」です。"
+ },
+ {
+  "id": "prod-4-18-s074",
+  "quizLevel": 8,
+  "aspect": "断り文句",
+  "chapterKind": "objections",
+  "level": 1,
+  "question": "「電気やガスもまとめるメリットは？」と聞かれたとき、あわせて確かめることはどれですか。",
+  "choices": [
+   "現在のスマホの台数",
+   "現在の電気・ガスの会社",
+   "お店の建物の階数",
+   "工事を希望する曜日"
+  ],
+  "answerIndex": 1,
+  "explanation": "確認ポイントは「現在の電気・ガス会社を確認」です。"
+ },
+ {
+  "id": "prod-4-18-s075",
+  "quizLevel": 8,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 1,
+  "question": "工事費の同額割引があっても、別にかかる費用はどれですか。",
+  "choices": [
+   "長割の申込料5,500円",
+   "即割の登録料1,100円",
+   "手数料3,300円",
+   "解約精算金29,700円"
+  ],
+  "answerIndex": 2,
+  "explanation": "工事費29,700円（24回払い）を同額割引しますが、手数料3,300円は別にかかります。"
+ },
+ {
+  "id": "prod-4-18-s076",
+  "quizLevel": 8,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 1,
+  "question": "開通まで今の回線を解約しないよう案内する理由はどれですか。",
+  "choices": [
+   "ネットが使えない期間を作らないため",
+   "セット割の申請に必要なため",
+   "工事費の割引を二重に受けるため",
+   "今の回線の違約金を増やさないため"
+  ],
+  "answerIndex": 0,
+  "explanation": "開通まで約1〜2カ月かかるので、お店のネットが使えない期間を作らないためです。"
+ },
+ {
+  "id": "prod-4-18-s077",
+  "quizLevel": 8,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "違約金の還元について、言ってはいけないことはどれですか。",
+  "choices": [
+   "「申請なしで、自動で戻ってきます」",
+   "「終了日は公式に記載がありません」",
+   "「開通後に、別途申請が必要です」",
+   "「還元は最大60,000円です」"
+  ],
+  "answerIndex": 0,
+  "explanation": "他社の違約金・撤去費用の還元は、開通後に別途申請が必要です。"
+ },
+ {
+  "id": "prod-4-18-s078",
+  "quizLevel": 8,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "即割ありで申し込んだお店が、1年半で解約したいと言います。どうなりますか。",
+  "choices": [
+   "最低利用期間1年を過ぎたので、何もかからない",
+   "最低利用期間2年の中なので、解約精算金がかかる",
+   "即割ありには、最低利用期間の決まりがない",
+   "長割の対象になるので、月額が安くなる"
+  ],
+  "answerIndex": 1,
+  "explanation": "即割ありは最低利用期間2年です。期間内の解約は所定の解約精算金がかかります。"
+ },
+ {
+  "id": "prod-4-18-s079",
+  "quizLevel": 8,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 2,
+  "question": "お店に「工事費割引はいつまで？」と聞かれました。合う答えはどれですか。",
+  "choices": [
+   "ずっと終わらないと約束して伝える",
+   "2026/12/31で必ず終わると伝える",
+   "2026/4/30で終わっていると伝える",
+   "終了日の記載がないので、公式で確かめる"
+  ],
+  "answerIndex": 3,
+  "explanation": "工事費割引の期間は「終了日の記載なし」です。最新は公式で確かめます。"
+ },
+ {
+  "id": "prod-4-18-s080",
+  "quizLevel": 8,
+  "aspect": "注意点",
+  "chapterKind": "objections",
+  "level": 3,
+  "question": "賃貸マンションのお店に提案する前に、確かめることはどれですか。",
+  "choices": [
+   "マンションが何階建ての建物であるか",
+   "エレベーターが付いているかどうか",
+   "住んでいる人が全部で何人いるか",
+   "eo光が導入済みか、個別に引き込めるか"
+  ],
+  "answerIndex": 3,
+  "explanation": "独自回線のため、マンションに導入済みか（または個別引き込みの許可があるか）の確認が必要です。"
+ },
+ {
+  "id": "prod-4-18-s081",
+  "quizLevel": 9,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 1,
+  "question": "エリアと開通までの期間の組み合わせとして、正しいものはどれですか。",
+  "choices": [
+   "近畿2府4県＋福井県の一部／約1週間",
+   "中部5県／約1〜2カ月",
+   "近畿2府4県＋福井県の一部／約1〜2カ月",
+   "九州7県／約2週間〜1カ月"
+  ],
+  "answerIndex": 2,
+  "explanation": "エリアは近畿2府4県＋福井県の一部で、開通まで約1〜2カ月です。"
+ },
+ {
+  "id": "prod-4-18-s082",
+  "quizLevel": 9,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "流れのまとめで、最初に確かめることはどれですか。",
+  "choices": [
+   "宅内調査の日がいつになるか",
+   "他社の違約金の還元があるか",
+   "セット割の申請が済んでいるか",
+   "関西エリアの物件で提供できるか"
+  ],
+  "answerIndex": 3,
+  "explanation": "流れの最初は「関西エリアの物件提供可否（1G/5G/10G）確認」です。"
+ },
+ {
+  "id": "prod-4-18-s083",
+  "quizLevel": 9,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "まとめとして、誤っているものはどれですか。",
+  "choices": [
+   "長割は申し込まなくても自動でつく",
+   "即割ありは毎年同じ金額になる",
+   "シンプルプランは長割の対象外",
+   "即割ありの最低利用期間は2年"
+  ],
+  "answerIndex": 0,
+  "explanation": "長割は3年目以降で、申し込みが必要です。"
+ },
+ {
+  "id": "prod-4-18-s084",
+  "quizLevel": 9,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "「公式で確認が残る点」として、資料にあるのはどれですか。",
+  "choices": [
+   "eo光ネット1ギガコースの、即割ありの月額料金",
+   "シンプルプランの1年目の通常料金と、解約精算金の金額",
+   "auスマートバリューの、対象プランの割引額",
+   "標準工事費の金額と、分割払いの回数"
+  ],
+  "answerIndex": 1,
+  "explanation": "eo光シンプルプランの1年目の通常料金、解約精算金の金額は「公式で確認」とされています。"
+ },
+ {
+  "id": "prod-4-18-s085",
+  "quizLevel": 9,
+  "aspect": "まとめ",
+  "chapterKind": "summary",
+  "level": 1,
+  "question": "セット割の割引額の組み合わせとして、正しいものはどれですか。",
+  "choices": [
+   "au 550円・mineo 550円（対象プランの場合）",
+   "au 330円・mineo 1,100円（対象プランの場合）",
+   "au 1,650円・mineo 1,100円（対象プランの場合）",
+   "au 1,100円・mineo 330円（対象プランの場合）"
+  ],
+  "answerIndex": 3,
+  "explanation": "auスマートバリューは対象プランで1,100円/月、eo×mineoセット割は330円/月です。"
+ },
+ {
+  "id": "prod-4-18-s086",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "神戸の戸建てのお店。スマホはUQ mobile（トクトクプラン2）で、「ネットだけでいい」と言います。伝えることはどれですか。",
+  "choices": [
+   "UQ mobileは、どのセット割も対象外",
+   "自宅セット割には、eo光電話の契約も必要",
+   "シンプルプランなら、自宅セット割が使える",
+   "ネットだけでも、自宅セット割は使える"
+  ],
+  "answerIndex": 1,
+  "explanation": "UQ mobile 自宅セット割は、eo光ネットとeo光電話の契約が必要です。"
+ },
+ {
+  "id": "prod-4-18-s087",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "10ギガを長く使うつもりで、「最初の0円より、長く安いほうがいい」と言うお店。候補として話せるのはどれですか。",
+  "choices": [
+   "つづく割（最大30カ月間 3,980円/月）",
+   "長割（1年目から 5,049円/月）",
+   "即割なし（1年目 6,635円/月）",
+   "はじめ割（最大6カ月間 0円/月）"
+  ],
+  "answerIndex": 0,
+  "explanation": "つづく割は最大30カ月間3,980円/月（割引総額76,500円）です。条件は公式で確かめます。"
+ },
+ {
+  "id": "prod-4-18-s088",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "summary",
+  "level": 3,
+  "question": "新築の戸建てでお店を開く方。開通までの立ち会いについて、合う説明はどれですか。",
+  "choices": [
+   "調査も工事もなく、機器が届いたら挿すだけ",
+   "宅内調査と宅内工事を同じ日に行い、立ち会いは不要",
+   "遠隔宅外調査に20分程度、宅内工事に1〜2時間程度",
+   "遠隔宅外調査だけで、宅内工事の立ち会いはない"
+  ],
+  "answerIndex": 2,
+  "explanation": "新築・引っ越しの場合は遠隔宅外調査（20分程度立ち会い）があり、宅内工事は1〜2時間程度立ち会います。"
+ },
+ {
+  "id": "prod-4-18-s089",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "1ギガコース（即割あり）で、auの対象プランのスマホが2台あるお店。合う説明はどれですか。",
+  "choices": [
+   "月額5,960円。ネット＋電話の契約で回線側が計660円引き",
+   "月額5,500円。ネットだけの契約でスマホ側が計2,200円引き",
+   "月額6,530円。ネット＋電話の契約でスマホ側が計1,100円引き",
+   "月額5,500円。ネット＋電話の契約でスマホ側が計2,200円引き"
+  ],
+  "answerIndex": 3,
+  "explanation": "1ギガの即割ありは5,500円/月です。auスマートバリューはeo光（ネット＋電話）の契約が必要で、対象プランは1台1,100円/月の割引です。"
+ },
+ {
+  "id": "prod-4-18-s090",
+  "quizLevel": 9,
+  "aspect": "総合",
+  "chapterKind": "summary",
+  "level": 2,
+  "question": "実践チェックで、いちばん先に挙がっている確認はどれですか。",
+  "choices": [
+   "長割を申し込むかどうか",
+   "お店のスマホが何台あるか",
+   "工事を土日にできるかどうか",
+   "お店の住所がeo光のエリアか"
+  ],
+  "answerIndex": 3,
+  "explanation": "実践チェックの先頭は「お店の住所がeo光のエリアか確かめた」です。"
+ }
+]
