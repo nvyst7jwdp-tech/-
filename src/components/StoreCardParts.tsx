@@ -34,7 +34,10 @@ export function CardPhotoBand({
   name,
   topLeft,
   topRight,
+  heightClass = "h-24 md:h-28",
 }: {
+  /** 帯の高さ（省くと顧客タブのカードの高さ） */
+  heightClass?: string;
   index: number;
   photoUrl?: string;
   genre?: string;
@@ -44,7 +47,7 @@ export function CardPhotoBand({
 }) {
   const { Icon, tint } = getGenreIllust(genre, name);
   return (
-    <div style={staggerDelay(index, 80)} className={`gurupo-photo-reveal relative h-24 overflow-hidden md:h-28 ${photoUrl ? "bg-surface-2" : tint}`}>
+    <div style={staggerDelay(index, 80)} className={`gurupo-photo-reveal relative w-full overflow-hidden ${heightClass} ${photoUrl ? "bg-surface-2" : tint}`}>
       {photoUrl ? (
         <img src={photoUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
       ) : (

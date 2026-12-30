@@ -57,6 +57,26 @@ export async function fetchMySchedulesOn(
   });
 }
 
+/**
+ * 自分の予定（予定タブで足した schedules）を全部読む。ホームの「今週の取材・アポ」と週の日付の点に使う。読むだけ。
+ */
+export async function fetchMySchedules(
+  uid: string
+): Promise<{ storeName: string; date: string; time: string; purpose: string; isTest: boolean }[]> {
+  if (!db || !uid) return [];
+  const snap = await getDocs(query(collection(db, "schedules"), where("ownerUid", "==", uid)));
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      storeName: String(data.storeName ?? ""),
+      date: normalizeEventDate(data.date),
+      time: normalizeEventTime(data.time, ""),
+      purpose: String(data.purpose ?? ""),
+      isTest: data.isTest === true,
+    };
+  });
+}
+
 export async function fetchVisitCalendarEvents(
   profile: UserProfile
 ): Promise<CalendarVisitEvent[]> {

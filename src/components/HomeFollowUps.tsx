@@ -57,12 +57,11 @@ export function FollowUpList({
   if (items.length === 0) return null;
   const tap = "transition-none [-webkit-tap-highlight-color:transparent]";
   return (
-    <div className="mt-3">
-      <p className="text-xs font-bold tracking-wide text-main-text">次の連絡（訪問の結果から）</p>
-      <ul className="mt-0.5 divide-y divide-line">
+    <div>
+      <ul className="divide-y divide-line">
         {items.slice(0, 6).map(({ log, daysLeft }) => (
           <li key={log.id} className="flex items-center gap-2">
-            <button type="button" onClick={onOpenCustomers} className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left ${tap} active:bg-surface-2`}>
+            <button type="button" onClick={onOpenCustomers} className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left ${tap} active:bg-hm-bg`}>
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${daysLeft < 0 ? "bg-error" : daysLeft === 0 ? "bg-main" : "bg-accent"}`} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 break-words text-sm text-ink">{log.storeName}</span>
@@ -80,7 +79,7 @@ export function FollowUpList({
               <a
                 href={`tel:${log.storePhone.replace(/[^\d+]/g, "")}`}
                 aria-label={`${log.storeName}に電話`}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub ${tap} active:bg-surface-2`}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub ${tap} active:bg-hm-bg`}
               >
                 <Phone className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -88,7 +87,7 @@ export function FollowUpList({
             <button
               type="button"
               onClick={() => onDone(log.id)}
-              className={`min-h-11 shrink-0 rounded-full border border-line px-3 text-xs text-ink ${tap} active:bg-surface-2`}
+              className={`min-h-11 shrink-0 rounded-full border border-line px-3 text-xs text-ink ${tap} active:bg-hm-bg`}
             >
               済
             </button>
@@ -123,12 +122,11 @@ export function RenewalList({
   if (items.length === 0) return null;
   const tap = "transition-none [-webkit-tap-highlight-color:transparent]";
   return (
-    <div className="mt-3">
-      <p className="text-xs font-bold tracking-wide text-main-text">更新・縛りの終わり</p>
-      <ul className="mt-0.5 divide-y divide-line">
+    <div>
+      <ul className="divide-y divide-line">
         {items.slice(0, 6).map(({ key, storeName, storePhone, term, monthsLeft }) => (
           <li key={key} className="flex items-center gap-2">
-            <button type="button" onClick={onOpenCustomers} className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left ${tap} active:bg-surface-2`}>
+            <button type="button" onClick={onOpenCustomers} className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left ${tap} active:bg-hm-bg`}>
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${term.kind === "ours" ? "bg-contract" : "bg-appo"}`} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 break-words text-sm text-ink">{storeName}</span>
@@ -145,7 +143,7 @@ export function RenewalList({
               <a
                 href={`tel:${storePhone.replace(/[^\d+]/g, "")}`}
                 aria-label={`${storeName}に電話`}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub ${tap} active:bg-surface-2`}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sub ${tap} active:bg-hm-bg`}
               >
                 <Phone className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -153,7 +151,7 @@ export function RenewalList({
             <button
               type="button"
               onClick={() => onDone(key)}
-              className={`min-h-11 shrink-0 rounded-full border border-line px-3 text-xs text-ink ${tap} active:bg-surface-2`}
+              className={`min-h-11 shrink-0 rounded-full border border-line px-3 text-xs text-ink ${tap} active:bg-hm-bg`}
             >
               済
             </button>

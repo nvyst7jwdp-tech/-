@@ -103,6 +103,7 @@ export default function App() {
   const [recordingOpenList, setRecordingOpenList] = useState(false);
   // ホームの「結果が入っていないアポ」で押した店（顧客タブで結果を入れる画面を開く）
   const [customerStatusStoreId, setCustomerStatusStoreId] = useState<string | undefined>();
+  const [customerOpenStoreId, setCustomerOpenStoreId] = useState<string | undefined>();
   // ホームの「取り込みが残っています」で押した記録（取材タブでその記録を開く）
   const [recordingOpenRecordId, setRecordingOpenRecordId] = useState<string | undefined>();
   // 店舗詳細のカンペ「詳しく学ぶ」から研修タブへ渡す商材
@@ -297,6 +298,10 @@ export default function App() {
             setCustomerStatusStoreId(storeId);
             setActiveTab("customers");
           }}
+          onOpenStore={(storeId) => {
+            setCustomerOpenStoreId(storeId);
+            setActiveTab("customers");
+          }}
           onOpenImportList={() => {
             setRecordingStoreFilter(null);
             setRecordingOpenList(true);
@@ -332,6 +337,8 @@ export default function App() {
           onApptDone={openApptDone}
           openStatusStoreId={customerStatusStoreId}
           onStatusOpened={() => setCustomerStatusStoreId(undefined)}
+          openStoreId={customerOpenStoreId}
+          onStoreOpened={() => setCustomerOpenStoreId(undefined)}
         />
       ) : activeTab === "stores" ? (
         <StoresScreen

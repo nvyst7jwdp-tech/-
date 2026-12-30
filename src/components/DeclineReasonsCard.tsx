@@ -1,7 +1,7 @@
 // ホームの「断られた理由」：その月の訪問の結果のうち「断られた」を理由ごとに数え、次の一手を出す。
 // 読むだけ（`src/lib/declineReasons.ts`）。自分／チームを切り替えられる（チームは件数とお店の名前だけ。メモは自分の分だけ出す）。
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, MessageSquareWarning } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { REASON_HINT, prevMonth, summarizeDeclines } from "../lib/declineReasons";
 import { monthDay, type VisitLog } from "../lib/visitLog";
 import { fetchVisitLogsOfMonths } from "../services/visitLogService";
@@ -55,13 +55,11 @@ export function DeclineReasonsCard({
 
   return (
     <HomeCard
-      tone="accent"
       title="断られた理由"
-      icon={MessageSquareWarning}
       className={className}
       right={
         canTeam ? (
-          <div role="tablist" aria-label="誰の分か" className="flex shrink-0 rounded-full bg-surface-2 p-0.5">
+          <div role="tablist" aria-label="誰の分か" className="flex shrink-0 rounded-full bg-hm-bg p-0.5">
             {(
               [
                 { id: "me", label: "自分" },
@@ -77,7 +75,7 @@ export function DeclineReasonsCard({
                   setWho(t.id);
                   setOpen(null);
                 }}
-                className={`min-h-11 rounded-full px-3 text-xs font-semibold ${TAP} ${who === t.id ? "bg-surface text-main-text shadow-card" : "text-sub"}`}
+                className={`min-h-11 rounded-full px-3 text-xs font-semibold ${TAP} ${who === t.id ? "bg-surface text-ink shadow-hm" : "text-sub"}`}
               >
                 {t.label}
               </button>
@@ -104,18 +102,18 @@ export function DeclineReasonsCard({
                 : "この月は断られた記録がありません。"}
             </p>
           ) : (
-            <ul className="mt-1 divide-y divide-line lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:divide-y-0">
+            <ul className="mt-1 divide-y divide-line ">
               {now.rows.map((r) => {
                 const hint = REASON_HINT[r.reason];
                 const isOpen = open === r.reason;
                 const prev = before.rows.find((x) => x.reason === r.reason)?.count ?? 0;
                 return (
-                  <li key={r.reason} className="lg:border-b lg:border-line">
+                  <li key={r.reason}>
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen(isOpen ? null : r.reason)}
-                      className={`flex min-h-[48px] w-full items-center gap-2 py-1.5 text-left ${TAP} active:bg-surface-2`}
+                      className={`flex min-h-[48px] w-full items-center gap-2 py-1.5 text-left ${TAP} active:bg-hm-bg`}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
@@ -123,10 +121,10 @@ export function DeclineReasonsCard({
                           <span className="shrink-0 text-sm tabular-nums text-ink">
                             {r.count}
                             <span className="text-xs text-sub">件</span>
-                            <span className="ml-1.5 text-[11px] text-sub">{prevName}は{prev}</span>
+                            <span className="ml-1.5 text-[12px] text-sub">{prevName}は{prev}</span>
                           </span>
                         </span>
-                        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                        <span className="mt-1 block h-[3px] overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
                           <span className="block h-full rounded-full bg-accent" style={{ width: `${(r.count / most) * 100}%` }} />
                         </span>
                       </span>
@@ -134,12 +132,12 @@ export function DeclineReasonsCard({
                     </button>
                     {isOpen && (
                       <div className="pb-2">
-                        <p className="rounded-control bg-surface-2 px-3 py-2 text-xs leading-snug text-ink">次の一手：{hint.text}</p>
+                        <p className="rounded-control bg-hm-bg px-3 py-2 text-xs leading-snug text-ink">次の一手：{hint.text}</p>
                         {hint.action && (
                           <button
                             type="button"
                             onClick={() => onNavigateTab(hint.action!)}
-                            className={`mt-1.5 min-h-11 rounded-full border border-line bg-surface px-3 text-xs text-ink ${TAP} active:bg-surface-2`}
+                            className={`mt-1.5 min-h-11 rounded-full border border-line bg-surface px-3 text-xs text-ink ${TAP} active:bg-hm-bg`}
                           >
                             {hint.action === "sim" ? "試算タブを開く" : "顧客タブを開く"}
                           </button>

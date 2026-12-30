@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { applyGeoCache, loadGeoCache } from "../lib/storeGeo";
+import { rememberStorePhoto } from "../lib/storePhotoMemo";
 import { GooglePlaceDetails } from "./GooglePlaceDetails";
 import { resolveMissingStoreGeo } from "../services/storeGeoService";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -159,6 +160,8 @@ export function StoresScreen({
   onOpenTraining,
   onApptDone,
   openStatusStoreId,
+  openStoreId,
+  onStoreOpened,
   onStatusOpened,
 }: {
   profile: UserProfile;
@@ -172,6 +175,9 @@ export function StoresScreen({
   onApptDone?: (store: StoreRecord) => void;
   /** ホームの「結果が入っていないアポ」から来たとき、この店を選んで結果（ステータス）を入れる画面を開く */
   openStatusStoreId?: string;
+  /** ホームの「今週の取材・アポ」から来たとき、その店の詳しい画面を開く */
+  openStoreId?: string;
+  onStoreOpened?: () => void;
   /** 上の画面を開いたら呼ぶ（同じ店で二度開かない） */
   onStatusOpened?: () => void;
 }) {
@@ -832,6 +838,7 @@ export function StoresScreen({
       apiKey: mapsApiKey,
     })
       .then((res) => {
+        rememberStorePhoto(key, res.photos[0]?.url);
         setCandidateRichMap((prev) => ({
           ...prev,
           [key]: { photos: res.photos, reviewSources: res.reviewSources, phone: res.phone, websiteUrl: res.websiteUrl, gourmetLinks: res.gourmetLinks, snsLinks: res.snsLinks, email: res.email, siteText: res.siteText, materialText: res.materialText, loading: false },
@@ -1112,6 +1119,15 @@ export function StoresScreen({
     openEditor(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openStatusStoreId, loading, stores]);
+
+  // ホームの「今週の取材・アポ」から来たら、読み込み後にその店の詳しい画面を開く
+  useEffect(() => {
+    if (!openStoreId || loading) return;
+    const target = stores.find((s) => s.id === openStoreId);
+    onStoreOpened?.();
+    if (target) openCustomerDetail(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openStoreId, loading, stores]);
 
   const openEditor = (store: StoreRecord) => {
     if (!canChangeStatus(store)) return;
