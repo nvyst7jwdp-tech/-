@@ -24,6 +24,17 @@
   --color-sim-line: #EDEDED;
   /* 研修タブの地（ごく薄い生成り。試算タブと同じ世界観で研修タブの中だけに使う） */
   --color-sim-canvas: #F9F8F4;
+  /* ホームタブだけの色（利用者が画像で決めた形。アプリ全体の地の色・主な色は変えない） */
+  --color-hm-bg: #FAF6F1;
+  --color-hm-card: #FFFFFF;
+  --color-hm-ink: #2E2A27;
+  --color-hm-sub: #9A918A;
+  --color-hm-line: #EFE8E0;
+  --color-hm-track: #F0E7DE;
+  --color-hm-main: #D9765C;
+  --color-hm-main-2: #E9A08A;
+  --color-hm-main-3: #F0C4B5;
+  --shadow-hm: 0 2px 10px rgba(120, 90, 60, 0.07);
   /* 取材タブだけの色（取材予定・取材一覧・取材の詳細。利用者が画像で決めた形） */
   --color-shz-bg: #F0EEEC;
   --color-shz-card: #FFFFFF;
@@ -1450,4 +1461,70 @@ details[open] > .sd-notes {
   .yt-side {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- ホームタブの見た目 ----------
+   その中だけ、アプリの色の名前をホームの色に読みかえる（主な色はテラコッタとその濃淡）。
+   薄い色（*-soft）は読みかえない＝ジャンルの色の面はアプリの色のまま出す。
+   地の点と Q案の飾りは出さない。お知らせの一覧・お店の詳しい画面（別の層に出す）には付かない。transform は使わない。 */
+.hm-theme {
+  --color-canvas: var(--color-hm-bg);
+  --color-surface: var(--color-hm-card);
+  --color-surface-2: var(--color-hm-track);
+  --color-line: var(--color-hm-line);
+  --color-line-strong: var(--color-hm-sub);
+  --color-ink: var(--color-hm-ink);
+  --color-sub: var(--color-hm-sub);
+  --color-main: var(--color-hm-main);
+  --color-main-text: var(--color-hm-ink);
+  --color-main-glow: var(--color-hm-main-2);
+  --color-accent: var(--color-hm-main);
+  --color-listing: var(--color-hm-main-2);
+  --color-appo: var(--color-hm-main-3);
+  --color-contract: var(--color-hm-main);
+  --color-kick: color-mix(in srgb, var(--color-hm-sub) 45%, var(--color-hm-track));
+  --shadow-card: var(--shadow-hm);
+  color: var(--color-hm-ink);
+  letter-spacing: 0.02em;
+}
+.hm-theme [data-qdecor] {
+  display: none;
+}
+/* 太字は使わない：見出し・店名は 500、本文は 400、説明は 300 */
+.hm-theme .font-bold,
+.hm-theme .font-semibold {
+  font-weight: 500;
+}
+.hm-theme .font-medium {
+  font-weight: 400;
+}
+.hm-h {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.hm-note {
+  font-weight: 300;
+  color: var(--color-hm-sub);
+}
+.hm-num {
+  font-weight: 200;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.hm-num-s {
+  font-weight: 300;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* 今週の取材・アポ：スマホ縦は横にすべらせる（次のカードが少し見える） */
+.hm-week-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.hm-week-row::-webkit-scrollbar {
+  display: none;
 }
