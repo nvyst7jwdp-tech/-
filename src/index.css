@@ -33,6 +33,13 @@
   --color-shz-line: #DEDAD6;
   --color-shz-line-soft: #EFECE8;
   --color-shz-track: #E6E2DD;
+  /* 予定タブの種類の色（取材・アポ＝青、商談・そのほか＝紫。地・線と点・文字） */
+  --color-yt-int-bg: #E4EDF6;
+  --color-yt-int: #3F6FA8;
+  --color-yt-int-text: #24456B;
+  --color-yt-oth-bg: #EFE8F3;
+  --color-yt-oth: #80608F;
+  --color-yt-oth-text: #4A3556;
   --color-surface: #FFFDF9;
   --color-surface-2: #EFE8DE;
   --color-line: #E8E0D5;
@@ -130,6 +137,10 @@ html.gurupo-app-lock #root {
   textarea {
     font-size: 16px !important;
   }
+  /* 予定を追加の店名の欄は大きい字（16px より大きいので拡大は起きない） */
+  input.yt-title {
+    font-size: 22px !important;
+  }
 }
 
 /* 指で操作する端末（iPad 横など 1024px より広いもの）でも、入力欄を押したときに勝手に拡大しないよう 16px にする（拡大の禁止は外したため） */
@@ -138,6 +149,9 @@ html.gurupo-app-lock #root {
   select,
   textarea {
     font-size: 16px !important;
+  }
+  input.yt-title {
+    font-size: 22px !important;
   }
 }
 
@@ -1386,4 +1400,54 @@ details[open] > .sd-notes {
 }
 .shz-theme .shz-d-tabs .text-\[11px\] {
   font-size: 12px;
+}
+
+/* ---------- 予定タブの並べ方（色は取材タブと同じ shz-theme。transform は使わない） ----------
+   スマホ縦：上の段 → カレンダー → 選んだ日・このあと → 月のまとめ */
+.yt-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "cal" "side" "sum";
+}
+.yt-a-head { grid-area: head; min-width: 0; }
+.yt-a-cal { grid-area: cal; min-width: 0; }
+.yt-a-side { grid-area: side; min-width: 0; }
+.yt-a-sum { grid-area: sum; min-width: 0; }
+.yt-side {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.yt-title {
+  font-size: 22px;
+}
+/* スマホ横：左（360px）に上の段・カレンダー・月のまとめ、右に選んだ日・このあと */
+@media (orientation: landscape) and (max-height: 500px) {
+  .yt-grid {
+    column-gap: 28px;
+    grid-template-columns: 360px minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "head side" "cal side" "sum side" ". side";
+  }
+}
+/* iPad縦：大きいカレンダーの下に「選んだ日｜このあと」の2列 */
+@media (min-width: 768px) and (min-height: 501px) {
+  .yt-side {
+    column-gap: 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* iPad横・PC：左に大きいカレンダーと月のまとめ、右（330px）に選んだ日・このあと */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .yt-grid {
+    column-gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "head head" "cal side" "sum side" ". side";
+  }
+  .yt-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
