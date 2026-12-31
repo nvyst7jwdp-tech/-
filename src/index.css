@@ -34,6 +34,9 @@
   --color-hm-main: #D9765C;
   --color-hm-main-2: #E9A08A;
   --color-hm-main-3: #F0C4B5;
+  /* メニュータブで足した色：入力欄の地・アイコンの丸い地 */
+  --color-hm-field: #F6EFE8;
+  --color-hm-icon: #F8EEE8;
   --shadow-hm: 0 2px 10px rgba(120, 90, 60, 0.07);
   /* 取材タブだけの色（取材予定・取材一覧・取材の詳細。利用者が画像で決めた形） */
   --color-shz-bg: #F0EEEC;

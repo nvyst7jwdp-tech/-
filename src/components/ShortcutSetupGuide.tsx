@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Copy } from "lucide-react";
+import { MenuRow } from "./MenuParts";
 import {
   GURUPO_RECORD_SHORTCUT_NAME,
   GURUPO_STOP_SHORTCUT_NAME,
@@ -47,7 +48,23 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
 
   if (!apple) return null;
 
-  const showPanel = expanded || forced || !done;
+  // メニューでは行を押して開け閉めできる（まだ作っていないときは、はじめから開いて出す）
+  const showPanel = variant === "menu" ? expanded || forced : expanded || forced || !done;
+  const menuRow =
+    variant === "menu" ? (
+      <MenuRow
+        label="録音ショートカットの作り方"
+        value={showPanel ? "閉じる" : "開く"}
+        open={showPanel}
+        onClick={() => {
+          if (showPanel) {
+            dismissShortcutGuideForce();
+            setForced(false);
+            setExpanded(false);
+          } else setExpanded(true);
+        }}
+      />
+    ) : null;
 
   const onCopy = () => {
     void copyRecordShortcutName().then((ok) => {
@@ -70,18 +87,7 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
   };
 
   if (!showPanel) {
-    if (variant === "menu") {
-      return (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="flex min-h-[44px] w-full items-center justify-between rounded-card border border-line bg-surface px-4 py-3 text-left text-sm font-medium text-ink shadow-sm transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-        >
-          <span>録音ショートカットの作り方</span>
-          <span className="text-xs font-medium text-sub">開く</span>
-        </button>
-      );
-    }
+    if (variant === "menu") return menuRow;
     return (
       <button
         type="button"
@@ -94,15 +100,17 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
   }
 
   return (
+    <>
+    {menuRow}
     <div
       data-gurupo-scguide={SCGUIDE_MARKER}
-      className={`space-y-2.5 rounded-card p-3.5 ${
-        forced
-          ? "border-2 border-warning bg-warning-soft"
-          : "border border-line bg-surface shadow-sm"
+      className={`space-y-2.5 ${
+        variant === "menu"
+          ? `gurupo-sim-fade mb-4 mt-1 ${forced ? "rounded-[14px] bg-warning-soft p-3.5" : ""}`
+          : `rounded-card p-3.5 ${forced ? "border-2 border-warning bg-warning-soft" : "border border-line bg-surface shadow-sm"}`
       }`}
     >
-      <p className="text-sm font-semibold text-ink">録音ショートカットの作り方</p>
+      {variant === "menu" ? null : <p className="text-sm font-semibold text-ink">録音ショートカットの作り方</p>}
       {forced ? (
         <p className="text-xs font-medium text-warning-text">
           ショートカットを開けませんでした。まだ作っていないか、名前が「{GURUPO_RECORD_SHORTCUT_NAME}」と一字でも違う可能性があります。
@@ -124,7 +132,7 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
         取材を終えたとき用に、もう1つ「<span className="font-semibold text-ink">{GURUPO_STOP_SHORTCUT_NAME}</span>
         」（アクションは「App を開く」で「ボイスメモ」を選ぶ）も作っておくと、取材を完了したあとにボイスメモが開きます。
       </p>
-      <div className="grid grid-cols-1 gap-2">
+      <div className={`grid grid-cols-1 gap-2 ${variant === "menu" ? "trw:grid-cols-3 trl:grid-cols-3" : ""}`}>
         <button
           type="button"
           onClick={onCopy}
@@ -166,5 +174,6 @@ export function ShortcutSetupGuide({ variant }: { variant: "session" | "menu" })
         </p>
       ) : null}
     </div>
+    </>
   );
 }
