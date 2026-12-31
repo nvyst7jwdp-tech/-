@@ -21,7 +21,8 @@ import {
 const nameOf = (id: string) => PRODUCT_MASTER.find((p) => p.id === id)?.name ?? id;
 const dateJa = (d: string) => (d ? d.replace(/-/g, "/") : "—");
 
-async function loadRows(): Promise<PriceDateRow[]> {
+/** 試算の料金と研修の資料の表を、確認日の古い順に集める（読むだけ） */
+export async function loadPriceDateRows(): Promise<PriceDateRow[]> {
   const [models, elec, decks] = await Promise.all([
     loadAllSimModels(),
     import("../data/simElectricTariffs").then((m) => m.ELEC_CONFIG),
@@ -46,7 +47,7 @@ export function PriceDatesSheet({
   const [rows, setRows] = useState<PriceDateRow[] | null | undefined>(null);
   useEffect(() => {
     let active = true;
-    loadRows()
+    loadPriceDateRows()
       .then((r) => active && setRows(r))
       .catch(() => active && setRows(undefined));
     return () => {

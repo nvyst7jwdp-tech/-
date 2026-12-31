@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Copy, Plus, Share2, Shield, UserCheck, UserX, Ban } from "lucide-react";
+import { Copy, Plus, Share2, UserCheck, UserX, Ban } from "lucide-react";
 import {
   createInvite,
   fetchFirstAdminUid,
@@ -11,6 +11,7 @@ import {
 } from "../services/authService";
 import type { InviteRecord, UserProfile, UserRole } from "../types/gurupo";
 import { Toast, useToast } from "./Toast";
+import { MenuRow, MenuRowBody } from "./MenuParts";
 
 const ROLE_LABELS: Record<UserRole, string> = {
   member: "メンバー",
@@ -44,6 +45,9 @@ export function AdminPanel({
   const [invites, setInvites] = useState<InviteRecord[]>([]);
   const [firstAdminUid, setFirstAdminUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // メニューの「管理」のカードの中で、押した行の下に中身を開く
+  const [open, setOpen] = useState<"pending" | "members" | "invites" | null>(null);
+  const toggle = (key: "pending" | "members" | "invites") => setOpen((cur) => (cur === key ? null : key));
   const [toast, notify] = useToast(2200);
   // 共通の Toast は成功用の見た目（緑のチェック）なので、失敗は赤い帯で出す
   const [writeError, setWriteError] = useState("");
@@ -178,18 +182,17 @@ export function AdminPanel({
       notify("この招待リンクを無効にしました");
     });
 
-  if (loading) {
-    return <p className="py-6 text-center text-sm font-medium text-sub">読み込み中...</p>;
-  }
+  const loadingNote = <p className="py-3 text-center text-sm text-sub">読み込み中...</p>;
+  const ITEM = "rounded-[14px] bg-canvas p-3";
 
   return (
-    <div className="space-y-4">
+    <>
       <Toast message={toast} />
       {writeError && (
         <p
           ref={writeErrorRef}
           role="alert"
-          className="rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text"
+          className="mb-2 rounded-control bg-error-soft px-3 py-2 text-xs font-semibold text-error-text"
         >
           <span aria-hidden="true" className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-error text-[11px] font-semibold text-white">×</span>
           {writeError}
@@ -197,25 +200,25 @@ export function AdminPanel({
       )}
 
       {/* 参加承認（最終承認は最初の管理者だけ） */}
-      <section className="rounded-card border border-line bg-surface p-4">
-        <div className="flex items-center gap-2">
-          <UserCheck className="h-5 w-5 text-main-text" />
-          <h2 className="text-sm font-semibold">
-            <span className="gurupo-nowrap">参加承認</span>
-            <span className="gurupo-nowrap">（承認待ち {pendingUsers.length}名）</span>
-          </h2>
-        </div>
+      <MenuRow
+        label="参加承認"
+        value={!loading && pendingUsers.length > 0 ? `承認待ち ${pendingUsers.length}人` : undefined}
+        open={open === "pending"}
+        onClick={() => toggle("pending")}
+      />
+      {open === "pending" && (loading ? loadingNote : (
+      <MenuRowBody>
         {!canFinalApprove && (
-          <p className="mt-2 text-xs font-medium text-sub">最終承認は最初の管理者が行います。</p>
+          <p className="mb-2 text-xs font-medium text-sub">最終承認は最初の管理者が行います。</p>
         )}
-        <div className="mt-3 space-y-2">
+        <div className="space-y-2">
           {pendingUsers.length === 0 ? (
             <p className="text-xs font-medium text-sub">承認待ちのメンバーはいません。</p>
           ) : (
             pendingUsers.map((u) => (
               <div
                 key={u.uid}
-                className="flex items-center justify-between gap-2 rounded-control border border-line bg-surface p-3"
+                className={`flex items-center justify-between gap-2 ${ITEM}`}
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{u.name}</p>
@@ -231,7 +234,7 @@ export function AdminPanel({
                   <button
                     type="button"
                     onClick={() => handleApprove(u.uid)}
-                    className="gurupo-nowrap min-h-[38px] shrink-0 rounded-badge bg-main px-3 text-xs font-semibold text-white active:opacity-80"
+                    className="gurupo-nowrap min-h-[44px] shrink-0 rounded-full bg-main px-4 text-xs font-semibold text-white transition-none"
                   >
                     承認する
                   </button>
@@ -240,88 +243,24 @@ export function AdminPanel({
             ))
           )}
         </div>
-      </section>
-
-      {/* 招待リンク（内部では従来のコードを URL に載せる。画面にはコードを出さない） */}
-      <section className="rounded-card border border-line bg-surface p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-main-text" />
-            <h2 className="text-sm font-semibold">招待リンク</h2>
-          </div>
-          <button
-            type="button"
-            onClick={handleCreateInvite}
-            className="gurupo-nowrap flex min-h-[40px] shrink-0 items-center gap-1 rounded-control bg-main px-3 text-xs font-semibold text-white active:opacity-80"
-          >
-            <Plus className="h-4 w-4" />
-            <span>リンクを作る</span>
-          </button>
-        </div>
-        <p className="mt-2 text-xs font-medium text-sub">作ったリンクを送ると、相手は登録できます。登録後は承認待ちになります。</p>
-
-        <div className="mt-3 space-y-2">
-          {invites.length === 0 ? (
-            <p className="text-xs font-medium text-sub">発行済みの招待リンクはありません。</p>
-          ) : (
-            invites.map((inv) => (
-              <div
-                key={inv.code}
-                className="flex items-center justify-between gap-2 rounded-control border border-line bg-surface p-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {inv.createdAt ? `${inv.createdAt.slice(0, 10)} の招待リンク` : "招待リンク"}
-                  </p>
-                  <p className="text-xs font-medium text-sub">
-                    使用 {inv.usedCount}/{inv.maxUses ?? "∞"} ・ {inv.revoked ? "無効" : "有効"}
-                  </p>
-                </div>
-                {!inv.revoked && (
-                  <div className="flex shrink-0 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyInviteUrl(inv.code)}
-                      className="flex min-h-[38px] items-center gap-1 rounded-badge border border-line-strong bg-surface px-2.5 text-xs font-semibold"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>コピー</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleShareInviteUrl(inv.code)}
-                      className="flex min-h-[38px] items-center gap-1 rounded-badge border border-line-strong bg-surface px-2.5 text-xs font-semibold"
-                    >
-                      <Share2 className="h-3.5 w-3.5" />
-                      <span>共有</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRevokeInvite(inv.code)}
-                      aria-label="無効化"
-                      className="flex min-h-[38px] items-center rounded-badge border border-error bg-error-soft px-2.5 text-xs font-semibold text-error-text"
-                    >
-                      <Ban className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      </section>
+      </MenuRowBody>
+      ))}
 
       {/* メンバー一覧・承認・利用停止 */}
-      <section className="rounded-card border border-line bg-surface p-4">
-        <div className="mb-3">
-          <h2 className="text-sm font-semibold">メンバー管理（{users.length}名）</h2>
-          {!canFinalApprove && (
-            <p className="mt-2 text-xs font-medium text-sub">権限の変更は最初の管理者が行います。</p>
-          )}
-        </div>
-        <div className="space-y-2.5">
+      <MenuRow
+        label="メンバー管理"
+        value={!loading && users.length > 0 ? `${users.length}人` : undefined}
+        open={open === "members"}
+        onClick={() => toggle("members")}
+      />
+      {open === "members" && (loading ? loadingNote : (
+      <MenuRowBody>
+        {!canFinalApprove && (
+          <p className="mb-2 text-xs font-medium text-sub">権限の変更は最初の管理者が行います。</p>
+        )}
+        <div className="grid grid-cols-1 gap-2 trw:grid-cols-2">
           {users.map((u) => (
-            <div key={u.uid} className="rounded-control border border-line bg-surface p-3">
+            <div key={u.uid} className={ITEM}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   {renaming?.uid === u.uid ? (
@@ -355,12 +294,12 @@ export function AdminPanel({
                       </button>
                     </form>
                   ) : (
-                    <p className="text-sm font-semibold">{u.name}</p>
+                    <p className="break-words text-sm font-semibold">{u.name}</p>
                   )}
-                  <p className="text-xs font-medium text-sub">{u.email}</p>
+                  <p className="break-all text-xs font-medium text-sub">{u.email}</p>
                 </div>
                 <span
-                  className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`shrink-0 rounded-badge px-2 py-0.5 text-xs font-semibold ${
                     !u.active
                       ? "bg-error-soft text-error-text"
                       : u.approved
@@ -384,7 +323,7 @@ export function AdminPanel({
                   <button
                     type="button"
                     onClick={() => handleApprove(u.uid)}
-                    className="min-h-[38px] rounded-badge bg-main px-3 text-xs font-semibold text-white"
+                    className="min-h-[44px] rounded-badge bg-main px-3 text-xs font-semibold text-white"
                   >
                     参加を承認
                   </button>
@@ -395,14 +334,14 @@ export function AdminPanel({
                     value={u.role}
                     disabled={u.uid === currentAdmin.uid}
                     onChange={(e) => handleRoleChange(u.uid, e.target.value as UserRole)}
-                    className="min-h-[38px] rounded-badge border border-line-strong bg-surface px-2 text-xs font-semibold"
+                    className="min-h-[44px] rounded-badge border border-line bg-surface px-2 text-xs font-semibold"
                   >
                     <option value="member">{ROLE_LABELS.member}</option>
                     <option value="manager">{ROLE_LABELS.manager}</option>
                     <option value="admin">{ROLE_LABELS.admin}</option>
                   </select>
                 ) : (
-                  <span className="flex min-h-[38px] items-center rounded-badge border border-line bg-surface-2 px-2.5 text-xs font-semibold text-sub">
+                  <span className="flex min-h-[44px] items-center rounded-badge border border-line bg-surface-2 px-2.5 text-xs font-semibold text-sub">
                     {ROLE_LABELS[u.role]}
                   </span>
                 )}
@@ -421,7 +360,7 @@ export function AdminPanel({
                   <button
                     type="button"
                     onClick={() => handleToggleActive(u)}
-                    className={`flex min-h-[38px] items-center gap-1 rounded-badge border px-2.5 text-xs font-semibold ${
+                    className={`flex min-h-[44px] items-center gap-1 rounded-badge border px-2.5 text-xs font-semibold ${
                       u.active
                         ? "border-error bg-error-soft text-error-text"
                         : "border-success bg-success-soft text-success-text"
@@ -444,7 +383,76 @@ export function AdminPanel({
             </div>
           ))}
         </div>
-      </section>
-    </div>
+      </MenuRowBody>
+      ))}
+
+      {/* 招待リンク（内部では従来のコードを URL に載せる。画面にはコードを出さない） */}
+      <MenuRow label="招待リンク" open={open === "invites"} onClick={() => toggle("invites")} />
+      {open === "invites" && (loading ? loadingNote : (
+      <MenuRowBody>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 flex-1 basis-56 text-xs font-medium text-sub">作ったリンクを送ると、相手は登録できます。登録後は承認待ちになります。</p>
+          <button
+            type="button"
+            onClick={handleCreateInvite}
+            className="gurupo-nowrap flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-main px-4 text-xs font-semibold text-white transition-none"
+          >
+            <Plus className="h-4 w-4" />
+            <span>リンクを作る</span>
+          </button>
+        </div>
+
+        <div className="mt-3 space-y-2">
+          {invites.length === 0 ? (
+            <p className="text-xs font-medium text-sub">発行済みの招待リンクはありません。</p>
+          ) : (
+            invites.map((inv) => (
+              <div
+                key={inv.code}
+                className={`flex flex-wrap items-center justify-between gap-2 ${ITEM}`}
+              >
+                <div className="min-w-0 flex-1 basis-44">
+                  <p className="text-sm font-semibold">
+                    {inv.createdAt ? `${inv.createdAt.slice(0, 10)} の招待リンク` : "招待リンク"}
+                  </p>
+                  <p className="text-xs font-medium text-sub">
+                    使用 {inv.usedCount}/{inv.maxUses ?? "∞"} ・ {inv.revoked ? "無効" : "有効"}
+                  </p>
+                </div>
+                {!inv.revoked && (
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyInviteUrl(inv.code)}
+                      className="flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>コピー</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleShareInviteUrl(inv.code)}
+                      className="flex min-h-[44px] items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>共有</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRevokeInvite(inv.code)}
+                      aria-label="無効化"
+                      className="flex min-h-[44px] items-center rounded-full bg-error-soft px-3 text-xs font-semibold text-error-text"
+                    >
+                      <Ban className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </MenuRowBody>
+      ))}
+    </>
   );
 }

@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { CalendarClock, ChevronRight, FileSpreadsheet, FlaskConical, LogOut, Mail, RefreshCw, Settings, UserCircle2 } from "lucide-react";
-import { QDecor, Q_CARD, qPill } from "./QDecor";
+import { useEffect, useState, type ReactNode } from "react";
+import { JapaneseYen, LogOut, MapPin, PenLine, Users } from "lucide-react";
 import type { UserProfile, UserRole } from "../types/gurupo";
 import {
   createTestCustomerStore,
@@ -10,12 +9,13 @@ import {
 import { AdminPanel } from "./AdminPanel";
 import { ModalPortal } from "./ModalPortal";
 import { ShortcutSetupGuide } from "./ShortcutSetupGuide";
-import { DeviceSetupGuide } from "./DeviceSetupGuide";
+import { DeviceSetupBody } from "./DeviceSetupGuide";
 import { loadMailSignature, saveMailSignature } from "../services/mailSignatureStore";
 import { Toast, useToast } from "./Toast";
 import { DataExportSheet } from "./DataExportSheet";
-import { PriceDatesSheet } from "./PriceDatesSheet";
-import type { PriceDateRow } from "../lib/priceStaleness";
+import { PriceDatesSheet, loadPriceDateRows } from "./PriceDatesSheet";
+import { isPriceStale, type PriceDateRow } from "../lib/priceStaleness";
+import { MenuCard, MenuRow, MenuRowBody } from "./MenuParts";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   member: "メンバー",
@@ -29,6 +29,16 @@ const ROLE_NOTE: Record<UserRole, string> = {
   admin: "チーム全体の編集に加えて、招待リンクの発行・メンバー管理ができます。",
 };
 
+/** 入力欄：角丸14pxの薄い地の箱の中に、上に小さな項目名・下に入力 */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block rounded-[14px] bg-hm-field px-3.5 pb-1 pt-2">
+      <span className="block text-xs text-sub">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 /** 営業文で名乗る名前と、営業メールの署名に入れる URL・連絡先。この端末にだけ保存する */
 function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: (msg: string) => void }) {
   const [initial] = useState(loadMailSignature);
@@ -40,7 +50,7 @@ function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: 
     url.trim() !== saved.url || contact.trim() !== saved.contact || name.trim() !== (saved.name ?? "");
   const shownName = name.trim() || repName || "営業担当";
   const input =
-    "min-h-[44px] w-full rounded-control border border-line bg-surface px-3 text-base text-ink placeholder:text-sub sm:text-sm";
+    "block min-h-[32px] w-full bg-transparent text-base text-ink placeholder:text-sub focus:outline-none";
 
   const handleSave = () => {
     const next = { url: url.trim(), contact: contact.trim(), name: name.trim() };
@@ -53,53 +63,47 @@ function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: 
   };
 
   return (
-    <section className={`${Q_CARD} p-4`}>
-      <QDecor tone="main" icon={Mail} />
-      <h2 className={`mb-2 ${qPill("main")}`}>
-        <Mail className="h-3.5 w-3.5" />
-        <span>営業文の名乗りと署名</span>
-      </h2>
-      <p className="mb-3 text-xs font-medium leading-relaxed text-sub">
-        店舗タブの営業情報で作る DM・メール・テレアポに入ります。この端末にだけ保存します（ほかの端末やメンバーには出ません）。空欄の項目は署名に出しません。
-      </p>
-      <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-ink">名乗る名前</span>
-          <input
-            type="text"
-            autoComplete="family-name"
-            value={name}
-            placeholder={`例：木村（空欄なら「${repName}」）`}
-            onChange={(e) => setName(e.target.value)}
-            className={input}
-          />
-          <span className="block text-[11px] font-medium text-sub">「ぐるポ」編集部の{shownName}です、のように入ります</span>
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-ink">URL</span>
-          <input
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            value={url}
-            placeholder="例：https://…"
-            onChange={(e) => setUrl(e.target.value)}
-            className={input}
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-ink">連絡先</span>
-          <input
-            type="text"
-            value={contact}
-            placeholder="例：電話番号やメールアドレス"
-            onChange={(e) => setContact(e.target.value)}
-            className={input}
-          />
-        </label>
-        <div className="rounded-control bg-surface-2 p-3">
-          <p className="mb-1 text-[11px] font-medium text-sub">署名の見え方</p>
-          <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink">
+    <MenuCard icon={PenLine} title="営業文の名乗りと署名">
+      <div className="border-t border-line pb-3 pt-3">
+        <p className="hm-note mb-3 text-[13px] leading-relaxed">
+          店舗タブの営業情報で作る DM・メール・テレアポに入ります。この端末にだけ保存します（ほかの端末やメンバーには出ません）。空欄の項目は署名に出しません。
+        </p>
+        <div className="grid grid-cols-1 gap-2 trl:grid-cols-2 lg:grid-cols-3">
+          <Field label="名乗る名前">
+            <input
+              type="text"
+              autoComplete="family-name"
+              value={name}
+              placeholder={`例：木村（空欄なら「${repName}」）`}
+              onChange={(e) => setName(e.target.value)}
+              className={input}
+            />
+          </Field>
+          <Field label="URL">
+            <input
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              value={url}
+              placeholder="例：https://…"
+              onChange={(e) => setUrl(e.target.value)}
+              className={input}
+            />
+          </Field>
+          <Field label="連絡先">
+            <input
+              type="text"
+              value={contact}
+              placeholder="例：電話番号やメールアドレス"
+              onChange={(e) => setContact(e.target.value)}
+              className={input}
+            />
+          </Field>
+        </div>
+        <p className="hm-note mt-1.5 text-xs">「ぐるポ」編集部の{shownName}です、のように入ります</p>
+        <div className="mt-3 rounded-[14px] border border-line px-4 py-3">
+          <p className="hm-note mb-1 text-xs">署名の見え方</p>
+          <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink">
             {[
               "――――――――――――――",
               "グルメSNS「ぐるポ」編集部",
@@ -110,18 +114,45 @@ function MailSignatureSection({ repName, onSaved }: { repName: string; onSaved: 
             ].join("\n")}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={!dirty}
-          onClick={handleSave}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-control bg-main px-3 text-xs font-semibold text-on-main disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
-        >
-          {dirty ? "保存する" : "保存済み"}
-        </button>
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            disabled={!dirty}
+            onClick={handleSave}
+            className="flex min-h-[44px] min-w-[120px] items-center justify-center rounded-full bg-main px-6 text-sm text-on-main disabled:opacity-40 motion-safe:transition-transform motion-safe:duration-100 motion-safe:active:scale-[0.97]"
+          >
+            {dirty ? "保存する" : "保存済み"}
+          </button>
+        </div>
       </div>
-    </section>
+    </MenuCard>
   );
 }
+
+/** 「要確認」の件数（確認日が古いもの・確認日のないもの）。読めないとき・0件は 0 */
+function useStaleCount(): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let active = true;
+    // 開いてすぐの動きを重くしないよう、少し待ってから数える（読むだけ）
+    const t = window.setTimeout(() => {
+      loadPriceDateRows()
+        .then((rows) => {
+          const today = new Date();
+          if (active) setCount(rows.filter((r) => isPriceStale(r.date, today)).length);
+        })
+        .catch(() => undefined);
+    }, 600);
+    return () => {
+      active = false;
+      window.clearTimeout(t);
+    };
+  }, []);
+  return count;
+}
+
+const LOGOUT_BTN =
+  "min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 text-sm text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-canvas";
 
 /** メニュータブ：全ロール共通のプロフィール・設定・ログアウト＋管理者向け管理画面 */
 export function MenuScreen({
@@ -144,6 +175,10 @@ export function MenuScreen({
   const canExport = profile.role === "manager" || profile.role === "admin";
   const [priceDatesOpen, setPriceDatesOpen] = useState(false);
   const [toast, notify] = useToast(2200);
+  const staleCount = useStaleCount();
+  // 使い方の行：押すとその下に説明を開く（位置情報ははじめはたたんでおく）
+  const [locationOpen, setLocationOpen] = useState(false);
+  const isAdmin = profile.role === "admin";
 
   const handleCreateTestCustomer = async () => {
     if (creatingTest) return;
@@ -163,7 +198,7 @@ export function MenuScreen({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="hm-theme space-y-3">
       <Toast message={toast} />
       {exportOpen && canExport && (
         <DataExportSheet
@@ -184,106 +219,101 @@ export function MenuScreen({
           }}
         />
       )}
-      <section className={`${Q_CARD} p-4`}>
-        <QDecor tone="accent" icon={UserCircle2} />
-        <div className="flex items-center gap-3">
-          <UserCircle2 className="h-10 w-10 shrink-0 text-main-text" />
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-ink">{profile.name}</p>
-            <p className="truncate text-xs font-medium text-sub">{profile.email}</p>
-          </div>
-          <span className="ml-auto shrink-0 rounded bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink">
-            {ROLE_LABEL[profile.role]}
+
+      {/* 名前のカード */}
+      <section className="rounded-card bg-surface p-5 shadow-hm">
+        <div className="flex items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-main text-xl text-on-main"
+          >
+            {Array.from(profile.name.trim())[0] ?? "・"}
           </span>
-        </div>
-        <p className="mt-3 text-xs font-medium leading-relaxed text-sub">{ROLE_NOTE[profile.role]}</p>
-        <p className="mt-1 text-xs font-medium leading-relaxed text-sub">
-          {profile.role === "admin"
-            ? "名前は下の「メンバー管理」の「名前を変える」で変えられます。予定・顧客の担当名も新しい名前で出ます。"
-            : "名前を変えたいときは、管理者に「メンバー管理」で変えてもらってください。予定・顧客の担当名も新しい名前で出ます。"}
-        </p>
-        <p className="mt-1 text-xs font-medium text-sub">
-          ログイン方法：{profile.loginMethod === "google" ? "Google" : "メールアドレス"}
-        </p>
-      </section>
-
-      {/* 取材の録音（ボイスメモ）用ショートカットの作り方。iPhone・iPad だけに出る */}
-      <ShortcutSetupGuide variant="menu" />
-
-      {/* 位置情報の許可の案内 */}
-      <DeviceSetupGuide />
-
-      <MailSignatureSection repName={profile.name} onSaved={notify} />
-
-      <section className={`${Q_CARD} p-4`}>
-        <QDecor tone="appo" icon={Settings} />
-        <h2 className={`mb-2 ${qPill("appo")}`}>設定</h2>
-        <div className="space-y-2">
-          {canExport && (
-            <button
-              type="button"
-              onClick={() => setExportOpen(true)}
-              className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-            >
-              <FileSpreadsheet className="h-4 w-4 text-sub" />
-              <span className="flex-1">データを書き出す</span>
-              <ChevronRight className="h-4 w-4 text-sub" aria-hidden="true" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setPriceDatesOpen(true)}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-semibold text-ink transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2"
-          >
-            <CalendarClock className="h-4 w-4 text-sub" />
-            <span className="flex-1">金額の確認日</span>
-            <ChevronRight className="h-4 w-4 text-sub" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-left text-xs font-semibold text-ink"
-          >
-            <RefreshCw className="h-4 w-4 text-sub" />
-            <span>アプリを最新の状態に更新（<span className="gurupo-nowrap">再読み込み</span>）</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmLogout(true)}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-control border border-error bg-error-soft px-3 text-left text-xs font-semibold text-error-text"
-          >
-            <LogOut className="h-4 w-4" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="hm-h min-w-0 break-words text-xl leading-snug text-ink">{profile.name}</p>
+              <span className="shrink-0 rounded-badge bg-canvas px-2 py-0.5 text-xs text-ink">
+                {ROLE_LABEL[profile.role]}
+              </span>
+            </div>
+            <p className="hm-note mt-1 text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+              <span className="block trl:inline md:inline">{profile.email}</span>
+              <span className="hidden trl:inline md:inline">{" ・ "}</span>
+              <span className="gurupo-nowrap">
+                ログイン方法：{profile.loginMethod === "google" ? "Google" : "メールアドレス"}
+              </span>
+            </p>
+          </div>
+          <button type="button" onClick={() => setConfirmLogout(true)} className={`hidden trl:flex md:flex ${LOGOUT_BTN}`}>
+            <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>ログアウト</span>
           </button>
         </div>
-        <p className="mt-2 text-xs font-medium text-sub">
-          共有端末を使い終わったら必ずログアウトしてください。
-        </p>
+        <div className="mt-4 space-y-1 border-t border-line pt-3">
+          <p className="hm-note text-xs leading-relaxed">{ROLE_NOTE[profile.role]}</p>
+          <p className="hm-note text-xs leading-relaxed">
+            {isAdmin
+              ? "名前は下の「メンバー管理」の「名前を変える」で変えられます。予定・顧客の担当名も新しい名前で出ます。"
+              : "名前を変えたいときは、管理者に「メンバー管理」で変えてもらってください。予定・顧客の担当名も新しい名前で出ます。"}
+          </p>
+          <p className="hm-note hidden text-xs leading-relaxed trl:block md:block">
+            共有端末を使い終わったら必ずログアウトしてください。
+          </p>
+        </div>
       </section>
 
-      {profile.role === "admin" && (
-        <AdminPanel currentAdmin={profile} onSelfRenamed={(name) => onProfileChange?.({ ...profile, name })} />
+      <MailSignatureSection repName={profile.name} onSaved={notify} />
+
+      <MenuCard icon={JapaneseYen} title="データ">
+        <MenuRow
+          label="金額の確認日"
+          value={staleCount > 0 ? `要確認 ${staleCount}件` : undefined}
+          onClick={() => setPriceDatesOpen(true)}
+        />
+        {canExport && <MenuRow label="データを書き出す" onClick={() => setExportOpen(true)} />}
+        <MenuRow label="アプリを最新の状態に更新" value="再読み込み" onClick={() => window.location.reload()} />
+      </MenuCard>
+
+      {isAdmin && (
+        <MenuCard icon={Users} title="管理" right="管理者だけ">
+          <AdminPanel currentAdmin={profile} onSelfRenamed={(name) => onProfileChange?.({ ...profile, name })} />
+          {/* 取材タブの動作確認用のテスト店を作る（集計・ホーム・書き出しには入らない） */}
+          <div data-gurupo-marker={TEST_CUSTOMER_MARKER}>
+            <MenuRow
+              label="テスト顧客を作る"
+              note={`管理者用：動作確認のテスト店「${TEST_CUSTOMER_NAME}」（集計・ホーム・書き出しには入りません）`}
+              value={creatingTest ? "作成中..." : undefined}
+              disabled={creatingTest}
+              onClick={() => void handleCreateTestCustomer()}
+            />
+          </div>
+        </MenuCard>
       )}
-      {/* 管理者だけ：取材タブの動作確認用のテスト店を作る（集計・ホーム・書き出しには入らない）。いちばん下に小さく置く */}
-      {profile.role === "admin" && (
-        <div
-          className="flex items-center justify-between gap-2 px-1 pt-2"
-          data-gurupo-marker={TEST_CUSTOMER_MARKER}
-        >
-          <p className="min-w-0 text-[11px] font-medium leading-snug text-sub">
-            <FlaskConical aria-hidden="true" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
-            管理者用：動作確認のテスト店「{TEST_CUSTOMER_NAME}」（集計・ホーム・書き出しには入りません）
-          </p>
-          <button
-            type="button"
-            disabled={creatingTest}
-            onClick={() => void handleCreateTestCustomer()}
-            className="min-h-[44px] shrink-0 rounded-control px-2 text-[11px] font-semibold text-main-text underline underline-offset-2 transition-none [-webkit-tap-highlight-color:transparent] active:bg-surface-2 disabled:opacity-60"
-          >
-            {creatingTest ? "作成中..." : "テスト顧客を作る"}
-          </button>
-        </div>
-      )}
+
+      <MenuCard icon={MapPin} title="使い方">
+        {/* 取材の録音（ボイスメモ）用ショートカットの作り方。iPhone・iPad だけに出る */}
+        <ShortcutSetupGuide variant="menu" />
+        <MenuRow
+          label="位置情報を毎回聞かれないように"
+          value={locationOpen ? "閉じる" : "開く"}
+          open={locationOpen}
+          onClick={() => setLocationOpen((v) => !v)}
+        />
+        {locationOpen && (
+          <MenuRowBody>
+            <DeviceSetupBody />
+          </MenuRowBody>
+        )}
+      </MenuCard>
+
+      {/* スマホ縦だけ：ログアウトはいちばん下のまん中 */}
+      <div className="flex flex-col items-center gap-2 pb-2 pt-1 trl:hidden md:hidden">
+        <button type="button" onClick={() => setConfirmLogout(true)} className={`flex ${LOGOUT_BTN}`}>
+          <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>ログアウト</span>
+        </button>
+        <p className="hm-note text-center text-xs leading-relaxed">共有端末を使い終わったら必ずログアウトしてください。</p>
+      </div>
 
       {confirmLogout && (
         <ModalPortal>
